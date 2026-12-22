@@ -1452,7 +1452,7 @@ func (r *contactRepository) GetContactsForBroadcast(
 			From("contacts c").
 			Join("contact_lists cl ON c.email = cl.email").
 			Join("lists l ON cl.list_id = l.id"). // Join with lists table to get the name
-			Where(sq.Eq{"cl.list_id": audience.List}).
+			Where(sq.Eq{"cl.list_id": audience.List, "cl.deleted_at": nil}).
 			Where(sq.Eq{"l.deleted_at": nil}). // Filter out deleted lists
 			Limit(uint64(limit)).
 			OrderBy("c.email ASC") // Sort by email only (unique, deterministic)
@@ -1737,7 +1737,7 @@ func (r *contactRepository) CountContactsForBroadcast(
 		query = query.Join("lists l ON cl.list_id = l.id")
 
 		// Filter by the specified list
-		query = query.Where(sq.Eq{"cl.list_id": audience.List})
+		query = query.Where(sq.Eq{"cl.list_id": audience.List, "cl.deleted_at": nil})
 		// Filter out soft-deleted lists (matches GetContactsForBroadcast)
 		query = query.Where(sq.Eq{"l.deleted_at": nil})
 
@@ -1849,7 +1849,7 @@ func (r *contactRepository) GetBatchForSegment(ctx context.Context, workspaceID 
 
 // MarkEmailsAsBounced flips contact_lists.status='bounced' for every list each
 // given email is on, except rows already in a terminal status ('complained' or
-// 'bounced') or soft-deleted. The track_contact_list_changes trigger emits the
+// 'bounced'). The track_contact_list_changes trigger emits the
 // matching list.bounced timeline rows for transitions.
 func (r *contactRepository) MarkEmailsAsBounced(ctx context.Context, workspaceID string, emails []string, at time.Time) error {
 	if len(emails) == 0 {
@@ -1866,8 +1866,7 @@ UPDATE contact_lists
    SET status = 'bounced',
        updated_at = $2
  WHERE email = ANY($1)
-   AND status NOT IN ('complained', 'bounced')
-   AND deleted_at IS NULL`
+   AND status NOT IN ('complained', 'bounced')`
 
 	if _, err := workspaceDB.ExecContext(ctx, query, pq.Array(emails), at); err != nil {
 		return fmt.Errorf("failed to mark emails as bounced: %w", err)

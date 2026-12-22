@@ -132,7 +132,10 @@ func WebhookContactListsTriggerFunction() string {
 			list_filter JSONB;
 			should_deliver BOOLEAN;
 		BEGIN
-			-- Get list name for payload enrichment
+			IF TG_OP = 'UPDATE' AND OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NOT NULL THEN
+              RETURN NEW;
+            END IF;
+            -- Get list name for payload enrichment
 			SELECT name INTO list_name FROM lists WHERE id = NEW.list_id;
 
 			-- Determine event kind based on status transitions

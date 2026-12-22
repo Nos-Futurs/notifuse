@@ -918,6 +918,7 @@ func (r *TemplateDataRequest) Validate() error {
 
 // BuildTemplateData creates a template data map with flexible options
 func BuildTemplateData(req TemplateDataRequest) (MapOfAny, error) {
+	req.TrackingSettings.Endpoint = strings.TrimRight(req.TrackingSettings.Endpoint, "/")
 	if err := req.Validate(); err != nil {
 		return nil, fmt.Errorf("invalid template data request: %w", err)
 	}

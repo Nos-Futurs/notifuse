@@ -3,7 +3,9 @@ package integration
 import (
 	"context"
 	"encoding/json"
+	"github.com/Notifuse/notifuse/internal/migrations"
 	"testing"
+	"time"
 
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/app"
@@ -38,6 +40,62 @@ func TestBroadcastSuppression(t *testing.T) {
 			require.Equal(t, string(status), actual)
 		}
 	}
+	ctx := context.Background()
+	// Exercise the additive migration on the isolated suite database with existing contacts.
+	tx, err := db.BeginTx(ctx, nil)
+	require.NoError(t, err)
+	defer tx.Rollback()
+	_, err = tx.Exec("ALTER TABLE contact_lists DROP COLUMN confirmation_requested_at")
+	require.NoError(t, err)
+	migration := &migrations.MembershipMigration{}
+	for range 2 {
+		require.NoError(t, migration.UpdateWorkspace(ctx, suite.Config, ws, tx))
+	}
+	require.NoError(t, tx.Commit())
+	memberships := suite.ServerManager.GetApp().GetContactListRepository()
+	contact, err := f.CreateContact(ws.ID)
+	require.NoError(t, err)
+	_, err = f.CreateContactList(ws.ID, func(m *domain.ContactList) { m.ListID = list.ID; m.Email = contact.Email; m.Status = "pending" })
+	require.NoError(t, err)
+	type attempt struct {
+		won bool
+		err error
+	}
+	attempts := make(chan attempt, 8)
+	for range cap(attempts) {
+		go func() {
+			won, err := memberships.ReserveConfirmation(ctx, ws.ID, contact.Email, list.ID)
+			attempts <- attempt{won, err}
+		}()
+	}
+	winners := 0
+	for range cap(attempts) {
+		a := <-attempts
+		require.NoError(t, a.err)
+		if a.won {
+			winners++
+		}
+	}
+	require.Equal(t, 1, winners)
+	_, err = db.Exec("UPDATE contact_lists SET confirmation_requested_at=now()-interval '11 minutes' WHERE email=$1", contact.Email)
+	require.NoError(t, err)
+	won, err := memberships.ReserveConfirmation(ctx, ws.ID, contact.Email, list.ID)
+	require.NoError(t, err)
+	require.True(t, won)
+	require.NoError(t, memberships.RemoveContactFromList(ctx, ws.ID, contact.Email, list.ID))
+	require.NoError(t, f.UpdateContactListStatus(ws.ID, contact.Email, list.ID, "unsubscribed"))
+	isolated, err := memberships.SubscriptionHistory(ctx, ws.ID, contact.Email, list.ID)
+	require.NoError(t, err)
+	require.NotNil(t, isolated.DeletedAt)
+	require.Equal(t, domain.ContactListStatusUnsubscribed, isolated.Status)
+	require.NoError(t, repo.MarkEmailsAsBounced(ctx, ws.ID, []string{contact.Email}, time.Now()))
+	isolated, err = memberships.SubscriptionHistory(ctx, ws.ID, contact.Email, list.ID)
+	require.NoError(t, err)
+	require.NotNil(t, isolated.DeletedAt)
+	require.Equal(t, domain.ContactListStatusBounced, isolated.Status)
+	var emitted int
+	require.NoError(t, db.QueryRow("SELECT count(*) FROM contact_timeline WHERE email=$1 AND kind IN ('list.bounced','list.unsubscribed')", contact.Email).Scan(&emitted))
+	require.Zero(t, emitted)
 	for payload, want := range map[string]int{`{"audience":{}}`: 1, `{"audience":{"exclude_unsubscribed":false}}`: 2} {
 		var in domain.CreateBroadcastRequest
 		require.NoError(t, json.Unmarshal([]byte(payload), &in))

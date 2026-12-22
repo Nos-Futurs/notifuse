@@ -324,8 +324,12 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 	// One entry per requested list, in the order they were asked for.
 	results := make([]*domain.ContactList, 0, len(payload.ListIDs))
 
-	// get the list
+	seen := make(map[string]bool)
 	for _, listID := range payload.ListIDs {
+		if seen[listID] {
+			continue
+		}
+		seen[listID] = true
 
 		var list *domain.List
 		for _, l := range lists {
@@ -350,7 +354,7 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 		}
 
 		// Check existing subscription status to prevent overwriting
-		existingCL, err := s.contactListRepo.GetContactListByIDs(ctx, workspace.ID, payload.Contact.Email, listID)
+		existingCL, err := s.contactListRepo.SubscriptionHistory(ctx, workspace.ID, payload.Contact.Email, listID)
 		if err != nil {
 			if _, ok := err.(*domain.ErrContactListNotFound); !ok {
 				return nil, fmt.Errorf("failed to check existing subscription: %w", err)
@@ -361,6 +365,9 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 		skipDBWrite := false
 		forceDoubleOptin := false
 
+		if existingCL != nil && existingCL.DeletedAt != nil && (existingCL.Status == domain.ContactListStatusActive || existingCL.Status == domain.ContactListStatusPending) {
+			existingCL = nil
+		}
 		if existingCL != nil {
 			switch existingCL.Status {
 			case domain.ContactListStatusActive:
@@ -489,6 +496,13 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 
 		// double optin
 		if contactList.Status == domain.ContactListStatusPending && list.DoubleOptInTemplate != nil {
+			allowed, err := s.contactListRepo.ReserveConfirmation(ctx, workspace.ID, contactList.Email, listID)
+			if err != nil {
+				return nil, fmt.Errorf("reserve confirmation: %w", err)
+			}
+			if !allowed {
+				continue
+			}
 
 			request := domain.SendEmailRequest{
 				WorkspaceID:      workspace.ID,

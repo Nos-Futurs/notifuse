@@ -5537,6 +5537,7 @@ func TestWorkspaceSettings_ResolveEndpoint(t *testing.T) {
 		custom   *string
 		expected string
 	}{
+		{name: "custom path with trailing slashes", custom: stringPtr("https://track.example.com/mail///"), expected: "https://track.example.com/mail"},
 		{name: "custom endpoint set", custom: stringPtr("https://track.example.com"), expected: "https://track.example.com"},
 		{name: "custom endpoint nil falls back to api", custom: nil, expected: apiEndpoint},
 		{name: "custom endpoint empty falls back to api", custom: stringPtr(""), expected: apiEndpoint},

@@ -575,9 +575,9 @@ func (ws *WorkspaceSettings) Validate(passphrase string) error {
 // for blog URL composition.
 func (ws *WorkspaceSettings) ResolveEndpoint(apiEndpoint string) string {
 	if ws.CustomEndpointURL != nil && *ws.CustomEndpointURL != "" {
-		return *ws.CustomEndpointURL
+		return strings.TrimRight(*ws.CustomEndpointURL, "/")
 	}
-	return apiEndpoint
+	return strings.TrimRight(apiEndpoint, "/")
 }
 
 // Value implements the driver.Valuer interface for database serialization

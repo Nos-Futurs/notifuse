@@ -136,6 +136,36 @@ func (mr *MockContactListRepositoryMockRecorder) RemoveContactFromList(arg0, arg
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveContactFromList", reflect.TypeOf((*MockContactListRepository)(nil).RemoveContactFromList), arg0, arg1, arg2, arg3)
 }
 
+// ReserveConfirmation mocks base method.
+func (m *MockContactListRepository) ReserveConfirmation(arg0 context.Context, arg1, arg2, arg3 string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReserveConfirmation", arg0, arg1, arg2, arg3)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReserveConfirmation indicates an expected call of ReserveConfirmation.
+func (mr *MockContactListRepositoryMockRecorder) ReserveConfirmation(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReserveConfirmation", reflect.TypeOf((*MockContactListRepository)(nil).ReserveConfirmation), arg0, arg1, arg2, arg3)
+}
+
+// SubscriptionHistory mocks base method.
+func (m *MockContactListRepository) SubscriptionHistory(arg0 context.Context, arg1, arg2, arg3 string) (*domain.ContactList, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SubscriptionHistory", arg0, arg1, arg2, arg3)
+	ret0, _ := ret[0].(*domain.ContactList)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SubscriptionHistory indicates an expected call of SubscriptionHistory.
+func (mr *MockContactListRepositoryMockRecorder) SubscriptionHistory(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SubscriptionHistory", reflect.TypeOf((*MockContactListRepository)(nil).SubscriptionHistory), arg0, arg1, arg2, arg3)
+}
+
 // UpdateContactListStatus mocks base method.
 func (m *MockContactListRepository) UpdateContactListStatus(arg0 context.Context, arg1, arg2, arg3 string, arg4 domain.ContactListStatus) error {
 	m.ctrl.T.Helper()

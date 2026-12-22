@@ -131,6 +131,29 @@ func (r *contactListRepository) BulkAddContactsToLists(ctx context.Context, work
 
 func (r *contactListRepository) GetContactListByIDs(ctx context.Context, workspaceID string, email, listID string) (*domain.ContactList, error) {
 
+	return r.membership(ctx, workspaceID, email, listID, false)
+}
+
+func (r *contactListRepository) SubscriptionHistory(ctx context.Context, workspaceID, email, listID string) (*domain.ContactList, error) {
+	return r.membership(ctx, workspaceID, email, listID, true)
+}
+
+func (r *contactListRepository) ReserveConfirmation(ctx context.Context, workspaceID, email, listID string) (bool, error) {
+	db, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
+	if err != nil {
+		return false, err
+	}
+	result, err := db.ExecContext(ctx, `UPDATE contact_lists SET confirmation_requested_at=now()
+ WHERE email=$1 AND list_id=$2 AND deleted_at IS NULL AND status='pending'
+ AND (confirmation_requested_at IS NULL OR confirmation_requested_at <= now() - interval '10 minutes')`, email, listID)
+	if err != nil {
+		return false, err
+	}
+	count, err := result.RowsAffected()
+	return count == 1, err
+}
+
+func (r *contactListRepository) membership(ctx context.Context, workspaceID, email, listID string, includeRemoved bool) (*domain.ContactList, error) {
 	// Get the workspace database connection
 	workspaceDB, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
 	if err != nil {
@@ -140,8 +163,10 @@ func (r *contactListRepository) GetContactListByIDs(ctx context.Context, workspa
 	query := `
 		SELECT email, list_id, status, created_at, updated_at, deleted_at
 		FROM contact_lists
-		WHERE email = $1 AND list_id = $2 AND deleted_at IS NULL
-	`
+		WHERE email = $1 AND list_id = $2`
+	if !includeRemoved {
+		query += " AND deleted_at IS NULL"
+	}
 
 	row := workspaceDB.QueryRowContext(ctx, query, email, listID)
 	contactList, err := domain.ScanContactList(row)
@@ -244,7 +269,7 @@ func (r *contactListRepository) UpdateContactListStatus(ctx context.Context, wor
 		UPDATE contact_lists
 		SET status = CASE
             WHEN $1 = 'unsubscribed' AND status IN ('bounced','complained') THEN status
-            ELSE $1 END, updated_at = $2, deleted_at = NULL
+            ELSE $1 END, updated_at = $2, deleted_at = CASE WHEN $1 IN ('unsubscribed','complained','bounced') THEN deleted_at ELSE NULL END
 		WHERE email = $3 AND list_id = $4
 	`
 

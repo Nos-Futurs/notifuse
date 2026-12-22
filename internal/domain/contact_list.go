@@ -348,6 +348,9 @@ type ContactListService interface {
 }
 
 type ContactListRepository interface {
+	// SubscriptionHistory includes removed rows so rejoining cannot bypass suppression.
+	SubscriptionHistory(ctx context.Context, workspaceID, email, listID string) (*ContactList, error)
+	ReserveConfirmation(ctx context.Context, workspaceID, email, listID string) (bool, error)
 	// AddContactToList adds a contact to a list
 	AddContactToList(ctx context.Context, workspaceID string, contactList *ContactList) error
 
