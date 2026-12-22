@@ -90,8 +90,8 @@ func TestWebAnalyticsSchemas(t *testing.T) {
 
 	t.Run("cyclic time dimensions use EXTRACT on the schema's time column", func(t *testing.T) {
 		schemas := WebAnalyticsSchemas(nil, "UTC")
-		assert.Contains(t, schemas["web_sessions"].Dimensions["hour_of_day"].SQL, "EXTRACT(HOUR FROM created_at)")
-		assert.Contains(t, schemas["web_goals"].Dimensions["hour_of_day"].SQL, "EXTRACT(HOUR FROM goal_at)")
+		assert.Contains(t, schemas["web_sessions"].Dimensions["hour_of_day"].SQL, "EXTRACT(HOUR FROM (created_at AT TIME ZONE 'UTC'))")
+		assert.Contains(t, schemas["web_goals"].Dimensions["hour_of_day"].SQL, "EXTRACT(HOUR FROM (goal_at AT TIME ZONE 'UTC'))")
 		assert.Contains(t, schemas["web_sessions"].Dimensions["is_weekend"].SQL, "ISODOW")
 	})
 }
@@ -133,10 +133,10 @@ func TestWebAnalyticsSchemasTimezone(t *testing.T) {
 			Dimensions["hour_of_day"].SQL, "goal_at AT TIME ZONE", "goals extract from their own clock")
 	})
 
-	t.Run("UTC and unusable timezones leave the column bare", func(t *testing.T) {
+	t.Run("UTC and unusable timezones use explicit UTC", func(t *testing.T) {
 		for _, timezone := range []string{"UTC", "", "'; DROP TABLE web_sessions; --"} {
 			sql := WebAnalyticsSchemas(nil, timezone)["web_sessions"].Dimensions["hour_of_day"].SQL
-			assert.Equal(t, "(EXTRACT(HOUR FROM created_at))::int", sql, timezone)
+			assert.Equal(t, "(EXTRACT(HOUR FROM (created_at AT TIME ZONE 'UTC')))::int", sql, timezone)
 		}
 	})
 

@@ -2,6 +2,8 @@ package integration
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"testing"
 
 	"github.com/Notifuse/notifuse/config"
@@ -51,6 +53,36 @@ func TestAnalyticsGroupWindow(t *testing.T) {
 		require.NotContains(t, domain.PredefinedSchemas["contacts"].Measures, key)
 	}
 
+	_, err = tx.Exec(`SET LOCAL TIME ZONE 'America/New_York';
+ CREATE TEMP TABLE web_goals AS SELECT 19.99::real goal_value,'2026-03-29T21:59:59.999999Z'::timestamptz goal_at,DATE '2026-03-29' session_date FROM generate_series(1,100000);
+ CREATE TEMP TABLE web_sessions(created_at timestamptz,contact_email text,session_date date);
+ INSERT INTO web_sessions VALUES ('2026-03-29T21:59:59.999999Z','a_b@example.com','2026-03-29'),('2026-03-29T22:00:00Z','aXb@example.com','2026-03-29'),('2026-03-29T00:00:00Z',NULL,'2026-03-29');`)
+	require.NoError(t, err)
+	web := domain.WebAnalyticsSchemas(nil, "UTC")
+	var goal analytics.Query
+	require.NoError(t, json.Unmarshal([]byte(`{"schema":"web_goals","dimensions":["hour_of_day"],"measures":["goals","sum_goal_value"],"filters":[{"member":"goal_at","operator":"inDateRange","values":["2026-03-29","2026-03-29"]}]}`), &goal))
+	result, err := goal.Query(ctx, tx, web["web_goals"])
+	require.NoError(t, err)
+	require.Len(t, result.Data, 1)
+	require.EqualValues(t, 21, result.Data[0]["hour_of_day"])
+	require.Equal(t, "1999000.00", fmt.Sprint(result.Data[0]["sum_goal_value"]))
+	for _, tc := range []struct {
+		op     string
+		values []string
+		want   int
+	}{{"set", nil, 2}, {"notSet", nil, 1}, {"contains", []string{"a_b"}, 1}} {
+		query := analytics.Query{Schema: "web_sessions", Measures: []string{"sessions"}, Filters: []analytics.Filter{{Member: "contact_email", Operator: tc.op, Values: tc.values}}}
+		got, err := query.Query(ctx, tx, web["web_sessions"])
+		require.NoError(t, err)
+		require.EqualValues(t, tc.want, got.Data[0]["sessions"])
+	}
+	zone := "Europe/Paris"
+	query := analytics.Query{Schema: "web_sessions", Timezone: &zone, Measures: []string{"sessions"}, Filters: []analytics.Filter{{Member: "created_at", Operator: "inDateRange", Values: []string{"2026-03-29", "2026-03-29"}}}}
+	got, err := query.Query(ctx, tx, domain.WebAnalyticsSchemas(nil, zone)["web_sessions"])
+	require.NoError(t, err)
+	require.EqualValues(t, 2, got.Data[0]["sessions"])
+	_, err = tx.Exec("SET LOCAL TIME ZONE 'UTC'")
+	require.NoError(t, err)
 	_, err = tx.Exec("CREATE TEMP TABLE events AS SELECT i AS region, '2026-01-01 10:00:00+00'::timestamptz AS stamp FROM generate_series(1,50005) i")
 	require.NoError(t, err)
 	schema := analytics.SchemaDefinition{Name: "events", Measures: map[string]analytics.MeasureDefinition{"total": {Type: "count", SQL: "COUNT(*)"}}, Dimensions: map[string]analytics.DimensionDefinition{"region": {Type: "number"}, "stamp": {Type: "time"}}}

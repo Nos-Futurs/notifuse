@@ -3,6 +3,7 @@ package analytics
 import (
 	"errors"
 	"math"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -143,6 +144,9 @@ func DefaultValidate(query Query, schemas map[string]SchemaDefinition) error {
 
 	// Validate order fields
 	for field := range query.Order {
+		if _, ok := schema.Dimensions[field]; ok && !slices.Contains(query.Dimensions, field) && (len(query.TimeDimensions) == 0 || query.TimeDimensions[0].Dimension != field) {
+			return errors.New("group by a dimension before ordering by it")
+		}
 		// Check if field exists in dimensions or measures
 		if _, exists := schema.Dimensions[field]; !exists {
 			if _, exists := schema.Measures[field]; !exists {
@@ -221,6 +225,9 @@ func seriesBounds(d TimeDimension, zone string) (time.Time, time.Time, error) {
 			return time.Time{}, time.Time{}, errors.New("provide valid ISO date bounds")
 		}
 		t = t.In(loc)
+		if i == 1 && isDateOnlyBound(s) {
+			t = t.AddDate(0, 0, 1).Add(-time.Microsecond)
+		}
 		bounds[i] = time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), 0, time.UTC)
 	}
 	if bounds[1].Before(bounds[0]) {

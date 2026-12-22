@@ -18,13 +18,14 @@ var (
 
 // Query represents a Cube.js-style analytics query
 type Query struct {
+	orderKeys      []string
 	definitions    map[string]MeasureDefinition
 	Schema         string            `json:"schema" valid:"required"`
 	Measures       []string          `json:"measures" valid:"required"`
 	Dimensions     []string          `json:"dimensions"`
 	Timezone       *string           `json:"timezone,omitempty"`
 	TimeDimensions []TimeDimension   `json:"timeDimensions,omitempty"`
-	Filters        []Filter          `json:"-"`
+	Filters        []Filter          `json:"filters,omitempty"`
 	Having         []Filter          `json:"having,omitempty"` // metric filters on aggregated measures (SQL HAVING)
 	Limit          *int              `json:"limit,omitempty"`
 	Offset         *int              `json:"offset,omitempty"`

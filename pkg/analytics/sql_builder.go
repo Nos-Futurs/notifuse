@@ -90,26 +90,30 @@ func (sb *SQLBuilder) BuildSQL(query Query, schema SchemaDefinition) (string, []
 	// Add WHERE clauses for filters
 	var pruneStart, pruneEnd *time.Time
 	for _, filter := range query.Filters {
-		// A range filter on a time dimension prunes partitions just as well as
-		// a time dimension does. Breakdowns carry their range this way because
-		// a granularity would split every row per bucket, and without this
-		// they would scan the whole history instead of one partition.
-		if filter.Operator == "inDateRange" && len(filter.Values) == 2 {
-			if dimensionDef, exists := schema.Dimensions[filter.Member]; exists && dimensionDef.Type == "time" {
-				timezone := query.GetDefaultTimezone()
-				start, startErr := parseDateRangeBound(filter.Values[0], timezone)
-				end, endErr := parseDateRangeBound(filter.Values[1], timezone)
-				if startErr == nil && endErr == nil {
-					if pruneStart == nil || start.Before(*pruneStart) {
-						pruneStart = &start
+		if def, ok := schema.Dimensions[filter.Member]; ok && def.Type == "time" {
+			switch filter.Operator {
+			case "inDateRange", "notInDateRange", "beforeDate", "afterDate":
+				filter.Values = append([]string(nil), filter.Values...)
+				for i, v := range filter.Values {
+					bound, err := parseDateRangeBound(v, query.GetDefaultTimezone())
+					if err != nil {
+						return "", nil, &InputError{err}
 					}
-					if pruneEnd == nil || end.After(*pruneEnd) {
-						pruneEnd = &end
+					if i == 1 && isDateOnlyBound(v) {
+						bound = bound.AddDate(0, 0, 1).Add(-time.Microsecond)
+					}
+					filter.Values[i] = bound.UTC().Format(time.RFC3339Nano)
+					if filter.Operator == "inDateRange" {
+						if i == 0 && (pruneStart == nil || bound.Before(*pruneStart)) {
+							pruneStart = &bound
+						}
+						if i == 1 && (pruneEnd == nil || bound.After(*pruneEnd)) {
+							pruneEnd = &bound
+						}
 					}
 				}
 			}
 		}
-
 		// Check if filter member exists in schema
 		var memberSQL string
 		if measureDef, exists := schema.Measures[filter.Member]; exists {
@@ -126,6 +130,9 @@ func (sb *SQLBuilder) BuildSQL(query Query, schema SchemaDefinition) (string, []
 			return "", nil, fmt.Errorf("filter member '%s' not found in schema", filter.Member)
 		}
 
+		if filter.Member == "contact_email" && (filter.Operator == "set" || filter.Operator == "notSet") && strings.HasPrefix(memberSQL, "COALESCE(") {
+			memberSQL = "NULLIF(" + memberSQL + ",'')"
+		}
 		// Build WHERE condition based on operator
 		condition, err := sb.buildFilterCondition(memberSQL, filter)
 		if err != nil {
@@ -162,7 +169,7 @@ func (sb *SQLBuilder) BuildSQL(query Query, schema SchemaDefinition) (string, []
 		// — since the gap filler only accepts date-only bounds and leaves the
 		// caller no way to say "up to the end of that day".
 		if endErr == nil && isDateOnlyBound(timeDim.DateRange[1]) {
-			endLocal = endLocal.AddDate(0, 0, 1).Add(-time.Millisecond)
+			endLocal = endLocal.AddDate(0, 0, 1).Add(-time.Microsecond)
 		}
 
 		if startErr == nil && endErr == nil {
@@ -240,7 +247,8 @@ func (sb *SQLBuilder) BuildSQL(query Query, schema SchemaDefinition) (string, []
 	}
 
 	// Add ORDER BY clause
-	for field, direction := range query.Order {
+	for _, field := range query.sortKeys() {
+		direction := query.Order[field]
 		orderDirection := strings.ToUpper(direction)
 		if orderDirection != "ASC" && orderDirection != "DESC" {
 			orderDirection = "ASC"
@@ -249,12 +257,15 @@ func (sb *SQLBuilder) BuildSQL(query Query, schema SchemaDefinition) (string, []
 		// Check if field exists in measures or dimensions
 		var fieldSQL string
 		if measureDef, exists := schema.Measures[field]; exists {
-			fieldSQL = measureDef.SQL
+			fieldSQL = sb.buildMeasureSQL(measureDef.Type, measureDef.SQL, measureDef.Filters)
 			if fieldSQL == "" {
 				fieldSQL = field
 			}
 		} else if dimensionDef, exists := schema.Dimensions[field]; exists {
 			fieldSQL = dimensionDef.SQL
+			if len(query.TimeDimensions) == 1 && query.TimeDimensions[0].Dimension == field {
+				fieldSQL = field + "_" + query.TimeDimensions[0].Granularity
+			}
 			if fieldSQL == "" {
 				fieldSQL = field
 			}
@@ -340,6 +351,8 @@ func (sb *SQLBuilder) buildTimeDimensionSQL(timeDim TimeDimension, dimensionDef 
 	}
 }
 
+var likeLiteral = strings.NewReplacer("\\", "\\\\", "%", "\\%", "_", "\\_")
+
 // buildFilterCondition builds a WHERE condition based on the filter operator
 func (sb *SQLBuilder) buildFilterCondition(memberSQL string, filter Filter) (squirrel.Sqlizer, error) {
 	switch filter.Operator {
@@ -357,32 +370,32 @@ func (sb *SQLBuilder) buildFilterCondition(memberSQL string, filter Filter) (squ
 		if len(filter.Values) != 1 {
 			return nil, fmt.Errorf("contains operator requires exactly one value")
 		}
-		return squirrel.Like{memberSQL: fmt.Sprintf("%%%s%%", filter.Values[0])}, nil
+		return squirrel.Like{memberSQL: fmt.Sprintf("%%%s%%", likeLiteral.Replace(filter.Values[0]))}, nil
 	case "notContains":
 		if len(filter.Values) != 1 {
 			return nil, fmt.Errorf("notContains operator requires exactly one value")
 		}
-		return squirrel.NotLike{memberSQL: fmt.Sprintf("%%%s%%", filter.Values[0])}, nil
+		return squirrel.NotLike{memberSQL: fmt.Sprintf("%%%s%%", likeLiteral.Replace(filter.Values[0]))}, nil
 	case "startsWith":
 		if len(filter.Values) != 1 {
 			return nil, fmt.Errorf("startsWith operator requires exactly one value")
 		}
-		return squirrel.Like{memberSQL: fmt.Sprintf("%s%%", filter.Values[0])}, nil
+		return squirrel.Like{memberSQL: fmt.Sprintf("%s%%", likeLiteral.Replace(filter.Values[0]))}, nil
 	case "notStartsWith":
 		if len(filter.Values) != 1 {
 			return nil, fmt.Errorf("notStartsWith operator requires exactly one value")
 		}
-		return squirrel.NotLike{memberSQL: fmt.Sprintf("%s%%", filter.Values[0])}, nil
+		return squirrel.NotLike{memberSQL: fmt.Sprintf("%s%%", likeLiteral.Replace(filter.Values[0]))}, nil
 	case "endsWith":
 		if len(filter.Values) != 1 {
 			return nil, fmt.Errorf("endsWith operator requires exactly one value")
 		}
-		return squirrel.Like{memberSQL: fmt.Sprintf("%%%s", filter.Values[0])}, nil
+		return squirrel.Like{memberSQL: fmt.Sprintf("%%%s", likeLiteral.Replace(filter.Values[0]))}, nil
 	case "notEndsWith":
 		if len(filter.Values) != 1 {
 			return nil, fmt.Errorf("notEndsWith operator requires exactly one value")
 		}
-		return squirrel.NotLike{memberSQL: fmt.Sprintf("%%%s", filter.Values[0])}, nil
+		return squirrel.NotLike{memberSQL: fmt.Sprintf("%%%s", likeLiteral.Replace(filter.Values[0]))}, nil
 	case "gt":
 		if len(filter.Values) != 1 {
 			return nil, fmt.Errorf("gt operator requires exactly one value")
@@ -692,7 +705,7 @@ func fillTimeSeriesGaps(data []map[string]interface{}, query Query) ([]map[strin
 		timeRange = generateTimeRangeFromData(data, timeDimColumn, timeDim)
 	} else {
 		// For other cases, use the full date range
-		timeRange = generateTimeRange(startTime, endTime, timeDim.Granularity)
+		timeRange = queryBuckets(startTime, endTime, timeDim.Granularity, query.GetDefaultTimezone())
 	}
 
 	if len(timeRange) == 0 {
@@ -743,7 +756,7 @@ func fillTimeSeriesGaps(data []map[string]interface{}, query Query) ([]map[strin
 				}
 				for _, m := range query.Measures {
 					switch query.definitions[m].Type {
-					case "min", "max", "avg":
+					case "min", "max", "avg", "number":
 						row[m] = nil
 					default:
 						row[m] = 0
@@ -753,11 +766,7 @@ func fillTimeSeriesGaps(data []map[string]interface{}, query Query) ([]map[strin
 			result = append(result, row)
 		}
 	}
-	fields := make([]string, 0, len(query.Order))
-	for f := range query.Order {
-		fields = append(fields, f)
-	}
-	sort.Strings(fields)
+	fields := query.sortKeys()
 	fields = append(fields, query.Dimensions...)
 	fields = append(fields, timeDimColumn)
 	numeric := map[string]bool{}
@@ -915,4 +924,26 @@ func generateTimeRangeFromData(data []map[string]interface{}, timeDimColumn stri
 func (q *Query) ToSQL(schema SchemaDefinition) (string, []interface{}, error) {
 	builder := NewSQLBuilder()
 	return builder.BuildSQL(*q, schema)
+}
+
+// SQL groups by local wall time. Discard nonexistent hours and keep a
+// repeated autumn hour once, just as PostgreSQL groups it.
+func queryBuckets(start, end time.Time, granularity, zone string) []string {
+	keys := generateTimeRange(start, end, granularity)
+	if granularity != "hour" || zone == "UTC" || len(keys) > maxRows {
+		return keys
+	}
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		return keys
+	}
+	valid := keys[:0]
+	for _, key := range keys {
+		t, _ := time.Parse(time.RFC3339, key)
+		actual := time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), 0, 0, 0, loc)
+		if actual.Hour() == t.Hour() && actual.YearDay() == t.YearDay() {
+			valid = append(valid, key)
+		}
+	}
+	return valid
 }

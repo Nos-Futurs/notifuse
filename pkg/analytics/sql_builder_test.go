@@ -165,7 +165,7 @@ func TestSQLBuilder_BuildSQL(t *testing.T) {
 			// instant of 2024-12-31 rather than its midnight.
 			expectedArgs: []interface{}{
 				time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
-				time.Date(2024, 12, 31, 23, 59, 59, int(999*time.Millisecond), time.UTC),
+				time.Date(2024, 12, 31, 23, 59, 59, int(999999*time.Microsecond), time.UTC),
 			},
 		},
 		{
@@ -211,11 +211,11 @@ func TestSQLBuilder_BuildSQL(t *testing.T) {
 				},
 				Limit: intPtr(100),
 			},
-			expectedSQL: "SELECT (COUNT(*)) AS count, (COUNT(*) FILTER (WHERE sent_at IS NOT NULL)) AS count_sent, contact_email AS contact_email, (DATE_TRUNC('day', created_at AT TIME ZONE 'UTC')) AS created_at_day FROM message_history WHERE broadcast_id <> $1 AND created_at >= $2 AND created_at <= $3 GROUP BY contact_email, created_at_day ORDER BY created_at DESC LIMIT 100",
+			expectedSQL: "SELECT (COUNT(*)) AS count, (COUNT(*) FILTER (WHERE sent_at IS NOT NULL)) AS count_sent, contact_email AS contact_email, (DATE_TRUNC('day', created_at AT TIME ZONE 'UTC')) AS created_at_day FROM message_history WHERE broadcast_id <> $1 AND created_at >= $2 AND created_at <= $3 GROUP BY contact_email, created_at_day ORDER BY created_at_day DESC LIMIT 100",
 			expectedArgs: []interface{}{
 				"test-broadcast",
 				time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
-				time.Date(2024, 12, 31, 23, 59, 59, int(999*time.Millisecond), time.UTC),
+				time.Date(2024, 12, 31, 23, 59, 59, int(999999*time.Microsecond), time.UTC),
 			},
 		},
 		{
@@ -325,7 +325,7 @@ func TestSQLBuilder_BuildSQL(t *testing.T) {
 				}},
 			},
 			expectedSQL:  "SELECT (COUNT(*)) AS count FROM message_history WHERE (created_at >= $1 AND created_at <= $2)",
-			expectedArgs: []interface{}{"2024-01-01", "2024-03-31"},
+			expectedArgs: []interface{}{"2024-01-01T00:00:00Z", "2024-03-31T23:59:59.999999Z"},
 		},
 		{
 			name: "query with beforeDate filter",
@@ -339,7 +339,7 @@ func TestSQLBuilder_BuildSQL(t *testing.T) {
 				}},
 			},
 			expectedSQL:  "SELECT (COUNT(*)) AS count FROM message_history WHERE created_at < $1",
-			expectedArgs: []interface{}{"2024-01-01"},
+			expectedArgs: []interface{}{"2024-01-01T00:00:00Z"},
 		},
 		{
 			name: "query with multiple new operators",
@@ -365,7 +365,7 @@ func TestSQLBuilder_BuildSQL(t *testing.T) {
 				},
 			},
 			expectedSQL:  "SELECT (COUNT(*)) AS count FROM message_history WHERE broadcast_id IS NOT NULL AND contact_email LIKE $1 AND created_at > $2",
-			expectedArgs: []interface{}{"%.com", "2024-01-01"},
+			expectedArgs: []interface{}{"%.com", "2024-01-01T00:00:00Z"},
 		},
 	}
 
@@ -1910,7 +1910,7 @@ func TestProcessRows(t *testing.T) {
 				TimeDimensions: []TimeDimension{{
 					Dimension:   "created_at",
 					Granularity: "hour",
-					DateRange:   &[2]string{"2024-01-01", "2024-01-01"},
+					DateRange:   &[2]string{"2024-01-01", "2024-01-01T02:59:59Z"},
 				}},
 			},
 			columns: []string{"count", "created_at_hour"},
@@ -2505,12 +2505,14 @@ func TestFillTimeSeriesGaps(t *testing.T) {
 					DateRange:   &[2]string{"2024-01-01", "2024-01-01"},
 				}},
 			},
-			expectedData: []map[string]interface{}{
-				{"count": 5, "created_at_hour": "2024-01-01T10:00:00Z"},
-				{"count": 0, "created_at_hour": "2024-01-01T11:00:00Z"},
-				{"count": 8, "created_at_hour": "2024-01-01T12:00:00Z"},
-			},
-			description: "Should use data-driven approach for hourly same-day ranges",
+			expectedData: func() []map[string]any {
+				rows := make([]map[string]any, 24)
+				for i := range rows {
+					rows[i] = map[string]any{"count": map[int]int{10: 5, 12: 8}[i], "created_at_hour": time.Date(2024, 1, 1, i, 0, 0, 0, time.UTC).Format(time.RFC3339)}
+				}
+				return rows
+			}(),
+			description: "Include every hour of the requested date",
 		},
 		{
 			name: "empty data with time range",

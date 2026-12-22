@@ -23,13 +23,12 @@ func (q *Query) groupWindow() (func(string) string, int) {
 		return nil, 0
 	}
 	order := make([]string, 0, len(q.Dimensions))
-	for field := range q.Order {
+	for _, field := range q.sortKeys() {
 		if !slices.Contains(q.Dimensions, field) {
 			return nil, 0
 		}
 		order = append(order, field)
 	}
-	slices.Sort(order)
 	for _, field := range q.Dimensions {
 		if !slices.Contains(order, field) {
 			order = append(order, field)
@@ -42,7 +41,7 @@ func (q *Query) groupWindow() (func(string) string, int) {
 		}
 		order[i] = pq.QuoteIdentifier(field) + direction
 	}
-	n := len(generateTimeRange(start, end, d.Granularity))
+	n := len(queryBuckets(start, end, d.Granularity, q.GetDefaultTimezone()))
 	if n == 0 || n > maxRows {
 		return nil, 0
 	}

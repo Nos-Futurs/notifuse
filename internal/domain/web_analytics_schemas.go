@@ -25,8 +25,8 @@ func WebAnalyticsSchemas(settings *WebAnalyticsSettings, timezone string) map[st
 	// localTime renders the expression the cyclic dimensions extract from.
 	localTime := func(column string) string {
 		zone := analytics.SanitizeTimezone(timezone)
-		if zone == "" || zone == "UTC" {
-			return column
+		if zone == "" {
+			zone = "UTC"
 		}
 		return fmt.Sprintf("(%s AT TIME ZONE '%s')", column, zone)
 	}
@@ -158,7 +158,7 @@ func WebAnalyticsSchemas(settings *WebAnalyticsSettings, timezone string) map[st
 				"goal_conversions": {Type: "count", Title: "Sessions with Goals", SQL: "*",
 					Filters:     []analytics.MeasureFilter{{SQL: "goal_count > 0"}},
 					Description: "Sessions that fired at least one goal"},
-				"goal_value": {Type: "sum", Title: "Goal Value", SQL: "goal_value"},
+				"goal_value": {Type: "sum", Title: "Goal Value", SQL: "goal_value::numeric"},
 				"contacts": {Type: "count_distinct", Title: "Identified Contacts", SQL: "contact_email",
 					Description: "Distinct contacts identified via identify()"},
 			},
@@ -196,7 +196,7 @@ func WebAnalyticsSchemas(settings *WebAnalyticsSettings, timezone string) map[st
 			PartitionHint: partitionHint,
 			Measures: map[string]analytics.MeasureDefinition{
 				"goals":          {Type: "count", Title: "Goals", SQL: "COUNT(*)"},
-				"sum_goal_value": {Type: "sum", Title: "Total Goal Value", SQL: "goal_value"},
+				"sum_goal_value": {Type: "sum", Title: "Total Goal Value", SQL: "goal_value::numeric"},
 				"avg_goal_value": {Type: "number", Title: "Avg Goal Value", SQL: "ROUND(AVG(goal_value)::numeric, 2)"},
 				"median_goal_value": {Type: "number", Title: "Median Goal Value",
 					SQL: "ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY goal_value))::numeric, 2)"},

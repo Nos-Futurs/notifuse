@@ -64,7 +64,7 @@ func TestSargableTimeRanges(t *testing.T) {
 		require.True(t, ok, "bounds must be bound as instants")
 		assert.Equal(t, time.Date(2026, 7, 31, 22, 0, 0, 0, time.UTC), start.UTC())
 		end := args[1].(time.Time)
-		assert.Equal(t, time.Date(2026, 8, 8, 21, 59, 59, int(999*time.Millisecond), time.UTC), end.UTC())
+		assert.Equal(t, time.Date(2026, 8, 8, 21, 59, 59, int(999999*time.Microsecond), time.UTC), end.UTC())
 	})
 
 	t.Run("DST boundary is handled by the location database", func(t *testing.T) {
@@ -82,7 +82,7 @@ func TestSargableTimeRanges(t *testing.T) {
 		start := args[0].(time.Time).UTC()
 		end := args[1].(time.Time).UTC()
 		assert.Equal(t, time.Date(2026, 3, 27, 23, 0, 0, 0, time.UTC), start, "before the switch: UTC+1")
-		assert.Equal(t, time.Date(2026, 3, 30, 21, 59, 59, int(999*time.Millisecond), time.UTC), end,
+		assert.Equal(t, time.Date(2026, 3, 30, 21, 59, 59, int(999999*time.Microsecond), time.UTC), end,
 			"the end of Mar 30, after the switch: UTC+2")
 	})
 
@@ -106,7 +106,7 @@ func TestSargableTimeRanges(t *testing.T) {
 		assert.NotContains(t, whereClause, "AT TIME ZONE")
 		assert.Equal(t, []interface{}{
 			time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC),
-			time.Date(2026, 8, 8, 23, 59, 59, int(999*time.Millisecond), time.UTC),
+			time.Date(2026, 8, 8, 23, 59, 59, int(999999*time.Microsecond), time.UTC),
 		}, args)
 	})
 
@@ -281,7 +281,7 @@ func TestPartitionHintPruning(t *testing.T) {
 		assert.NotContains(t, sqlStr, "session_date")
 	})
 
-	t.Run("unparseable filter bounds leave the query unpruned rather than wrong", func(t *testing.T) {
+	t.Run("reject malformed date filters before execution", func(t *testing.T) {
 		query := Query{
 			Schema:   "web_sessions",
 			Measures: []string{"sessions"},
@@ -291,8 +291,8 @@ func TestPartitionHintPruning(t *testing.T) {
 				Values:   []string{"last monday", "today"},
 			}},
 		}
-		sqlStr, _ := buildSQL(t, query, extensionTestSchema(hint))
-		assert.NotContains(t, sqlStr, "session_date")
+		_, _, err := NewSQLBuilder().BuildSQL(query, extensionTestSchema(hint))
+		assert.ErrorContains(t, err, "unsupported dateRange bound")
 	})
 
 	t.Run("no hint, no extra predicate; no dateRange, no pruning clause", func(t *testing.T) {
