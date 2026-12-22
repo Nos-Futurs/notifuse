@@ -111,16 +111,3 @@ Start from this fork’s AGPL branch. Describe the user need, include a regressi
 ## Licence and attribution
 
 This fork is distributed under the [GNU Affero General Public License v3.0](LICENSE). The original Notifuse project and its contributors created the v39.1 codebase. [Upstream documentation](https://docs.notifuse.com) may describe features or installation images from newer releases.
-
-## 🌟 Why Choose Notifuse?
-
-- **💰 Cost-Effective**: Self-hosted solution with no per-email pricing
-- **🔒 Privacy-First**: Your data stays on your infrastructure
-- **🛠️ Customizable**: Open-source with extensive customization options
-- **📈 Scalable**: Built to handle millions of emails
-- **🚀 Modern**: Built with modern technologies and best practices
-- **🔧 Developer-Friendly**: Comprehensive API and webhook support
-
----
-
-**Ready to get started?** [Try the live demo](https://demo.notifuse.com/console/signin?email=demo@notifuse.com) or [deploy your own instance](https://docs.notifuse.com) in minutes.
