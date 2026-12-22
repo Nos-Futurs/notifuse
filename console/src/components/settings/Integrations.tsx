@@ -22,7 +22,7 @@ import {
   Row,
   Col,
   Table,
-  AutoComplete
+  AutoComplete, Tabs
 } from 'antd'
 import { useLingui } from '@lingui/react/macro'
 
@@ -102,8 +102,10 @@ const formatConnectedOn = (value?: string): string => {
   return at && !Number.isNaN(at.getTime()) ? at.toLocaleDateString() : '\u2014'
 }
 
+import {SigningDomains} from './SigningDomains'
 // Component Props
 interface IntegrationsProps {
+  assistant?: boolean
   workspace: Workspace | null
   onSave: (updatedWorkspace: Workspace) => Promise<void>
   loading: boolean
@@ -527,8 +529,11 @@ const constructProviderFromForm = (formValues: EmailProviderFormValues): EmailPr
 }
 
 // Main Integrations component
-export function Integrations({ workspace, onSave, loading, isOwner }: IntegrationsProps) {
+export function Integrations({ workspace, onSave, loading, isOwner, assistant }: IntegrationsProps) {
   const { t } = useLingui()
+  const [section,setSection]=useState(assistant?'ai':'email')
+  const group=(kind:string)=>kind==='supabase'||kind==='zapier'?'apps':kind==='llm'||kind==='firecrawl'||kind.startsWith('llm-')?'ai':'email'
+  const visible=(workspace?.integrations??[]).filter(i=>group(i.type)===section)
   // State for providers
   const [emailProviderForm] = Form.useForm()
   const rateLimitPerMinute = Form.useWatch('rate_limit_per_minute', emailProviderForm)
@@ -1249,7 +1254,7 @@ export function Integrations({ workspace, onSave, loading, isOwner }: Integratio
   const renderAvailableIntegrations = () => {
     return (
       <>
-        {emailProviders.map((provider) => (
+        {section==='email' && emailProviders.map((provider) => (
           <div
             key={`${provider.type}-${provider.kind}`}
             onClick={() => handleSelectProviderType(provider.kind)}
@@ -1274,7 +1279,7 @@ export function Integrations({ workspace, onSave, loading, isOwner }: Integratio
         ))}
 
         {/* Supabase Integration */}
-        <div
+        {section==='apps' && (        <div
           key="supabase"
           onClick={() => handleSelectSupabase()}
           className="flex justify-between items-center p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-all cursor-pointer mb-4 relative"
@@ -1294,10 +1299,10 @@ export function Integrations({ workspace, onSave, loading, isOwner }: Integratio
           >
             Configure
           </Button>
-        </div>
+        </div>)}
 
         {/* LLM Providers */}
-        {llmProviders.map((provider) => (
+        {section==='ai' && llmProviders.map((provider) => (
           <div
             key={`${provider.type}-${provider.kind}`}
             onClick={() => handleSelectLLMProvider(provider.kind)}
@@ -1322,7 +1327,7 @@ export function Integrations({ workspace, onSave, loading, isOwner }: Integratio
         ))}
 
         {/* Firecrawl */}
-        <div
+        {section==='ai' && (        <div
           onClick={() => handleSelectFirecrawl()}
           className="flex justify-between items-center p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-all cursor-pointer mb-4 relative"
         >
@@ -1341,10 +1346,10 @@ export function Integrations({ workspace, onSave, loading, isOwner }: Integratio
           >
             Configure
           </Button>
-        </div>
+        </div>)}
 
         {/* Zapier */}
-        <div
+        {section==='apps' && (        <div
           onClick={() => handleSelectZapier()}
           className="flex justify-between items-center p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-all cursor-pointer mb-4 relative"
         >
@@ -1363,7 +1368,7 @@ export function Integrations({ workspace, onSave, loading, isOwner }: Integratio
           >
             {t`Connect`}
           </Button>
-        </div>
+        </div>)}
       </>
     )
   }
@@ -1376,7 +1381,7 @@ export function Integrations({ workspace, onSave, loading, isOwner }: Integratio
 
     return (
       <>
-        {workspace?.integrations.map((integration) => {
+        {visible.map((integration) => {
           if (integration.type === 'email' && integration.email_provider) {
             return (
               <div key={integration.id} className="mb-4">
@@ -2632,13 +2637,14 @@ export function Integrations({ workspace, onSave, loading, isOwner }: Integratio
   return (
     <>
       <SettingsSectionHeader
-        title={t`Integrations`}
+        title={assistant?t`AI models`:t`Integrations`}
         description={t`Connect and manage external services`}
       />
 
-      {isOwner && (workspace?.integrations?.length ?? 0) > 0 && (
+      {!assistant && <Tabs activeKey={section} onChange={setSection} items={[{key:'email',label:t`Email sending`},{key:'apps',label:t`Apps`},{key:'ai',label:t`AI models`}]}/>}
+      {isOwner && visible.length > 0 && (
         <div style={{ textAlign: 'right', marginBottom: 16 }}>
-          <Dropdown menu={{ items: integrationMenuItems }} trigger={['click']}>
+          <Dropdown menu={{ items: integrationMenuItems.filter(item=>group(item.key)===section) }} trigger={['click']}>
             <Button type="primary" size="small" ghost>
               {t`Add Integration`} <FontAwesomeIcon icon={faChevronDown} />
             </Button>
@@ -2647,7 +2653,7 @@ export function Integrations({ workspace, onSave, loading, isOwner }: Integratio
       )}
 
       {/* Check and display alert for missing email provider configuration */}
-      {workspace && (
+      {section==='email' && workspace && (
         <>
           {(!workspace.settings.transactional_email_provider_id ||
             !workspace.settings.marketing_email_provider_id) && (
@@ -2675,10 +2681,11 @@ export function Integrations({ workspace, onSave, loading, isOwner }: Integratio
         </>
       )}
 
-      {(workspace?.integrations?.length ?? 0) === 0
+      {visible.length === 0
         ? renderAvailableIntegrations()
         : renderWorkspaceIntegrations()}
 
+      {section==='email' && isOwner && workspace && <SigningDomains key={workspace.id} workspace={workspace} onSave={onSave}/>}
       {/* Provider Configuration Drawer */}
       {renderProviderDrawer()}
 

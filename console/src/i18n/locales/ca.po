@@ -15366,3 +15366,39 @@ msgstr "Obre la consola completa per veure aquesta pàgina."
 #: src/layouts/PhoneWorkspace.tsx
 msgid "Menu"
 msgstr "Menú"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Email sending"
+msgstr "Enviament de correus"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Apps"
+msgstr "Aplicacions"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "AI models"
+msgstr "Models d’IA"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Email tracking"
+msgstr "Seguiment de correus"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Mismatch"
+msgstr "No coincideix"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Check the TXT record and try again."
+msgstr "Comprova el registre TXT i torna-ho a provar."
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Publish the TXT record for your sending domain to sign SMTP emails."
+msgstr "Publica el registre TXT del domini d’enviament per signar els correus SMTP."
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Replace this key and stop signing until the new TXT record is published?"
+msgstr "Vols substituir la clau i suspendre la signatura fins que es publiqui el nou registre TXT?"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Delete this key and stop signing for this domain?"
+msgstr "Vols eliminar la clau i deixar de signar per a aquest domini?"

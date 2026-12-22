@@ -22,6 +22,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sesv2 v1.66.3
 	github.com/aws/smithy-go v1.27.6
 	github.com/coreos/go-oidc/v3 v3.19.0
+	github.com/emersion/go-msgauth v0.7.1
 	github.com/emersion/go-sasl v0.0.0-20241020182733-b788ff22d5a6
 	github.com/emersion/go-smtp v0.25.1
 	github.com/felixge/httpsnoop v1.0.4

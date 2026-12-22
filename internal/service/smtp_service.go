@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/signing"
 	"github.com/Notifuse/notifuse/pkg/logger"
 	"github.com/wneessen/go-mail"
 	"golang.org/x/net/idna"
@@ -497,6 +498,7 @@ func sendRawEmailWithSettings(settings *domain.SMTPSettings, from string, to []s
 
 // SMTPService implements the domain.EmailProviderService interface for SMTP
 type SMTPService struct {
+	domains        *signing.Manager
 	logger         logger.Logger
 	oauth2Provider OAuth2TokenProvider
 }
@@ -649,13 +651,21 @@ func (s *SMTPService) SendEmail(ctx context.Context, request domain.SendEmailPro
 		return fmt.Errorf("failed to write message: %w", err)
 	}
 
+	wire := buf.Bytes()
+	if s.domains != nil && request.WorkspaceID != "" {
+		signed, err := s.domains.Sign(ctx, request.WorkspaceID, request.FromAddress, wire)
+		if err != nil {
+			return fmt.Errorf("SMTP signing: %w", err)
+		}
+		wire = signed
+	}
 	// Send using native net/smtp (avoids BODY=8BITMIME extension issues - fix for issue #172)
 	// Use sendRawEmailWithSettings for OAuth2 support
 	if err := sendRawEmailWithSettings(
 		smtpSettings,
 		request.FromAddress,
 		recipients,
-		buf.Bytes(),
+		wire,
 		s.oauth2Provider,
 	); err != nil {
 		return fmt.Errorf("failed to send email: %w", err)

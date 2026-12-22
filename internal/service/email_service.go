@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/signing"
 	"github.com/Notifuse/notifuse/pkg/logger"
 	"github.com/Notifuse/notifuse/pkg/notifuse_mjml"
 	"github.com/Notifuse/notifuse/pkg/tracing"
@@ -56,6 +57,9 @@ func NewEmailService(
 
 	// Initialize provider services
 	smtpService := NewSMTPServiceWithOAuth2(logger, oauth2TokenService)
+	if workspaceRepo != nil {
+		smtpService.domains = &signing.Manager{Workspaces: workspaceRepo}
+	}
 	sesService := NewSESService(authService, logger)
 	sparkPostService := NewSparkPostService(httpClient, authService, logger)
 	postmarkService := NewPostmarkService(httpClient, authService, logger)

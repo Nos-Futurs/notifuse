@@ -420,3 +420,25 @@ test('captcha snippet shares only the public key',async ({ authenticatedPageWith
   await page.getByRole('button',{name:'Save Changes'}).click()
   await expect.poll(()=>payload).toMatchObject({settings:{captcha_update:{site_key:'public-test-key',secret:'test-secret',enabled:true}}})
 })
+
+test('signing domain controls and provider tabs',async ({authenticatedPageWithData:page},info)=>{
+  let state='pending'
+  const domain=()=>({domain:'example.org',selector:'nf1',status:state,dns_record:{name:'nf1._domainkey.example.org',value:'v=DKIM1; k=rsa; p='+'a'.repeat(392)},used_by:[]})
+  await page.route('**/api/workspaces.listDKIMDomains*',r=>r.fulfill({json:{domains:[domain()]}}))
+  await page.route('**/api/workspaces.verifyDKIMDomain',r=>{
+    expect(r.request().postDataJSON()).toEqual({workspace_id:'test-workspace',domain:'example.org'})
+    state='published'
+    return r.fulfill({json:{domain:domain(),check:{result:'ok'}}})
+  })
+  await page.goto('/console/workspace/test-workspace/settings/domains')
+  await expect(page.getByText('nf1._domainkey.example.org')).toBeVisible()
+  await page.getByRole('button',{name:'Check',exact:true}).click()
+  await expect(page.getByText('Published',{exact:true})).toBeVisible()
+  await page.screenshot({path:info.outputPath('signing.png')})
+  await expect(page.getByRole('switch',{name:'Track clicks'})).toBeVisible()
+  await page.getByRole('tab',{name:'Apps'}).click()
+  await expect(page.getByText('Supabase',{exact:true}).first()).toBeVisible()
+  await expect(page.getByText('DKIM',{exact:true})).toHaveCount(0)
+  await page.getByRole('tab',{name:'AI models'}).click()
+  await expect(page.getByText('Firecrawl',{exact:true}).first()).toBeVisible()
+})

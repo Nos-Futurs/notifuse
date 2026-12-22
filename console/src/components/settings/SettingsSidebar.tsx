@@ -16,6 +16,7 @@ import { useLingui } from '@lingui/react/macro'
 export const SETTINGS_SECTIONS = [
   'team',
   'integrations',
+  'ai',
   'webhooks',
   'custom-fields',
   'smtp-bridge',
@@ -132,6 +133,9 @@ export function SettingsSidebar({ activeSection, onSectionChange, isOwner, compa
 
   // Add danger zone only for owners
   if (isOwner) {
+    menuItems.push({
+      key: 'ai', icon: <SettingOutlined />, label: t`AI models`
+    })
     menuItems.push({
       key: 'security', icon: <SafetyOutlined />, label: t`Security`
     })

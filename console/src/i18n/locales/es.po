@@ -15366,3 +15366,39 @@ msgstr "Abre la consola completa para ver esta página."
 #: src/layouts/PhoneWorkspace.tsx
 msgid "Menu"
 msgstr "Menú"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Email sending"
+msgstr "Envío de correos"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Apps"
+msgstr "Aplicaciones"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "AI models"
+msgstr "Modelos de IA"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Email tracking"
+msgstr "Seguimiento de correos"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Mismatch"
+msgstr "No coincide"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Check the TXT record and try again."
+msgstr "Comprueba el registro TXT e inténtalo de nuevo."
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Publish the TXT record for your sending domain to sign SMTP emails."
+msgstr "Publica el registro TXT del dominio de envío para firmar los correos SMTP."
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Replace this key and stop signing until the new TXT record is published?"
+msgstr "¿Sustituir la clave y suspender la firma hasta publicar el nuevo registro TXT?"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Delete this key and stop signing for this domain?"
+msgstr "¿Eliminar la clave y dejar de firmar para este dominio?"

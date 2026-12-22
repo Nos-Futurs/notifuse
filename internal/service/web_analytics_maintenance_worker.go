@@ -6,6 +6,7 @@ import (
 
 	"github.com/Notifuse/notifuse/internal/database/schema"
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/signing"
 	"github.com/Notifuse/notifuse/pkg/logger"
 )
 
@@ -107,6 +108,11 @@ func (w *WebAnalyticsMaintenanceWorker) RunOnce(ctx context.Context) {
 		}
 		if err != nil {
 			w.logger.WithField("workspace_id", workspace.ID).WithField("error", err.Error()).Error("Could not expire contact opt-outs")
+		}
+		if db != nil {
+			if err := (signing.Manager{Workspaces: w.workspaceRepo}).Refresh(ctx, db); err != nil {
+				w.logger.WithField("workspace_id", workspace.ID).WithField("error", err.Error()).Warn("Signing domain verification failed")
+			}
 		}
 		if workspace.Settings.WebAnalytics == nil {
 			continue

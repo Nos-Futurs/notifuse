@@ -15366,3 +15366,39 @@ msgstr "Open the full console to view this page."
 #: src/layouts/PhoneWorkspace.tsx
 msgid "Menu"
 msgstr "Menu"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Email sending"
+msgstr "Email sending"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Apps"
+msgstr "Apps"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "AI models"
+msgstr "AI models"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Email tracking"
+msgstr "Email tracking"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Mismatch"
+msgstr "Mismatch"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Check the TXT record and try again."
+msgstr "Check the TXT record and try again."
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Publish the TXT record for your sending domain to sign SMTP emails."
+msgstr "Publish the TXT record for your sending domain to sign SMTP emails."
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Replace this key and stop signing until the new TXT record is published?"
+msgstr "Replace this key and stop signing until the new TXT record is published?"
+
+#: src/components/settings/SigningDomains.tsx
+msgid "Delete this key and stop signing for this domain?"
+msgstr "Delete this key and stop signing for this domain?"

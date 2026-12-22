@@ -40,13 +40,13 @@ export function WorkspaceSettingsPage() {
   const navigate = useNavigate()
 
   // Get active section from URL or default to 'team'
-  const activeSection: SettingsSection = SETTINGS_SECTIONS.includes(section as SettingsSection)
+  const activeSection: SettingsSection = section === 'domains' ? 'integrations' : SETTINGS_SECTIONS.includes(section as SettingsSection)
     ? (section as SettingsSection)
     : 'team'
 
   useEffect(() => {
     // Redirect to team section if invalid section is provided
-    if (!SETTINGS_SECTIONS.includes(section as SettingsSection)) {
+    if (section !== 'domains' && !SETTINGS_SECTIONS.includes(section as SettingsSection)) {
       navigate({
         to: '/console/workspace/$workspaceId/settings/$section',
         params: { workspaceId, section: 'team' },
@@ -131,9 +131,10 @@ export function WorkspaceSettingsPage() {
             isOwner={isOwner}
           />
         )
+      case 'ai':
       case 'integrations':
         return (
-          <Integrations
+          <Integrations key={activeSection} assistant={activeSection==='ai'}
             workspace={workspace}
             loading={false}
             onSave={handleWorkspaceUpdate}

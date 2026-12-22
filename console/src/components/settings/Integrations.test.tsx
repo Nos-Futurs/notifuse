@@ -12,6 +12,7 @@ import { workspaceService } from '../../services/api/workspace'
 i18n.loadAndActivate({ locale: 'en', messages: {} })
 
 // The component reaches for lists and for AWS on mount; neither is what these tests are about.
+vi.mock('./SigningDomains', () => ({ SigningDomains: () => null }))
 vi.mock('../../services/api/list', () => ({
   listsApi: { list: vi.fn().mockResolvedValue({ lists: [] }) }
 }))
@@ -208,6 +209,7 @@ describe('Integrations — Zapier', () => {
     // The Add Integration dropdown is hidden until the workspace has at least one integration,
     // so on a fresh workspace the catalogue is the only way in.
     renderIntegrations()
+    await userEvent.click(screen.getByRole('tab', {name:'Apps'}))
 
     expect(await screen.findByText('Zapier')).toBeInTheDocument()
   })
@@ -215,6 +217,7 @@ describe('Integrations — Zapier', () => {
   it('offers Zapier in the Add Integration dropdown once an integration exists', async () => {
     const user = userEvent.setup()
     renderIntegrations({ integrations: [zapierIntegration] })
+    await userEvent.click(screen.getByRole('tab', {name:'Apps'}))
 
     await user.click(screen.getByRole('button', { name: /Add Integration/ }))
 
@@ -223,6 +226,7 @@ describe('Integrations — Zapier', () => {
 
   it('renders a connected Zapier card with its label and key address', async () => {
     renderIntegrations({ integrations: [zapierIntegration] })
+    await userEvent.click(screen.getByRole('tab', {name:'Apps'}))
 
     expect(await screen.findByText('Marketing')).toBeInTheDocument()
     expect(screen.getByText(ZAPIER_KEY_EMAIL)).toBeInTheDocument()
@@ -233,6 +237,7 @@ describe('Integrations — Zapier', () => {
     // api_key_email off it unguarded would take the whole Integrations screen down.
     const settingsless = { ...zapierIntegration, zapier_settings: undefined }
     renderIntegrations({ integrations: [settingsless] })
+    await userEvent.click(screen.getByRole('tab', {name:'Apps'}))
 
     expect(await screen.findByText('Type: zapier')).toBeInTheDocument()
     expect(screen.queryByText(ZAPIER_KEY_EMAIL)).not.toBeInTheDocument()
@@ -241,6 +246,7 @@ describe('Integrations — Zapier', () => {
   it('connects Zapier and refreshes the workspace without closing the token panel', async () => {
     const user = userEvent.setup()
     const { onSave } = renderIntegrations()
+    await userEvent.click(screen.getByRole('tab', {name:'Apps'}))
 
     await user.click(await screen.findByText('Zapier'))
     const label = await screen.findByLabelText('Label')
@@ -266,6 +272,7 @@ describe('Integrations — Zapier', () => {
       integrations: [zapierIntegration],
       isOwner: false
     })
+    await userEvent.click(screen.getByRole('tab', {name:'Apps'}))
 
     expect(await screen.findByText(ZAPIER_KEY_EMAIL)).toBeInTheDocument()
     expect(container.querySelector('[data-icon="pen-to-square"]')).toBeNull()
@@ -275,6 +282,7 @@ describe('Integrations — Zapier', () => {
   it('warns that deleting a Zapier connection revokes its key', async () => {
     const user = userEvent.setup()
     const { container } = renderIntegrations({ integrations: [zapierIntegration] })
+    await userEvent.click(screen.getByRole('tab', {name:'Apps'}))
 
     await user.click(
       container.querySelector('[data-icon="trash-can"]')?.closest('button') as HTMLElement

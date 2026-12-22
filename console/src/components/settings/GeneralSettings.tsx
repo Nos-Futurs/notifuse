@@ -1,6 +1,7 @@
+import {TrackingFields} from './TrackingFields'
 import { nameCount } from '../../utils/fieldLimits'
 import { useCallback, useEffect, useState } from 'react'
-import { Form, Input, Select, App, Switch, Descriptions } from 'antd'
+import { Form, Input, Select, App, Descriptions } from 'antd'
 import { useLingui } from '@lingui/react/macro'
 import { Workspace } from '../../services/api/types'
 import { workspaceService } from '../../services/api/workspace'
@@ -255,21 +256,7 @@ export function GeneralSettings({ workspace, onWorkspaceUpdate, isOwner }: Gener
           />
         </Form.Item>
 
-        <div className="flex flex-wrap gap-x-10">
-          <Form.Item name={['email_tracking', 'opens_enabled']} label={t`Track opens`} valuePropName="checked">
-            <Switch />
-          </Form.Item>
-          <Form.Item name={['email_tracking', 'clicks_enabled']} label={t`Track clicks`} valuePropName="checked">
-            <Switch />
-          </Form.Item>
-        </div>
-        <Form.Item name={['email_tracking', 'unknown_consent']} label={t`Contacts without recorded consent`}>
-          <Select options={[
-            { value: 'track', label: t`Use workspace settings` },
-            { value: 'no_track', label: t`Do not track` }
-          ]} />
-        </Form.Item>
-
+        <TrackingFields />
         <Form.Item
           name="custom_endpoint_url"
           label={t`Custom Endpoint URL`}
