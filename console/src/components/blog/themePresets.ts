@@ -639,6 +639,7 @@ const defaultTheme: ThemePreset = {
   <div class="newsletter-form">
     <h3 class="mb-2">Stay curious.</h3>
     <form>
+      <input type="text" name="honeypot" autocomplete="off" tabindex="-1" aria-hidden="true" hidden />
       <input type="email" placeholder="Enter your email" class="newsletter-input" required />
       <button type="submit" class="newsletter-button">
         Subscribe
@@ -2347,7 +2348,7 @@ function preservePreviewParameter(previewVersion) {
  * @param {string} firstName - Contact first name (optional)
  * @returns {Promise<{success: boolean, data?: any, error?: string}>}
  */
-async function subscribeToNewsletter(email, firstName = null) {
+async function subscribeToNewsletter(email, firstName = null, honeypot = "") {
   try {
     const response = await fetch(\`\${NOTIFUSE_CONFIG.domain}/subscribe\`, {
       method: 'POST',
@@ -2356,6 +2357,7 @@ async function subscribeToNewsletter(email, firstName = null) {
       },
       body: JSON.stringify({
         workspace_id: NOTIFUSE_CONFIG.workspaceId,
+        honeypot,
         contact: {
           email: email,
           first_name: firstName || null
@@ -2480,7 +2482,7 @@ function initNewsletterForms() {
       setButtonLoading(submitButton, true);
 
       // Subscribe
-      const result = await subscribeToNewsletter(email);
+      const result = await subscribeToNewsletter(email, null, form.elements.honeypot?.value || "");
 
       // Reset loading state
       setButtonLoading(submitButton, false);

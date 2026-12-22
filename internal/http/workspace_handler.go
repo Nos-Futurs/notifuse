@@ -23,9 +23,15 @@ type WorkspaceHandler struct {
 
 	// webAnalyticsCacheInvalidator, when set, drops the ingest path's cached
 	// settings of a workspace after they change.
+	blogInvalidator              func()
 	webAnalyticsCacheInvalidator func(workspaceID string)
 
 	isDemo bool
+}
+
+func (h *WorkspaceHandler) WithBlogInvalidator(clear func()) *WorkspaceHandler {
+	h.blogInvalidator = clear
+	return h
 }
 
 // WithWebAnalyticsCacheInvalidator wires the ingest settings-cache
@@ -251,6 +257,9 @@ func (h *WorkspaceHandler) handleUpdate(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	if req.Settings.CaptchaUpdate != nil && h.blogInvalidator != nil {
+		h.blogInvalidator()
+	}
 	redactWorkspaceForCaller(r.Context(), workspace)
 	writeJSON(w, http.StatusOK, workspace)
 }

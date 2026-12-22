@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -53,6 +54,7 @@ func (h *NotificationCenterHandler) RegisterRoutes(mux *http.ServeMux) {
 	// Register public routes
 	mux.HandleFunc("/preferences", h.handlePreferences)
 	mux.HandleFunc("/subscribe", h.handleSubscribe)
+	mux.HandleFunc("GET /signup.js", serveSignup)
 	// first-party notification center unsubscribe (widget + console), JSON body
 	mux.HandleFunc("/unsubscribe", h.handleUnsubscribe)
 	// RFC 8058 one-click unsubscribe target baked into the List-Unsubscribe email header
@@ -163,8 +165,11 @@ func (h *NotificationCenterHandler) handleSubscribe(w http.ResponseWriter, r *ht
 		return
 	}
 
+	if req.Honeypot != "" {
+		writeJSON(w, http.StatusOK, map[string]bool{"success": true})
+		return
+	}
 	if err := req.Validate(); err != nil {
-		h.logger.WithField("error", err.Error()).Error("Failed to validate request")
 		WriteJSONError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -191,6 +196,10 @@ func (h *NotificationCenterHandler) handleSubscribe(w http.ResponseWriter, r *ht
 	fromAPI := false
 
 	if err := h.listService.SubscribeToLists(r.Context(), &req, fromAPI); err != nil {
+		if errors.Is(err, domain.ErrCaptcha) {
+			WriteJSONError(w, err.Error(), http.StatusBadRequest)
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to subscribe to lists")
 
 		// Return specific error for non-public lists (matches OpenAPI spec)

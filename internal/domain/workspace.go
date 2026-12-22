@@ -431,6 +431,9 @@ func (b *BlogSettings) Scan(value interface{}) error {
 
 // WorkspaceSettings contains configurable workspace settings
 type WorkspaceSettings struct {
+	Captcha                      *CaptchaConfig         `json:"captcha,omitempty"`
+	CaptchaUpdate                *CaptchaInput          `json:"captcha_update,omitempty"`
+	CaptchaCiphertext            string                 `json:"captcha_ciphertext,omitempty"`
 	EmailTracking                *EmailTrackingSettings `json:"email_tracking,omitempty"`
 	WebsiteURL                   string                 `json:"website_url,omitempty"`
 	LogoURL                      string                 `json:"logo_url,omitempty"`
@@ -589,6 +592,7 @@ func (ws *WorkspaceSettings) ResolveEndpoint(apiEndpoint string) string {
 
 // Value implements the driver.Valuer interface for database serialization
 func (b WorkspaceSettings) Value() (driver.Value, error) {
+	b.CaptchaUpdate = nil
 	return json.Marshal(b)
 }
 
@@ -841,6 +845,8 @@ func (w Workspace) MarshalJSON() ([]byte, error) {
 		w.Integrations = []Integration{}
 	}
 	w.Settings.EncryptedSecretKey = ""
+	w.Settings.CaptchaCiphertext = ""
+	w.Settings.CaptchaUpdate = nil
 	return json.Marshal(Alias(w))
 }
 

@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from '@tanstack/react-router'
-import { Layout } from 'antd'
+import { Grid, Layout } from 'antd'
 import { useLingui } from '@lingui/react/macro'
 import { workspaceService } from '../services/api/workspace'
 import { Workspace, WorkspaceMember } from '../services/api/types'
 import { WorkspaceMembers } from '../components/settings/WorkspaceMembers'
+import { CaptchaSettings } from '../components/settings/CaptchaSettings'
 import { GeneralSettings } from '../components/settings/GeneralSettings'
 import { SMTPBridgeSettings } from '../components/settings/SMTPBridgeSettings'
 import { Integrations } from '../components/settings/Integrations'
@@ -24,6 +25,7 @@ const { Sider, Content } = Layout
 
 export function WorkspaceSettingsPage() {
   const { t } = useLingui()
+  const compact = Grid.useBreakpoint().md === false
   const { workspaceId, section } = useParams({
     from: '/console/workspace/$workspaceId/settings/$section'
   })
@@ -150,6 +152,8 @@ export function WorkspaceSettingsPage() {
         )
       case 'smtp-bridge':
         return <SMTPBridgeSettings />
+      case 'security':
+        return isOwner && workspace ? <CaptchaSettings workspace={workspace} onSaved={handleWorkspaceUpdate} /> : null
       case 'general':
         return (
           <GeneralSettings
@@ -184,8 +188,10 @@ export function WorkspaceSettingsPage() {
   }
 
   return (
-    <Layout style={{ minHeight: 'calc(100vh - 48px)' }}>
-      <Sider
+    <Layout style={{ flexDirection: compact ? 'column' : 'row', minHeight: 'calc(100vh - 48px)' }}>
+      {compact ? (
+        <SettingsSidebar compact activeSection={activeSection} onSectionChange={handleSectionChange} isOwner={isOwner} />
+      ) : <Sider
         width={250}
         style={{
           borderRight: '1px solid #f0f0f0',
@@ -197,7 +203,7 @@ export function WorkspaceSettingsPage() {
           onSectionChange={handleSectionChange}
           isOwner={isOwner}
         />
-      </Sider>
+      </Sider>}
       <Layout>
         <Content>
           <div style={{ maxWidth: '700px', padding: '24px' }}>{renderSection()}</div>

@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"html"
 	"strconv"
 	"strings"
 	"time"
@@ -1306,6 +1307,7 @@ func (s *BlogService) RenderHomePage(ctx context.Context, workspaceID string, pa
 		}
 	}
 
+	html = protectSignup(html, workspace)
 	html = liquid.InjectFeedDiscoveryTags(html, blogTitleForDiscovery(workspace), "")
 	return html, nil
 }
@@ -1479,6 +1481,7 @@ func (s *BlogService) RenderPostPage(ctx context.Context, workspaceID, categoryS
 		}
 	}
 
+	html = protectSignup(html, workspace)
 	html = liquid.InjectFeedDiscoveryTags(html, blogTitleForDiscovery(workspace), categorySlug)
 	return html, nil
 }
@@ -1998,6 +2001,19 @@ func (s *BlogService) RenderCategoryPage(ctx context.Context, workspaceID, categ
 		}
 	}
 
+	html = protectSignup(html, workspace)
 	html = liquid.InjectFeedDiscoveryTags(html, blogTitleForDiscovery(workspace), categorySlug)
 	return html, nil
+}
+
+func protectSignup(page string, ws *domain.Workspace) string {
+	c := ws.Settings.Captcha
+	if c == nil || !c.Enabled {
+		return page
+	}
+	tag := fmt.Sprintf(`<script defer src="/signup.js" data-workspace="%s" data-sitekey="%s"></script>`, html.EscapeString(ws.ID), html.EscapeString(c.SiteKey))
+	if i := strings.LastIndex(page, "</body>"); i >= 0 {
+		return page[:i] + tag + page[i:]
+	}
+	return page + tag
 }

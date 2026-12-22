@@ -479,6 +479,13 @@ SubscribeToListsRequest:
     - contact
     - list_ids
   properties:
+    bot_protection_token:
+      type: string
+      maxLength: 2048
+      description: Turnstile response for the subscribe action when captcha is enabled on public sign-ups.
+    honeypot:
+      type: string
+      description: Leave this field empty.
     resubscribe:
       type: boolean
       default: false

@@ -328,10 +328,12 @@ type ListStats struct {
 }
 
 type SubscribeToListsRequest struct {
-	Resubscribe bool     `json:"resubscribe,omitempty"`
-	WorkspaceID string   `json:"workspace_id"`
-	Contact     Contact  `json:"contact"`
-	ListIDs     []string `json:"list_ids"`
+	BotProtectionToken string   `json:"bot_protection_token,omitempty"`
+	Honeypot           string   `json:"honeypot,omitempty"`
+	Resubscribe        bool     `json:"resubscribe,omitempty"`
+	WorkspaceID        string   `json:"workspace_id"`
+	Contact            Contact  `json:"contact"`
+	ListIDs            []string `json:"list_ids"`
 }
 
 func (r *SubscribeToListsRequest) Validate() (err error) {

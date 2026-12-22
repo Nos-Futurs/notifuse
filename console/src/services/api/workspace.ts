@@ -37,6 +37,8 @@ export interface BlogSettings {
 }
 
 export interface WorkspaceSettings {
+  captcha?: { enabled: boolean; site_key: string }
+  captcha_update?: { enabled: boolean; site_key: string; secret?: string }
   website_url?: string
   logo_url?: string | null
   cover_url?: string | null

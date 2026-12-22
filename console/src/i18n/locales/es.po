@@ -15322,3 +15322,27 @@ msgstr "{0} clics de {clicksBase} correos con seguimiento"
 
 msgid "Unique clicks ÷ {recipients} emails with click tracking."
 msgstr "Clics únicos ÷ {recipients} correos con seguimiento de clics."
+
+#: src/components/settings/CaptchaSettings.tsx
+msgid "Captcha"
+msgstr "Captcha"
+
+#: src/components/settings/CaptchaSettings.tsx
+msgid "Site key"
+msgstr "Clave del sitio"
+
+#: src/components/settings/CaptchaSettings.tsx
+msgid "Secret key"
+msgstr "Clave secreta"
+
+#: src/components/settings/CaptchaSettings.tsx
+msgid "Enable captcha"
+msgstr "Activar captcha"
+
+#: src/components/settings/CaptchaSettings.tsx
+msgid "Protect public sign-up forms with Cloudflare Turnstile. Blog forms are protected automatically."
+msgstr "Protege los formularios públicos con Cloudflare Turnstile. Los formularios del blog se protegen automáticamente."
+
+#: src/components/settings/CaptchaSettings.tsx
+msgid "Before enabling, add this script to external pages that submit sign-ups using fetch."
+msgstr "Antes de activarlo, añade este script a las páginas externas que envían inscripciones con fetch."

@@ -1,6 +1,7 @@
-import { Menu, Divider } from 'antd'
+import { Menu, Divider, Select } from 'antd'
 import {
   TeamOutlined,
+  SafetyOutlined,
   TagsOutlined,
   SettingOutlined,
   ExclamationCircleOutlined,
@@ -19,6 +20,7 @@ export const SETTINGS_SECTIONS = [
   'custom-fields',
   'smtp-bridge',
   'general',
+  'security',
   'blog',
   'web-analytics',
   'danger-zone'
@@ -29,10 +31,11 @@ export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
 interface SettingsSidebarProps {
   activeSection: SettingsSection
   onSectionChange: (section: SettingsSection) => void
+  compact?: boolean
   isOwner: boolean
 }
 
-export function SettingsSidebar({ activeSection, onSectionChange, isOwner }: SettingsSidebarProps) {
+export function SettingsSidebar({ activeSection, onSectionChange, isOwner, compact }: SettingsSidebarProps) {
   const { t } = useLingui()
 
   const menuItems = [
@@ -130,12 +133,28 @@ export function SettingsSidebar({ activeSection, onSectionChange, isOwner }: Set
   // Add danger zone only for owners
   if (isOwner) {
     menuItems.push({
+      key: 'security', icon: <SafetyOutlined />, label: t`Security`
+    })
+    menuItems.push({
       key: 'danger-zone',
       icon: <ExclamationCircleOutlined />,
       label: t`Danger Zone`
     })
   }
 
+  if (compact) {
+    return (
+      <div className="px-5 pt-4">
+        <Select
+          aria-label={t`Settings`}
+          className="w-full"
+          value={activeSection}
+          onChange={onSectionChange}
+          options={menuItems.map(({key, label}) => ({value:key, label}))}
+        />
+      </div>
+    )
+  }
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div className="text-xl font-medium pt-6 pl-6">{t`Settings`}</div>

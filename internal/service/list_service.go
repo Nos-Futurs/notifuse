@@ -298,6 +298,11 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 		isAuthenticated = true
 	}
 
+	if !isAuthenticated && workspace.Settings.Captcha != nil && workspace.Settings.Captcha.Enabled {
+		if !captchaVerified(ctx, workspace.Settings, payload.BotProtectionToken, turnstileClient) {
+			return nil, domain.ErrCaptcha
+		}
+	}
 	if !hasBearerToken && (payload.Contact.TrackingOpensConsent != nil || payload.Contact.TrackingClicksConsent != nil) {
 		payload.Contact.TrackingConsentSource = "subscribe"
 	}

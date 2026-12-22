@@ -401,3 +401,22 @@ test('chooses email tracking separately', async ({ authenticatedPageWithData: pa
     settings: {email_tracking_enabled:true, email_tracking:{opens_enabled:false, clicks_enabled:true, unknown_consent:'no_track'}}
   })
 })
+
+test('captcha snippet shares only the public key',async ({ authenticatedPageWithData: page },info)=>{
+  let payload: unknown
+  await page.route('**/api/workspaces.update*',route=>{
+    payload=route.request().postDataJSON()
+    return route.fulfill({json:{success:true}})
+  })
+  await page.goto('/console/workspace/test-workspace/settings/security')
+  await page.getByLabel('Site key').fill('public-test-key')
+  await page.getByLabel('Secret key',{exact:true}).fill('test-secret')
+  await page.getByRole('switch',{name:'Enable captcha'}).click()
+  const snippet=page.getByText(/<script defer/)
+  await expect(snippet).toContainText('public-test-key')
+  await expect.poll(async () => (await snippet.boundingBox())?.width).toBeGreaterThan(280)
+  await expect(snippet).not.toContainText('test-secret')
+  await page.screenshot({path:info.outputPath('captcha.png'),animations:'disabled'})
+  await page.getByRole('button',{name:'Save Changes'}).click()
+  await expect.poll(()=>payload).toMatchObject({settings:{captcha_update:{site_key:'public-test-key',secret:'test-secret',enabled:true}}})
+})

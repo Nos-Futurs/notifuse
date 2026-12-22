@@ -1292,7 +1292,11 @@ func (a *App) InitHandlers() error {
 		a.logger,
 		a.config.Security.SecretKey,
 		a.config.IsDemo(),
-	).WithWebAnalyticsCacheInvalidator(a.webAnalyticsService.InvalidateWorkspaceCache)
+	).WithWebAnalyticsCacheInvalidator(a.webAnalyticsService.InvalidateWorkspaceCache).WithBlogInvalidator(func() {
+		if a.blogCache != nil {
+			a.blogCache.Clear()
+		}
+	})
 	contactHandler := httpHandler.NewContactHandler(a.contactService, getJWTSecret, a.logger)
 	listHandler := httpHandler.NewListHandler(a.listService, getJWTSecret, a.logger)
 	contactListHandler := httpHandler.NewContactListHandler(a.contactListService, getJWTSecret, a.logger)

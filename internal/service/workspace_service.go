@@ -372,6 +372,9 @@ func (s *WorkspaceService) UpdateWorkspace(ctx context.Context, id string, name 
 	// which was which. Restore the stored value for each setting the body never
 	// named, before anything reads settings.
 	settings.PreserveOmitted(existingWorkspace.Settings)
+	if err := existingWorkspace.Settings.SetCaptcha(settings.CaptchaUpdate); err != nil {
+		return nil, domain.NewValidationError(err.Error())
+	}
 	preserveFileManagerSecret(&settings.FileManager, existingWorkspace.Settings.FileManager)
 
 	// This assignment list is an allowlist, and the omissions are deliberate. Blog
