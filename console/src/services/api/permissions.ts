@@ -619,10 +619,6 @@ export const PERMISSION_DESCRIPTORS: Record<
           action: msg`Send a real test email through a chosen integration and sender; cc or bcc additionally needs Contacts read`,
         },
         {
-          endpoint: "/api/email.testProvider",
-          action: msg`Send a real test email through the workspace's stored provider credentials`,
-        },
-        {
           endpoint: "SMTP bridge (SMTP submission, not an HTTP route)",
           action: msg`Send a transactional notification by SMTP using the key's API email address as the username — the same gate as /api/transactional.send`,
         },

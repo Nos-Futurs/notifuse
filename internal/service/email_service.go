@@ -93,19 +93,17 @@ func (s *EmailService) TestEmailProvider(ctx context.Context, workspaceID string
 	defer tracing.EndSpan(span, nil)
 
 	// Authenticate user
-	ctx, _, userWorkspace, err := s.authService.AuthenticateUserForWorkspace(ctx, workspaceID)
+	ctx, caller, userWorkspace, err := s.authService.AuthenticateUserForWorkspace(ctx, workspaceID)
 	if err != nil {
 		tracing.MarkSpanError(ctx, err)
 		return err
 	}
 
-	// This sends a real email through the workspace's stored provider credentials,
-	// so it is a send and gated like one.
-	if !userWorkspace.HasPermission(domain.PermissionResourceTransactional, domain.PermissionTypeWrite) {
+	if caller == nil || caller.Type != domain.UserTypeUser || userWorkspace == nil || userWorkspace.Role != "owner" {
 		return domain.NewPermissionError(
-			domain.PermissionResourceTransactional,
+			domain.PermissionResourceWorkspace,
 			domain.PermissionTypeWrite,
-			"Insufficient permissions: write access to transactional required",
+			"Only workspace owners may test a provider",
 		)
 	}
 
