@@ -1163,7 +1163,18 @@ func (r *MessageHistoryRepository) DeleteForEmail(ctx context.Context, workspace
 	// columns on these rows, so dropping them would rewrite every broadcast's
 	// history. '{}' rather than NULL because the column is NOT NULL.
 	redactedEmail := "DELETED_EMAIL"
-	query := `UPDATE message_history SET contact_email = $1, clicked_links = NULL, message_data = '{}'::jsonb WHERE contact_email = $2`
+	query := `WITH candidates AS (
+ SELECT DISTINCT a->>'checksum' AS checksum FROM message_history m
+ CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(m.attachments)='array' THEN m.attachments ELSE '[]' END) a
+ WHERE m.contact_email=$2
+ ), files AS (
+ DELETE FROM message_attachments f USING candidates c
+ WHERE f.checksum=c.checksum AND NOT EXISTS (
+ SELECT 1 FROM message_history other WHERE other.contact_email<>$2
+ AND other.attachments @> jsonb_build_array(jsonb_build_object('checksum',c.checksum))
+ )
+ )
+ UPDATE message_history SET contact_email = $1, clicked_links = NULL, message_data = '{}'::jsonb, channel_options = NULL, attachments = NULL, status_info = NULL WHERE contact_email = $2`
 
 	result, err := workspaceDB.ExecContext(ctx, query, redactedEmail, email)
 	if err != nil {

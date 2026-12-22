@@ -540,15 +540,20 @@ func (r *contactRepository) DeleteContact(ctx context.Context, workspaceID strin
 		return fmt.Errorf("failed to get workspace connection: %w", err)
 	}
 
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
-	query, args, err := psql.Delete("contacts").
-		Where(sq.Eq{"email": email}).
-		ToSql()
-	if err != nil {
-		return fmt.Errorf("failed to build delete query: %w", err)
-	}
-
-	result, err := workspaceDB.ExecContext(ctx, query, args...)
+	// A single statement operates on the pre-delete snapshot, leaving
+	// contact.deleted deliveries emitted by the DELETE itself untouched.
+	// The node execution foreign key cascades from contact_automations.
+	const query = `WITH journeys AS (
+ DELETE FROM contact_automations WHERE contact_email=$1
+ ), entries AS (
+ DELETE FROM automation_trigger_log WHERE contact_email=$1
+ ), deliveries AS (
+ DELETE FROM webhook_deliveries
+ WHERE lower(payload->>'email')=$1 OR lower(payload#>>'{contact,email}')=$1
+ OR lower(payload#>>'{custom_event,email}')=$1
+ )
+ DELETE FROM contacts WHERE email = $1`
+	result, err := workspaceDB.ExecContext(ctx, query, email)
 	if err != nil {
 		return fmt.Errorf("failed to delete contact: %w", err)
 	}
