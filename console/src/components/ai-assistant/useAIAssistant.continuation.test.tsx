@@ -1245,7 +1245,7 @@ describe('useAIAssistant turn identity and streaming state', () => {
     expect(calls).toHaveLength(1)
     expect(JSON.stringify(result.current.messages)).toBe(lastRender)
     expect(
-      consoleError.mock.calls.some((args) => String(args[0]).includes('unmounted component'))
+      consoleError.mock.calls.some((args: unknown[]) => String(args[0]).includes('unmounted component'))
     ).toBe(false)
   })
 

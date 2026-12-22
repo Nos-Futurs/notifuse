@@ -59,7 +59,8 @@ export function WorkspaceLayout() {
   })
   const { signout, workspaces, user, refreshWorkspaces } = useAuth()
   const navigate = useNavigate()
-  const mobile = Grid.useBreakpoint().md === false
+  const screens = Grid.useBreakpoint()
+  const mobile = Boolean(screens.xs || (screens.sm && !screens.md))
   const [menuOpen, setMenuOpen] = useState(false)
   const [compact, setCollapsed] = useState(false)
   const collapsed = !mobile && compact

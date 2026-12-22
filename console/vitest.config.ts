@@ -17,9 +17,11 @@ export default defineConfig({
     }
   },
   resolve: {
-    alias: {
-      '@': '/src'
-    },
+    alias: [
+      // Resolve both dynamic imports and vi.mock calls to the compiled catalog.
+      { find: /^(.*\/locales\/[^/]+)\.po(?:\?import)?$/, replacement: '$1.js' },
+      { find: '@', replacement: '/src' }
+    ],
     mainFields: ['module', 'jsnext:main', 'jsnext', 'main']
   }
 })
