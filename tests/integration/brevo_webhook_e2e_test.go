@@ -44,10 +44,36 @@ func TestBrevoWebhookE2E(t *testing.T) {
 		require.NoError(t, err)
 		defer resp.Body.Close()
 		require.Equal(t, status, resp.StatusCode)
+		require.NotEmpty(t, resp.Header.Get("X-Request-ID"))
 		if status == http.StatusTooManyRequests {
 			assert.Equal(t, "60", resp.Header.Get("Retry-After"))
 		}
 	}
+
+	t.Run("mismatched recipient leaves both contacts untouched", func(t *testing.T) {
+		original, err := factory.CreateContact(workspace.ID)
+		require.NoError(t, err)
+		other, err := factory.CreateContact(workspace.ID)
+		require.NoError(t, err)
+		list, err := factory.CreateList(workspace.ID)
+		require.NoError(t, err)
+		for _, addr := range []string{original.Email, other.Email} {
+			_, err = factory.CreateContactList(workspace.ID, testutil.WithContactListEmail(addr), testutil.WithContactListListID(list.ID), testutil.WithContactListStatus(domain.ContactListStatusActive))
+			require.NoError(t, err)
+		}
+		msg, err := factory.CreateMessageHistory(workspace.ID, testutil.WithMessageHistoryContactEmail(original.Email), testutil.WithMessageTemplate(template.ID), func(m *domain.MessageHistory) { m.ListID = &list.ID })
+		require.NoError(t, err)
+		send(t, domain.BrevoWebhookEvent{Event: "hard_bounce", Email: other.Email, MessageID: "<provider-" + msg.ID + ">", XMailinCustom: "notifuse_message_id:" + msg.ID, EventTime: time.Now().Unix()}, http.StatusOK)
+		require.Nil(t, fetchMessageByID(t, application, workspace.ID, msg.ID).BouncedAt)
+		for _, addr := range []string{original.Email, other.Email} {
+			member, err := application.GetContactListRepository().GetContactListByIDs(context.Background(), workspace.ID, addr, list.ID)
+			require.NoError(t, err)
+			require.Equal(t, domain.ContactListStatusActive, member.Status)
+			var count int
+			require.NoError(t, db.QueryRow("SELECT count(*) FROM inbound_webhook_events WHERE recipient_email=$1", addr).Scan(&count))
+			require.Zero(t, count)
+		}
+	})
 
 	for _, eventName := range []string{"delivered", "hard_bounce", "invalid_email", "spam", "soft_bounce", "blocked"} {
 		t.Run(eventName, func(t *testing.T) {

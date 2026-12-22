@@ -9,6 +9,7 @@ import (
 
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/http/middleware"
 	"github.com/Notifuse/notifuse/internal/service"
 	"github.com/Notifuse/notifuse/internal/service/queue"
 	"github.com/Notifuse/notifuse/pkg/logger"
@@ -161,7 +162,7 @@ func (sm *ServerManager) Start() error {
 
 	// Create HTTP server
 	sm.server = &http.Server{
-		Handler:      sm.app.GetMux(),
+		Handler:      middleware.WithRequestID(sm.app.GetMux()),
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 	}
@@ -224,7 +225,7 @@ func (sm *ServerManager) StartLive(ctx context.Context) error {
 
 	// 4. Build HTTP server on the pre-bound listener.
 	sm.server = &http.Server{
-		Handler:      sm.app.GetMux(),
+		Handler:      middleware.WithRequestID(sm.app.GetMux()),
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 	}
@@ -301,7 +302,7 @@ func (sm *ServerManager) StartLiveDirect(ctx context.Context) error {
 	}
 
 	sm.server = &http.Server{
-		Handler:      sm.app.GetMux(),
+		Handler:      middleware.WithRequestID(sm.app.GetMux()),
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 	}
