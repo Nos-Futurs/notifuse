@@ -18,6 +18,7 @@ import (
 
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/pkg/logger"
+	"github.com/Notifuse/notifuse/pkg/safehttpclient"
 )
 
 const (
@@ -245,9 +246,7 @@ func NewWebhookDeliveryWorker(
 	opts ...WebhookDeliveryWorkerOption,
 ) *WebhookDeliveryWorker {
 	if httpClient == nil {
-		httpClient = &http.Client{
-			Timeout: 30 * time.Second,
-		}
+		httpClient = NewWebhookClient(30 * time.Second)
 	}
 
 	worker := &WebhookDeliveryWorker{
@@ -1483,4 +1482,13 @@ func (w *WebhookDeliveryWorker) SendTestWebhook(ctx context.Context, workspaceID
 	defer resp.Body.Close()
 
 	return resp.StatusCode, readLimitedResponseBody(resp), nil
+}
+
+// NewWebhookClient confines customer-configured callbacks to public networks.
+// A redirect must never forward the original credentials or contact payload.
+func NewWebhookClient(timeout time.Duration) *http.Client {
+	client := safehttpclient.New()
+	client.Timeout = timeout
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return errors.New("webhook redirects are disabled") }
+	return client
 }

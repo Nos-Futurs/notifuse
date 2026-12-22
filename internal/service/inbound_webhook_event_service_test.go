@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -93,6 +94,7 @@ func TestProcessWebhook_Success(t *testing.T) {
 
 		// Expect message history to be updated with the bounce status - using batch method
 		messageHistoryRepo := mocks.NewMockMessageHistoryRepository(ctrl)
+		messageHistoryRepo.EXPECT().DeliveryTargets(gomock.Any(), gomock.Any(), gomock.Any()).Return(map[string]string{"message1": "test@example.com"}, nil).Times(1)
 		messageHistoryRepo.EXPECT().SetStatusesIfNotSet(
 			gomock.Any(),
 			workspaceID,
@@ -166,6 +168,7 @@ func TestProcessWebhook_Success(t *testing.T) {
 
 		// Expect message history to be updated with the delivery status - using batch method
 		messageHistoryRepo := mocks.NewMockMessageHistoryRepository(ctrl)
+		messageHistoryRepo.EXPECT().DeliveryTargets(gomock.Any(), gomock.Any(), gomock.Any()).Return(map[string]string{"message1": "test@example.com"}, nil).Times(1)
 		messageHistoryRepo.EXPECT().SetStatusesIfNotSet(
 			gomock.Any(),
 			workspaceID,
@@ -260,6 +263,7 @@ func TestProcessWebhook_Success(t *testing.T) {
 
 		// Create service
 		messageHistoryRepo := mocks.NewMockMessageHistoryRepository(ctrl)
+		messageHistoryRepo.EXPECT().DeliveryTargets(gomock.Any(), gomock.Any(), gomock.Any()).Return(map[string]string{"message1": "test@example.com"}, nil).Times(1)
 		service := &InboundWebhookEventService{
 			repo:               repo,
 			authService:        authService,
@@ -457,8 +461,17 @@ func TestProcessSESWebhook(t *testing.T) {
 		rawPayload, err := json.Marshal(payload)
 		require.NoError(t, err)
 
+		local := *service
+		calls := 0
+		local.httpClient = &http.Client{Transport: snsTestTransport(func(req *http.Request) (*http.Response, error) {
+			calls++
+			require.Equal(t, http.MethodGet, req.Method)
+			require.Equal(t, payload.SubscribeURL, req.URL.String())
+			return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(""))}, nil
+		})}
+		defer func() { require.Equal(t, 1, calls) }()
 		// Call method
-		events, err := service.processSESWebhook(integrationID, rawPayload)
+		events, err := local.processSESWebhook(integrationID, rawPayload)
 
 		// Assert - should return empty events but no error
 		assert.NoError(t, err)
@@ -2303,6 +2316,7 @@ func TestProcessWebhook_AdditionalScenarios(t *testing.T) {
 	workspaceRepo := mocks.NewMockWorkspaceRepository(ctrl)
 	contactRepo := mocks.NewMockContactRepository(ctrl)
 	messageHistoryRepo := mocks.NewMockMessageHistoryRepository(ctrl)
+	messageHistoryRepo.EXPECT().DeliveryTargets(gomock.Any(), gomock.Any(), gomock.Any()).Return(map[string]string{"message1": "test@example.com"}, nil).Times(4)
 
 	service := &InboundWebhookEventService{
 		repo:               repo,
@@ -2417,15 +2431,7 @@ func TestProcessWebhook_AdditionalScenarios(t *testing.T) {
 
 		// Setup expectations
 		workspaceRepo.EXPECT().GetByID(gomock.Any(), workspaceID).Return(workspace, nil)
-		repo.EXPECT().StoreEvents(gomock.Any(), workspaceID, gomock.Any()).Return(nil)
-		// Should NOT call SetStatusesIfNotSet since there's no message ID
-		messageHistoryRepo.EXPECT().SetStatusesIfNotSet(gomock.Any(), workspaceID, gomock.Any()).DoAndReturn(
-			func(ctx context.Context, wsID string, updates []domain.MessageEventUpdate) error {
-				// Should be empty since no message ID
-				assert.Equal(t, 0, len(updates))
-				return nil
-			})
-
+		// No storage, suppression or status call is expected without an ID.
 		// Call method
 		err = service.ProcessWebhook(context.Background(), workspaceID, integrationID, rawPayload)
 		assert.NoError(t, err)
@@ -2522,6 +2528,7 @@ func TestProcessWebhook_UpdatesMessageHistory(t *testing.T) {
 	workspaceRepo := mocks.NewMockWorkspaceRepository(ctrl)
 	contactRepo := mocks.NewMockContactRepository(ctrl)
 	messageHistoryRepo := mocks.NewMockMessageHistoryRepository(ctrl)
+	messageHistoryRepo.EXPECT().DeliveryTargets(gomock.Any(), gomock.Any(), gomock.Any()).Return(map[string]string{"message123": "test@example.com"}, nil).Times(1)
 
 	// Create service
 	service := &InboundWebhookEventService{
@@ -2607,6 +2614,7 @@ func TestProcessWebhook_UpdatesMessageHistoryWithMultipleEvents(t *testing.T) {
 	workspaceRepo := mocks.NewMockWorkspaceRepository(ctrl)
 	contactRepo := mocks.NewMockContactRepository(ctrl)
 	messageHistoryRepo := mocks.NewMockMessageHistoryRepository(ctrl)
+	messageHistoryRepo.EXPECT().DeliveryTargets(gomock.Any(), gomock.Any(), gomock.Any()).Return(map[string]string{"message123": "test1@example.com", "message456": "test2@example.com"}, nil).Times(1)
 
 	// Create service
 	service := &InboundWebhookEventService{
@@ -2736,6 +2744,7 @@ func newClassificationTestService(t *testing.T) (
 
 	workspaceRepo := mocks.NewMockWorkspaceRepository(ctrl)
 	messageHistoryRepo := mocks.NewMockMessageHistoryRepository(ctrl)
+	messageHistoryRepo.EXPECT().DeliveryTargets(gomock.Any(), gomock.Any(), gomock.Any()).Return(map[string]string{"msg-1": "hard@example.com", "msg-2": "soft@example.com", "msg-3": "chronic@example.com", "msg-4": "expired@example.com", "msg-5": "big@example.com", "m-h": "hard@example.com", "m-s1": "soft1@example.com", "m-s2": "soft2@example.com"}, nil).Times(1)
 	contactRepo := mocks.NewMockContactRepository(ctrl)
 
 	service := &InboundWebhookEventService{
@@ -3253,4 +3262,30 @@ func TestInboundWebhookEventService_PermissionEnforcement(t *testing.T) {
 		assert.Nil(t, result)
 		assert.IsType(t, &domain.PermissionError{}, err)
 	})
+}
+
+type snsTestTransport func(*http.Request) (*http.Response, error)
+
+func (f snsTestTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestDeliveryCorrelation(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	history := mocks.NewMockMessageHistoryRepository(ctrl)
+	svc := &InboundWebhookEventService{messageHistoryRepo: history}
+	ctx := context.Background()
+	id, missing := "one", "unknown"
+	valid := &domain.InboundWebhookEvent{MessageID: &id, RecipientEmail: " User@Example.org "}
+	repeat := &domain.InboundWebhookEvent{MessageID: &id, RecipientEmail: "user@example.org"}
+	batch := []*domain.InboundWebhookEvent{nil, {}, {MessageID: &id, RecipientEmail: "other@example.org"}, valid, {MessageID: &missing, RecipientEmail: "user@example.org"}, repeat}
+	history.EXPECT().DeliveryTargets(ctx, "ws", []string{id, missing}).Return(map[string]string{id: "user@example.org"}, nil)
+	got, err := svc.correlateDeliveries(ctx, "ws", batch)
+	require.NoError(t, err)
+	require.Len(t, got, 2)
+	require.Same(t, valid, got[0])
+	require.Same(t, repeat, got[1])
+	require.Equal(t, "user@example.org", valid.RecipientEmail)
+	history.EXPECT().DeliveryTargets(ctx, "ws", []string{id}).Return(nil, context.DeadlineExceeded)
+	got, err = svc.correlateDeliveries(ctx, "ws", got)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.Empty(t, got)
 }

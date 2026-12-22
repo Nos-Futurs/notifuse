@@ -1,7 +1,6 @@
 package http
 
 import (
-	"io"
 	"net/http"
 	"strings"
 
@@ -63,15 +62,13 @@ func (h *SupabaseWebhookHandler) handleAuthEmailWebhook(w http.ResponseWriter, r
 		Info("Received Supabase auth email webhook")
 
 	// Read the request body
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		h.logger.WithField("error", err.Error()).Error("Failed to read webhook request body")
-		WriteJSONError(w, "Failed to read request body", http.StatusBadRequest)
+	body, ok := acceptHook(w, r, 1<<20, h.logger)
+	if !ok {
 		return
 	}
 
 	// Process the webhook
-	err = h.supabaseService.ProcessAuthEmailHook(r.Context(), workspaceID, integrationID, body, webhookID, webhookTimestamp, webhookSignature)
+	err := h.supabaseService.ProcessAuthEmailHook(r.Context(), workspaceID, integrationID, body, webhookID, webhookTimestamp, webhookSignature)
 	if err != nil {
 		h.logger.WithField("error", err.Error()).
 			WithField("workspace_id", workspaceID).
@@ -120,15 +117,13 @@ func (h *SupabaseWebhookHandler) handleUserCreatedWebhook(w http.ResponseWriter,
 		Info("Received Supabase user created webhook")
 
 	// Read the request body
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		h.logger.WithField("error", err.Error()).Error("Failed to read webhook request body")
-		WriteJSONError(w, "Failed to read request body", http.StatusBadRequest)
+	body, ok := acceptHook(w, r, 1<<20, h.logger)
+	if !ok {
 		return
 	}
 
 	// Process the webhook
-	err = h.supabaseService.ProcessUserCreatedHook(r.Context(), workspaceID, integrationID, body, webhookID, webhookTimestamp, webhookSignature)
+	err := h.supabaseService.ProcessUserCreatedHook(r.Context(), workspaceID, integrationID, body, webhookID, webhookTimestamp, webhookSignature)
 
 	if err != nil {
 		// Check if this is a rejection error (e.g., disposable email)

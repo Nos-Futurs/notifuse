@@ -1108,7 +1108,7 @@ type WebhookNodeExecutor struct {
 // NewWebhookNodeExecutor creates a new webhook node executor
 func NewWebhookNodeExecutor(log logger.Logger) *WebhookNodeExecutor {
 	return &WebhookNodeExecutor{
-		httpClient: &http.Client{Timeout: 30 * time.Second},
+		httpClient: NewWebhookClient(30 * time.Second),
 		logger:     log,
 	}
 }

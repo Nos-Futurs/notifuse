@@ -5,7 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
-	"net/url"
+
 	"strings"
 
 	"github.com/Notifuse/notifuse/internal/domain"
@@ -165,20 +165,7 @@ func validateURL(rawURL string) error {
 		return fmt.Errorf("URL is required")
 	}
 
-	parsed, err := url.Parse(rawURL)
-	if err != nil {
-		return fmt.Errorf("invalid URL: %w", err)
-	}
-
-	if parsed.Scheme != "http" && parsed.Scheme != "https" {
-		return fmt.Errorf("URL must use http or https scheme")
-	}
-
-	if parsed.Host == "" {
-		return fmt.Errorf("URL must have a host")
-	}
-
-	return nil
+	return domain.CheckWebhookTarget(rawURL)
 }
 
 // normalizeIDFilter collapses an empty list_ids / segment_ids filter to nil so that

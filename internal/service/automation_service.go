@@ -5,6 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/Notifuse/notifuse/internal/domain"
@@ -84,6 +87,9 @@ func (s *AutomationService) Get(ctx context.Context, workspaceID, automationID s
 		return nil, fmt.Errorf("failed to get automation: %w", err)
 	}
 
+	if !userWorkspace.HasPermission(domain.PermissionResourceAutomations, domain.PermissionTypeWrite) {
+		automation = automationForReader(automation)
+	}
 	return automation, nil
 }
 
@@ -107,6 +113,12 @@ func (s *AutomationService) List(ctx context.Context, workspaceID string, filter
 		return nil, 0, fmt.Errorf("failed to list automations: %w", err)
 	}
 
+	if !userWorkspace.HasPermission(domain.PermissionResourceAutomations, domain.PermissionTypeWrite) {
+		automations = slices.Clone(automations)
+		for i, a := range automations {
+			automations[i] = automationForReader(a)
+		}
+	}
 	return automations, count, nil
 }
 
@@ -481,4 +493,38 @@ func (s *AutomationService) GetContactNodeExecutions(ctx context.Context, worksp
 	}
 
 	return contactAutomation, entries, nil
+}
+
+// Copy only the paths containing credentials. The runner and editors may
+// still be using the original definition.
+func automationForReader(a *domain.Automation) *domain.Automation {
+	if a == nil {
+		return nil
+	}
+	var view *domain.Automation
+	for i, n := range a.Nodes {
+		if n == nil || n.Type != domain.NodeTypeWebhook {
+			continue
+		}
+		for k := range n.Config {
+			if !strings.EqualFold(k, "secret") {
+				continue
+			}
+			if view == nil {
+				clone := *a
+				clone.Nodes = slices.Clone(a.Nodes)
+				view = &clone
+			}
+			if view.Nodes[i] == n {
+				node := *n
+				node.Config = maps.Clone(n.Config)
+				view.Nodes[i] = &node
+			}
+			delete(view.Nodes[i].Config, k)
+		}
+	}
+	if view != nil {
+		return view
+	}
+	return a
 }

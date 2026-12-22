@@ -13,6 +13,7 @@ import (
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/pkg/crypto"
 	"github.com/Notifuse/notifuse/pkg/tracing"
+	"github.com/lib/pq"
 )
 
 // MessageHistoryRepository implements domain.MessageHistoryRepository
@@ -1169,4 +1170,30 @@ func (r *MessageHistoryRepository) DeleteForEmail(ctx context.Context, workspace
 	_ = rows
 
 	return nil
+}
+
+// DeliveryTargets uses one array parameter regardless of the provider's batch
+// size. Fetch only the two columns needed for correlation.
+func (r *MessageHistoryRepository) DeliveryTargets(ctx context.Context, workspaceID string, ids []string) (map[string]string, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	db, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.QueryContext(ctx, "SELECT id, contact_email FROM message_history WHERE id = ANY($1)", pq.Array(ids))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	targets := make(map[string]string, len(ids))
+	for rows.Next() {
+		var id, address string
+		if err := rows.Scan(&id, &address); err != nil {
+			return nil, err
+		}
+		targets[id] = address
+	}
+	return targets, rows.Err()
 }

@@ -1104,12 +1104,16 @@ func (a *App) InitServices() error {
 	)
 
 	// Initialize webhook delivery worker
+	outboundHooks := service.NewWebhookClient(10 * time.Second)
+	if a.config.Tracing.Enabled {
+		outboundHooks = tracing.WrapHTTPClient(outboundHooks)
+	}
 	a.webhookDeliveryWorker = service.NewWebhookDeliveryWorker(
 		a.webhookSubscriptionRepo,
 		a.webhookDeliveryRepo,
 		a.workspaceRepo,
 		a.logger,
-		httpClient,
+		outboundHooks,
 	)
 
 	// Initialize email queue worker for processing marketing emails (broadcasts & automations)
@@ -1440,7 +1444,7 @@ func (a *App) Start() error {
 	}
 
 	// Apply CORS middleware
-	handler = middleware.CORSMiddleware(handler)
+	handler = middleware.WithRequestID(middleware.CORSMiddleware(handler))
 
 	addr := fmt.Sprintf("%s:%d", a.config.Server.Host, a.config.Server.Port)
 	a.logger.WithField("address", addr).

@@ -100,6 +100,7 @@ func TestBrevoWebhookPipeline(t *testing.T) {
 			repo := mocks.NewMockInboundWebhookEventRepository(ctrl)
 			workspaceRepo := mocks.NewMockWorkspaceRepository(ctrl)
 			history := mocks.NewMockMessageHistoryRepository(ctrl)
+			history.EXPECT().DeliveryTargets(gomock.Any(), "workspace", []string{"internal-id"}).Return(map[string]string{"internal-id": "recipient@example.com"}, nil)
 			contacts := mocks.NewMockContactRepository(ctrl)
 			log := pkgmocks.NewMockLogger(ctrl)
 			log.EXPECT().WithField(gomock.Any(), gomock.Any()).Return(log).AnyTimes()

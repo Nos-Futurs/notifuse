@@ -408,6 +408,11 @@ func (n *AutomationNode) Validate() error {
 		return fmt.Errorf("config is required")
 	}
 
+	if n.Type == NodeTypeWebhook {
+		if raw, ok := n.Config["url"].(string); ok && raw != "" {
+			return CheckWebhookTarget(raw)
+		}
+	}
 	// Reject a definitively-invalid add_to_list subscription status at save time,
 	// so the enum drift that used to fail per-contact at execution surfaces
 	// immediately instead. Incompleteness (e.g. no list picked yet) is left to

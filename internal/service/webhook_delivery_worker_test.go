@@ -308,7 +308,7 @@ func TestWebhookDeliveryWorker_processWorkspaceDeliveries(t *testing.T) {
 	workspaceID := "workspace1"
 
 	t.Run("returns error when getting pending deliveries fails", func(t *testing.T) {
-		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, &http.Client{Timeout: 30 * time.Second})
 
 		mockDeliveryRepo.EXPECT().GetPendingForWorkspace(ctx, workspaceID, 100).
 			Return(nil, errors.New("database error"))
@@ -319,7 +319,7 @@ func TestWebhookDeliveryWorker_processWorkspaceDeliveries(t *testing.T) {
 	})
 
 	t.Run("returns nil when no pending deliveries", func(t *testing.T) {
-		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, &http.Client{Timeout: 30 * time.Second})
 
 		mockDeliveryRepo.EXPECT().GetPendingForWorkspace(ctx, workspaceID, 100).
 			Return([]*domain.WebhookDelivery{}, nil)
@@ -329,7 +329,7 @@ func TestWebhookDeliveryWorker_processWorkspaceDeliveries(t *testing.T) {
 	})
 
 	t.Run("drains the row when the subscription is genuinely gone", func(t *testing.T) {
-		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, &http.Client{Timeout: 30 * time.Second})
 
 		delivery := &domain.WebhookDelivery{
 			ID:             "delivery1",
@@ -355,7 +355,7 @@ func TestWebhookDeliveryWorker_processWorkspaceDeliveries(t *testing.T) {
 	})
 
 	t.Run("releases the row when the lookup fails for any other reason", func(t *testing.T) {
-		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, &http.Client{Timeout: 30 * time.Second})
 
 		delivery := &domain.WebhookDelivery{
 			ID:             "delivery1",
@@ -392,7 +392,7 @@ func TestWebhookDeliveryWorker_processWorkspaceDeliveries(t *testing.T) {
 	})
 
 	t.Run("drains the row when subscription is disabled", func(t *testing.T) {
-		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, &http.Client{Timeout: 30 * time.Second})
 
 		delivery := &domain.WebhookDelivery{
 			ID:             "delivery1",
@@ -422,7 +422,7 @@ func TestWebhookDeliveryWorker_processWorkspaceDeliveries(t *testing.T) {
 	})
 
 	t.Run("returns on context cancellation", func(t *testing.T) {
-		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, &http.Client{Timeout: 30 * time.Second})
 
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel() // Cancel immediately
@@ -445,7 +445,7 @@ func TestWebhookDeliveryWorker_processWorkspaceDeliveries(t *testing.T) {
 	})
 
 	t.Run("caches subscriptions to avoid repeated lookups", func(t *testing.T) {
-		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, &http.Client{Timeout: 30 * time.Second})
 
 		// Create a test server that will receive the webhooks
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -533,7 +533,7 @@ func TestWebhookDeliveryWorker_deliverWebhook(t *testing.T) {
 		}))
 		defer server.Close()
 
-		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, server.Client())
 
 		delivery := &domain.WebhookDelivery{
 			ID:             "delivery1",
@@ -564,7 +564,7 @@ func TestWebhookDeliveryWorker_deliverWebhook(t *testing.T) {
 		}))
 		defer server.Close()
 
-		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, server.Client())
 
 		delivery := &domain.WebhookDelivery{
 			ID:             "delivery1",
@@ -627,7 +627,7 @@ func TestWebhookDeliveryWorker_deliverWebhook(t *testing.T) {
 		}))
 		defer server.Close()
 
-		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+		worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, server.Client())
 
 		delivery := &domain.WebhookDelivery{
 			ID:             "delivery1",
@@ -895,7 +895,7 @@ func TestWebhookDeliveryWorker_retryScheduling(t *testing.T) {
 			}))
 			defer server.Close()
 
-			worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+			worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, server.Client())
 
 			delivery := &domain.WebhookDelivery{
 				ID:             "delivery1",
@@ -1097,7 +1097,7 @@ func TestWebhookDeliveryWorker_SendTestWebhook(t *testing.T) {
 	mockWorkspaceRepo := mocks.NewMockWorkspaceRepository(ctrl)
 	mockLogger := pkgmocks.NewMockLogger(ctrl)
 
-	worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, nil)
+	worker := NewWebhookDeliveryWorker(mockSubRepo, mockDeliveryRepo, mockWorkspaceRepo, mockLogger, &http.Client{Timeout: 30 * time.Second})
 	ctx := context.Background()
 	workspaceID := "workspace1"
 
@@ -1897,7 +1897,7 @@ func TestWebhookDeliveryWorker_responsePolicy(t *testing.T) {
 		server := respondWith(t, http.StatusGone)
 		subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 		deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
-		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 
 		sub := &domain.WebhookSubscription{
 			ID: "sub-1", URL: server.URL, Secret: testWebhookSecret, Enabled: true,
@@ -1921,7 +1921,7 @@ func TestWebhookDeliveryWorker_responsePolicy(t *testing.T) {
 		server := respondWith(t, http.StatusGone)
 		subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 		deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
-		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 
 		sub := &domain.WebhookSubscription{
 			ID: "sub-1", URL: server.URL, Secret: testWebhookSecret, Enabled: true,
@@ -1954,7 +1954,7 @@ func TestWebhookDeliveryWorker_responsePolicy(t *testing.T) {
 		server := respondWith(t, http.StatusGone)
 		subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 		deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
-		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 
 		sub := &domain.WebhookSubscription{
 			ID: "sub-1", URL: server.URL, Secret: testWebhookSecret, Enabled: true,
@@ -1979,7 +1979,7 @@ func TestWebhookDeliveryWorker_responsePolicy(t *testing.T) {
 		server := respondWith(t, http.StatusNotFound)
 		subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 		deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
-		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 
 		sub := &domain.WebhookSubscription{ID: "sub-1", URL: server.URL, Secret: testWebhookSecret, Enabled: true}
 
@@ -1998,7 +1998,7 @@ func TestWebhookDeliveryWorker_responsePolicy(t *testing.T) {
 		server := respondWith(t, http.StatusNotFound)
 		subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 		deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
-		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 		worker.failureThreshold = 3
 
 		sub := &domain.WebhookSubscription{
@@ -2036,7 +2036,7 @@ func TestWebhookDeliveryWorker_responsePolicy(t *testing.T) {
 		server := respondWith(t, http.StatusTooManyRequests)
 		subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 		deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
-		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 		worker.failureThreshold = 1
 
 		sub := &domain.WebhookSubscription{ID: "sub-1", URL: server.URL, Secret: testWebhookSecret, Enabled: true}
@@ -2058,7 +2058,7 @@ func TestWebhookDeliveryWorker_responsePolicy(t *testing.T) {
 		server := respondWith(t, http.StatusOK)
 		subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 		deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
-		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 
 		sub := &domain.WebhookSubscription{
 			ID: "sub-1", URL: server.URL, Secret: testWebhookSecret, Enabled: true,
@@ -2083,7 +2083,7 @@ func TestWebhookDeliveryWorker_responsePolicy(t *testing.T) {
 		server := respondWith(t, http.StatusOK)
 		subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 		deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
-		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 
 		sub := &domain.WebhookSubscription{ID: "sub-1", URL: server.URL, Secret: testWebhookSecret, Enabled: true}
 
@@ -2101,7 +2101,7 @@ func TestWebhookDeliveryWorker_responsePolicy(t *testing.T) {
 		server := respondWith(t, http.StatusInternalServerError)
 		subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 		deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
-		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 		worker.failureThreshold = 2
 
 		sub := &domain.WebhookSubscription{
@@ -2128,7 +2128,7 @@ func TestWebhookDeliveryWorker_responsePolicy(t *testing.T) {
 		server := respondWith(t, http.StatusInternalServerError)
 		subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 		deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
-		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 		worker.failureThreshold = 1
 
 		sub := &domain.WebhookSubscription{
@@ -2170,7 +2170,7 @@ func TestWebhookDeliveryWorker_drainsResponseBody(t *testing.T) {
 
 	subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 	deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
-	worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+	worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo, mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 
 	sub := &domain.WebhookSubscription{ID: "sub-1", URL: server.URL, Secret: testWebhookSecret, Enabled: true}
 
@@ -2592,7 +2592,7 @@ func TestWebhookDeliveryWorker_disableReasonDoesNotBlameTheLastStatus(t *testing
 		subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 		deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
 		worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo,
-			mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+			mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 		worker.failureThreshold = 1
 
 		sub := &domain.WebhookSubscription{
@@ -2698,7 +2698,7 @@ func TestWebhookDeliveryWorker_aSuccessEndsTheRunForTheCachedSubscription(t *tes
 	subRepo := mocks.NewMockWebhookSubscriptionRepository(ctrl)
 	deliveryRepo := mocks.NewMockWebhookDeliveryRepository(ctrl)
 	worker := NewWebhookDeliveryWorker(subRepo, deliveryRepo,
-		mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), nil)
+		mocks.NewMockWorkspaceRepository(ctrl), permissiveWebhookLogger(ctrl), &http.Client{Timeout: 30 * time.Second})
 	// One failure is enough, so the only thing standing between this endpoint
 	// and retirement is the window.
 	worker.failureThreshold = 1

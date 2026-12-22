@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -1685,4 +1686,35 @@ func TestAutomationService_Update_OmittedListIDKeepsTheStoredList(t *testing.T) 
 		require.NotNil(t, persisted)
 		assert.Empty(t, persisted.ListID)
 	})
+}
+
+func TestReaderAutomationViews(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repo := mocks.NewMockAutomationRepository(ctrl)
+	auth := mocks.NewMockAuthService(ctrl)
+	svc := NewAutomationService(repo, auth, pkgmocks.NewMockLogger(ctrl))
+	ctx := context.Background()
+	a := createTestAutomationService("a", "w")
+	a.Nodes = []*domain.AutomationNode{nil, {Type: domain.NodeTypeWebhook, Config: map[string]any{"secret": "credential", "Secret": "duplicate", "url": "https://example.org"}}}
+	stored := []*domain.Automation{a}
+	for _, edit := range []bool{false, true} {
+		member := &domain.UserWorkspace{Permissions: domain.UserPermissions{domain.PermissionResourceAutomations: {Read: true, Write: edit}}}
+		auth.EXPECT().AuthenticateUserForWorkspace(ctx, "w").Return(ctx, &domain.User{}, member, nil).Times(2)
+		repo.EXPECT().GetByID(ctx, "w", "a").Return(a, nil)
+		repo.EXPECT().List(ctx, "w", domain.AutomationFilter{}).Return(stored, 1, nil)
+		one, err := svc.Get(ctx, "w", "a")
+		require.NoError(t, err)
+		list, count, err := svc.List(ctx, "w", domain.AutomationFilter{})
+		require.NoError(t, err)
+		require.Equal(t, 1, count)
+		for _, view := range []*domain.Automation{one, list[0]} {
+			raw, err := json.Marshal(view)
+			require.NoError(t, err)
+			assert.Contains(t, string(raw), "https://example.org")
+			assert.Equal(t, edit, strings.Contains(string(raw), "credential"))
+			assert.Equal(t, edit, strings.Contains(string(raw), "duplicate"))
+		}
+		require.Same(t, a, stored[0])
+		require.Equal(t, "credential", a.Nodes[1].Config["secret"])
+	}
 }

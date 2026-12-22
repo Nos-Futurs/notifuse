@@ -319,8 +319,14 @@ func (s *InboundWebhookEventService) ProcessWebhook(ctx context.Context, workspa
 		return fmt.Errorf("failed to process webhook: %w", err)
 	}
 
-	// Store the event
-	// No authentication needed for webhook events as they come from external providers
+	// Do not let an uncorrelated callback affect history or suppress a contact.
+	events, err = s.correlateDeliveries(ctx, workspaceID, events)
+	if err != nil {
+		return fmt.Errorf("correlate delivery events: %w", err)
+	}
+	if len(events) == 0 {
+		return nil
+	}
 	if err := s.repo.StoreEvents(ctx, workspaceID, events); err != nil {
 		// codecov:ignore:start
 		tracing.MarkSpanError(ctx, err)
@@ -1462,4 +1468,39 @@ func (s *InboundWebhookEventService) ListEvents(ctx context.Context, workspaceID
 	}
 
 	return result, nil
+}
+
+// correlateDeliveries preserves event order, even when several callbacks
+// describe the same send. The stored address is authoritative.
+func (s *InboundWebhookEventService) correlateDeliveries(ctx context.Context, workspace string, batch []*domain.InboundWebhookEvent) ([]*domain.InboundWebhookEvent, error) {
+	seen := make(map[string]bool)
+	ids := make([]string, 0, len(batch))
+	candidates := batch[:0]
+	for _, e := range batch {
+		if e == nil || e.MessageID == nil || *e.MessageID == "" || e.RecipientEmail == "" {
+			continue
+		}
+		id := *e.MessageID
+		if !seen[id] {
+			ids = append(ids, id)
+			seen[id] = true
+		}
+		candidates = append(candidates, e)
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	targets, err := s.messageHistoryRepo.DeliveryTargets(ctx, workspace, ids)
+	if err != nil {
+		return nil, err
+	}
+	accepted := candidates[:0]
+	for _, e := range candidates {
+		address := targets[*e.MessageID]
+		if address != "" && strings.EqualFold(address, strings.TrimSpace(e.RecipientEmail)) {
+			e.RecipientEmail = address
+			accepted = append(accepted, e)
+		}
+	}
+	return accepted, nil
 }

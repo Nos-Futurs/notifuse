@@ -177,15 +177,13 @@ func (h *InboundWebhookEventHandler) handleIncomingWebhook(w http.ResponseWriter
 		Info("Received webhook event")
 
 	// Read and parse the request body
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		h.logger.WithField("error", err.Error()).Error("Failed to read webhook request body")
-		WriteJSONError(w, "Failed to read request body", http.StatusBadRequest)
+	body, ok := acceptHook(w, r, 10<<20, h.logger)
+	if !ok {
 		return
 	}
 
 	// Process the webhook event
-	err = h.service.ProcessWebhook(r.Context(), workspaceID, integrationID, body)
+	err := h.service.ProcessWebhook(r.Context(), workspaceID, integrationID, body)
 	if err != nil {
 		h.logger.WithField("error", err.Error()).
 			WithField("workspace_id", workspaceID).

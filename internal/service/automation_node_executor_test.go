@@ -3360,6 +3360,7 @@ func TestWebhookNodeExecutor_Execute_Success(t *testing.T) {
 	defer server.Close()
 
 	executor := NewWebhookNodeExecutor(mockLogger)
+	executor.httpClient = server.Client()
 
 	params := NodeExecutionParams{
 		WorkspaceID: "ws1",
@@ -3412,6 +3413,7 @@ func TestWebhookNodeExecutor_Execute_WithSecret(t *testing.T) {
 	defer server.Close()
 
 	executor := NewWebhookNodeExecutor(mockLogger)
+	executor.httpClient = server.Client()
 
 	secret := "my-secret-token"
 	params := NodeExecutionParams{
@@ -3458,6 +3460,7 @@ func TestWebhookNodeExecutor_Execute_4xxError(t *testing.T) {
 	defer server.Close()
 
 	executor := NewWebhookNodeExecutor(mockLogger)
+	executor.httpClient = server.Client()
 
 	params := NodeExecutionParams{
 		WorkspaceID: "ws1",
@@ -3502,6 +3505,7 @@ func TestWebhookNodeExecutor_Execute_5xxError(t *testing.T) {
 	defer server.Close()
 
 	executor := NewWebhookNodeExecutor(mockLogger)
+	executor.httpClient = server.Client()
 
 	params := NodeExecutionParams{
 		WorkspaceID: "ws1",
@@ -3546,6 +3550,7 @@ func TestWebhookNodeExecutor_Execute_NonJSONResponse(t *testing.T) {
 	defer server.Close()
 
 	executor := NewWebhookNodeExecutor(mockLogger)
+	executor.httpClient = server.Client()
 
 	params := NodeExecutionParams{
 		WorkspaceID: "ws1",
@@ -3627,6 +3632,7 @@ func TestWebhookNodeExecutor_Execute_EmptyResponse(t *testing.T) {
 	defer server.Close()
 
 	executor := NewWebhookNodeExecutor(mockLogger)
+	executor.httpClient = server.Client()
 
 	params := NodeExecutionParams{
 		WorkspaceID: "ws1",

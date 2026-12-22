@@ -350,6 +350,10 @@ func (h *SettingsHandler) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		smtpPassword = currentConfig.SMTPPassword
 	}
 
+	if err := service.ValidateSMTPLogin(reqData.SMTPUsername, smtpPassword); err != nil {
+		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		return
+	}
 	// Handle masked TLS cert/key: if sentinel value, retain existing
 	tlsCert := reqData.SMTPBridgeTLSCertBase64
 	if tlsCert == configuredMask {

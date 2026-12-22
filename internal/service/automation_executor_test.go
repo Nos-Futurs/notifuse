@@ -1146,7 +1146,7 @@ func TestAutomationExecutor_Execute_WebhookNode_Success(t *testing.T) {
 		contactRepo:    mockContactRepo,
 		timelineRepo:   mockTimelineRepo,
 		nodeExecutors: map[domain.NodeType]NodeExecutor{
-			domain.NodeTypeWebhook: NewWebhookNodeExecutor(mockLogger),
+			domain.NodeTypeWebhook: &WebhookNodeExecutor{logger: mockLogger, httpClient: server.Client()},
 		},
 		logger: mockLogger,
 	}
@@ -1237,7 +1237,7 @@ func TestAutomationExecutor_Execute_WebhookNode_WithSecret(t *testing.T) {
 		contactRepo:    mockContactRepo,
 		timelineRepo:   mockTimelineRepo,
 		nodeExecutors: map[domain.NodeType]NodeExecutor{
-			domain.NodeTypeWebhook: NewWebhookNodeExecutor(mockLogger),
+			domain.NodeTypeWebhook: &WebhookNodeExecutor{logger: mockLogger, httpClient: server.Client()},
 		},
 		logger: mockLogger,
 	}
@@ -1308,7 +1308,7 @@ func TestAutomationExecutor_Execute_WebhookNode_ServerError_TriggersRetry(t *tes
 		automationRepo: mockAutomationRepo,
 		contactRepo:    mockContactRepo,
 		nodeExecutors: map[domain.NodeType]NodeExecutor{
-			domain.NodeTypeWebhook: NewWebhookNodeExecutor(mockLogger),
+			domain.NodeTypeWebhook: &WebhookNodeExecutor{logger: mockLogger, httpClient: server.Client()},
 		},
 		logger: mockLogger,
 	}
@@ -1383,7 +1383,7 @@ func TestAutomationExecutor_Execute_WebhookNode_ClientError_TriggersRetry(t *tes
 		automationRepo: mockAutomationRepo,
 		contactRepo:    mockContactRepo,
 		nodeExecutors: map[domain.NodeType]NodeExecutor{
-			domain.NodeTypeWebhook: NewWebhookNodeExecutor(mockLogger),
+			domain.NodeTypeWebhook: &WebhookNodeExecutor{logger: mockLogger, httpClient: server.Client()},
 		},
 		logger: mockLogger,
 	}
@@ -1459,7 +1459,7 @@ func TestAutomationExecutor_Execute_WebhookNode_TerminalNode(t *testing.T) {
 		contactRepo:    mockContactRepo,
 		timelineRepo:   mockTimelineRepo,
 		nodeExecutors: map[domain.NodeType]NodeExecutor{
-			domain.NodeTypeWebhook: NewWebhookNodeExecutor(mockLogger),
+			domain.NodeTypeWebhook: &WebhookNodeExecutor{logger: mockLogger, httpClient: server.Client()},
 		},
 		logger: mockLogger,
 	}
@@ -1537,7 +1537,7 @@ func TestAutomationExecutor_Execute_WebhookNode_ResponseStoredInContext(t *testi
 		contactRepo:    mockContactRepo,
 		timelineRepo:   mockTimelineRepo,
 		nodeExecutors: map[domain.NodeType]NodeExecutor{
-			domain.NodeTypeWebhook: NewWebhookNodeExecutor(mockLogger),
+			domain.NodeTypeWebhook: &WebhookNodeExecutor{logger: mockLogger, httpClient: server.Client()},
 		},
 		logger: mockLogger,
 	}

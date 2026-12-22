@@ -574,10 +574,10 @@ func TestSettingsHandler_Update_MaskedPasswordRetainsExisting(t *testing.T) {
 
 	// First, do a normal update to set a real password (will be encrypted by SetSystemConfig)
 	updateData1 := SystemSettingsData{
-		RootEmail:     testRootEmail,
-		SMTPHost:      "smtp.example.com",
-		SMTPPort:      587,
-		SMTPPassword:  "real-secret-password",
+		RootEmail:    testRootEmail,
+		SMTPHost:     "smtp.example.com",
+		SMTPPort:     587,
+		SMTPUsername: "sender", SMTPPassword: "real-secret-password",
 		SMTPFromEmail: "noreply@example.com",
 	}
 	body1, _ := json.Marshal(updateData1)
@@ -593,10 +593,10 @@ func TestSettingsHandler_Update_MaskedPasswordRetainsExisting(t *testing.T) {
 
 	// Now send update with masked password sentinel
 	updateData2 := SystemSettingsData{
-		RootEmail:     testRootEmail,
-		SMTPHost:      "smtp.example.com",
-		SMTPPort:      587,
-		SMTPPassword:  passwordMask, // sentinel value - should retain existing
+		RootEmail:    testRootEmail,
+		SMTPHost:     "smtp.example.com",
+		SMTPPort:     587,
+		SMTPUsername: "sender", SMTPPassword: passwordMask, // sentinel value - should retain existing
 		SMTPFromEmail: "noreply@example.com",
 	}
 	body2, _ := json.Marshal(updateData2)
@@ -941,6 +941,11 @@ func seedOIDCSettings(t *testing.T, settingRepo *mockSettingRepository) {
 	t.Helper()
 	ctx := context.Background()
 
+	for key, value := range map[string]string{"encrypted_smtp_password": "stored-password", "encrypted_smtp_username": "smtp-user"} {
+		encrypted, err := crypto.EncryptString(value, testSecretKey)
+		require.NoError(t, err)
+		require.NoError(t, settingRepo.Set(ctx, key, encrypted))
+	}
 	encryptedSecret, err := crypto.EncryptString("real-oidc-secret", testSecretKey)
 	require.NoError(t, err)
 
@@ -1024,4 +1029,14 @@ func TestSettingsHandler_Update_OmittedFieldsKeepStoredValues(t *testing.T) {
 		assert.Equal(t, "", settingRepo.settings["oidc_redirect_uri"],
 			"clearing the field must stay expressible: the key is present, carrying an empty string")
 	})
+}
+
+func TestRejectPartialSMTPSettings(t *testing.T) {
+	for _, body := range []string{`{"smtp_username":"name"}`, `{"smtp_password":"value"}`} {
+		handler, repo, _, _ := setupSettingsHandler(t)
+		w := postSettingsUpdate(t, handler, body)
+		require.Equal(t, 400, w.Code)
+		require.Empty(t, repo.settings["encrypted_smtp_password"])
+		require.Empty(t, repo.settings["encrypted_smtp_username"])
+	}
 }

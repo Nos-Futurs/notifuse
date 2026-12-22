@@ -468,3 +468,17 @@ func TestSetupService_GetEnvOverrides(t *testing.T) {
 		})
 	}
 }
+
+func TestSMTPPairs(t *testing.T) {
+	for _, c := range []struct {
+		user, pass string
+		valid      bool
+	}{{"", "", true}, {"u", "p", true}, {"u", "", false}, {"", "p", false}} {
+		err := service.ValidateSMTPLogin(c.user, c.pass)
+		require.Equal(t, c.valid, err == nil)
+		if !c.valid {
+			s := &service.SetupService{}
+			require.ErrorContains(t, s.TestSMTPConnection(context.Background(), &service.SMTPTestConfig{Host: "example.invalid", Port: 587, Username: c.user, Password: c.pass}), "both SMTP")
+		}
+	}
+}

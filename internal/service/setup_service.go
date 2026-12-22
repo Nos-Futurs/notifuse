@@ -273,6 +273,9 @@ func (s *SetupService) ValidateSetupConfig(config *SetupConfig) error {
 
 	// Validate SMTP if not configured via env
 	if !status.SMTPConfigured {
+		if err := ValidateSMTPLogin(config.SMTPUsername, config.SMTPPassword); err != nil {
+			return err
+		}
 		if config.SMTPHost == "" {
 			return fmt.Errorf("smtp_host is required")
 		}
@@ -493,6 +496,9 @@ func (s *SetupService) TestSMTPConnection(ctx context.Context, config *SMTPTestC
 		return fmt.Errorf("SMTP port is required")
 	}
 
+	if err := ValidateSMTPLogin(config.Username, config.Password); err != nil {
+		return err
+	}
 	// Determine TLS policy based on config
 	tlsPolicy := mail.TLSMandatory
 	if !config.UseTLS {
@@ -542,5 +548,13 @@ func (s *SetupService) TestSMTPConnection(ctx context.Context, config *SMTPTestC
 		s.logger.WithField("error", err).Warn("Failed to close SMTP connection gracefully")
 	}
 
+	return nil
+}
+
+// ValidateSMTPLogin allows anonymous relays but rejects incomplete credentials.
+func ValidateSMTPLogin(user, password string) error {
+	if (user == "") != (password == "") {
+		return errors.New("provide both SMTP username and password or leave both empty")
+	}
 	return nil
 }

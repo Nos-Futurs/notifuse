@@ -64,6 +64,21 @@ func (mr *MockMessageHistoryRepositoryMockRecorder) DeleteForEmail(arg0, arg1, a
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeleteForEmail", reflect.TypeOf((*MockMessageHistoryRepository)(nil).DeleteForEmail), arg0, arg1, arg2)
 }
 
+// DeliveryTargets mocks base method.
+func (m *MockMessageHistoryRepository) DeliveryTargets(arg0 context.Context, arg1 string, arg2 []string) (map[string]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeliveryTargets", arg0, arg1, arg2)
+	ret0, _ := ret[0].(map[string]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DeliveryTargets indicates an expected call of DeliveryTargets.
+func (mr *MockMessageHistoryRepositoryMockRecorder) DeliveryTargets(arg0, arg1, arg2 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeliveryTargets", reflect.TypeOf((*MockMessageHistoryRepository)(nil).DeliveryTargets), arg0, arg1, arg2)
+}
+
 // GetBroadcastLinkStats mocks base method.
 func (m *MockMessageHistoryRepository) GetBroadcastLinkStats(arg0 context.Context, arg1, arg2, arg3 string) ([]domain.LinkClickStats, error) {
 	m.ctrl.T.Helper()

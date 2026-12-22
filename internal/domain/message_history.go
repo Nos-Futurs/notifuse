@@ -155,6 +155,8 @@ type LinkClickStats struct {
 
 // MessageHistoryRepository defines methods for message history persistence
 type MessageHistoryRepository interface {
+	// DeliveryTargets retrieves recorded recipients for a batch of message IDs.
+	DeliveryTargets(ctx context.Context, workspaceID string, ids []string) (map[string]string, error)
 	// Create adds a new message history record
 	Create(ctx context.Context, workspaceID string, secretKey string, message *MessageHistory) error
 
