@@ -1,17 +1,5 @@
 export type Language =
-  | 'en'
-  | 'fr'
-  | 'es'
-  | 'de'
-  | 'zh'
-  | 'hi'
-  | 'ar'
-  | 'pt'
-  | 'ru'
-  | 'ja'
-  | 'pl'
-  | 'cs'
-  | 'sk'
+  'en' | 'fr' | 'es' | 'de' | 'zh' | 'hi' | 'ar' | 'pt' | 'ru' | 'ja' | 'pl' | 'cs' | 'sk'
 
 export interface TranslationObject {
   [key: string]: {
@@ -20,6 +8,112 @@ export interface TranslationObject {
 }
 
 export const translations: TranslationObject = {
+  emailTracking: {
+    en: 'Email tracking',
+    fr: 'Suivi des e-mails',
+    es: 'Seguimiento del correo',
+    de: 'E-Mail-Tracking',
+    zh: '邮件跟踪',
+    hi: 'ईमेल ट्रैकिंग',
+    ar: 'تتبع البريد الإلكتروني',
+    pt: 'Rastreamento de e-mail',
+    ru: 'Отслеживание писем',
+    ja: 'メールの計測',
+    pl: 'Śledzenie wiadomości',
+    cs: 'Sledování e-mailů',
+    sk: 'Sledovanie e-mailov'
+  },
+  opens: {
+    en: 'Opens',
+    fr: 'Ouvertures',
+    es: 'Aperturas',
+    de: 'Öffnungen',
+    zh: '打开',
+    hi: 'खोलना',
+    ar: 'الفتح',
+    pt: 'Aberturas',
+    ru: 'Открытия',
+    ja: '開封',
+    pl: 'Otwarcia',
+    cs: 'Otevření',
+    sk: 'Otvorenia'
+  },
+  clicks: {
+    en: 'Clicks',
+    fr: 'Clics',
+    es: 'Clics',
+    de: 'Klicks',
+    zh: '点击',
+    hi: 'क्लिक',
+    ar: 'النقرات',
+    pt: 'Cliques',
+    ru: 'Клики',
+    ja: 'クリック',
+    pl: 'Kliknięcia',
+    cs: 'Kliknutí',
+    sk: 'Kliknutia'
+  },
+  off: {
+    en: 'Off',
+    fr: 'Désactivé',
+    es: 'Desactivado',
+    de: 'Aus',
+    zh: '已关闭',
+    hi: 'बंद',
+    ar: 'متوقف',
+    pt: 'Desativado',
+    ru: 'Выкл.',
+    ja: 'オフ',
+    pl: 'Wyłączone',
+    cs: 'Vypnuto',
+    sk: 'Vypnuté'
+  },
+  saveChoices: {
+    en: 'Save choices',
+    fr: 'Enregistrer mes choix',
+    es: 'Guardar preferencias',
+    de: 'Auswahl speichern',
+    zh: '保存选择',
+    hi: 'विकल्प सहेजें',
+    ar: 'حفظ الخيارات',
+    pt: 'Salvar escolhas',
+    ru: 'Сохранить',
+    ja: '設定を保存',
+    pl: 'Zapisz wybór',
+    cs: 'Uložit volby',
+    sk: 'Uložiť voľby'
+  },
+  stopTracking: {
+    en: 'Turn off tracking',
+    fr: 'Désactiver le suivi',
+    es: 'Desactivar seguimiento',
+    de: 'Tracking deaktivieren',
+    zh: '关闭跟踪',
+    hi: 'ट्रैकिंग बंद करें',
+    ar: 'إيقاف التتبع',
+    pt: 'Desativar rastreamento',
+    ru: 'Отключить отслеживание',
+    ja: '計測を停止',
+    pl: 'Wyłącz śledzenie',
+    cs: 'Vypnout sledování',
+    sk: 'Vypnúť sledovanie'
+  },
+  savedChoices: {
+    en: 'Saved',
+    fr: 'Enregistré',
+    es: 'Guardado',
+    de: 'Gespeichert',
+    zh: '已保存',
+    hi: 'सहेजा गया',
+    ar: 'تم الحفظ',
+    pt: 'Salvo',
+    ru: 'Сохранено',
+    ja: '保存しました',
+    pl: 'Zapisano',
+    cs: 'Uloženo',
+    sk: 'Uložené'
+  },
+
   cancel: {
     en: 'Cancel',
     fr: 'Annuler',

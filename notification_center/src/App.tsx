@@ -10,6 +10,7 @@ import type { ContactPreferencesResponse, List } from './api/notification_center
 import { Button } from '@/components/ui/button'
 import { getTranslation, getLanguage } from './translations'
 import type { Language } from './translations'
+import TrackingChoices from './components/TrackingChoices'
 import languageIcon from './assets/language-icon.svg'
 
 // Language display names for the selector
@@ -96,7 +97,7 @@ function App() {
         const langChanged = browserLang.length === 2 && !contactLang
         const tzChanged = !!browserTz && contactTz !== browserTz
 
-        if (langChanged || tzChanged) {
+        if ((langChanged || tzChanged) && !params.action?.startsWith('tracking')) {
           updateContactPreferences({
             workspace_id: params.wid,
             email: params.email,
@@ -482,6 +483,9 @@ function App() {
                     </Button>
                   </div>
                 </section>
+              )}
+              {notificationData.email_tracking && !isPreviewMode && (
+                <TrackingChoices data={notificationData} t={t} />
               )}
               {/* Confirmation result */}
               {confirmationResult && (

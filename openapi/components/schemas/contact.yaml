@@ -70,6 +70,20 @@ ContactInput:
       nullable: true
       description: State or province
       example: NY
+    tracking_opens_consent:
+      type: string
+      nullable: true
+      enum: [granted, denied, null]
+      description: Permission to record email opens. Null clears the choice.
+    tracking_clicks_consent:
+      type: string
+      nullable: true
+      enum: [granted, denied, null]
+      description: Permission to record email clicks. Null clears the choice.
+    tracking_consent_source:
+      type: string
+      maxLength: 50
+      description: Origin of the latest change to either tracking choice.
     job_title:
       type: string
       nullable: true
@@ -244,6 +258,24 @@ Contact:
       nullable: true
       description: State or province
       example: NY
+    tracking_consent_updated_at:
+      type: string
+      format: date-time
+      readOnly: true
+    tracking_opens_consent:
+      type: string
+      nullable: true
+      enum: [granted, denied, null]
+      description: Permission to record email opens. Null clears the choice.
+    tracking_clicks_consent:
+      type: string
+      nullable: true
+      enum: [granted, denied, null]
+      description: Permission to record email clicks. Null clears the choice.
+    tracking_consent_source:
+      type: string
+      maxLength: 50
+      description: Origin of the latest change to either tracking choice.
     job_title:
       type: string
       nullable: true
@@ -541,6 +573,20 @@ SubscriptionContact:
       nullable: true
       description: State or province
       example: NY
+    tracking_opens_consent:
+      type: string
+      nullable: true
+      enum: [granted, denied, null]
+      description: Permission to record email opens. Null clears the choice.
+    tracking_clicks_consent:
+      type: string
+      nullable: true
+      enum: [granted, denied, null]
+      description: Permission to record email clicks. Null clears the choice.
+    tracking_consent_source:
+      type: string
+      maxLength: 50
+      description: Origin of the latest change to either tracking choice.
     job_title:
       type: string
       nullable: true

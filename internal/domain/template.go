@@ -957,6 +957,8 @@ func BuildTemplateData(req TemplateDataRequest) (MapOfAny, error) {
 		notificationCenterURL := fmt.Sprintf("%s/notification-center?%s",
 			req.TrackingSettings.Endpoint, notificationCenterParams.Encode())
 		templateData["notification_center_url"] = notificationCenterURL
+		templateData["tracking_preferences_url"] = notificationCenterURL + "&action=tracking"
+		templateData["tracking_optout_url"] = notificationCenterURL + "&action=tracking_optout"
 
 	} else {
 		// Create empty contact object if none provided

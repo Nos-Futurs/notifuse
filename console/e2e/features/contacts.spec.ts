@@ -419,3 +419,23 @@ test.describe('Contacts Feature', () => {
     })
   })
 })
+
+test('records click consent independently', async ({ authenticatedPage: page }) => {
+  let payload: unknown
+  await page.route('**/api/contacts.upsert*', route => {
+    payload = route.request().postDataJSON()
+    return route.fulfill({ json: { operation: { action: 'create' } } })
+  })
+  await page.goto(`/console/workspace/${WORKSPACE_ID}/contacts`)
+  await waitForLoading(page)
+  await clickButton(page, 'Add')
+  const drawer = addContactDrawer(page)
+  await drawer.getByLabel('Email', {exact:true}).fill('policy@example.org')
+  await addOptionalField(drawer,page,'Track clicks')
+  const select = drawer.getByLabel('Track clicks', {exact:true})
+  await select.click({force:true})
+  await page.locator('.ant-select-item-option').filter({hasText:'denied'}).click()
+  await drawer.getByRole('button',{name:'Save',exact:true}).click()
+  await expect.poll(()=>payload).toMatchObject({contact:{tracking_clicks_consent:'denied'}})
+  expect(payload).not.toHaveProperty('contact.tracking_opens_consent')
+})

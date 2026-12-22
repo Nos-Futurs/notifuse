@@ -26,6 +26,10 @@ var (
 
 // Contact represents a contact in the system
 type Contact struct {
+	TrackingOpensConsent     *NullableString `json:"tracking_opens_consent,omitempty" valid:"optional"`
+	TrackingClicksConsent    *NullableString `json:"tracking_clicks_consent,omitempty" valid:"optional"`
+	TrackingConsentUpdatedAt *time.Time      `json:"tracking_consent_updated_at,omitempty" valid:"optional"`
+	TrackingConsentSource    string          `json:"tracking_consent_source,omitempty" valid:"optional"`
 	// Required fields
 	Email string `json:"email" valid:"required,email"`
 
@@ -86,7 +90,21 @@ type Contact struct {
 }
 
 // Validate ensures that the contact has all required fields
+func (c *Contact) ValidateConsent() error {
+	for _, v := range []*NullableString{c.TrackingOpensConsent, c.TrackingClicksConsent} {
+		if v != nil && !v.IsNull && v.String != "granted" && v.String != "denied" && v.String != "" {
+			return fmt.Errorf("tracking consent must be granted or denied")
+		}
+	}
+	if len(c.TrackingConsentSource) > 50 {
+		return fmt.Errorf("tracking consent source is too long")
+	}
+	return nil
+}
 func (c *Contact) Validate() error {
+	if err := c.ValidateConsent(); err != nil {
+		return err
+	}
 	// Email is required
 	if c.Email == "" {
 		return fmt.Errorf("email is required")
@@ -369,6 +387,8 @@ func ScanContact(scanner interface {
 
 // GetContactsRequest represents a request to get contacts with filters and pagination
 type GetContactsRequest struct {
+	TrackingOpens  string `json:"tracking_opens_consent,omitempty" valid:"optional"`
+	TrackingClicks string `json:"tracking_clicks_consent,omitempty" valid:"optional"`
 	// Required fields
 	WorkspaceID string `json:"workspace_id" valid:"required,alphanum,stringlength(1|20)"`
 
@@ -398,6 +418,8 @@ func (r *GetContactsRequest) FromQueryParams(params url.Values) error {
 	r.WorkspaceID = params.Get("workspace_id")
 	r.Email = params.Get("email")
 	r.ExternalID = params.Get("external_id")
+	r.TrackingOpens = params.Get("tracking_opens_consent")
+	r.TrackingClicks = params.Get("tracking_clicks_consent")
 	r.FirstName = params.Get("first_name")
 	r.LastName = params.Get("last_name")
 	r.FullName = params.Get("full_name")
@@ -450,6 +472,13 @@ type GetContactsResponse struct {
 
 // Validate ensures that the request has all required fields and valid values
 func (r *GetContactsRequest) Validate() error {
+	for _, v := range []string{r.TrackingOpens, r.TrackingClicks} {
+		switch v {
+		case "", "granted", "denied", "unknown":
+		default:
+			return fmt.Errorf("invalid consent filter")
+		}
+	}
 	if r.WorkspaceID == "" {
 		return fmt.Errorf("workspace_id is required")
 	}
@@ -722,6 +751,16 @@ func FromJSON(data interface{}) (*Contact, error) {
 		Email: email,
 	}
 
+	if err := parseNullableString(jsonResult, "tracking_opens_consent", &contact.TrackingOpensConsent); err != nil {
+		return nil, err
+	}
+	if err := parseNullableString(jsonResult, "tracking_clicks_consent", &contact.TrackingClicksConsent); err != nil {
+		return nil, err
+	}
+	contact.TrackingConsentSource = jsonResult.Get("tracking_consent_source").String()
+	if err := contact.ValidateConsent(); err != nil {
+		return nil, err
+	}
 	// Parse nullable string fields
 	if err := parseNullableString(jsonResult, "external_id", &contact.ExternalID); err != nil {
 		return nil, err

@@ -369,6 +369,8 @@ export function ContactsPage() {
   const filterFields: FilterField[] = React.useMemo(() => [
     { key: 'email', label: t`Email`, type: 'string' as const },
     { key: 'external_id', label: t`External ID`, type: 'string' as const },
+    { key: 'tracking_opens_consent', label: t`Track opens`, type: 'string' as const, options: ['granted', 'denied', 'unknown'].map(value => ({ value, label: value })) },
+    { key: 'tracking_clicks_consent', label: t`Track clicks`, type: 'string' as const, options: ['granted', 'denied', 'unknown'].map(value => ({ value, label: value })) },
     { key: 'first_name', label: t`First Name`, type: 'string' as const },
     { key: 'last_name', label: t`Last Name`, type: 'string' as const },
     { key: 'full_name', label: t`Full Name`, type: 'string' as const },
@@ -498,6 +500,8 @@ export function ContactsPage() {
           limit: batchSize,
           email: search.email,
           external_id: search.external_id,
+          tracking_opens_consent: search.tracking_opens_consent,
+          tracking_clicks_consent: search.tracking_clicks_consent,
           first_name: search.first_name,
           last_name: search.last_name,
           full_name: search.full_name,

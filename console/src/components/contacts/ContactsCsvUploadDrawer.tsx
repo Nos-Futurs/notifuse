@@ -98,6 +98,8 @@ export function ContactsCsvUploadDrawer({
     { key: 'address_line_2', label: t`Address Line 2` },
     { key: 'postcode', label: t`Postcode` },
     { key: 'state', label: t`State` },
+    { key: 'tracking_opens_consent', label: t`Track opens` },
+    { key: 'tracking_clicks_consent', label: t`Track clicks` },
     { key: 'job_title', label: t`Job Title` },
     { key: 'custom_string_1', label: getCustomFieldLabel('custom_string_1', currentWorkspace) },
     { key: 'custom_string_2', label: getCustomFieldLabel('custom_string_2', currentWorkspace) },

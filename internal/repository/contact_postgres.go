@@ -33,7 +33,7 @@ var contactColumns = []string{
 	"custom_number_1", "custom_number_2", "custom_number_3", "custom_number_4", "custom_number_5",
 	"custom_datetime_1", "custom_datetime_2", "custom_datetime_3", "custom_datetime_4", "custom_datetime_5",
 	"custom_json_1", "custom_json_2", "custom_json_3", "custom_json_4", "custom_json_5",
-	"created_at", "updated_at", "db_created_at", "db_updated_at",
+	"created_at", "updated_at", "db_created_at", "db_updated_at", "tracking_opens_consent", "tracking_clicks_consent", "tracking_consent_updated_at", "tracking_consent_source",
 }
 
 // contactColumnsWithPrefix returns contact columns prefixed with a table alias
@@ -155,7 +155,7 @@ func (r *contactRepository) fetchContact(ctx context.Context, workspaceID string
 
 	row := db.QueryRowContext(ctx, query, args...)
 
-	contact, err := domain.ScanContact(row)
+	contact, err := readContact(row)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, domain.ErrContactNotFound
@@ -265,6 +265,13 @@ func (r *contactRepository) GetContacts(ctx context.Context, req *domain.GetCont
 	}
 	if req.ExternalID != "" {
 		sb = sb.Where(sq.ILike{"c.external_id": "%" + req.ExternalID + "%"})
+	}
+	for _, filter := range []struct{ field, value string }{{"c.tracking_opens_consent", req.TrackingOpens}, {"c.tracking_clicks_consent", req.TrackingClicks}} {
+		if filter.value == "unknown" {
+			sb = sb.Where(sq.Eq{filter.field: nil})
+		} else if filter.value != "" {
+			sb = sb.Where(sq.Eq{filter.field: filter.value})
+		}
 	}
 	if req.FirstName != "" {
 		sb = sb.Where(sq.ILike{"c.first_name": "%" + req.FirstName + "%"})
@@ -387,7 +394,7 @@ func (r *contactRepository) GetContacts(ctx context.Context, req *domain.GetCont
 	var nextCursor string
 
 	for rows.Next() {
-		contact, err := domain.ScanContact(rows)
+		contact, err := readContact(rows)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan contact: %w", err)
 		}
@@ -611,7 +618,7 @@ func (r *contactRepository) upsertOnce(ctx context.Context, workspaceID string, 
 
 	var existingContact *domain.Contact
 	row := tx.QueryRowContext(ctx, selectQuery, selectArgs...)
-	existingContact, err = domain.ScanContact(row)
+	existingContact, err = readContact(row)
 
 	if err != nil {
 		if !errors.Is(err, sql.ErrNoRows) {
@@ -1220,6 +1227,9 @@ func (r *contactRepository) upsertOnce(ctx context.Context, workspaceID string, 
 	}
 
 	// Commit the transaction
+	if err := writeChoices(ctx, tx, []*domain.Contact{contact}, "api"); err != nil {
+		return false, err
+	}
 	if err := tx.Commit(); err != nil {
 		return false, fmt.Errorf("failed to commit transaction: %w", err)
 	}
@@ -1424,6 +1434,9 @@ func (r *contactRepository) BulkUpsertContacts(ctx context.Context, workspaceID 
 	}
 
 	// Commit the transaction
+	if err := writeChoices(ctx, tx, contacts, "import"); err != nil {
+		return nil, err
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("failed to commit transaction: %w", err)
 	}
@@ -1548,170 +1561,14 @@ func (r *contactRepository) GetContactsForBroadcast(
 	for rows.Next() {
 		var listID sql.NullString
 		var listName sql.NullString
-		var contact *domain.Contact
-		var scanErr error
-
+		var extra []interface{}
 		if includeListID {
-			// We need to scan all columns at once since we selected c.*, cl.list_id, l.name
-			// Create all the scan destinations for contact fields plus list_id and list_name
-			var email, externalID, timezone, language sql.NullString
-			var firstName, lastName, fullName, phone, addressLine1, addressLine2 sql.NullString
-			var country, postcode, state, jobTitle sql.NullString
-			var customString1, customString2, customString3, customString4, customString5 sql.NullString
-			var customNumber1, customNumber2, customNumber3, customNumber4, customNumber5 sql.NullFloat64
-			var customDatetime1, customDatetime2, customDatetime3, customDatetime4, customDatetime5 sql.NullTime
-			var customJSON1, customJSON2, customJSON3, customJSON4, customJSON5 sql.NullString
-			var createdAt, updatedAt, dbCreatedAt, dbUpdatedAt time.Time
-
-			// Scan all columns including contact fields + list_id + list_name
-			scanErr = rows.Scan(
-				&email, &externalID, &timezone, &language,
-				&firstName, &lastName, &fullName, &phone, &addressLine1, &addressLine2,
-				&country, &postcode, &state, &jobTitle,
-				&customString1, &customString2, &customString3, &customString4, &customString5,
-				&customNumber1, &customNumber2, &customNumber3, &customNumber4, &customNumber5,
-				&customDatetime1, &customDatetime2, &customDatetime3, &customDatetime4, &customDatetime5,
-				&customJSON1, &customJSON2, &customJSON3, &customJSON4, &customJSON5,
-				&createdAt, &updatedAt, &dbCreatedAt, &dbUpdatedAt,
-				&listID, &listName, // Additional columns
-			)
-			if scanErr != nil {
-				return nil, fmt.Errorf("failed to scan contact with list: %w", scanErr)
-			}
-
-			// Convert scanned values to domain.Contact
-			contact = &domain.Contact{
-				Email:       email.String,
-				CreatedAt:   createdAt,
-				UpdatedAt:   updatedAt,
-				DBCreatedAt: dbCreatedAt,
-				DBUpdatedAt: dbUpdatedAt,
-			}
-
-			// Set nullable fields
-			if externalID.Valid {
-				contact.ExternalID = &domain.NullableString{String: externalID.String, IsNull: false}
-			}
-			if timezone.Valid {
-				contact.Timezone = &domain.NullableString{String: timezone.String, IsNull: false}
-			}
-			if language.Valid {
-				contact.Language = &domain.NullableString{String: language.String, IsNull: false}
-			}
-			if firstName.Valid {
-				contact.FirstName = &domain.NullableString{String: firstName.String, IsNull: false}
-			}
-			if lastName.Valid {
-				contact.LastName = &domain.NullableString{String: lastName.String, IsNull: false}
-			}
-			if fullName.Valid {
-				contact.FullName = &domain.NullableString{String: fullName.String, IsNull: false}
-			}
-			if phone.Valid {
-				contact.Phone = &domain.NullableString{String: phone.String, IsNull: false}
-			}
-			if addressLine1.Valid {
-				contact.AddressLine1 = &domain.NullableString{String: addressLine1.String, IsNull: false}
-			}
-			if addressLine2.Valid {
-				contact.AddressLine2 = &domain.NullableString{String: addressLine2.String, IsNull: false}
-			}
-			if country.Valid {
-				contact.Country = &domain.NullableString{String: country.String, IsNull: false}
-			}
-			if postcode.Valid {
-				contact.Postcode = &domain.NullableString{String: postcode.String, IsNull: false}
-			}
-			if state.Valid {
-				contact.State = &domain.NullableString{String: state.String, IsNull: false}
-			}
-			if jobTitle.Valid {
-				contact.JobTitle = &domain.NullableString{String: jobTitle.String, IsNull: false}
-			}
-			// Handle custom fields similarly...
-			if customString1.Valid {
-				contact.CustomString1 = &domain.NullableString{String: customString1.String, IsNull: false}
-			}
-			if customString2.Valid {
-				contact.CustomString2 = &domain.NullableString{String: customString2.String, IsNull: false}
-			}
-			if customString3.Valid {
-				contact.CustomString3 = &domain.NullableString{String: customString3.String, IsNull: false}
-			}
-			if customString4.Valid {
-				contact.CustomString4 = &domain.NullableString{String: customString4.String, IsNull: false}
-			}
-			if customString5.Valid {
-				contact.CustomString5 = &domain.NullableString{String: customString5.String, IsNull: false}
-			}
-			if customNumber1.Valid {
-				contact.CustomNumber1 = &domain.NullableFloat64{Float64: customNumber1.Float64, IsNull: false}
-			}
-			if customNumber2.Valid {
-				contact.CustomNumber2 = &domain.NullableFloat64{Float64: customNumber2.Float64, IsNull: false}
-			}
-			if customNumber3.Valid {
-				contact.CustomNumber3 = &domain.NullableFloat64{Float64: customNumber3.Float64, IsNull: false}
-			}
-			if customNumber4.Valid {
-				contact.CustomNumber4 = &domain.NullableFloat64{Float64: customNumber4.Float64, IsNull: false}
-			}
-			if customNumber5.Valid {
-				contact.CustomNumber5 = &domain.NullableFloat64{Float64: customNumber5.Float64, IsNull: false}
-			}
-			if customDatetime1.Valid {
-				contact.CustomDatetime1 = &domain.NullableTime{Time: customDatetime1.Time, IsNull: false}
-			}
-			if customDatetime2.Valid {
-				contact.CustomDatetime2 = &domain.NullableTime{Time: customDatetime2.Time, IsNull: false}
-			}
-			if customDatetime3.Valid {
-				contact.CustomDatetime3 = &domain.NullableTime{Time: customDatetime3.Time, IsNull: false}
-			}
-			if customDatetime4.Valid {
-				contact.CustomDatetime4 = &domain.NullableTime{Time: customDatetime4.Time, IsNull: false}
-			}
-			if customDatetime5.Valid {
-				contact.CustomDatetime5 = &domain.NullableTime{Time: customDatetime5.Time, IsNull: false}
-			}
-			if customJSON1.Valid {
-				var jsonData interface{}
-				if err := json.Unmarshal([]byte(customJSON1.String), &jsonData); err == nil {
-					contact.CustomJSON1 = &domain.NullableJSON{Data: jsonData, IsNull: false}
-				}
-			}
-			if customJSON2.Valid {
-				var jsonData interface{}
-				if err := json.Unmarshal([]byte(customJSON2.String), &jsonData); err == nil {
-					contact.CustomJSON2 = &domain.NullableJSON{Data: jsonData, IsNull: false}
-				}
-			}
-			if customJSON3.Valid {
-				var jsonData interface{}
-				if err := json.Unmarshal([]byte(customJSON3.String), &jsonData); err == nil {
-					contact.CustomJSON3 = &domain.NullableJSON{Data: jsonData, IsNull: false}
-				}
-			}
-			if customJSON4.Valid {
-				var jsonData interface{}
-				if err := json.Unmarshal([]byte(customJSON4.String), &jsonData); err == nil {
-					contact.CustomJSON4 = &domain.NullableJSON{Data: jsonData, IsNull: false}
-				}
-			}
-			if customJSON5.Valid {
-				var jsonData interface{}
-				if err := json.Unmarshal([]byte(customJSON5.String), &jsonData); err == nil {
-					contact.CustomJSON5 = &domain.NullableJSON{Data: jsonData, IsNull: false}
-				}
-			}
-		} else {
-			// No list ID to scan, just get the contact using the existing ScanContact function
-			contact, scanErr = domain.ScanContact(rows)
-			if scanErr != nil {
-				return nil, fmt.Errorf("failed to scan contact: %w", scanErr)
-			}
+			extra = []interface{}{&listID, &listName}
 		}
-
+		contact, err := readContact(rows, extra...)
+		if err != nil {
+			return nil, fmt.Errorf("failed to scan contact: %w", err)
+		}
 		// Create ContactWithList object
 		contactWithList := &domain.ContactWithList{
 			Contact:  contact,

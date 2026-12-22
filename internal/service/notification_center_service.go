@@ -94,12 +94,17 @@ func (s *NotificationCenterService) GetContactPreferences(ctx context.Context, w
 	copyContact := *contact
 	copyContact.ContactLists = filtered
 	contact = &copyContact
+	policy := workspace.Settings.EmailTracking
+	if policy == nil {
+		policy = &domain.EmailTrackingSettings{OpensEnabled: workspace.Settings.EmailTrackingEnabled, ClicksEnabled: workspace.Settings.EmailTrackingEnabled, UnknownConsent: "track"}
+	}
 	return &domain.ContactPreferencesResponse{
-		Contact:      contact,
-		PublicLists:  publicLists,
-		ContactLists: contact.ContactLists,
-		LogoURL:      workspace.Settings.LogoURL,
-		WebsiteURL:   workspace.Settings.WebsiteURL,
+		TrackingPolicy: policy,
+		Contact:        contact,
+		PublicLists:    publicLists,
+		ContactLists:   contact.ContactLists,
+		LogoURL:        workspace.Settings.LogoURL,
+		WebsiteURL:     workspace.Settings.WebsiteURL,
 	}, nil
 }
 
@@ -116,6 +121,15 @@ func (s *NotificationCenterService) UpdateContactPreferences(ctx context.Context
 	}
 
 	contact := &domain.Contact{Email: req.Email}
+	if req.TrackingOpensConsent != nil {
+		contact.TrackingOpensConsent = &domain.NullableString{String: *req.TrackingOpensConsent}
+	}
+	if req.TrackingClicksConsent != nil {
+		contact.TrackingClicksConsent = &domain.NullableString{String: *req.TrackingClicksConsent}
+	}
+	if req.TrackingOpensConsent != nil || req.TrackingClicksConsent != nil {
+		contact.TrackingConsentSource = "notification_center"
+	}
 	if req.Language != "" {
 		contact.Language = &domain.NullableString{String: req.Language, IsNull: false}
 	}

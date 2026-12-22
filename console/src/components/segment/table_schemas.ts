@@ -103,6 +103,8 @@ export const ContactsTableSchema: TableSchema = {
       type: 'string',
       shown: true
     },
+    tracking_opens_consent: { name: 'tracking_opens_consent', title: 'Track opens', description: 'Email tracking consent', type: 'string', shown: true },
+    tracking_clicks_consent: { name: 'tracking_clicks_consent', title: 'Track clicks', description: 'Email tracking consent', type: 'string', shown: true },
     job_title: {
       name: 'job_title',
       title: 'Job Title',

@@ -25,12 +25,35 @@ func BatchTracking(ctx context.Context) *EmailTrackingSettings {
 }
 
 // Restrict never turns on tracking that the caller has already suppressed.
+
 func (p *EmailTrackingSettings) Restrict(t *notifuse_mjml.TrackingSettings) {
-	if p == nil {
+	p.ApplyChoices(t, "", "")
+}
+func (p *EmailTrackingSettings) ForContact(t *notifuse_mjml.TrackingSettings, c *Contact) {
+	if c == nil {
+		p.Restrict(t)
 		return
 	}
-	t.SuppressOpen = t.SuppressOpen || !p.OpensEnabled || p.UnknownConsent == "no_track"
-	t.SuppressClick = t.SuppressClick || !p.ClicksEnabled || p.UnknownConsent == "no_track"
+	p.ApplyChoices(t, NullableStringValue(c.TrackingOpensConsent), NullableStringValue(c.TrackingClicksConsent))
+}
+func (p *EmailTrackingSettings) ForRecipient(t *notifuse_mjml.TrackingSettings, data map[string]interface{}) {
+	var fields map[string]interface{}
+	switch c := data["contact"].(type) {
+	case MapOfAny:
+		fields = c
+	case map[string]interface{}:
+		fields = c
+	}
+	opens, _ := fields["tracking_opens_consent"].(string)
+	clicks, _ := fields["tracking_clicks_consent"].(string)
+	p.ApplyChoices(t, opens, clicks)
+}
+func (p *EmailTrackingSettings) ApplyChoices(t *notifuse_mjml.TrackingSettings, opens, clicks string) {
+	deny := func(choice string) bool {
+		return choice == "denied" || choice != "granted" && p != nil && p.UnknownConsent == "no_track"
+	}
+	t.SuppressOpen = t.SuppressOpen || deny(opens) || p != nil && !p.OpensEnabled
+	t.SuppressClick = t.SuppressClick || deny(clicks) || p != nil && !p.ClicksEnabled
 	if t.SuppressClick {
 		t.IdentifyToken = ""
 	}

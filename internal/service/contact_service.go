@@ -470,7 +470,8 @@ func (s *ContactService) UpsertContact(ctx context.Context, workspaceID string, 
 	if !isSystemCall {
 		var err error
 		var userWorkspace *domain.UserWorkspace
-		ctx, _, userWorkspace, err = s.authService.AuthenticateUserForWorkspace(ctx, workspaceID)
+		var actor *domain.User
+		ctx, actor, userWorkspace, err = s.authService.AuthenticateUserForWorkspace(ctx, workspaceID)
 		if err != nil {
 			operation.Action = domain.UpsertContactOperationError
 			operation.Error = err.Error()
@@ -482,6 +483,9 @@ func (s *ContactService) UpsertContact(ctx context.Context, workspaceID string, 
 			return operation
 		}
 
+		if actor != nil && actor.Type == domain.UserTypeUser && contact.TrackingConsentSource == "" && (contact.TrackingClicksConsent != nil || contact.TrackingOpensConsent != nil) {
+			contact.TrackingConsentSource = "console"
+		}
 		// Check permission for writing contacts
 		if !userWorkspace.HasPermission(domain.PermissionResourceContacts, domain.PermissionTypeWrite) {
 			permErr := domain.NewPermissionError(

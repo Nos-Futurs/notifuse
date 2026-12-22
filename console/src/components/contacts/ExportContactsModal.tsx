@@ -52,6 +52,8 @@ export function ExportContactsModal({
     if (filters.external_id) {
       activeFilters.push({ key: 'external_id', label: t`External ID`, value: filters.external_id })
     }
+    if (filters.tracking_opens_consent) activeFilters.push({ key: 'tracking_opens_consent', label: t`Track opens`, value: filters.tracking_opens_consent })
+    if (filters.tracking_clicks_consent) activeFilters.push({ key: 'tracking_clicks_consent', label: t`Track clicks`, value: filters.tracking_clicks_consent })
     if (filters.first_name) {
       activeFilters.push({ key: 'first_name', label: t`First Name`, value: filters.first_name })
     }
@@ -144,6 +146,8 @@ export function ExportContactsModal({
           limit: 100,
           email: filters.email,
           external_id: filters.external_id,
+          tracking_opens_consent: filters.tracking_opens_consent,
+          tracking_clicks_consent: filters.tracking_clicks_consent,
           first_name: filters.first_name,
           last_name: filters.last_name,
           phone: filters.phone,
@@ -198,6 +202,10 @@ export function ExportContactsModal({
         'address_line_2',
         'state',
         'postcode',
+        'tracking_opens_consent',
+        'tracking_clicks_consent',
+        'tracking_consent_updated_at',
+        'tracking_consent_source',
         'job_title',
         getCustomFieldLabel('custom_string_1', workspace),
         getCustomFieldLabel('custom_string_2', workspace),
@@ -238,6 +246,10 @@ export function ExportContactsModal({
         c.address_line_2 || '',
         c.state || '',
         c.postcode || '',
+        c.tracking_opens_consent || '',
+        c.tracking_clicks_consent || '',
+        c.tracking_consent_updated_at || '',
+        c.tracking_consent_source || '',
         c.job_title || '',
         c.custom_string_1 || '',
         c.custom_string_2 || '',

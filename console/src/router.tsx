@@ -19,6 +19,8 @@ import { createRouter, lazyRouteComponent } from '@tanstack/react-router'
 export interface ContactsSearch {
   email?: string
   external_id?: string
+  tracking_opens_consent?: string
+  tracking_clicks_consent?: string
   first_name?: string
   last_name?: string
   full_name?: string
@@ -196,6 +198,8 @@ export const workspaceContactsRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): ContactsSearch => ({
     email: search.email as string | undefined,
     external_id: search.external_id as string | undefined,
+    tracking_opens_consent: search.tracking_opens_consent as string | undefined,
+    tracking_clicks_consent: search.tracking_clicks_consent as string | undefined,
     first_name: search.first_name as string | undefined,
     last_name: search.last_name as string | undefined,
     full_name: search.full_name as string | undefined,

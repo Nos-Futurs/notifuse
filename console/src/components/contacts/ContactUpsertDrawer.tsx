@@ -149,6 +149,8 @@ const formatCustomFieldLabel = (fieldKey: string, workspace: Workspace): string 
 
 // Helper to get optionalFields with workspace-specific custom labels
 const getOptionalFields = (workspace: Workspace) => [
+  { key: 'tracking_opens_consent', label: 'Track opens' },
+  { key: 'tracking_clicks_consent', label: 'Track clicks' },
   { key: 'first_name', label: 'First Name' },
   { key: 'last_name', label: 'Last Name' },
   { key: 'full_name', label: 'Full Name' },
@@ -288,6 +290,11 @@ export function ContactUpsertDrawer({
         contactData[key as keyof typeof contactData] = values[key] as never
       })
 
+      // Saving a profile must not overwrite consent changed in another session.
+      for (const key of ['tracking_opens_consent', 'tracking_clicks_consent'] as const) {
+        if (contact && contactData[key] === contact[key]) delete contactData[key]
+      }
+
       // Convert dayjs objects to strings for API submission and parse JSON
       selectedFields.forEach((field) => {
         // Handle JSON fields
@@ -420,6 +427,10 @@ export function ContactUpsertDrawer({
       field === 'custom_datetime_5'
     ) {
       return <NullableDatePicker name={field} nullLabel={t`Null`} showTime format="YYYY-MM-DD HH:mm:ss" />
+    }
+
+    if (field === 'tracking_opens_consent' || field === 'tracking_clicks_consent') {
+      return <NullableSelect name={field} nullLabel={t`Null`} options={['granted', 'denied'].map(value => ({ value, label: value }))} />
     }
 
     if (field === 'timezone') {

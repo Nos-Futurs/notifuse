@@ -5,6 +5,8 @@ export interface ListContactsRequest {
   // Optional filters
   email?: string
   external_id?: string
+  tracking_opens_consent?: string
+  tracking_clicks_consent?: string
   first_name?: string
   last_name?: string
   full_name?: string
@@ -25,6 +27,8 @@ export interface Contact {
   external_id?: string
   timezone?: string
   language?: string
+  tracking_opens_consent?: string
+  tracking_clicks_consent?: string
   first_name?: string
   last_name?: string
   full_name?: string
@@ -34,6 +38,8 @@ export interface Contact {
   country?: string
   postcode?: string
   state?: string
+  tracking_consent_updated_at?: string
+  tracking_consent_source?: string
   job_title?: string
 
   custom_string_1?: string
@@ -119,6 +125,8 @@ export const contactsApi = {
     // Add optional params if they exist
     if (params.email) searchParams.append('email', params.email)
     if (params.external_id) searchParams.append('external_id', params.external_id)
+    if (params.tracking_opens_consent) searchParams.append('tracking_opens_consent', params.tracking_opens_consent)
+    if (params.tracking_clicks_consent) searchParams.append('tracking_clicks_consent', params.tracking_clicks_consent)
     if (params.first_name) searchParams.append('first_name', params.first_name)
     if (params.last_name) searchParams.append('last_name', params.last_name)
     if (params.full_name) searchParams.append('full_name', params.full_name)

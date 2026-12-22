@@ -298,6 +298,9 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 		isAuthenticated = true
 	}
 
+	if !hasBearerToken && (payload.Contact.TrackingOpensConsent != nil || payload.Contact.TrackingClicksConsent != nil) {
+		payload.Contact.TrackingConsentSource = "subscribe"
+	}
 	// get the lists
 	lists, err := s.repo.GetLists(ctx, workspace.ID)
 	if err != nil {

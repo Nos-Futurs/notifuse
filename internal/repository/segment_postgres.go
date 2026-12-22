@@ -486,10 +486,7 @@ func (r *segmentRepository) GetSegmentContactDetails(ctx context.Context, worksp
 	details := []*domain.SegmentContactDetail{}
 	for rows.Next() {
 		var matchedAt time.Time
-		contact, err := domain.ScanContact(trailingColumnScanner{
-			scanner: rows,
-			extra:   []interface{}{&matchedAt},
-		})
+		contact, err := readContact(rows, &matchedAt)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan segment contact detail: %w", err)
 		}

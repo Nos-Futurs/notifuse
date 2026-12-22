@@ -112,6 +112,8 @@ export const TriggerConfigForm: React.FC<TriggerConfigFormProps> = ({ config, on
       {
         label: t`Core Fields`,
         options: [
+          { value: 'tracking_opens_consent', label: t`Track opens` },
+          { value: 'tracking_clicks_consent', label: t`Track clicks` },
           { value: 'first_name', label: t`First Name` },
           { value: 'last_name', label: t`Last Name` },
           { value: 'phone', label: t`Phone` },

@@ -1070,10 +1070,10 @@ func segmentContactDetailRow(rows *sqlmock.Rows, email string, ts time.Time, mat
 	values := make([]driver.Value, 0, len(contactColumns)+1)
 	values = append(values, email)
 	// Everything between the email and the four trailing timestamps is nullable.
-	for i := 1; i < len(contactColumns)-4; i++ {
+	for i := 1; i < len(contactColumns)-8; i++ {
 		values = append(values, nil)
 	}
-	values = append(values, ts, ts, ts, ts, matchedAt)
+	values = append(values, ts, ts, ts, ts, nil, nil, nil, nil, matchedAt)
 	return rows.AddRow(values...)
 }
 
@@ -1206,10 +1206,10 @@ func TestSegmentRepository_GetSegmentContactDetails(t *testing.T) {
 		short := sqlmock.NewRows(contactColumns)
 		values := make([]driver.Value, 0, len(contactColumns))
 		values = append(values, "broken@example.com")
-		for i := 1; i < len(contactColumns)-4; i++ {
+		for i := 1; i < len(contactColumns)-8; i++ {
 			values = append(values, nil)
 		}
-		values = append(values, now, now, now, now)
+		values = append(values, now, now, now, now, nil, nil, nil, nil)
 		short.AddRow(values...)
 
 		sqlMock.ExpectQuery(regexp.QuoteMeta(`FROM contact_segments cs`)).

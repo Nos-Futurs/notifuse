@@ -13,6 +13,7 @@ import (
 
 // AllowedContactFields defines valid field names for updated_fields filter (prevents SQL injection)
 var AllowedContactFields = map[string]bool{
+	"tracking_opens_consent": true, "tracking_clicks_consent": true,
 	// Core fields
 	"external_id": true, "timezone": true, "language": true,
 	"first_name": true, "last_name": true, "phone": true,

@@ -508,13 +508,13 @@ func (r *MessageHistoryRepository) SetClicked(ctx context.Context, workspaceID, 
 		}
 	}
 
-	// Second query: Update opened_at if it's null as a click means the message was opened
+	// A refused click cannot implicitly record an open.
 	openQuery := `
 		UPDATE message_history
 		SET
 			opened_at = $1,
 			updated_at = NOW()
-		WHERE id = $2 AND opened_at IS NULL
+		WHERE id = $2 AND opened_at IS NULL AND clicked_at IS NOT NULL AND NOT EXISTS (SELECT 1 FROM contacts c WHERE c.email=message_history.contact_email AND c.tracking_clicks_consent='denied')
 	`
 
 	_, err = workspaceDB.ExecContext(ctx, openQuery, timestamp, id)

@@ -38,6 +38,16 @@
           type: string
         description: Filter by external ID (case-insensitive partial match)
         example: user_123
+      - name: tracking_opens_consent
+        in: query
+        schema:
+          type: string
+          enum: [granted, denied, unknown]
+      - name: tracking_clicks_consent
+        in: query
+        schema:
+          type: string
+          enum: [granted, denied, unknown]
       - name: first_name
         in: query
         required: false

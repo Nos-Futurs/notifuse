@@ -50,20 +50,23 @@ func (r *NotificationCenterRequest) FromURLValues(values url.Values) error {
 
 // ContactPreferencesResponse contains the response data for the notification center
 type ContactPreferencesResponse struct {
-	Contact      *Contact       `json:"contact"`
-	PublicLists  []*List        `json:"public_lists"`
-	ContactLists []*ContactList `json:"contact_lists"`
-	LogoURL      string         `json:"logo_url"`
-	WebsiteURL   string         `json:"website_url"`
+	TrackingPolicy *EmailTrackingSettings `json:"email_tracking,omitempty"`
+	Contact        *Contact               `json:"contact"`
+	PublicLists    []*List                `json:"public_lists"`
+	ContactLists   []*ContactList         `json:"contact_lists"`
+	LogoURL        string                 `json:"logo_url"`
+	WebsiteURL     string                 `json:"website_url"`
 }
 
 // UpdateContactPreferencesRequest represents a request to update a contact's language/timezone
 type UpdateContactPreferencesRequest struct {
-	WorkspaceID string `json:"workspace_id"`
-	Email       string `json:"email"`
-	EmailHMAC   string `json:"email_hmac"`
-	Language    string `json:"language,omitempty"`
-	Timezone    string `json:"timezone,omitempty"`
+	TrackingOpensConsent  *string `json:"tracking_opens_consent,omitempty"`
+	TrackingClicksConsent *string `json:"tracking_clicks_consent,omitempty"`
+	WorkspaceID           string  `json:"workspace_id"`
+	Email                 string  `json:"email"`
+	EmailHMAC             string  `json:"email_hmac"`
+	Language              string  `json:"language,omitempty"`
+	Timezone              string  `json:"timezone,omitempty"`
 }
 
 var languageCodeRegex = regexp.MustCompile(`^[a-z]{2}$`)
@@ -78,7 +81,12 @@ func (r *UpdateContactPreferencesRequest) Validate() error {
 	if r.EmailHMAC == "" {
 		return errors.New("email_hmac is required")
 	}
-	if r.Language == "" && r.Timezone == "" {
+	for _, v := range []*string{r.TrackingOpensConsent, r.TrackingClicksConsent} {
+		if v != nil && *v != "granted" && *v != "denied" {
+			return errors.New("invalid consent value")
+		}
+	}
+	if r.TrackingOpensConsent == nil && r.TrackingClicksConsent == nil && r.Language == "" && r.Timezone == "" {
 		return errors.New("at least one of language or timezone must be provided")
 	}
 	if r.Language != "" && !languageCodeRegex.MatchString(r.Language) {

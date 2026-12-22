@@ -16,6 +16,8 @@ export interface PreferencesRequest {
 }
 
 export interface Contact {
+  tracking_opens_consent?: 'granted' | 'denied'
+  tracking_clicks_consent?: 'granted' | 'denied'
   id: string
   email: string
   first_name?: string
@@ -49,6 +51,7 @@ export interface TransactionalNotification {
 }
 
 export interface ContactPreferencesResponse {
+  email_tracking?: { opens_enabled: boolean, clicks_enabled: boolean, unknown_consent: string }
   contact: Contact
   public_lists?: List[] | null
   contact_lists?: ContactList[] | null
@@ -128,6 +131,8 @@ export async function subscribeToLists(
 }
 
 export interface UpdateContactPreferencesRequest {
+  tracking_opens_consent?: 'granted' | 'denied'
+  tracking_clicks_consent?: 'granted' | 'denied'
   workspace_id: string
   email: string
   email_hmac: string
