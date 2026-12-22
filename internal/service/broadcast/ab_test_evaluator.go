@@ -73,18 +73,22 @@ func (e *ABTestEvaluator) selectBestVariation(ctx context.Context, workspaceID s
 			continue
 		}
 
+		opens, clicks := stats.Rates()
 		var score float64
-		if stats.TotalDelivered > 0 {
-			switch broadcast.TestSettings.AutoSendWinnerMetric {
-			case domain.TestWinnerMetricOpenRate:
-				score = float64(stats.TotalOpened) / float64(stats.TotalDelivered)
-			case domain.TestWinnerMetricClickRate:
-				score = float64(stats.TotalClicked) / float64(stats.TotalDelivered)
-			default:
-				return "", fmt.Errorf("invalid winner metric: %s", broadcast.TestSettings.AutoSendWinnerMetric)
+		switch broadcast.TestSettings.AutoSendWinnerMetric {
+		case domain.TestWinnerMetricOpenRate:
+			if stats.TrackedOpens == 0 {
+				continue
 			}
+			score = opens
+		case domain.TestWinnerMetricClickRate:
+			if stats.TrackedClicks == 0 {
+				continue
+			}
+			score = clicks
+		default:
+			return "", fmt.Errorf("invalid winner metric: %s", broadcast.TestSettings.AutoSendWinnerMetric)
 		}
-
 		if score > bestScore {
 			bestScore = score
 			bestTemplateID = variation.TemplateID

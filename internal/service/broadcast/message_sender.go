@@ -703,7 +703,10 @@ func (s *messageSender) SendBatch(ctx context.Context, workspaceID string, integ
 
 		now := time.Now().UTC()
 		listID := broadcast.Audience.List
+		domain.BatchTracking(ctx).ForContact(&trackingSettings, contact)
+		trackingSettings.TrackingMode = broadcast.TrackingMode
 		message := &domain.MessageHistory{
+			Tracking:        domain.Coverage(trackingSettings),
 			ID:              messageID,
 			ContactEmail:    contact.Email,
 			BroadcastID:     &broadcastID,

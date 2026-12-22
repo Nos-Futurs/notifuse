@@ -1214,23 +1214,17 @@ func (s *BroadcastService) GetTestResults(ctx context.Context, workspaceID, broa
 			continue // Skip failed variations
 		}
 
-		// Calculate rates (avoid division by zero)
-		openRate := 0.0
-		clickRate := 0.0
-		if stats.TotalSent > 0 {
-			openRate = float64(stats.TotalOpened) / float64(stats.TotalSent)
-			clickRate = float64(stats.TotalClicked) / float64(stats.TotalSent)
-		}
+		openRate, clickRate := stats.Rates()
 
 		variationResults[variation.TemplateID] = &domain.VariationResult{
 			TemplateID:   variation.TemplateID,
 			TemplateName: "Template " + variation.TemplateID, // Could fetch actual template name
-			Recipients:   stats.TotalSent,                    // Use sent as recipients to match rate calculation denominator
-			Delivered:    stats.TotalDelivered,
-			Opens:        stats.TotalOpened,
-			Clicks:       stats.TotalClicked,
-			OpenRate:     openRate,
-			ClickRate:    clickRate,
+			Recipients:   stats.TotalSent, TrackedOpens: stats.TrackedOpens, TrackedClicks: stats.TrackedClicks,
+			Delivered: stats.TotalDelivered,
+			Opens:     stats.TotalOpened,
+			Clicks:    stats.TotalClicked,
+			OpenRate:  openRate,
+			ClickRate: clickRate,
 		}
 
 		// Calculate score for recommendation (if not auto-send winner mode)

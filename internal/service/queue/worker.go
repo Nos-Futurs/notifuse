@@ -521,6 +521,7 @@ func (w *EmailQueueWorker) upsertMessageHistory(
 	now := time.Now().UTC()
 
 	message := &domain.MessageHistory{
+		Tracking:        entry.Payload.Tracking,
 		ID:              entry.MessageID,
 		ContactEmail:    entry.ContactEmail,
 		TemplateID:      entry.TemplateID,

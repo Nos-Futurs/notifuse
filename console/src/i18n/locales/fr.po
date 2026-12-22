@@ -15307,3 +15307,18 @@ msgstr "Ne pas suivre"
 #: src/components/settings/GeneralSettings.tsx
 msgid "Use workspace settings"
 msgstr "Utiliser les paramètres de l’espace de travail"
+
+msgid "{0} opens out of {1} tracked emails"
+msgstr "{0} ouvertures sur {1} e-mails suivis"
+
+msgid "{0} opens out of {opensBase} tracked emails"
+msgstr "{0} ouvertures sur {opensBase} e-mails suivis"
+
+msgid "{0} clicks out of {1} tracked emails"
+msgstr "{0} clics sur {1} e-mails suivis"
+
+msgid "{0} clicks out of {clicksBase} tracked emails"
+msgstr "{0} clics sur {clicksBase} e-mails suivis"
+
+msgid "Unique clicks ÷ {recipients} emails with click tracking."
+msgstr "Clics uniques ÷ {recipients} e-mails avec suivi des clics."

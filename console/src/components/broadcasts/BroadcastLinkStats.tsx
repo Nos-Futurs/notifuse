@@ -160,7 +160,7 @@ export function BroadcastLinkStats({
           },
           {
             title: (
-              <Tooltip title={t`Unique clicks ÷ recipients of this variation.`}>
+              <Tooltip title={t`Unique clicks ÷ ${recipients} emails with click tracking.`}>
                 <span className="cursor-help">{t`Click rate`}</span>
               </Tooltip>
             ),

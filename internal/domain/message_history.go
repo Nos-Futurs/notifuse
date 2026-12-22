@@ -104,6 +104,7 @@ func (d *MessageData) Scan(value interface{}) error {
 
 // MessageHistory represents a record of a message sent to a contact
 type MessageHistory struct {
+	Tracking                    *TrackingCoverage    `json:"-"`
 	ID                          string               `json:"id"`
 	ExternalID                  *string              `json:"external_id,omitempty"`     // For idempotency checks
 	SMTPMessageID               *string              `json:"smtp_message_id,omitempty"` // Recipient-visible RFC Message-ID for reply matching; set only for exit_on_reply sends
@@ -136,6 +137,8 @@ type MessageHistory struct {
 }
 
 type MessageHistoryStatusSum struct {
+	TrackedOpens      int `json:"tracked_opens"`
+	TrackedClicks     int `json:"tracked_clicks"`
 	TotalSent         int `json:"total_sent"`
 	TotalDelivered    int `json:"total_delivered"`
 	TotalBounced      int `json:"total_bounced"`

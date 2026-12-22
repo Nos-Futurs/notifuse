@@ -30,6 +30,25 @@ func TestTrackingConsent(t *testing.T) {
 	history := api.GetMessageHistoryRepository()
 	db, err := suite.DBManager.GetWorkspaceDB(ws.ID)
 	require.NoError(t, err)
+	campaign := "coverage"
+	for i, coverage := range []*domain.TrackingCoverage{nil, {Clicks: true}, {}} {
+		m := *msg
+		m.ID = []string{"legacy", "clickonly", "neither"}[i]
+		m.BroadcastID = &campaign
+		m.Tracking = coverage
+		require.NoError(t, history.Create(ctx, ws.ID, ws.Settings.SecretKey, &m))
+		require.NoError(t, history.SetClicked(ctx, ws.ID, m.ID, time.Now(), "https://example.org"))
+	}
+	totals, err := history.GetBroadcastStats(ctx, ws.ID, campaign)
+	require.NoError(t, err)
+	variation, err := history.GetBroadcastVariationStats(ctx, ws.ID, campaign, msg.TemplateID)
+	require.NoError(t, err)
+	require.Equal(t, totals, variation)
+	require.Equal(t, 3, totals.TotalSent)
+	require.Equal(t, 1, totals.TrackedOpens)
+	require.Equal(t, 2, totals.TrackedClicks)
+	require.Equal(t, 1, totals.TotalOpened)
+	require.Equal(t, 2, totals.TotalClicked)
 	client := suite.APIClient
 	change := func(opens, clicks string) {
 		res, err := client.Post("/preferences", map[string]string{"email": c.Email, "email_hmac": domain.ComputeEmailHMAC(c.Email, ws.Settings.SecretKey), "workspace_id": ws.ID, "tracking_opens_consent": opens, "tracking_clicks_consent": clicks})

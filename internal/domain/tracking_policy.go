@@ -58,3 +58,24 @@ func (p *EmailTrackingSettings) ApplyChoices(t *notifuse_mjml.TrackingSettings, 
 		t.IdentifyToken = ""
 	}
 }
+
+// TrackingCoverage captures the send-time decision. Legacy queue entries and
+// history rows predate per-channel preferences and count towards both rates.
+type TrackingCoverage struct {
+	Opens  bool `json:"opens"`
+	Clicks bool `json:"clicks"`
+}
+
+func Coverage(t notifuse_mjml.TrackingSettings) *TrackingCoverage {
+	enabled := t.EnableTracking && t.TrackingMode != notifuse_mjml.TrackingModeCampaign && t.TrackingMode != notifuse_mjml.TrackingModeDisabled
+	return &TrackingCoverage{Opens: enabled && !t.SuppressOpen, Clicks: enabled && !t.SuppressClick}
+}
+func (m *MessageHistoryStatusSum) Rates() (opens, clicks float64) {
+	if m.TrackedOpens > 0 {
+		opens = float64(m.TotalOpened) / float64(m.TrackedOpens)
+	}
+	if m.TrackedClicks > 0 {
+		clicks = float64(m.TotalClicked) / float64(m.TrackedClicks)
+	}
+	return
+}

@@ -173,12 +173,12 @@ func (r *MessageHistoryRepository) Create(ctx context.Context, workspaceID strin
 			id, external_id, contact_email, broadcast_id, automation_id, transactional_notification_id, list_id, template_id, template_version,
 			channel, status_info, message_data, channel_options, attachments, sent_at, delivered_at,
 			failed_at, opened_at, clicked_at, bounced_at, complained_at,
-			unsubscribed_at, created_at, updated_at, smtp_message_id
+			unsubscribed_at, created_at, updated_at, smtp_message_id, tracked_opens, tracked_clicks
 		) VALUES (
 			$1, $2, $3, $4, $5, $6, $7, $8, $9,
 			$10, LEFT($11, 255), $12, $13, $14, $15, $16,
 			$17, $18, $19, $20, $21,
-			$22, $23, $24, $25
+			$22, $23, $24, $25, $26, $27
 		)
 	`
 
@@ -210,6 +210,7 @@ func (r *MessageHistoryRepository) Create(ctx context.Context, workspaceID strin
 		message.CreatedAt,
 		message.UpdatedAt,
 		message.SMTPMessageID,
+		message.Tracking == nil || message.Tracking.Opens, message.Tracking == nil || message.Tracking.Clicks,
 	)
 
 	if err != nil {
@@ -253,12 +254,12 @@ func (r *MessageHistoryRepository) Upsert(ctx context.Context, workspaceID strin
 			id, external_id, contact_email, broadcast_id, automation_id, transactional_notification_id, list_id, template_id, template_version,
 			channel, status_info, message_data, channel_options, attachments, sent_at, delivered_at,
 			failed_at, opened_at, clicked_at, bounced_at, complained_at,
-			unsubscribed_at, created_at, updated_at, smtp_message_id
+			unsubscribed_at, created_at, updated_at, smtp_message_id, tracked_opens, tracked_clicks
 		) VALUES (
 			$1, $2, $3, $4, $5, $6, $7, $8, $9,
 			$10, LEFT($11, 255), $12, $13, $14, $15, $16,
 			$17, $18, $19, $20, $21,
-			$22, $23, $24, $25
+			$22, $23, $24, $25, $26, $27
 		)
 		ON CONFLICT (id) DO UPDATE SET
 			failed_at = EXCLUDED.failed_at,
@@ -295,6 +296,7 @@ func (r *MessageHistoryRepository) Upsert(ctx context.Context, workspaceID strin
 		message.CreatedAt,
 		message.UpdatedAt,
 		message.SMTPMessageID,
+		message.Tracking == nil || message.Tracking.Opens, message.Tracking == nil || message.Tracking.Clicks,
 	)
 
 	if err != nil {
@@ -924,7 +926,9 @@ func (r *MessageHistoryRepository) GetBroadcastStats(ctx context.Context, worksp
 			SUM(CASE WHEN clicked_at IS NOT NULL THEN 1 ELSE 0 END) as total_clicked,
 			SUM(CASE WHEN bounced_at IS NOT NULL THEN 1 ELSE 0 END) as total_bounced,
 			SUM(CASE WHEN complained_at IS NOT NULL THEN 1 ELSE 0 END) as total_complained,
-			SUM(CASE WHEN unsubscribed_at IS NOT NULL THEN 1 ELSE 0 END) as total_unsubscribed
+			SUM(CASE WHEN unsubscribed_at IS NOT NULL THEN 1 ELSE 0 END) as total_unsubscribed,
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND tracked_opens),
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND tracked_clicks)
 		FROM message_history
 		WHERE broadcast_id = $1
 	`
@@ -944,7 +948,7 @@ func (r *MessageHistoryRepository) GetBroadcastStats(ctx context.Context, worksp
 		&totalClicked,
 		&totalBounced,
 		&totalComplained,
-		&totalUnsubscribed,
+		&totalUnsubscribed, &stats.TrackedOpens, &stats.TrackedClicks,
 	)
 
 	if err != nil {
@@ -1014,7 +1018,9 @@ func (r *MessageHistoryRepository) GetBroadcastVariationStats(ctx context.Contex
 			SUM(CASE WHEN clicked_at IS NOT NULL THEN 1 ELSE 0 END) as total_clicked,
 			SUM(CASE WHEN bounced_at IS NOT NULL THEN 1 ELSE 0 END) as total_bounced,
 			SUM(CASE WHEN complained_at IS NOT NULL THEN 1 ELSE 0 END) as total_complained,
-			SUM(CASE WHEN unsubscribed_at IS NOT NULL THEN 1 ELSE 0 END) as total_unsubscribed
+			SUM(CASE WHEN unsubscribed_at IS NOT NULL THEN 1 ELSE 0 END) as total_unsubscribed,
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND tracked_opens),
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND tracked_clicks)
 		FROM message_history
 		WHERE broadcast_id = $1 AND template_id = $2
 	`
@@ -1034,7 +1040,7 @@ func (r *MessageHistoryRepository) GetBroadcastVariationStats(ctx context.Contex
 		&totalClicked,
 		&totalBounced,
 		&totalComplained,
-		&totalUnsubscribed,
+		&totalUnsubscribed, &stats.TrackedOpens, &stats.TrackedClicks,
 	)
 
 	if err != nil {

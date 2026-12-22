@@ -107,6 +107,8 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
       schema: 'message_history',
       measures: [
         'count_sent',
+        'count_tracked_opens',
+        'count_tracked_clicks',
         'count_delivered',
         'count_bounced',
         'count_complained',
@@ -179,6 +181,8 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
 
   // Define the stats type
   interface EmailStats {
+    count_tracked_opens: number
+    count_tracked_clicks: number
     count_sent: number
     count_delivered: number
     count_opened: number
@@ -202,6 +206,8 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
   // Extract and aggregate stats from the stats response (sum up all daily values)
   const stats: EmailStats = statsData?.data?.reduce<EmailStats>(
     (acc, row) => ({
+      count_tracked_opens: acc.count_tracked_opens + toNumber(row.count_tracked_opens ?? row.count_sent),
+      count_tracked_clicks: acc.count_tracked_clicks + toNumber(row.count_tracked_clicks ?? row.count_sent),
       count_sent: acc.count_sent + toNumber(row.count_sent),
       count_delivered: acc.count_delivered + toNumber(row.count_delivered),
       count_opened: acc.count_opened + toNumber(row.count_opened),
@@ -212,7 +218,9 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
       count_failed: acc.count_failed + toNumber(row.count_failed)
     }),
     {
-      count_sent: 0,
+      count_tracked_opens: 0,
+    count_tracked_clicks: 0,
+    count_sent: 0,
       count_delivered: 0,
       count_opened: 0,
       count_clicked: 0,
@@ -222,6 +230,8 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
       count_failed: 0
     }
   ) || {
+    count_tracked_opens: 0,
+    count_tracked_clicks: 0,
     count_sent: 0,
     count_delivered: 0,
     count_opened: 0,
@@ -357,7 +367,7 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
         </Col>
         <Col span={3}>
           <Tooltip
-            title={!visibleLines.count_opened ? t`${stats.count_opened} total opens (hidden from chart)` : t`${stats.count_opened} total opens`}
+            title={stats.count_tracked_opens < stats.count_sent ? t`${stats.count_opened} opens out of ${stats.count_tracked_opens} tracked emails` : !visibleLines.count_opened ? t`${stats.count_opened} total opens (hidden from chart)` : t`${stats.count_opened} total opens`}
           >
             <div
               className="p-2 cursor-pointer hover:bg-gray-50 rounded transition-colors"
@@ -375,7 +385,7 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
                     {t`Opens`}
                   </Space>
                 }
-                value={getRate(stats.count_opened, stats.count_sent)}
+                value={getRate(stats.count_opened, stats.count_tracked_opens)}
                 styles={{ content: { fontSize: '16px' } }}
                 formatter={formatStat}
               />
@@ -384,7 +394,7 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
         </Col>
         <Col span={3}>
           <Tooltip
-            title={!visibleLines.count_clicked ? t`${stats.count_clicked} total clicks (hidden from chart)` : t`${stats.count_clicked} total clicks`}
+            title={stats.count_tracked_clicks < stats.count_sent ? t`${stats.count_clicked} clicks out of ${stats.count_tracked_clicks} tracked emails` : !visibleLines.count_clicked ? t`${stats.count_clicked} total clicks (hidden from chart)` : t`${stats.count_clicked} total clicks`}
           >
             <div
               className="p-2 cursor-pointer hover:bg-gray-50 rounded transition-colors"
@@ -402,7 +412,7 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
                     {t`Clicks`}
                   </Space>
                 }
-                value={getRate(stats.count_clicked, stats.count_sent)}
+                value={getRate(stats.count_clicked, stats.count_tracked_clicks)}
                 styles={{ content: { fontSize: '16px' } }}
                 formatter={formatStat}
               />

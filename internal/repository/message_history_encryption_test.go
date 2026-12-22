@@ -16,8 +16,8 @@ import (
 )
 
 // capturedArg matches anything and keeps a copy of what it saw, so a test can
-// assert on one argument buried in a 25-parameter statement without spelling
-// out the other 24.
+// assert on one argument buried in a 27-parameter statement without spelling
+// out the other 26.
 type capturedArg struct{ value []byte }
 
 func (c *capturedArg) Match(v driver.Value) bool {
@@ -30,7 +30,7 @@ func (c *capturedArg) Match(v driver.Value) bool {
 // insertArgsCapturing returns the argument list for Create/Upsert with the
 // message_data parameter replaced by the given capture.
 func insertArgsCapturing(blob *capturedArg) []driver.Value {
-	args := make([]driver.Value, 25)
+	args := make([]driver.Value, 27)
 	for i := range args {
 		args[i] = sqlmock.AnyArg()
 	}

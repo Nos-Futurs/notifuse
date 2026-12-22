@@ -56,6 +56,8 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 					{SQL: "complained_at IS NOT NULL"},
 				},
 			},
+			"count_tracked_opens":  {Type: "count", Title: "Open tracking enabled", SQL: "*", Filters: []analytics.MeasureFilter{{SQL: "sent_at IS NOT NULL AND tracked_opens"}}},
+			"count_tracked_clicks": {Type: "count", Title: "Click tracking enabled", SQL: "*", Filters: []analytics.MeasureFilter{{SQL: "sent_at IS NOT NULL AND tracked_clicks"}}},
 			"count_opened": {
 				Type:        "count",
 				Title:       "Opens",

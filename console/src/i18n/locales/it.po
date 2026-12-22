@@ -15307,3 +15307,18 @@ msgstr "Non monitorare"
 #: src/components/settings/GeneralSettings.tsx
 msgid "Use workspace settings"
 msgstr "Usa impostazioni dello spazio di lavoro"
+
+msgid "{0} opens out of {1} tracked emails"
+msgstr "{0} aperture su {1} email tracciate"
+
+msgid "{0} opens out of {opensBase} tracked emails"
+msgstr "{0} aperture su {opensBase} email tracciate"
+
+msgid "{0} clicks out of {1} tracked emails"
+msgstr "{0} clic su {1} email tracciate"
+
+msgid "{0} clicks out of {clicksBase} tracked emails"
+msgstr "{0} clic su {clicksBase} email tracciate"
+
+msgid "Unique clicks ÷ {recipients} emails with click tracking."
+msgstr "Clic unici ÷ {recipients} email con tracciamento dei clic."

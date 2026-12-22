@@ -136,7 +136,7 @@ func TestMessageHistoryRepository_Create(t *testing.T) {
 				message.UnsubscribedAt,
 				message.CreatedAt,
 				message.UpdatedAt,
-				message.SMTPMessageID,
+				message.SMTPMessageID, true, true,
 			).
 			WillReturnResult(sqlmock.NewResult(1, 1))
 
@@ -185,7 +185,7 @@ func TestMessageHistoryRepository_Create(t *testing.T) {
 				message.UnsubscribedAt,
 				message.CreatedAt,
 				message.UpdatedAt,
-				message.SMTPMessageID,
+				message.SMTPMessageID, true, true,
 			).
 			WillReturnError(errors.New("execution error"))
 
@@ -632,8 +632,8 @@ func TestMessageHistoryRepository_GetBroadcastStats(t *testing.T) {
 
 		rows := sqlmock.NewRows([]string{
 			"total_sent", "total_delivered", "total_failed", "total_opened",
-			"total_clicked", "total_bounced", "total_complained", "total_unsubscribed",
-		}).AddRow(10, 8, 2, 5, 3, 1, 0, 1)
+			"total_clicked", "total_bounced", "total_complained", "total_unsubscribed", "tracked_opens", "tracked_clicks",
+		}).AddRow(10, 8, 2, 5, 3, 1, 0, 1, 10, 10)
 
 		mock.ExpectQuery(`SELECT .* FROM message_history WHERE broadcast_id = \$1`).
 			WithArgs(broadcastID).
@@ -709,8 +709,8 @@ func TestMessageHistoryRepository_GetBroadcastStats(t *testing.T) {
 		// Create mock rows with some NULL values
 		rows := sqlmock.NewRows([]string{
 			"total_sent", "total_delivered", "total_failed", "total_opened",
-			"total_clicked", "total_bounced", "total_complained", "total_unsubscribed",
-		}).AddRow(10, nil, 2, nil, 3, nil, nil, 1)
+			"total_clicked", "total_bounced", "total_complained", "total_unsubscribed", "tracked_opens", "tracked_clicks",
+		}).AddRow(10, nil, 2, nil, 3, nil, nil, 1, 10, 10)
 
 		mock.ExpectQuery(`SELECT .* FROM message_history WHERE broadcast_id = \$1`).
 			WithArgs(broadcastID).
@@ -746,8 +746,8 @@ func TestMessageHistoryRepository_GetBroadcastVariationStats(t *testing.T) {
 
 		rows := sqlmock.NewRows([]string{
 			"total_sent", "total_delivered", "total_failed", "total_opened",
-			"total_clicked", "total_bounced", "total_complained", "total_unsubscribed",
-		}).AddRow(10, 8, 2, 5, 3, 1, 0, 1)
+			"total_clicked", "total_bounced", "total_complained", "total_unsubscribed", "tracked_opens", "tracked_clicks",
+		}).AddRow(10, 8, 2, 5, 3, 1, 0, 1, 10, 10)
 
 		mock.ExpectQuery(`SELECT .* FROM message_history WHERE broadcast_id = \$1 AND template_id = \$2`).
 			WithArgs(broadcastID, templateID).
@@ -823,8 +823,8 @@ func TestMessageHistoryRepository_GetBroadcastVariationStats(t *testing.T) {
 		// Create mock rows with some NULL values
 		rows := sqlmock.NewRows([]string{
 			"total_sent", "total_delivered", "total_failed", "total_opened",
-			"total_clicked", "total_bounced", "total_complained", "total_unsubscribed",
-		}).AddRow(10, nil, 2, nil, 3, nil, nil, 1)
+			"total_clicked", "total_bounced", "total_complained", "total_unsubscribed", "tracked_opens", "tracked_clicks",
+		}).AddRow(10, nil, 2, nil, 3, nil, nil, 1, 10, 10)
 
 		mock.ExpectQuery(`SELECT .* FROM message_history WHERE broadcast_id = \$1 AND template_id = \$2`).
 			WithArgs(broadcastID, templateID).

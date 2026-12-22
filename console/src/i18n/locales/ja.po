@@ -15307,3 +15307,18 @@ msgstr "計測しない"
 #: src/components/settings/GeneralSettings.tsx
 msgid "Use workspace settings"
 msgstr "ワークスペースの設定を使用"
+
+msgid "{0} opens out of {1} tracked emails"
+msgstr "{0} 件の開封 / {1} 件の追跡対象メール"
+
+msgid "{0} opens out of {opensBase} tracked emails"
+msgstr "{0} 件の開封 / {opensBase} 件の追跡対象メール"
+
+msgid "{0} clicks out of {1} tracked emails"
+msgstr "{0} 件のクリック / {1} 件の追跡対象メール"
+
+msgid "{0} clicks out of {clicksBase} tracked emails"
+msgstr "{0} 件のクリック / {clicksBase} 件の追跡対象メール"
+
+msgid "Unique clicks ÷ {recipients} emails with click tracking."
+msgstr "ユニーククリック数 ÷ クリック追跡対象メール {recipients} 件。"

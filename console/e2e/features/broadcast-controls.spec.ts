@@ -40,3 +40,14 @@ test('broadcast controls require confirmation and target the selected draft or s
       ['unschedule', { workspace_id: 'test-workspace', id: 'bc-3' }]
     ])
 })
+
+test('rates use separate tracked audiences', async ({authenticatedPageWithData: page}) => {
+  await page.route('**/api/messages.broadcastStats?**', route => route.fulfill({ json: {stats:{
+    total_sent: 100, total_delivered: 100, tracked_opens: 20, tracked_clicks: 10,
+    total_opened: 13, total_clicked: 3, total_complained: 0, total_unsubscribed: 0,
+    total_failed: 0, total_bounced: 0
+  }}}))
+  await page.goto('/console/workspace/test-workspace/broadcasts')
+  await expect(page.getByText(/^65(?:\.0+)?%$/).first()).toBeVisible()
+  await expect(page.getByText(/^30(?:\.0+)?%$/).first()).toBeVisible()
+})

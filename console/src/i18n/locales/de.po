@@ -15307,3 +15307,18 @@ msgstr "Nicht erfassen"
 #: src/components/settings/GeneralSettings.tsx
 msgid "Use workspace settings"
 msgstr "Arbeitsbereichseinstellungen verwenden"
+
+msgid "{0} opens out of {1} tracked emails"
+msgstr "{0} Öffnungen bei {1} erfassten E-Mails"
+
+msgid "{0} opens out of {opensBase} tracked emails"
+msgstr "{0} Öffnungen bei {opensBase} erfassten E-Mails"
+
+msgid "{0} clicks out of {1} tracked emails"
+msgstr "{0} Klicks bei {1} erfassten E-Mails"
+
+msgid "{0} clicks out of {clicksBase} tracked emails"
+msgstr "{0} Klicks bei {clicksBase} erfassten E-Mails"
+
+msgid "Unique clicks ÷ {recipients} emails with click tracking."
+msgstr "Eindeutige Klicks ÷ {recipients} E-Mails mit Klicktracking."

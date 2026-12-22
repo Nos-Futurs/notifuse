@@ -612,6 +612,7 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 
 	// Create message history record
 	messageHistory := &domain.MessageHistory{
+		Tracking:                    domain.Coverage(trackingSettings),
 		ID:                          request.MessageID,
 		ExternalID:                  request.ExternalID,
 		ContactEmail:                request.Contact.Email,

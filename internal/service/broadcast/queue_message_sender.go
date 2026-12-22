@@ -406,6 +406,7 @@ func (s *queueMessageSender) buildQueueEntry(
 		MessageID:     messageID,
 		TemplateID:    template.ID,
 		Payload: domain.EmailQueuePayload{
+			Tracking:           domain.Coverage(compileReq.TrackingSettings),
 			FromAddress:        sender.Email,
 			FromName:           sender.Name,
 			Subject:            subject,

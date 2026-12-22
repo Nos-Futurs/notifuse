@@ -114,10 +114,12 @@ const toVariationMetrics = (s?: MessageHistoryStatusSum) => {
   if (!s || !s.total_sent) return undefined
   return {
     recipients: s.total_sent,
+    tracked_opens: s.tracked_opens,
+    tracked_clicks: s.tracked_clicks,
     opens: s.total_opened,
-    open_rate: s.total_opened / s.total_sent,
+    open_rate: s.tracked_opens === 0 ? 0 : s.total_opened / (s.tracked_opens ?? s.total_sent),
     clicks: s.total_clicked,
-    click_rate: s.total_clicked / s.total_sent
+    click_rate: s.tracked_clicks === 0 ? 0 : s.total_clicked / (s.tracked_clicks ?? s.total_sent)
   }
 }
 
@@ -875,6 +877,8 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                                 open_rate?: number
                                 opens?: number
                                 recipients?: number
+                                tracked_clicks?: number
+                                tracked_opens?: number
                               }
                             }
                           ) => {
@@ -895,7 +899,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                             }
                             const openRate = metrics.open_rate || 0
                             const opens = metrics.opens || 0
-                            const recipients = metrics.recipients || 0
+                            const recipients = metrics.tracked_opens ?? metrics.recipients ?? 0
                             return (
                               <Tooltip title={t`${opens} opens out of ${recipients} recipients`}>
                                 <>
@@ -923,6 +927,8 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                                 click_rate?: number
                                 clicks?: number
                                 recipients?: number
+                                tracked_clicks?: number
+                                tracked_opens?: number
                               }
                             }
                           ) => {
@@ -943,7 +949,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                             }
                             const clickRate = metrics.click_rate || 0
                             const clicks = metrics.clicks || 0
-                            const recipients = metrics.recipients || 0
+                            const recipients = metrics.tracked_clicks ?? metrics.recipients ?? 0
                             return (
                               <Tooltip title={t`${clicks} clicks out of ${recipients} recipients`}>
                                 <>
@@ -969,8 +975,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                     align: 'right',
                     render: (_, record) => {
                       const canSelectWinner =
-                        broadcast.status === 'test_completed' &&
-                        !broadcast.test_settings.auto_send_winner
+                        broadcast.status === 'test_completed'
                       return (
                         // Stop clicks here from toggling the row's expand-on-click.
                         <Space size="small" onClick={(e) => e.stopPropagation()}>
@@ -1079,7 +1084,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                       workspaceId={workspaceId}
                       broadcastId={broadcast.id}
                       templateId={record.templateId}
-                      recipients={record.metrics?.recipients}
+                      recipients={record.metrics?.tracked_clicks ?? record.metrics?.recipients}
                     />
                   )
                 }}

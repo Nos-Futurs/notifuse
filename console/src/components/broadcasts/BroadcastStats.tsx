@@ -64,6 +64,8 @@ export function BroadcastStats({
     total_unsubscribed: 0
   }
 
+  const opensBase = stats.tracked_opens ?? stats.total_sent
+  const clicksBase = stats.tracked_clicks ?? stats.total_sent
   // Calculate remaining
   const processed = stats.total_sent + stats.total_failed
   const remaining = enqueuedCount ? Math.max(0, enqueuedCount - processed) : 0
@@ -185,7 +187,7 @@ export function BroadcastStats({
         </Tooltip>
       </Col>
       <Col xs={12} sm={6} xl={3}>
-        <Tooltip title={t`${stats.total_opened} total opens - Click to view details`}>
+        <Tooltip title={opensBase < stats.total_sent ? t`${stats.total_opened} opens out of ${opensBase} tracked emails` : t`${stats.total_opened} total opens - Click to view details`}>
           <div
             className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
             onClick={() => navigateToLogs('is_opened')}
@@ -201,7 +203,7 @@ export function BroadcastStats({
                   {t`Opens`}
                 </Space>
               }
-              value={getRate(stats.total_opened, stats.total_sent)}
+              value={getRate(stats.total_opened, opensBase)}
               styles={{ content: { fontSize: '16px' } }}
               formatter={formatStat}
             />
@@ -209,7 +211,7 @@ export function BroadcastStats({
         </Tooltip>
       </Col>
       <Col xs={12} sm={6} xl={3}>
-        <Tooltip title={t`${stats.total_clicked} total clicks - Click to view details`}>
+        <Tooltip title={clicksBase < stats.total_sent ? t`${stats.total_clicked} clicks out of ${clicksBase} tracked emails` : t`${stats.total_clicked} total clicks - Click to view details`}>
           <div
             className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
             onClick={() => navigateToLogs('is_clicked')}
@@ -225,7 +227,7 @@ export function BroadcastStats({
                   {t`Clicks`}
                 </Space>
               }
-              value={getRate(stats.total_clicked, stats.total_sent)}
+              value={getRate(stats.total_clicked, clicksBase)}
               styles={{ content: { fontSize: '16px' } }}
               formatter={formatStat}
             />

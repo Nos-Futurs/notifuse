@@ -64,6 +64,7 @@ type EmailQueueEntry struct {
 // EmailQueuePayload contains all data needed to send the email
 // This is stored as JSONB in the database
 type EmailQueuePayload struct {
+	Tracking *TrackingCoverage `json:"tracking,omitempty"`
 	// Email content (compiled and ready to send)
 	FromAddress string `json:"from_address"`
 	FromName    string `json:"from_name"`

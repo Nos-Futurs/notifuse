@@ -9,6 +9,8 @@ export interface UTMParameters {
 }
 
 export interface VariationMetrics {
+  tracked_opens?: number
+  tracked_clicks?: number
   recipients: number
   delivered: number
   opens: number
@@ -282,6 +284,8 @@ export interface SelectWinnerRequest {
 export interface VariationResult {
   template_id: string
   template_name: string
+  tracked_opens?: number
+  tracked_clicks?: number
   recipients: number
   delivered: number
   opens: number

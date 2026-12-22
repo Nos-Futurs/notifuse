@@ -126,6 +126,8 @@ export function listMessages(
  * Matches MessageHistoryStatusSum from the backend
  */
 export interface MessageHistoryStatusSum {
+  tracked_opens?: number
+  tracked_clicks?: number
   total_sent: number
   total_delivered: number
   total_bounced: number

@@ -1061,14 +1061,16 @@ func (r *GetTestResultsRequest) FromURLParams(values url.Values) error {
 
 // VariationResult represents the results for a single A/B test variation
 type VariationResult struct {
-	TemplateID   string  `json:"template_id"`
-	TemplateName string  `json:"template_name"`
-	Recipients   int     `json:"recipients"` // Total sent emails (used as denominator for rate calculations)
-	Delivered    int     `json:"delivered"`  // Total delivered emails (ESP-dependent, may not be available)
-	Opens        int     `json:"opens"`
-	Clicks       int     `json:"clicks"`
-	OpenRate     float64 `json:"open_rate"`  // Opens / Recipients
-	ClickRate    float64 `json:"click_rate"` // Clicks / Recipients
+	TrackedOpens  int     `json:"tracked_opens"`
+	TrackedClicks int     `json:"tracked_clicks"`
+	TemplateID    string  `json:"template_id"`
+	TemplateName  string  `json:"template_name"`
+	Recipients    int     `json:"recipients"`
+	Delivered     int     `json:"delivered"` // Total delivered emails (ESP-dependent, may not be available)
+	Opens         int     `json:"opens"`
+	Clicks        int     `json:"clicks"`
+	OpenRate      float64 `json:"open_rate"`  // Opens / Recipients
+	ClickRate     float64 `json:"click_rate"` // Clicks / Recipients
 }
 
 // TestResultsResponse represents the response for A/B test results
