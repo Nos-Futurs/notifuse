@@ -116,7 +116,7 @@ export function WorkspaceLayout() {
         if (currentUserMember) {
           // The stored map may be partial or null; a resource it does not mention is denied,
           // which is what the empty base spells out.
-          setUserPermissions({
+          setUserPermissions(currentUserMember.role === "owner" ? createFullPermissions() : {
             ...createEmptyPermissions(),
             ...currentUserMember.permissions
           })
@@ -286,7 +286,7 @@ export function WorkspaceLayout() {
   }
 
   const menuItems = [
-    hasAccess('message_history') && {
+    (['message_history', 'webhook_events', 'webhook_subscriptions', 'audit_logs'] as const).some(key=>userPermissions?.[key]?.read) && {
       key: 'analytics',
       // icon: <FontAwesomeIcon icon={faChartLine} size="sm" style={{ opacity: 0.7 }} />,
       icon: <AppstoreOutlined />,
@@ -475,7 +475,7 @@ export function WorkspaceLayout() {
       label: t`Content`,
       children: contentChildren
     },
-    hasAccess('message_history') && {
+    (['message_history', 'webhook_events', 'webhook_subscriptions', 'audit_logs'] as const).some(key=>userPermissions?.[key]?.read) && {
       key: 'logs',
       icon: <FontAwesomeIcon icon={faBarsStaggered} size="sm" style={{ opacity: 0.7 }} />,
       label: (

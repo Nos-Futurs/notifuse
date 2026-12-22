@@ -15177,3 +15177,71 @@ msgstr "Campagna riportata in bozza"
 #: src/pages/BroadcastsPage.tsx
 msgid "Failed to return broadcast to draft"
 msgstr "Impossibile tornare alla bozza"
+
+#: src/pages/LogsPage.tsx
+msgid "Export failed"
+msgstr "Esportazione non riuscita"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not update retention"
+msgstr "Impossibile aggiornare la conservazione"
+
+#: src/pages/LogsPage.tsx
+msgid "All actions"
+msgstr "Tutte le azioni"
+
+#: src/pages/LogsPage.tsx
+msgid "Export CSV"
+msgstr "Esporta CSV"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not load the audit log"
+msgstr "Impossibile caricare il registro di controllo"
+
+#: src/pages/LogsPage.tsx
+msgid "Request ID"
+msgstr "ID richiesta"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor ID"
+msgstr "ID autore"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor"
+msgstr "Autore"
+
+#: src/pages/LogsPage.tsx
+msgid "Days to keep entries"
+msgstr "Giorni di conservazione"
+
+#: src/pages/LogsPage.tsx
+msgid "Zero keeps all entries. Older entries are permanently deleted during hourly cleanup."
+msgstr "Zero conserva tutte le voci. La pulizia oraria elimina definitivamente le voci scadute."
+
+#: src/pages/LogsPage.tsx
+msgid "Workspace audit log"
+msgstr "Registro di controllo dello spazio"
+
+#: src/pages/LogsPage.tsx
+msgid "Browse audit entries"
+msgstr "Sfoglia le voci"
+
+#: src/pages/LogsPage.tsx
+msgid "Read an audit entry"
+msgstr "Leggi una voce"
+
+#: src/pages/LogsPage.tsx
+msgid "List recorded actions"
+msgstr "Elenca le azioni registrate"
+
+#: src/pages/LogsPage.tsx
+msgid "Export audit entries"
+msgstr "Esporta le voci"
+
+#: src/pages/LogsPage.tsx
+msgid "Set audit retention"
+msgstr "Imposta la conservazione"
+
+#: src/pages/LogsPage.tsx
+msgid "Audit log"
+msgstr "Registro di controllo"

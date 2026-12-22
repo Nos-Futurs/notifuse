@@ -1,4 +1,6 @@
-import { Typography, Tabs } from 'antd'
+import { useWorkspacePermissions } from '../contexts/AuthContext'
+import { AuditTab } from '../components/messages/AuditTab'
+import { Typography, Tabs, Spin } from 'antd'
 import { useParams, useSearch } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react/macro'
@@ -14,6 +16,8 @@ export function LogsPage() {
   const queryClient = useQueryClient()
   const { t } = useLingui()
 
+  const { permissions, loading } = useWorkspacePermissions(workspaceId || '')
+  if (loading) return <Spin />
   if (!workspaceId) {
     return <div>{t`Loading...`}</div>
   }
@@ -22,6 +26,12 @@ export function LogsPage() {
     queryClient.invalidateQueries({ queryKey: ['inbound-webhook-events', workspaceId] })
   }
 
+  const allowed: Record<string, boolean | undefined> = {
+    messages: permissions?.message_history?.read,
+    'incoming-webhooks': permissions?.webhook_events?.read,
+    'outgoing-webhooks': permissions?.webhook_subscriptions?.read,
+    audit: permissions?.audit_logs?.read
+  }
   return (
     <div className="p-6">
       <div className="mb-6">
@@ -30,7 +40,7 @@ export function LogsPage() {
       </div>
 
       <Tabs
-        defaultActiveKey={search.tab || 'messages'}
+        defaultActiveKey={search.tab && allowed[search.tab] ? search.tab : undefined}
         items={[
           {
             key: 'messages',
@@ -41,15 +51,29 @@ export function LogsPage() {
             key: 'incoming-webhooks',
             label: t`Incoming Webhooks`,
             children: (
-              <InboundWebhookEventsTab workspaceId={workspaceId} onRefresh={handleRefreshInboundWebhookEvents} />
+              <InboundWebhookEventsTab
+                workspaceId={workspaceId}
+                onRefresh={handleRefreshInboundWebhookEvents}
+              />
             )
           },
           {
             key: 'outgoing-webhooks',
             label: t`Outgoing Webhooks`,
             children: <OutgoingWebhooksTab workspaceId={workspaceId} />
+          },
+          {
+            key: 'audit',
+            label: t`Audit log`,
+            children: (
+              <AuditTab
+                key={workspaceId}
+                workspaceId={workspaceId}
+                canWrite={!!permissions?.audit_logs?.write}
+              />
+            )
           }
-        ]}
+        ].filter((tab) => allowed[tab.key])}
       />
     </div>
   )

@@ -15177,3 +15177,71 @@ msgstr "Broadcast returned to draft"
 #: src/pages/BroadcastsPage.tsx
 msgid "Failed to return broadcast to draft"
 msgstr "Failed to return broadcast to draft"
+
+#: src/pages/LogsPage.tsx
+msgid "Export failed"
+msgstr "Export failed"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not update retention"
+msgstr "Could not update retention"
+
+#: src/pages/LogsPage.tsx
+msgid "All actions"
+msgstr "All actions"
+
+#: src/pages/LogsPage.tsx
+msgid "Export CSV"
+msgstr "Export CSV"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not load the audit log"
+msgstr "Could not load the audit log"
+
+#: src/pages/LogsPage.tsx
+msgid "Request ID"
+msgstr "Request ID"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor ID"
+msgstr "Actor ID"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor"
+msgstr "Actor"
+
+#: src/pages/LogsPage.tsx
+msgid "Days to keep entries"
+msgstr "Days to keep entries"
+
+#: src/pages/LogsPage.tsx
+msgid "Zero keeps all entries. Older entries are permanently deleted during hourly cleanup."
+msgstr "Zero keeps all entries. Older entries are permanently deleted during hourly cleanup."
+
+#: src/pages/LogsPage.tsx
+msgid "Workspace audit log"
+msgstr "Workspace audit log"
+
+#: src/pages/LogsPage.tsx
+msgid "Browse audit entries"
+msgstr "Browse audit entries"
+
+#: src/pages/LogsPage.tsx
+msgid "Read an audit entry"
+msgstr "Read an audit entry"
+
+#: src/pages/LogsPage.tsx
+msgid "List recorded actions"
+msgstr "List recorded actions"
+
+#: src/pages/LogsPage.tsx
+msgid "Export audit entries"
+msgstr "Export audit entries"
+
+#: src/pages/LogsPage.tsx
+msgid "Set audit retention"
+msgstr "Set audit retention"
+
+#: src/pages/LogsPage.tsx
+msgid "Audit log"
+msgstr "Audit log"

@@ -15177,3 +15177,71 @@ msgstr "Campanha salva como rascunho"
 #: src/pages/BroadcastsPage.tsx
 msgid "Failed to return broadcast to draft"
 msgstr "Erro ao voltar para rascunho"
+
+#: src/pages/LogsPage.tsx
+msgid "Export failed"
+msgstr "Falha ao exportar"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not update retention"
+msgstr "Não foi possível atualizar a retenção"
+
+#: src/pages/LogsPage.tsx
+msgid "All actions"
+msgstr "Todas as ações"
+
+#: src/pages/LogsPage.tsx
+msgid "Export CSV"
+msgstr "Exportar CSV"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not load the audit log"
+msgstr "Não foi possível carregar o registro de auditoria"
+
+#: src/pages/LogsPage.tsx
+msgid "Request ID"
+msgstr "ID da solicitação"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor ID"
+msgstr "ID do autor"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor"
+msgstr "Autor"
+
+#: src/pages/LogsPage.tsx
+msgid "Days to keep entries"
+msgstr "Dias de retenção"
+
+#: src/pages/LogsPage.tsx
+msgid "Zero keeps all entries. Older entries are permanently deleted during hourly cleanup."
+msgstr "Zero mantém todas as entradas. A limpeza a cada hora exclui permanentemente as entradas vencidas."
+
+#: src/pages/LogsPage.tsx
+msgid "Workspace audit log"
+msgstr "Registro de auditoria do espaço"
+
+#: src/pages/LogsPage.tsx
+msgid "Browse audit entries"
+msgstr "Explorar entradas"
+
+#: src/pages/LogsPage.tsx
+msgid "Read an audit entry"
+msgstr "Ler uma entrada"
+
+#: src/pages/LogsPage.tsx
+msgid "List recorded actions"
+msgstr "Listar ações registradas"
+
+#: src/pages/LogsPage.tsx
+msgid "Export audit entries"
+msgstr "Exportar entradas"
+
+#: src/pages/LogsPage.tsx
+msgid "Set audit retention"
+msgstr "Definir retenção"
+
+#: src/pages/LogsPage.tsx
+msgid "Audit log"
+msgstr "Registro de auditoria"

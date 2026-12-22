@@ -42,7 +42,7 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return response.json()
 }
 
-async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+async function send(endpoint: string, options: RequestInit = {}): Promise<Response> {
   const authToken = localStorage.getItem('auth_token')
   const headers = {
     'Content-Type': 'application/json',
@@ -62,7 +62,17 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     headers
   })
 
-  return handleResponse<T>(response)
+  return response
+}
+
+async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  return handleResponse<T>(await send(endpoint, options))
+}
+
+export async function downloadCSV(endpoint: string, body: unknown) {
+  const res = await send(endpoint, { method: 'POST', body: JSON.stringify(body) })
+  if (!res.ok) return handleResponse<Blob>(res)
+  return res.blob()
 }
 
 export const api = {

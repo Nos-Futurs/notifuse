@@ -5563,6 +5563,7 @@ func TestAllPermissionResources(t *testing.T) {
 		"automations",
 		"message_history",
 		"web_analytics",
+		"audit_logs",
 		"webhook_subscriptions",
 		"webhook_events",
 		"llm",

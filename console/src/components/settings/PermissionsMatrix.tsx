@@ -128,7 +128,8 @@ export function PermissionsMatrix({ value, onChange, className }: PermissionsMat
     web_analytics: t`Web Analytics`,
     segments: t`Segments`,
     webhook_subscriptions: t`Webhook Subscriptions`,
-    webhook_events: t`Webhook Events`
+    audit_logs: t`Audit log`,
+  webhook_events: t`Webhook Events`
   }
 
   // The canonical resource list drives the rows, never the keys of `value`: a resource the stored

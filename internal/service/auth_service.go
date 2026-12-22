@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/Notifuse/notifuse/internal/audit"
 	"time"
 
 	"github.com/Notifuse/notifuse/internal/domain"
@@ -179,6 +180,7 @@ func (s *AuthService) AuthenticateUserForWorkspace(ctx context.Context, workspac
 		return ctx, nil, nil, err
 	}
 
+	audit.Bind(ctx, user.ID, string(user.Type), user.Name, workspaceID)
 	// Store user and user workspace in context for future calls - return the new context to the caller
 	newCtx := context.WithValue(ctx, domain.WorkspaceUserKey(workspaceID), user)
 	newCtx = context.WithValue(newCtx, domain.UserWorkspaceKey, userWorkspace)

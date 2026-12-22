@@ -2,7 +2,9 @@ package testutil
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
+	"github.com/Notifuse/notifuse/internal/audit"
 	"net"
 	"net/http"
 	"time"
@@ -34,6 +36,7 @@ type AppInterface interface {
 	GetConfig() *config.Config
 	GetLogger() logger.Logger
 	GetMux() *http.ServeMux
+	GetDB() *sql.DB
 
 	// Repository getters for testing
 	GetUserRepository() domain.UserRepository
@@ -162,7 +165,7 @@ func (sm *ServerManager) Start() error {
 
 	// Create HTTP server
 	sm.server = &http.Server{
-		Handler:      middleware.WithRequestID(sm.app.GetMux()),
+		Handler:      middleware.WithRequestID(audit.Record(sm.app.GetDB(), sm.app.GetMux())),
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 	}
@@ -225,7 +228,7 @@ func (sm *ServerManager) StartLive(ctx context.Context) error {
 
 	// 4. Build HTTP server on the pre-bound listener.
 	sm.server = &http.Server{
-		Handler:      middleware.WithRequestID(sm.app.GetMux()),
+		Handler:      middleware.WithRequestID(audit.Record(sm.app.GetDB(), sm.app.GetMux())),
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 	}
@@ -302,7 +305,7 @@ func (sm *ServerManager) StartLiveDirect(ctx context.Context) error {
 	}
 
 	sm.server = &http.Server{
-		Handler:      middleware.WithRequestID(sm.app.GetMux()),
+		Handler:      middleware.WithRequestID(audit.Record(sm.app.GetDB(), sm.app.GetMux())),
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
 	}

@@ -35,6 +35,7 @@ const (
 	PermissionResourceSegments             PermissionResource = "segments"
 	PermissionResourceWebhookSubscriptions PermissionResource = "webhook_subscriptions"
 	PermissionResourceWebhookEvents        PermissionResource = "webhook_events"
+	PermissionResourceAuditLogs            PermissionResource = "audit_logs"
 )
 
 // PermissionType defines the types of permissions (read/write)
@@ -62,6 +63,7 @@ var AllPermissionResources = []PermissionResource{
 	// Reporting
 	PermissionResourceMessageHistory,
 	PermissionResourceWebAnalytics,
+	PermissionResourceAuditLogs,
 	// Integrations
 	PermissionResourceWebhookSubscriptions,
 	PermissionResourceWebhookEvents,

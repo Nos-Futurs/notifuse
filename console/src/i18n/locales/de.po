@@ -15177,3 +15177,71 @@ msgstr "Als Entwurf gespeichert"
 #: src/pages/BroadcastsPage.tsx
 msgid "Failed to return broadcast to draft"
 msgstr "Speichern als Entwurf fehlgeschlagen"
+
+#: src/pages/LogsPage.tsx
+msgid "Export failed"
+msgstr "Export fehlgeschlagen"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not update retention"
+msgstr "Aufbewahrung konnte nicht geändert werden"
+
+#: src/pages/LogsPage.tsx
+msgid "All actions"
+msgstr "Alle Aktionen"
+
+#: src/pages/LogsPage.tsx
+msgid "Export CSV"
+msgstr "CSV exportieren"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not load the audit log"
+msgstr "Auditprotokoll konnte nicht geladen werden"
+
+#: src/pages/LogsPage.tsx
+msgid "Request ID"
+msgstr "Anfrage-ID"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor ID"
+msgstr "Akteur-ID"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor"
+msgstr "Akteur"
+
+#: src/pages/LogsPage.tsx
+msgid "Days to keep entries"
+msgstr "Aufbewahrung in Tagen"
+
+#: src/pages/LogsPage.tsx
+msgid "Zero keeps all entries. Older entries are permanently deleted during hourly cleanup."
+msgstr "Bei null bleiben alle Einträge erhalten. Abgelaufene Einträge werden stündlich endgültig gelöscht."
+
+#: src/pages/LogsPage.tsx
+msgid "Workspace audit log"
+msgstr "Auditprotokoll des Arbeitsbereichs"
+
+#: src/pages/LogsPage.tsx
+msgid "Browse audit entries"
+msgstr "Einträge durchsuchen"
+
+#: src/pages/LogsPage.tsx
+msgid "Read an audit entry"
+msgstr "Eintrag lesen"
+
+#: src/pages/LogsPage.tsx
+msgid "List recorded actions"
+msgstr "Erfasste Aktionen auflisten"
+
+#: src/pages/LogsPage.tsx
+msgid "Export audit entries"
+msgstr "Einträge exportieren"
+
+#: src/pages/LogsPage.tsx
+msgid "Set audit retention"
+msgstr "Aufbewahrung festlegen"
+
+#: src/pages/LogsPage.tsx
+msgid "Audit log"
+msgstr "Auditprotokoll"

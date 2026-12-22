@@ -15177,3 +15177,71 @@ msgstr "Campanya desada com a esborrany"
 #: src/pages/BroadcastsPage.tsx
 msgid "Failed to return broadcast to draft"
 msgstr "No s’ha pogut tornar a esborrany"
+
+#: src/pages/LogsPage.tsx
+msgid "Export failed"
+msgstr "Error en exportar"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not update retention"
+msgstr "No s’ha pogut actualitzar la retenció"
+
+#: src/pages/LogsPage.tsx
+msgid "All actions"
+msgstr "Totes les accions"
+
+#: src/pages/LogsPage.tsx
+msgid "Export CSV"
+msgstr "Exporta CSV"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not load the audit log"
+msgstr "No s’ha pogut carregar el registre d’auditoria"
+
+#: src/pages/LogsPage.tsx
+msgid "Request ID"
+msgstr "ID de sol·licitud"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor ID"
+msgstr "ID de l’autor"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor"
+msgstr "Autor"
+
+#: src/pages/LogsPage.tsx
+msgid "Days to keep entries"
+msgstr "Dies de conservació"
+
+#: src/pages/LogsPage.tsx
+msgid "Zero keeps all entries. Older entries are permanently deleted during hourly cleanup."
+msgstr "Zero conserva totes les entrades. La neteja de cada hora elimina definitivament les entrades caducades."
+
+#: src/pages/LogsPage.tsx
+msgid "Workspace audit log"
+msgstr "Registre d’auditoria de l’espai"
+
+#: src/pages/LogsPage.tsx
+msgid "Browse audit entries"
+msgstr "Explora les entrades"
+
+#: src/pages/LogsPage.tsx
+msgid "Read an audit entry"
+msgstr "Llegeix una entrada"
+
+#: src/pages/LogsPage.tsx
+msgid "List recorded actions"
+msgstr "Llista les accions registrades"
+
+#: src/pages/LogsPage.tsx
+msgid "Export audit entries"
+msgstr "Exporta les entrades"
+
+#: src/pages/LogsPage.tsx
+msgid "Set audit retention"
+msgstr "Configura la retenció"
+
+#: src/pages/LogsPage.tsx
+msgid "Audit log"
+msgstr "Registre d’auditoria"

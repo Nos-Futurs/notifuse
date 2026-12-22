@@ -254,8 +254,9 @@ func TestWorkspaceHandler_List(t *testing.T) {
 	// Mock successful workspace list retrieval
 	expectedWorkspaces := []*domain.Workspace{
 		{
-			ID:   "testworkspace1",
-			Name: "Test Workspace 1",
+			ID:           "testworkspace1",
+			Name:         "Test Workspace 1",
+			Integrations: domain.Integrations{},
 			Settings: domain.WorkspaceSettings{
 				WebsiteURL:      "https://example1.com",
 				LogoURL:         "https://example1.com/logo.png",
@@ -270,8 +271,9 @@ func TestWorkspaceHandler_List(t *testing.T) {
 			},
 		},
 		{
-			ID:   "testworkspace2",
-			Name: "Test Workspace 2",
+			ID:           "testworkspace2",
+			Name:         "Test Workspace 2",
+			Integrations: domain.Integrations{},
 			Settings: domain.WorkspaceSettings{
 				WebsiteURL:      "https://example2.com",
 				LogoURL:         "https://example2.com/logo.png",

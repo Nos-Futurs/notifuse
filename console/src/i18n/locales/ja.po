@@ -15177,3 +15177,71 @@ msgstr "下書きに戻しました"
 #: src/pages/BroadcastsPage.tsx
 msgid "Failed to return broadcast to draft"
 msgstr "下書きに戻せませんでした"
+
+#: src/pages/LogsPage.tsx
+msgid "Export failed"
+msgstr "エクスポートに失敗しました"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not update retention"
+msgstr "保存期間を更新できませんでした"
+
+#: src/pages/LogsPage.tsx
+msgid "All actions"
+msgstr "すべての操作"
+
+#: src/pages/LogsPage.tsx
+msgid "Export CSV"
+msgstr "CSVを出力"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not load the audit log"
+msgstr "監査ログを読み込めませんでした"
+
+#: src/pages/LogsPage.tsx
+msgid "Request ID"
+msgstr "リクエストID"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor ID"
+msgstr "実行者ID"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor"
+msgstr "実行者"
+
+#: src/pages/LogsPage.tsx
+msgid "Days to keep entries"
+msgstr "保存日数"
+
+#: src/pages/LogsPage.tsx
+msgid "Zero keeps all entries. Older entries are permanently deleted during hourly cleanup."
+msgstr "0の場合はすべて保存します。期限切れの記録は毎時の処理で完全に削除されます。"
+
+#: src/pages/LogsPage.tsx
+msgid "Workspace audit log"
+msgstr "ワークスペースの監査ログ"
+
+#: src/pages/LogsPage.tsx
+msgid "Browse audit entries"
+msgstr "監査記録を閲覧"
+
+#: src/pages/LogsPage.tsx
+msgid "Read an audit entry"
+msgstr "監査記録を表示"
+
+#: src/pages/LogsPage.tsx
+msgid "List recorded actions"
+msgstr "記録済みの操作を一覧表示"
+
+#: src/pages/LogsPage.tsx
+msgid "Export audit entries"
+msgstr "監査記録を出力"
+
+#: src/pages/LogsPage.tsx
+msgid "Set audit retention"
+msgstr "保存期間を設定"
+
+#: src/pages/LogsPage.tsx
+msgid "Audit log"
+msgstr "監査ログ"

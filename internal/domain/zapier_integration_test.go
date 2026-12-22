@@ -49,6 +49,7 @@ func TestZapierKeyPermissions(t *testing.T) {
 		PermissionResourceMessageHistory:       {Read: false, Write: true},
 		PermissionResourceWebAnalytics:         {Read: false, Write: false},
 		PermissionResourceWebhookSubscriptions: {Read: true, Write: true},
+		PermissionResourceAuditLogs:            {},
 		PermissionResourceWebhookEvents:        {Read: false, Write: true},
 		PermissionResourceLLM:                  {Read: true, Write: false},
 		PermissionResourceWorkspace:            {Read: false, Write: false},

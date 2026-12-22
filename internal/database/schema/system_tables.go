@@ -169,3 +169,5 @@ var TableNames = []string{
 	"settings",
 	"federated_identities",
 }
+
+func init() { TableDefinitions = append(TableDefinitions, AuditSchema...) }

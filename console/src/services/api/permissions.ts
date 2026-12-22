@@ -31,7 +31,8 @@ export type PermissionResource =
   | "web_analytics"
   | "segments"
   | "webhook_subscriptions"
-  | "webhook_events";
+  | "webhook_events"
+  | "audit_logs";
 
 // Mirrors domain.AllPermissionResources, in the same order. Anything that renders or builds a
 // permission set iterates this rather than the keys of a stored map, which may be partial.
@@ -50,6 +51,7 @@ export const ALL_PERMISSION_RESOURCES: PermissionResource[] = [
   // Reporting
   "message_history",
   "web_analytics",
+  "audit_logs",
   // Integrations
   "webhook_subscriptions",
   "webhook_events",
@@ -849,6 +851,20 @@ export const PERMISSION_DESCRIPTORS: Record<
     caveat: msg`Write decides where the workspace's event stream goes: create and update both accept any URL, and the delivery log that read opens carries the event payloads themselves. Two neighbours on the same routes answer to something else — /api/webhookSubscriptions.regenerateSecret is owner-only whatever this switch says, and /api/webhookSubscriptions.eventTypes is a fixed catalogue that checks nothing at all. Reading a subscription hides its signing secret from everyone but an owner.`,
   },
 
+  audit_logs: {
+    scope: msg`Workspace audit log`,
+    read: {
+      endpoints: [
+        { endpoint: "/api/auditLogs.list", action: msg`Browse audit entries` },
+        { endpoint: "/api/auditLogs.get", action: msg`Read an audit entry` },
+        { endpoint: "/api/auditLogs.actions", action: msg`List recorded actions` },
+        { endpoint: "/api/auditLogs.export", action: msg`Export audit entries` },
+      ]
+    },
+    write: {
+      endpoints: [{ endpoint: "/api/workspaces.setAuditLogSettings", action: msg`Set audit retention` }]
+    }
+  },
   webhook_events: {
     scope: msg`The inbound events email providers send back — bounces, complaints, deliveries and replies — as the raw rows the provider posted.`,
     read: {

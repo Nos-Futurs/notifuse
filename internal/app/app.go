@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/Notifuse/notifuse/internal/audit"
 	"net/http"
 	"os"
 	"sync"
@@ -1397,6 +1398,7 @@ func (a *App) InitHandlers() error {
 	// Register routes
 	setupHandler.RegisterRoutes(a.mux) // Setup handler first (should be accessible without auth)
 	settingsHandler.RegisterRoutes(a.mux)
+	httpHandler.AuditHandler{DB: a.db, Auth: a.authService, Secret: getJWTSecret}.RegisterRoutes(a.mux)
 	userHandler.RegisterRoutes(a.mux)
 	oidcHandler.RegisterRoutes(a.mux)
 	workspaceHandler.RegisterRoutes(a.mux)
@@ -1435,7 +1437,10 @@ func (a *App) InitHandlers() error {
 // Start starts the HTTP server
 func (a *App) Start() error {
 	// Create server with wrapped handler for CORS and tracing
-	var handler http.Handler = a.mux
+	var handler http.Handler = audit.Record(a.db, a.mux)
+	if a.db != nil {
+		go audit.Expire(a.GetShutdownContext(), a.db)
+	}
 
 	// Apply graceful shutdown middleware first (outermost)
 	handler = a.gracefulShutdownMiddleware(handler)

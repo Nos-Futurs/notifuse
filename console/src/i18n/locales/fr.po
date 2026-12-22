@@ -15177,3 +15177,71 @@ msgstr "Campagne remise en brouillon"
 #: src/pages/BroadcastsPage.tsx
 msgid "Failed to return broadcast to draft"
 msgstr "Impossible de remettre la campagne en brouillon"
+
+#: src/pages/LogsPage.tsx
+msgid "Export failed"
+msgstr "Échec de l’export"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not update retention"
+msgstr "Impossible de modifier la durée de conservation"
+
+#: src/pages/LogsPage.tsx
+msgid "All actions"
+msgstr "Toutes les actions"
+
+#: src/pages/LogsPage.tsx
+msgid "Export CSV"
+msgstr "Exporter en CSV"
+
+#: src/pages/LogsPage.tsx
+msgid "Could not load the audit log"
+msgstr "Impossible de charger le journal d’audit"
+
+#: src/pages/LogsPage.tsx
+msgid "Request ID"
+msgstr "ID de requête"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor ID"
+msgstr "ID de l’auteur"
+
+#: src/pages/LogsPage.tsx
+msgid "Actor"
+msgstr "Auteur"
+
+#: src/pages/LogsPage.tsx
+msgid "Days to keep entries"
+msgstr "Durée de conservation en jours"
+
+#: src/pages/LogsPage.tsx
+msgid "Zero keeps all entries. Older entries are permanently deleted during hourly cleanup."
+msgstr "Zéro conserve toutes les entrées. Le nettoyage horaire supprime définitivement les entrées trop anciennes."
+
+#: src/pages/LogsPage.tsx
+msgid "Workspace audit log"
+msgstr "Journal d’audit de l’espace"
+
+#: src/pages/LogsPage.tsx
+msgid "Browse audit entries"
+msgstr "Parcourir les entrées"
+
+#: src/pages/LogsPage.tsx
+msgid "Read an audit entry"
+msgstr "Lire une entrée"
+
+#: src/pages/LogsPage.tsx
+msgid "List recorded actions"
+msgstr "Lister les actions enregistrées"
+
+#: src/pages/LogsPage.tsx
+msgid "Export audit entries"
+msgstr "Exporter les entrées"
+
+#: src/pages/LogsPage.tsx
+msgid "Set audit retention"
+msgstr "Définir la durée de conservation"
+
+#: src/pages/LogsPage.tsx
+msgid "Audit log"
+msgstr "Journal d’audit"

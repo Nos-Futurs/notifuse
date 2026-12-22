@@ -63,6 +63,7 @@ export const RESOURCE_LABELS: Record<PermissionResource, MessageDescriptor> = {
   web_analytics: msg`Web Analytics`,
   segments: msg`Segments`,
   webhook_subscriptions: msg`Webhook Subscriptions`,
+  audit_logs: msg`Audit log`,
   webhook_events: msg`Webhook Events`
 }
 

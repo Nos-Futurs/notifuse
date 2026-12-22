@@ -184,6 +184,8 @@ const workspaceTransactionalNotificationsRoute = createRoute({
 const workspaceLogsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/logs',
+  validateSearch: (search: Record<string, unknown>) =>
+    search as Record<string, unknown> & { tab?: string; is_failed?: string },
   component: lazyRouteComponent(() => import('./pages/LogsPage'), 'LogsPage')
 })
 

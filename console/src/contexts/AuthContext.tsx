@@ -164,7 +164,7 @@ export function useWorkspacePermissions(workspaceId: string) {
         if (currentUserMember) {
           // The stored map may be partial or null; a resource it does not mention is denied,
           // which is what the empty base spells out.
-          setPermissions({ ...createEmptyPermissions(), ...currentUserMember.permissions })
+          setPermissions(currentUserMember.role === "owner" ? createFullPermissions() : { ...createEmptyPermissions(), ...currentUserMember.permissions })
         } else {
           // User is not a member of this workspace, set empty permissions
           setPermissions(NO_PERMISSIONS)
