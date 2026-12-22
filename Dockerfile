@@ -81,10 +81,7 @@ COPY config/ config/
 COPY internal/ internal/
 COPY pkg/ pkg/
 
-# Web analytics SDK: Go embeds the built bundle, freshly compiled in its own
-# stage (the committed dist is only a fallback for bare `go build`).
-COPY web_analytics_sdk/embed.go web_analytics_sdk/embed.go
-COPY --from=web-analytics-sdk-builder /build/web_analytics_sdk/dist/ web_analytics_sdk/dist/
+COPY openapi.json spec.go ./
 
 # Build the application with CGO disabled (pure Go)
 ENV CGO_ENABLED=0
@@ -106,6 +103,9 @@ RUN mkdir -p /app/console/dist /app/notification_center/dist /app/data /app/geoi
 
 # Copy the binary from the builder stage
 COPY --from=backend-builder /tmp/server /app/server
+
+COPY --from=web-analytics-sdk-builder /build/web_analytics_sdk/dist/notifuse-analytics.min.js /app/web_analytics_sdk/dist/notifuse-analytics.min.js
+COPY web_analytics_sdk/LICENSE web_analytics_sdk/NOTICE /app/web_analytics_sdk/
 
 # Copy the built console files
 COPY --from=console-frontend-builder /build/console/dist/ /app/console/dist/

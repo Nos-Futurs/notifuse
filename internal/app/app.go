@@ -30,7 +30,6 @@ import (
 	"github.com/Notifuse/notifuse/pkg/ratelimiter"
 	"github.com/Notifuse/notifuse/pkg/smtp_bridge"
 	"github.com/Notifuse/notifuse/pkg/tracing"
-	webanalyticssdk "github.com/Notifuse/notifuse/web_analytics_sdk"
 
 	"contrib.go.opencensus.io/integrations/ocsql"
 )
@@ -1336,11 +1335,16 @@ func (a *App) InitHandlers() error {
 		getJWTSecret,
 		a.logger,
 	)
+	sdk, readErr := os.ReadFile("web_analytics_sdk/dist/notifuse-analytics.min.js")
+	if readErr != nil {
+		a.logger.WithField("error", readErr.Error()).Warn("Analytics SDK unavailable")
+		sdk = nil
+	}
 	webAnalyticsHandler := httpHandler.NewWebAnalyticsHandler(
 		a.webAnalyticsService,
 		getJWTSecret,
 		a.logger,
-		webanalyticssdk.JS,
+		sdk,
 	)
 	usageHandler := httpHandler.NewUsageHandler(
 		a.usageService,

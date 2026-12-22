@@ -5,19 +5,20 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
-	"os"
+	"sync"
+
 	"strconv"
 	"strings"
 
-	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/internal/blogfeed"
+	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/pkg/cache"
 	"github.com/Notifuse/notifuse/pkg/logger"
 )
 
 type RootHandler struct {
+	bundles               sync.Map
 	consoleDir            string
 	notificationCenterDir string
 	logger                logger.Logger
@@ -180,58 +181,12 @@ func (h *RootHandler) serveConfigJS(w http.ResponseWriter, r *http.Request) {
 	_, _ = w.Write([]byte(configJS))
 }
 
-// serveConsole handles serving static files, with a fallback for SPA routing
 func (h *RootHandler) serveConsole(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		WriteJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Strip /console prefix before serving files
-	originalPath := r.URL.Path
-	r.URL.Path = strings.TrimPrefix(r.URL.Path, "/console")
-	if r.URL.Path == "" {
-		r.URL.Path = "/"
-	}
-
-	// Create file server for console files
-	fs := http.FileServer(http.Dir(h.consoleDir))
-
-	path := h.consoleDir + r.URL.Path
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		// If the requested file doesn't exist, serve index.html for SPA routing
-		r.URL.Path = "/"
-	}
-
-	h.logger.WithField("original_path", originalPath).WithField("served_path", r.URL.Path).Debug("Serving console")
-
-	fs.ServeHTTP(w, r)
+	h.serveSite(w, r, h.consoleDir, "/console")
 }
 
-// serveNotificationCenter handles serving notification center static files, with a fallback for SPA routing
 func (h *RootHandler) serveNotificationCenter(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		WriteJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-
-	// Strip the prefix to match the file structure
-	r.URL.Path = strings.TrimPrefix(r.URL.Path, "/notification-center")
-	if r.URL.Path == "" {
-		r.URL.Path = "/"
-	}
-
-	// Create file server for notification center files
-	fs := http.FileServer(http.Dir(h.notificationCenterDir))
-
-	path := h.notificationCenterDir + r.URL.Path
-	log.Println("path", path)
-	if _, err := os.Stat(path); os.IsNotExist(err) {
-		// If the requested file doesn't exist, serve index.html for SPA routing
-		r.URL.Path = "/"
-	}
-
-	fs.ServeHTTP(w, r)
+	h.serveSite(w, r, h.notificationCenterDir, "/notification-center")
 }
 
 // serveBlog handles blog content requests
@@ -826,6 +781,7 @@ func (h *RootHandler) handleBlogRenderError(w http.ResponseWriter, blogErr *doma
 }
 
 func (h *RootHandler) RegisterRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("/api/openapi.json", h.apiDocument())
 	mux.HandleFunc("/config.js", h.serveConfigJS)
 	// catch all route
 	mux.HandleFunc("/", h.Handle)
