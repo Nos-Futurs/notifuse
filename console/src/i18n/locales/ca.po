@@ -15249,3 +15249,11 @@ msgstr "Registre d’auditoria"
 #: src/components/templates/CreateTemplateDrawer.tsx
 msgid "The editor mode cannot be changed after creation."
 msgstr "El mode d’edició no es pot canviar després de la creació."
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "Automated traffic"
+msgstr "Trànsit automatitzat"
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "TimeScore is the median engaged time for human sessions"
+msgstr "TimeScore mesura la mediana del temps actiu de les visites humanes"

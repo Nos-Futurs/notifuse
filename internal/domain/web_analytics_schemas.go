@@ -118,7 +118,12 @@ func WebAnalyticsSchemas(settings *WebAnalyticsSettings, timezone string) map[st
 		return dims
 	}
 
+	// Use arrival count and engagement together so delayed first signals
+	// from engaged visitors are not classified as crawlers.
+	const human = "(beat_seq > 1 OR duration_ms >= 1000)"
+	const engaged = " FILTER (WHERE " + human + ")"
 	sessionsDimensions := attributionDimensions("created_at")
+	sessionsDimensions["traffic_type"] = analytics.DimensionDefinition{Type: "string", Title: "Traffic Type", SQL: "CASE WHEN " + human + " THEN 'human' ELSE 'automated' END"}
 	sessionsDimensions["created_at"] = analytics.DimensionDefinition{Type: "time", Title: "Session Start", SQL: "created_at"}
 	sessionsDimensions["updated_at"] = analytics.DimensionDefinition{Type: "time", Title: "Last Activity", SQL: "updated_at"}
 	sessionsDimensions["exit_path"] = analytics.DimensionDefinition{Type: "string", Title: "Exit Path", SQL: "exit_path"}
@@ -140,21 +145,23 @@ func WebAnalyticsSchemas(settings *WebAnalyticsSettings, timezone string) map[st
 			Measures: map[string]analytics.MeasureDefinition{
 				"sessions": {Type: "count", Title: "Sessions", SQL: "COUNT(*)",
 					Description: "Number of sessions"},
+				"automated_sessions": {Type: "count", Title: "Automated sessions", SQL: "*", Filters: []analytics.MeasureFilter{{SQL: "NOT " + human}}},
+				"automated_share":    {Type: "number", Title: "Automated share (%)", SQL: "ROUND(100 * AVG(CASE WHEN " + human + " THEN 0 ELSE 1 END),2)"},
 				"median_duration": {Type: "number", Title: "TimeScore",
-					SQL:         "ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY duration_ms))::numeric / 1000.0, 1)",
+					SQL:         "ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY duration_ms)" + engaged + ")::numeric / 1000.0, 1)",
 					Description: "Median session engaged time in seconds"},
-				"avg_scroll": {Type: "number", Title: "Avg Scroll Depth", SQL: "ROUND(AVG(max_scroll), 1)",
+				"avg_scroll": {Type: "number", Title: "Avg Scroll Depth", SQL: "ROUND(AVG(max_scroll)" + engaged + ", 1)",
 					Description: "Average maximum scroll depth (%)"},
 				"median_scroll": {Type: "number", Title: "Median Scroll Depth",
-					SQL: "ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY max_scroll))::numeric, 1)"},
+					SQL: "ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY max_scroll)" + engaged + ")::numeric, 1)"},
 				"bounce_rate": {Type: "number", Title: "Bounce Rate",
-					SQL:         fmt.Sprintf("ROUND((COUNT(*) FILTER (WHERE duration_ms < %d)) * 100.0 / NULLIF(COUNT(*), 0), 2)", bounceMs),
+					SQL:         fmt.Sprintf("ROUND((COUNT(*) FILTER (WHERE duration_ms < %d AND "+human+")) * 100.0 / NULLIF(COUNT(*)"+engaged+", 0), 2)", bounceMs),
 					Description: fmt.Sprintf("Share of sessions with less than %ds of engaged time", bounceMs/1000)},
 				"pageviews": {Type: "sum", Title: "Pageviews", SQL: "pageview_count",
 					Description: "Total pageviews across sessions"},
-				"pages_per_session": {Type: "number", Title: "Pages / Session", SQL: "ROUND(AVG(pageview_count), 2)"},
+				"pages_per_session": {Type: "number", Title: "Pages / Session", SQL: "ROUND(AVG(pageview_count)" + engaged + ", 2)"},
 				"median_page_duration": {Type: "number", Title: "Median Page Duration",
-					SQL: "ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY median_page_duration_ms))::numeric / 1000.0, 1)"},
+					SQL: "ROUND((PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY median_page_duration_ms)" + engaged + ")::numeric / 1000.0, 1)"},
 				"goal_conversions": {Type: "count", Title: "Sessions with Goals", SQL: "*",
 					Filters:     []analytics.MeasureFilter{{SQL: "goal_count > 0"}},
 					Description: "Sessions that fired at least one goal"},

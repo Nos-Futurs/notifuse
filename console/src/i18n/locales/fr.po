@@ -15249,3 +15249,11 @@ msgstr "Journal d’audit"
 #: src/components/templates/CreateTemplateDrawer.tsx
 msgid "The editor mode cannot be changed after creation."
 msgstr "Le mode d’édition ne peut plus être modifié après la création."
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "Automated traffic"
+msgstr "Trafic automatisé"
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "TimeScore is the median engaged time for human sessions"
+msgstr "TimeScore mesure le temps actif médian des visiteurs humains"

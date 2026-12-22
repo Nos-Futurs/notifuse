@@ -1,3 +1,4 @@
+import { AutomatedTraffic } from '../AutomatedTraffic'
 import { useMemo, useState } from 'react'
 import { Alert } from 'antd'
 import { useLingui } from '@lingui/react/macro'
@@ -31,7 +32,7 @@ export function DashboardTab() {
     median_scroll: t`Median Scroll Depth`
   }
   const metricTooltips: Record<string, string> = {
-    median_duration: t`TimeScore is the median engaged time across all sessions`
+    median_duration: t`TimeScore is the median engaged time for human sessions`
   }
 
   const base = {
@@ -44,11 +45,12 @@ export function DashboardTab() {
 
   // Totals are queried without a granularity on purpose: a median or a rate
   // averaged across buckets is not the median or the rate of the period.
+  const summary = {...base, measures:[...SESSION_METRIC_KEYS, 'automated_sessions', 'automated_share']}
   const totalsResult = useWebComparisonQuery(
     context.workspaceId,
-    buildWebQuery({ ...base, range: context.resolved }),
+    buildWebQuery({ ...summary, range: context.resolved }),
     context.showComparison && context.resolvedCompare
-      ? buildWebQuery({ ...base, range: context.resolvedCompare })
+      ? buildWebQuery({ ...summary, range: context.resolvedCompare })
       : null
   )
 
@@ -98,6 +100,7 @@ export function DashboardTab() {
   return (
     <div className={seriesResult.isFetching ? 'opacity-75 transition-opacity' : ''}>
       <SdkVersionWarning />
+      <AutomatedTraffic current={currentTotalsRow} previous={previousTotalsRow} />
 
       {seriesResult.error ? (
         <Alert type="error" showIcon title={t`Could not load the dashboard`} className="mb-4" />

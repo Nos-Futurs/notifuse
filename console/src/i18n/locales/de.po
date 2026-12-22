@@ -15249,3 +15249,11 @@ msgstr "Auditprotokoll"
 #: src/components/templates/CreateTemplateDrawer.tsx
 msgid "The editor mode cannot be changed after creation."
 msgstr "Der Bearbeitungsmodus lässt sich nach dem Erstellen nicht mehr ändern."
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "Automated traffic"
+msgstr "Automatisierter Traffic"
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "TimeScore is the median engaged time for human sessions"
+msgstr "TimeScore zeigt die mittlere aktive Zeit (Median) menschlicher Besucher"

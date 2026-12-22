@@ -8,6 +8,7 @@ import (
 
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/app"
+	"github.com/Notifuse/notifuse/internal/database/schema"
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/pkg/analytics"
 	"github.com/Notifuse/notifuse/tests/testutil"
@@ -22,6 +23,18 @@ func TestAnalyticsGroupWindow(t *testing.T) {
 	defer suite.Cleanup()
 	db := suite.DBManager.GetDB()
 	ctx := context.Background()
+	ws, err := suite.DataFactory.CreateWorkspace()
+	require.NoError(t, err)
+	tenant, err := suite.DBManager.GetWorkspaceDB(ws.ID)
+	require.NoError(t, err)
+	_, err = tenant.Exec(`CREATE TABLE IF NOT EXISTS web_sessions_y2032m06 PARTITION OF web_sessions FOR VALUES FROM ('2032-06-01') TO ('2032-07-01')`)
+	require.NoError(t, err)
+	for range 2 {
+		require.NoError(t, schema.EnsureActivityIndexes(ctx, tenant))
+	}
+	var indexed bool
+	require.NoError(t, tenant.QueryRow("SELECT indisvalid FROM pg_index WHERE indexrelid='web_sessions_y2032m06_activity_idx'::regclass").Scan(&indexed))
+	require.True(t, indexed)
 	tx, err := db.BeginTx(ctx, nil)
 	require.NoError(t, err)
 	defer tx.Rollback()
@@ -81,6 +94,20 @@ func TestAnalyticsGroupWindow(t *testing.T) {
 	got, err := query.Query(ctx, tx, domain.WebAnalyticsSchemas(nil, zone)["web_sessions"])
 	require.NoError(t, err)
 	require.EqualValues(t, 2, got.Data[0]["sessions"])
+	_, err = tx.Exec(`ALTER TABLE web_sessions ADD beat_seq bigint DEFAULT 1, ADD duration_ms int DEFAULT 0, ADD pageview_count int DEFAULT 1, ADD max_scroll int DEFAULT 0, ADD median_page_duration_ms int DEFAULT 0;
+ UPDATE web_sessions SET beat_seq=2, duration_ms=20000, pageview_count=4, max_scroll=80, median_page_duration_ms=5000 WHERE contact_email IS NULL;`)
+	require.NoError(t, err)
+	counts := analytics.Query{Schema: "web_sessions", Measures: []string{"sessions", "pageviews", "automated_sessions", "automated_share", "median_duration", "avg_scroll", "median_scroll", "pages_per_session", "median_page_duration", "bounce_rate"}}
+	result, err = counts.Query(ctx, tx, web["web_sessions"])
+	require.NoError(t, err)
+	for key, value := range map[string]string{"sessions": "3", "pageviews": "6", "automated_sessions": "2", "automated_share": "66.67", "median_duration": "20.0", "avg_scroll": "80.0", "median_scroll": "80.0", "pages_per_session": "4.00", "median_page_duration": "5.0", "bounce_rate": "0.00"} {
+		require.Equal(t, value, fmt.Sprint(result.Data[0][key]), key)
+	}
+	counts.Filters = []analytics.Filter{{Member: "traffic_type", Operator: "equals", Values: []string{"automated"}}}
+	result, err = counts.Query(ctx, tx, web["web_sessions"])
+	require.NoError(t, err)
+	require.EqualValues(t, 2, result.Data[0]["sessions"])
+	require.Nil(t, result.Data[0]["median_duration"])
 	_, err = tx.Exec("SET LOCAL TIME ZONE 'UTC'")
 	require.NoError(t, err)
 	_, err = tx.Exec("CREATE TEMP TABLE events AS SELECT i AS region, '2026-01-01 10:00:00+00'::timestamptz AS stamp FROM generate_series(1,50005) i")

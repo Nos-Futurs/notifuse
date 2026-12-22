@@ -191,5 +191,9 @@ func (w *WebAnalyticsMaintenanceWorker) maintainWorkspace(ctx context.Context, w
 		}
 	}
 
-	return nil
+	db, err := w.workspaceRepo.GetConnection(ctx, workspaceID)
+	if err != nil {
+		return err
+	}
+	return schema.EnsureActivityIndexes(ctx, db)
 }

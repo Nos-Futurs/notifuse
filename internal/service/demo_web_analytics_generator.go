@@ -322,7 +322,9 @@ func (g *demoWebAnalyticsGenerator) GenerateDay(day int) demoWebAnalyticsBatch {
 	midnight := g.DayStart(day)
 
 	for i := 0; i < count; i++ {
-		session, pages, goals := g.generateSession(midnight, period)
+		// One overnight crawl and a smaller background of one-hit visits.
+		crawl := day == max(0, g.Days()-4) && i < count/10
+		session, pages, goals := g.generateSession(midnight, period, crawl || i%50 == 0, crawl)
 		if session == nil {
 			continue
 		}
@@ -335,7 +337,7 @@ func (g *demoWebAnalyticsGenerator) GenerateDay(day int) demoWebAnalyticsBatch {
 
 func (g *demoWebAnalyticsGenerator) generateSession(
 	midnight time.Time,
-	period string,
+	period string, automated, crawl bool,
 ) (*domain.WebSession, []*domain.WebPage, []*domain.WebGoal) {
 	// Identity comes first, because an identified visit belongs to a person and
 	// that person owns the device it is made on and the place it is made from.
@@ -348,6 +350,9 @@ func (g *demoWebAnalyticsGenerator) generateSession(
 	// the visitor has not been chosen to supply. A day's granularity is ample for
 	// a signup date.
 	visitor := g.pickVisitor(midnight)
+	if automated {
+		visitor = nil
+	}
 
 	var geo demoGeo
 	var device demoDevice
@@ -357,6 +362,9 @@ func (g *demoWebAnalyticsGenerator) generateSession(
 		geo, device = g.pickGeo(), g.pickDevice()
 	}
 	start := g.sessionStart(midnight, geo)
+	if crawl {
+		start = midnight.Add(2*time.Hour + time.Duration(g.rng.Intn(3600))*time.Second)
+	}
 
 	// A session sampled into the future (today's remaining hours) has not
 	// happened yet.
@@ -377,10 +385,20 @@ func (g *demoWebAnalyticsGenerator) generateSession(
 	}
 
 	pageCount := g.pickPageviewCount()
+	if automated {
+		pageCount = 1
+		attribution.Browser = "DemoCrawler"
+		attribution.UserAgent = "DemoCrawler/1.0"
+	}
 	pages, sessionDuration, medianPageDuration, maxScroll := g.buildPages(
 		landing, visitor, campaign, referrer, device, geo, start, pageCount,
 	)
 
+	if automated {
+		sessionDuration, medianPageDuration, maxScroll = 0, 0, 0
+		pages[0].DurationMs, pages[0].MaxScroll = 0, 0
+		pages[0].ExitedAt = pages[0].EnteredAt
+	}
 	// Custom slots the generator owns. custom_1 is deliberately left for the
 	// product-category rules to fill.
 	attribution.Custom[1] = "anonymous"
@@ -449,6 +467,9 @@ func (g *demoWebAnalyticsGenerator) generateSession(
 		page.ContactEmail = attribution.ContactEmail
 	}
 
+	if automated {
+		return session, pages, nil
+	}
 	goals := g.buildGoals(session, attribution, visitor, landing, pages, sessionDuration, maxScroll, period)
 	session.GoalCount = len(goals)
 	for _, goal := range goals {

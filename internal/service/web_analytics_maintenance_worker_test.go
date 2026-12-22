@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
+	"github.com/DATA-DOG/go-sqlmock"
 	"testing"
 	"time"
 
@@ -33,6 +35,15 @@ func newMaintenanceWorkerForUsageTest(t *testing.T, now time.Time) (*WebAnalytic
 	t.Cleanup(ctrl.Finish)
 	workspaceRepo := mocks.NewMockWorkspaceRepository(ctrl)
 	webRepo := mocks.NewMockWebAnalyticsRepository(ctrl)
+	db, sqlMock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	workspaceRepo.EXPECT().GetConnection(gomock.Any(), gomock.Any()).DoAndReturn(func(ctx context.Context, id string) (*sql.DB, error) {
+		sqlMock.ExpectQuery("SELECT child.relname").WillReturnRows(sqlmock.NewRows([]string{"relname", "indisvalid"}))
+		return db, nil
+	}).AnyTimes()
 	worker := NewWebAnalyticsMaintenanceWorker(workspaceRepo, webRepo, logger.NewLogger())
 	worker.nowFn = func() time.Time { return now }
 	return worker, workspaceRepo, webRepo

@@ -696,3 +696,21 @@ func TestDemoWebAnalyticsHoursFollowTheVisitorsClock(t *testing.T) {
 	assert.Greater(t, evening, night*2,
 		fmt.Sprintf("evening %d should dominate the small hours %d", evening, night))
 }
+
+func TestDemoWebAnalyticsNightCrawl(t *testing.T) {
+	g := demoTestGenerator(t, 10000, 14)
+	count := 0
+	for _, s := range g.GenerateDay(g.Days() - 4).Sessions {
+		if s.Browser != "DemoCrawler" {
+			continue
+		}
+		require.Nil(t, s.ContactEmail)
+		require.Equal(t, 1, s.PageviewCount)
+		require.Zero(t, s.DurationMs)
+		require.Zero(t, s.GoalCount)
+		if s.CreatedAt.Hour() == 2 {
+			count++
+		}
+	}
+	require.Positive(t, count)
+}

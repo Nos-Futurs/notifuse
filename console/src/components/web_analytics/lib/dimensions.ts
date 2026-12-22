@@ -108,6 +108,7 @@ const CATALOG: DimensionInfo[] = [
   define('day', 'Day', 'Time', 'number', SESSIONS_AND_GOALS),
   define('week_number', 'Week Number', 'Time', 'number', SESSIONS_AND_GOALS),
 
+  define('traffic_type', 'Traffic Type', 'Session', 'string', ['web_sessions']),
   define('pageview_count', 'Pageview Count', 'Session', 'number', ['web_sessions']),
   define('duration', 'Duration (ms)', 'Session', 'number', ['web_sessions']),
   define('sdk_version', 'SDK Version', 'Session', 'string', ['web_sessions']),
@@ -225,6 +226,7 @@ export const DIMENSION_EXAMPLES: Record<string, string[]> = {
   channel_group: ['search-paid', 'social-organic'],
   landing_page: ['https://example.com/pricing', 'https://example.com/'],
   landing_domain: ['example.com', 'blog.example.com'],
+  traffic_type: ['human', 'automated'],
   landing_path: ['/pricing', '/blog/getting-started'],
   exit_path: ['/checkout', '/pricing'],
   page_path: ['/pricing', '/docs/install'],

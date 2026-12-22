@@ -15249,3 +15249,11 @@ msgstr "監査ログ"
 #: src/components/templates/CreateTemplateDrawer.tsx
 msgid "The editor mode cannot be changed after creation."
 msgstr "作成後に編集モードは変更できません。"
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "Automated traffic"
+msgstr "自動アクセス"
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "TimeScore is the median engaged time for human sessions"
+msgstr "TimeScoreは人間の訪問者のアクティブ時間の中央値です"

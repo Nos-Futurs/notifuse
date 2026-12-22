@@ -66,7 +66,7 @@ func TestWebAnalyticsSchemas(t *testing.T) {
 		assert.Contains(t, sqlStr, "PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY duration_ms)")
 		assert.NotContains(t, sqlStr, "COUNT(ROUND", "raw SQL measures must not be re-wrapped")
 		assert.Contains(t, sqlStr, "SUM(pageview_count)", "sum-typed measures wrap the bare column")
-		assert.Contains(t, sqlStr, "FILTER (WHERE duration_ms < 10000)")
+		assert.Contains(t, sqlStr, "FILTER (WHERE duration_ms < 10000 AND")
 	})
 
 	t.Run("boolean dimensions are self-parenthesized text expressions", func(t *testing.T) {

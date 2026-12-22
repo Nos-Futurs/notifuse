@@ -15249,3 +15249,11 @@ msgstr "Registro de auditoria"
 #: src/components/templates/CreateTemplateDrawer.tsx
 msgid "The editor mode cannot be changed after creation."
 msgstr "O modo de edição não pode ser alterado após a criação."
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "Automated traffic"
+msgstr "Tráfego automatizado"
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "TimeScore is the median engaged time for human sessions"
+msgstr "TimeScore mede a mediana do tempo ativo de visitantes humanos"

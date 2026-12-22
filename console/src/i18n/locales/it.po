@@ -15249,3 +15249,11 @@ msgstr "Registro di controllo"
 #: src/components/templates/CreateTemplateDrawer.tsx
 msgid "The editor mode cannot be changed after creation."
 msgstr "La modalità di modifica non può essere cambiata dopo la creazione."
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "Automated traffic"
+msgstr "Traffico automatizzato"
+
+#: src/components/web_analytics/tabs/DashboardTab.tsx
+msgid "TimeScore is the median engaged time for human sessions"
+msgstr "TimeScore misura la mediana del tempo attivo dei visitatori umani"
