@@ -566,6 +566,18 @@ func (r *contactRepository) DeleteContact(ctx context.Context, workspaceID strin
 }
 
 func (r *contactRepository) UpsertContact(ctx context.Context, workspaceID string, contact *domain.Contact) (isNew bool, err error) {
+	// Two transactions may both see the absence of a row. The unique
+	// constraint serializes creation. Retry the loser in a fresh transaction
+	// so it uses the usual partial update and timeline semantics.
+	created, err := r.upsertOnce(ctx, workspaceID, contact)
+	var pg *pq.Error
+	if errors.As(err, &pg) && pg.Code == "23505" && pg.Constraint == "contacts_pkey" {
+		return r.upsertOnce(ctx, workspaceID, contact)
+	}
+	return created, err
+}
+
+func (r *contactRepository) upsertOnce(ctx context.Context, workspaceID string, contact *domain.Contact) (isNew bool, err error) {
 	// Get the workspace database connection
 	workspaceDB, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
 	if err != nil {

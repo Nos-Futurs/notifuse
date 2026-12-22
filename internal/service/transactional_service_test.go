@@ -1410,117 +1410,129 @@ func TestTransactionalNotificationService_SendNotification(t *testing.T) {
 		},
 	}
 
-	t.Run("Success_SendNotification", func(t *testing.T) {
-		ctrl := gomock.NewController(t)
-		defer ctrl.Finish()
+	for _, scenario := range []string{"Success_SendNotification", "ConcurrentRetry"} {
+		t.Run(scenario, func(t *testing.T) {
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
 
-		mockRepo := mocks.NewMockTransactionalNotificationRepository(ctrl)
-		mockMsgHistoryRepo := mocks.NewMockMessageHistoryRepository(ctrl)
-		mockTemplateService := mocks.NewMockTemplateService(ctrl)
-		mockContactService := mocks.NewMockContactService(ctrl)
-		mockEmailService := mocks.NewMockEmailServiceInterface(ctrl)
-		mockLogger := pkgmocks.NewMockLogger(ctrl)
-		mockWorkspaceRepo := mocks.NewMockWorkspaceRepository(ctrl)
-		mockAuthService := mocks.NewMockAuthService(ctrl)
+			mockRepo := mocks.NewMockTransactionalNotificationRepository(ctrl)
+			mockMsgHistoryRepo := mocks.NewMockMessageHistoryRepository(ctrl)
+			mockTemplateService := mocks.NewMockTemplateService(ctrl)
+			mockContactService := mocks.NewMockContactService(ctrl)
+			mockEmailService := mocks.NewMockEmailServiceInterface(ctrl)
+			mockLogger := pkgmocks.NewMockLogger(ctrl)
+			mockWorkspaceRepo := mocks.NewMockWorkspaceRepository(ctrl)
+			mockAuthService := mocks.NewMockAuthService(ctrl)
 
-		// Create a stub logger that simply returns itself for chaining calls
-		mockLogger.EXPECT().WithFields(gomock.Any()).Return(mockLogger).AnyTimes()
-		mockLogger.EXPECT().WithField(gomock.Any(), gomock.Any()).Return(mockLogger).AnyTimes()
-		mockLogger.EXPECT().Debug(gomock.Any()).AnyTimes()
-		mockLogger.EXPECT().Info(gomock.Any()).AnyTimes()
-		mockLogger.EXPECT().Error(gomock.Any()).AnyTimes()
+			// Create a stub logger that simply returns itself for chaining calls
+			mockLogger.EXPECT().WithFields(gomock.Any()).Return(mockLogger).AnyTimes()
+			mockLogger.EXPECT().WithField(gomock.Any(), gomock.Any()).Return(mockLogger).AnyTimes()
+			mockLogger.EXPECT().Debug(gomock.Any()).AnyTimes()
+			mockLogger.EXPECT().Info(gomock.Any()).AnyTimes()
+			mockLogger.EXPECT().Error(gomock.Any()).AnyTimes()
 
-		service := &TransactionalNotificationService{
-			transactionalRepo:  mockRepo,
-			messageHistoryRepo: mockMsgHistoryRepo,
-			templateService:    mockTemplateService,
-			contactService:     mockContactService,
-			emailService:       mockEmailService,
-			logger:             mockLogger,
-			workspaceRepo:      mockWorkspaceRepo,
-			apiEndpoint:        "https://api.example.com",
-			authService:        mockAuthService,
-		}
+			service := &TransactionalNotificationService{
+				transactionalRepo:  mockRepo,
+				messageHistoryRepo: mockMsgHistoryRepo,
+				templateService:    mockTemplateService,
+				contactService:     mockContactService,
+				emailService:       mockEmailService,
+				logger:             mockLogger,
+				workspaceRepo:      mockWorkspaceRepo,
+				apiEndpoint:        "https://api.example.com",
+				authService:        mockAuthService,
+			}
 
-		params := domain.TransactionalNotificationSendParams{
-			ID:      notificationID,
-			Contact: contact,
-			Data: map[string]interface{}{
-				"product_name": "Test Product",
-				"order_id":     "12345",
-			},
-			Metadata: map[string]interface{}{
-				"source": "api",
-			},
-			EmailOptions: domain.EmailOptions{
-				CC:  []string{"cc@example.com"},
-				BCC: []string{"bcc@example.com"},
-			},
-		}
-
-		// Expect auth service to authenticate the user
-		mockAuthService.EXPECT().
-			AuthenticateUserForWorkspace(gomock.Any(), workspace).
-			Return(ctx, &domain.User{ID: "user-123"}, &domain.UserWorkspace{
-				UserID:      "user-123",
-				WorkspaceID: workspace,
-				Role:        "member",
-				Permissions: domain.UserPermissions{
-					domain.PermissionResourceTransactional: {Read: true, Write: true},
-					domain.PermissionResourceContacts:      {Read: true, Write: true},
+			params := domain.TransactionalNotificationSendParams{
+				ID:      notificationID,
+				Contact: contact,
+				Data: map[string]interface{}{
+					"product_name": "Test Product",
+					"order_id":     "12345",
 				},
-			}, nil)
+				Metadata: map[string]interface{}{
+					"source": "api",
+				},
+				EmailOptions: domain.EmailOptions{
+					CC:  []string{"cc@example.com"},
+					BCC: []string{"bcc@example.com"},
+				},
+			}
 
-		// Get the workspace
-		mockWorkspaceRepo.EXPECT().
-			GetByID(gomock.Any(), workspace).
-			Return(workspaceObj, nil)
+			var result error
+			if scenario == "ConcurrentRetry" {
+				key := "same-key"
+				params.ExternalID = &key
+				mockMsgHistoryRepo.EXPECT().GetByExternalID(gomock.Any(), workspace, gomock.Any(), key).Return(nil, errors.New("not found"))
+				result = &domain.ExistingMessage{ID: "first-message"}
+			}
+			// Expect auth service to authenticate the user
+			mockAuthService.EXPECT().
+				AuthenticateUserForWorkspace(gomock.Any(), workspace).
+				Return(ctx, &domain.User{ID: "user-123"}, &domain.UserWorkspace{
+					UserID:      "user-123",
+					WorkspaceID: workspace,
+					Role:        "member",
+					Permissions: domain.UserPermissions{
+						domain.PermissionResourceTransactional: {Read: true, Write: true},
+						domain.PermissionResourceContacts:      {Read: true, Write: true},
+					},
+				}, nil)
 
-		// Get the notification
-		mockRepo.EXPECT().
-			Get(gomock.Any(), workspace, notificationID).
-			Return(notification, nil)
+			// Get the workspace
+			mockWorkspaceRepo.EXPECT().
+				GetByID(gomock.Any(), workspace).
+				Return(workspaceObj, nil)
 
-		// Upsert the contact
-		mockContactService.EXPECT().
-			UpsertContact(gomock.Any(), workspace, contact).
-			Return(domain.UpsertContactOperation{
-				Email:  contact.Email,
-				Action: domain.UpsertContactOperationUpdate,
-			})
+			// Get the notification
+			mockRepo.EXPECT().
+				Get(gomock.Any(), workspace, notificationID).
+				Return(notification, nil)
 
-		// Get the contact after upsert
-		mockContactService.EXPECT().
-			GetContactByEmail(gomock.Any(), workspace, contact.Email).
-			Return(contact, nil)
+			// Upsert the contact
+			mockContactService.EXPECT().
+				UpsertContact(gomock.Any(), workspace, contact).
+				Return(domain.UpsertContactOperation{
+					Email:  contact.Email,
+					Action: domain.UpsertContactOperationUpdate,
+				})
 
-		// Expect call to SendEmailForTemplate with the correct parameters
-		mockEmailService.EXPECT().
-			SendEmailForTemplate(
-				gomock.Any(),
-				gomock.Any(), // SendEmailRequest
-			).Do(func(_ context.Context, request domain.SendEmailRequest) {
-			assert.Equal(t, workspace, request.WorkspaceID)
-			assert.Equal(t, contact, request.Contact)
-			assert.Equal(t, notification.Channels[domain.TransactionalChannelEmail], request.TemplateConfig)
-			assert.NotNil(t, request.EmailProvider)
-			assert.Equal(t, workspaceObj.Settings.EmailTrackingEnabled, request.TrackingSettings.EnableTracking)
-			assert.Equal(t, "https://api.example.com", request.TrackingSettings.Endpoint)
-			// Verify transactional notification ID is passed through
-			require.NotNil(t, request.TransactionalNotificationID)
-			assert.Equal(t, notificationID, *request.TransactionalNotificationID)
-		}).Return(nil)
+			// Get the contact after upsert
+			mockContactService.EXPECT().
+				GetContactByEmail(gomock.Any(), workspace, contact.Email).
+				Return(contact, nil)
 
-		// Message history creation happens inside SendEmailForTemplate
+			// Expect call to SendEmailForTemplate with the correct parameters
+			mockEmailService.EXPECT().
+				SendEmailForTemplate(
+					gomock.Any(),
+					gomock.Any(), // SendEmailRequest
+				).Do(func(_ context.Context, request domain.SendEmailRequest) {
+				assert.Equal(t, workspace, request.WorkspaceID)
+				assert.Equal(t, contact, request.Contact)
+				assert.Equal(t, notification.Channels[domain.TransactionalChannelEmail], request.TemplateConfig)
+				assert.NotNil(t, request.EmailProvider)
+				assert.Equal(t, workspaceObj.Settings.EmailTrackingEnabled, request.TrackingSettings.EnableTracking)
+				assert.Equal(t, "https://api.example.com", request.TrackingSettings.Endpoint)
+				// Verify transactional notification ID is passed through
+				require.NotNil(t, request.TransactionalNotificationID)
+				assert.Equal(t, notificationID, *request.TransactionalNotificationID)
+			}).Return(result)
 
-		// Call the method
-		messageID, err := service.SendNotification(ctx, workspace, params)
+			// Message history creation happens inside SendEmailForTemplate
 
-		// Assertions
-		require.NoError(t, err)
-		require.NotEmpty(t, messageID)
-	})
+			// Call the method
+			messageID, err := service.SendNotification(ctx, workspace, params)
 
+			// Assertions
+			require.NoError(t, err)
+			require.NotEmpty(t, messageID)
+			if scenario == "ConcurrentRetry" {
+				require.Equal(t, "first-message", messageID)
+			}
+		})
+
+	}
 	t.Run("Success_DisabledModeSuppressesWorkspaceTracking", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()

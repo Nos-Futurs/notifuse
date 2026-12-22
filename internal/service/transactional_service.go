@@ -652,7 +652,10 @@ func (s *TransactionalNotificationService) SendNotification(
 	messageID := uuid.New().String()
 
 	// Check for idempotency if external_id is provided
-	if params.ExternalID != nil && *params.ExternalID != "" {
+	if params.ExternalID != nil && *params.ExternalID == "" {
+		params.ExternalID = nil
+	}
+	if params.ExternalID != nil {
 		existingMessage, err := s.messageHistoryRepo.GetByExternalID(ctx, workspaceID, workspace.Settings.SecretKey, *params.ExternalID)
 		if err == nil && existingMessage != nil {
 			// Message with this external_id already exists, return success with existing message ID
@@ -773,6 +776,11 @@ func (s *TransactionalNotificationService) SendNotification(
 				EmailOptions:                params.EmailOptions,
 			}
 			err = s.emailService.SendEmailForTemplate(childCtx, request)
+			var existing *domain.ExistingMessage
+			if errors.As(err, &existing) {
+				childSpan.End()
+				return existing.ID, nil
+			}
 			if err == nil {
 				successfulChannels++
 				childSpan.End()

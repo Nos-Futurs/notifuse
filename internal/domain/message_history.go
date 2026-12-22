@@ -414,3 +414,8 @@ type MessageListResult struct {
 	NextCursor string            `json:"next_cursor,omitempty"`
 	HasMore    bool              `json:"has_more"`
 }
+
+// ExistingMessage carries the winning reservation through wrapped service errors.
+type ExistingMessage struct{ ID string }
+
+func (*ExistingMessage) Error() string { return "message already reserved" }

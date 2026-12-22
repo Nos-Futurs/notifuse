@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -616,6 +617,7 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 		AutomationID:                request.AutomationID,
 		TransactionalNotificationID: request.TransactionalNotificationID,
 		TemplateID:                  request.TemplateConfig.TemplateID,
+		TemplateVersion:             template.Version,
 		Channel:                     "email",
 		MessageData:                 request.MessageData,
 		ChannelOptions:              channelOptions,
@@ -626,6 +628,10 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 
 	// Save to message history
 	if err := s.messageRepo.Create(ctx, request.WorkspaceID, workspace.Settings.SecretKey, messageHistory); err != nil {
+		var existing *domain.ExistingMessage
+		if errors.As(err, &existing) {
+			return err
+		}
 		s.logger.WithFields(map[string]interface{}{
 			"error":      err.Error(),
 			"message_id": request.MessageID,

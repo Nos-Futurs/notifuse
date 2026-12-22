@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -212,6 +213,14 @@ func (r *MessageHistoryRepository) Create(ctx context.Context, workspaceID strin
 	)
 
 	if err != nil {
+		var pg *pq.Error
+		if message.ExternalID != nil && errors.As(err, &pg) && pg.Code == "23505" && pg.Constraint == "message_external_once" {
+			var existing domain.ExistingMessage
+			if lookupErr := workspaceDB.QueryRowContext(ctx, "SELECT id FROM message_history WHERE external_id=$1", *message.ExternalID).Scan(&existing.ID); lookupErr != nil {
+				return fmt.Errorf("read existing message: %w", lookupErr)
+			}
+			return &existing
+		}
 		return fmt.Errorf("failed to create message history: %w", err)
 	}
 
