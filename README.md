@@ -1,14 +1,10 @@
-# Notifuse
+# Notifuse · Nos Futurs
 
-[![Go Report Card](https://img.shields.io/badge/go%20report-A+-brightgreen.svg?style=flat)](https://goreportcard.com/report/github.com/Notifuse/notifuse)
-[![Go](https://github.com/Notifuse/notifuse/actions/workflows/go.yml/badge.svg)](https://github.com/Notifuse/notifuse/actions/workflows/go.yml)
-[![codecov](https://codecov.io/gh/Notifuse/notifuse/graph/badge.svg?token=VZ0HBEM9OZ)](https://codecov.io/gh/Notifuse/notifuse)
+This independent fork starts from **[Notifuse v39.1](https://github.com/Notifuse/notifuse/tree/1e73290eb0027dc26dbf27a8f2c45aeba391f4ef)**, released under the [GNU Affero General Public License v3.0](LICENSE). It includes our native Brevo integration and delivery fixes.
 
-**[☁️ Notifuse Cloud — from $16/month](https://www.notifuse.com/)** · **[🎯 Try the Live Demo](https://demo.notifuse.com/console/signin?email=demo@notifuse.com)**
+Upstream [adopted the Business Source License 1.1 from v40](https://www.notifuse.com/docs/self-hosting/licence/). We develop our own code to keep this fork under the AGPL and avoid taking on the upstream business licence. **Every feature we develop is available to all users without a paid licence key.**
 
-Skip the setup and get started instantly with **[Notifuse Cloud](https://www.notifuse.com/)** — fully managed hosting starting at just **$16/month**.
-
-**The open-source alternative to Mailchimp, Brevo, Mailjet, Listmonk, Mailerlite, and Klaviyo, Loop.so, etc.**
+We use public descriptions of problems and user needs to decide what to improve. We design, implement and test those improvements independently on the v39 codebase. We do not merge or translate later Business Source License code into this fork.
 
 Notifuse is a modern, self-hosted emailing platform that allows you to send newsletters and transactional emails at a fraction of the cost. Built with Go and React, it provides enterprise-grade features with the flexibility of open-source software.
 
@@ -108,30 +104,13 @@ Notifuse follows clean architecture principles with clear separation of concerns
 └── config/                # Configuration files
 ```
 
-## 📚 Documentation
+## Contributing
 
-- **[Complete Documentation](https://docs.notifuse.com)** - Comprehensive guides and tutorials
+Start from this fork’s AGPL branch. Describe the user need, include a regression test where applicable and identify the source and licence of any third-party material. Keep the original copyright notices and attribution intact.
 
-## 🤝 Contributing
+## Licence and attribution
 
-**We don't accept pull requests.** Notifuse is developed in-house, and unsolicited pull requests will be closed without review — please don't spend your time on one.
-
-Issues, on the other hand, are very welcome and are the best way to help:
-
-- **[Report a bug](https://github.com/Notifuse/notifuse/issues)** — steps to reproduce, your version, and what you expected instead
-- **[Request a feature](https://github.com/Notifuse/notifuse/issues)** — describe the problem you're trying to solve rather than a specific implementation
-
-The license grants you every right to fork Notifuse and modify it for your own use. If we ever invite a code contribution directly, we'll agree on the terms with you at that point.
-
-## 📄 License
-
-Notifuse is released under the [GNU Affero General Public License v3.0](LICENSE).
-
-## 🆘 Support
-
-- **Documentation**: [docs.notifuse.com](https://docs.notifuse.com)
-- **Email Support**: [hello@notifuse.com](mailto:hello@notifuse.com)
-- **GitHub Issues**: [Report bugs or request features](https://github.com/Notifuse/notifuse/issues)
+This fork is distributed under the [GNU Affero General Public License v3.0](LICENSE). The original Notifuse project and its contributors created the v39.1 codebase. [Upstream documentation](https://docs.notifuse.com) may describe features or installation images from newer releases.
 
 ## 🌟 Why Choose Notifuse?
 
