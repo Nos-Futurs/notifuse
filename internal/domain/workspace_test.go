@@ -6005,3 +6005,17 @@ func TestSetBlogSettingsRequest_BlogSettingsPresence(t *testing.T) {
 		assert.Nil(t, settings)
 	})
 }
+
+func TestWorkspaceWireSecret(t *testing.T) {
+	w := Workspace{Settings: WorkspaceSettings{EncryptedSecretKey: "cipher", SecretKey: "plaintext"}}
+	for _, v := range []any{w, &w, []Workspace{w}} {
+		raw, err := json.Marshal(v)
+		require.NoError(t, err)
+		require.NotContains(t, string(raw), "cipher")
+		require.NotContains(t, string(raw), "plaintext")
+	}
+	stored, err := json.Marshal(w.Settings)
+	require.NoError(t, err)
+	require.Contains(t, string(stored), "cipher")
+	require.Nil(t, w.Integrations)
+}

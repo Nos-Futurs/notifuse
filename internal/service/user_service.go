@@ -407,6 +407,9 @@ func (s *UserService) VerifyUserSession(ctx context.Context, userID string, sess
 			return nil, err
 		}
 
+		if user == nil || user.Type != domain.UserTypeUser {
+			return nil, domain.ErrSessionAuthFailed
+		}
 		// Add user email to span
 		s.tracer.AddAttribute(ctx, "user.email", user.Email)
 

@@ -42,7 +42,10 @@ func (m *mockUserServiceForSettings) RootSignin(ctx context.Context, input domai
 }
 
 func (m *mockUserServiceForSettings) VerifyUserSession(ctx context.Context, userID string, sessionID string) (*domain.User, error) {
-	return nil, nil
+	if sessionID != "fixture" {
+		return nil, fmt.Errorf("expired session")
+	}
+	return m.GetUserByID(ctx, userID)
 }
 
 func (m *mockUserServiceForSettings) GetUserByID(ctx context.Context, userID string) (*domain.User, error) {
@@ -100,13 +103,13 @@ func setupSettingsHandlerWithRootEmail(t *testing.T, rootEmail string) (*Setting
 	)
 
 	// Add root user to mock
-	userSvc.users["root-user-id"] = &domain.User{
+	userSvc.users["root-user-id"] = &domain.User{Type: domain.UserTypeUser,
 		ID:    "root-user-id",
 		Email: testRootEmail,
 	}
 
 	// Add non-root user
-	userSvc.users["other-user-id"] = &domain.User{
+	userSvc.users["other-user-id"] = &domain.User{Type: domain.UserTypeUser,
 		ID:    "other-user-id",
 		Email: "other@example.com",
 	}
@@ -116,6 +119,8 @@ func setupSettingsHandlerWithRootEmail(t *testing.T, rootEmail string) (*Setting
 
 func reqWithUserContext(req *http.Request, userID string) *http.Request {
 	ctx := context.WithValue(req.Context(), domain.UserIDKey, userID)
+	ctx = context.WithValue(ctx, domain.UserTypeKey, string(domain.UserTypeUser))
+	ctx = context.WithValue(ctx, domain.SessionIDKey, "fixture")
 	return req.WithContext(ctx)
 }
 
@@ -164,7 +169,7 @@ func TestSettingsHandler_Get_MultipleRootEmails(t *testing.T) {
 	_ = settingRepo.Set(ctx, "root_email", testRootEmail+",second@example.com")
 
 	// A second listed root user.
-	userSvc.users["second-root-id"] = &domain.User{
+	userSvc.users["second-root-id"] = &domain.User{Type: domain.UserTypeUser,
 		ID:    "second-root-id",
 		Email: "second@example.com",
 	}
@@ -298,7 +303,7 @@ func TestSettingsHandler_Get_EnvOverrides(t *testing.T) {
 		shutdowner,
 	)
 
-	userSvc.users["root-user-id"] = &domain.User{
+	userSvc.users["root-user-id"] = &domain.User{Type: domain.UserTypeUser,
 		ID:    "root-user-id",
 		Email: testRootEmail,
 	}
@@ -362,7 +367,7 @@ func TestSettingsHandler_Get_EnvOverride_UsesLiveRootEmail(t *testing.T) {
 		shutdowner,
 	)
 
-	userSvc.users["root-user-id"] = &domain.User{ID: "root-user-id", Email: testRootEmail}
+	userSvc.users["root-user-id"] = &domain.User{Type: domain.UserTypeUser, ID: "root-user-id", Email: testRootEmail}
 
 	ctx := context.Background()
 	_ = settingRepo.Set(ctx, "is_installed", "true")
@@ -431,7 +436,7 @@ func TestSettingsHandler_Get_EnvOverride_AllFieldsUseLiveValues(t *testing.T) {
 		shutdowner,
 	)
 	// Root user's email must match the env-configured root for authorization.
-	userSvc.users["root-user-id"] = &domain.User{ID: "root-user-id", Email: "env-root@example.com"}
+	userSvc.users["root-user-id"] = &domain.User{Type: domain.UserTypeUser, ID: "root-user-id", Email: "env-root@example.com"}
 
 	ctx := context.Background()
 	_ = settingRepo.Set(ctx, "is_installed", "true")
@@ -1038,5 +1043,19 @@ func TestRejectPartialSMTPSettings(t *testing.T) {
 		require.Equal(t, 400, w.Code)
 		require.Empty(t, repo.settings["encrypted_smtp_password"])
 		require.Empty(t, repo.settings["encrypted_smtp_username"])
+	}
+}
+
+func TestSettingsRequireLiveRootSession(t *testing.T) {
+	handler, _, _, _ := setupSettingsHandler(t)
+	for _, kind := range []domain.UserType{domain.UserTypeAPIKey, domain.UserTypeUser} {
+		r := reqWithUserContext(httptest.NewRequest("GET", "/api/settings.get", nil), "root-user-id")
+		ctx := context.WithValue(r.Context(), domain.UserTypeKey, string(kind))
+		if kind == domain.UserTypeUser {
+			ctx = context.WithValue(ctx, domain.SessionIDKey, "logged-out")
+		}
+		w := httptest.NewRecorder()
+		handler.handleGet(w, r.WithContext(ctx))
+		assert.Equal(t, 401, w.Code)
 	}
 }

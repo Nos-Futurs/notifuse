@@ -383,7 +383,7 @@ func TestUserService_VerifyUserSession(t *testing.T) {
 			ExpiresAt: time.Now().Add(1 * time.Hour),
 		}
 
-		user := &domain.User{
+		user := &domain.User{Type: domain.UserTypeUser,
 			ID:    userID,
 			Email: "test@example.com",
 		}

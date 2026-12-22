@@ -3572,6 +3572,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 		mockRepo.EXPECT().
 			GetInvitationByID(context.Background(), invitationID).
 			Return(&domain.WorkspaceInvitation{
+				ExpiresAt:   time.Now().Add(time.Hour),
 				ID:          invitationID,
 				Email:       email,
 				WorkspaceID: workspaceID,
@@ -3665,6 +3666,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 		mockRepo.EXPECT().
 			GetInvitationByID(context.Background(), invitationID).
 			Return(&domain.WorkspaceInvitation{
+				ExpiresAt:   time.Now().Add(time.Hour),
 				ID:          invitationID,
 				Email:       email,
 				WorkspaceID: workspaceID,
@@ -3746,6 +3748,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 		mockRepo.EXPECT().
 			GetInvitationByID(context.Background(), invitationID).
 			Return(&domain.WorkspaceInvitation{
+				ExpiresAt:   time.Now().Add(time.Hour),
 				ID:          invitationID,
 				Email:       email,
 				WorkspaceID: workspaceID,
@@ -3792,6 +3795,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 		mockRepo.EXPECT().
 			GetInvitationByID(context.Background(), invitationID).
 			Return(&domain.WorkspaceInvitation{
+				ExpiresAt:   time.Now().Add(time.Hour),
 				ID:          invitationID,
 				Email:       email,
 				WorkspaceID: workspaceID,
@@ -3838,6 +3842,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 		mockRepo.EXPECT().
 			GetInvitationByID(context.Background(), invitationID).
 			Return(&domain.WorkspaceInvitation{
+				ExpiresAt:   time.Now().Add(time.Hour),
 				ID:          invitationID,
 				Email:       email,
 				WorkspaceID: workspaceID,
@@ -3892,6 +3897,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 		mockRepo.EXPECT().
 			GetInvitationByID(context.Background(), invitationID).
 			Return(&domain.WorkspaceInvitation{
+				ExpiresAt:   time.Now().Add(time.Hour),
 				ID:          invitationID,
 				Email:       email,
 				WorkspaceID: workspaceID,
@@ -4630,6 +4636,7 @@ func TestWorkspaceService_AcceptInvitation_TeamMemberLimit(t *testing.T) {
 		mockRepo.EXPECT().
 			GetInvitationByID(gomock.Any(), invitationID).
 			Return(&domain.WorkspaceInvitation{
+				ExpiresAt:   time.Now().Add(time.Hour),
 				ID:          invitationID,
 				Email:       email,
 				WorkspaceID: workspaceID,
@@ -4663,6 +4670,7 @@ func TestWorkspaceService_AcceptInvitation_TeamMemberLimit(t *testing.T) {
 		mockRepo.EXPECT().
 			GetInvitationByID(gomock.Any(), invitationID).
 			Return(&domain.WorkspaceInvitation{
+				ExpiresAt:   time.Now().Add(time.Hour),
 				ID:          invitationID,
 				Email:       email,
 				WorkspaceID: workspaceID,
@@ -4702,6 +4710,7 @@ func TestWorkspaceService_AcceptInvitation_TeamMemberLimit(t *testing.T) {
 		mockRepo.EXPECT().
 			GetInvitationByID(gomock.Any(), invitationID).
 			Return(&domain.WorkspaceInvitation{
+				ExpiresAt:   time.Now().Add(time.Hour),
 				ID:          invitationID,
 				Email:       email,
 				WorkspaceID: workspaceID,

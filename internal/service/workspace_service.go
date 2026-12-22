@@ -757,6 +757,9 @@ func (s *WorkspaceService) InviteMember(ctx context.Context, workspaceID, email 
 	// Check if user already exists with this email
 	existingUser, err := s.userService.GetUserByEmail(ctx, email)
 	if err == nil && existingUser != nil {
+		if existingUser.Type == domain.UserTypeAPIKey {
+			return nil, "", fmt.Errorf("API keys cannot be invited")
+		}
 		// User exists, check if they're already a member
 		isMember, err := s.repo.IsUserWorkspaceMember(ctx, existingUser.ID, workspaceID)
 		if err != nil {
@@ -1297,8 +1300,15 @@ func (s *WorkspaceService) AcceptInvitation(ctx context.Context, invitationID, w
 		return nil, fmt.Errorf("invitation not found: %w", err)
 	}
 
+	if invitation == nil || invitation.ID != invitationID || invitation.WorkspaceID != workspaceID || !strings.EqualFold(invitation.Email, email) || !invitation.ExpiresAt.After(time.Now()) {
+		return nil, fmt.Errorf("invalid or expired invitation")
+	}
+	email = invitation.Email
 	// Check if user already exists
 	existingUser, err := s.userService.GetUserByEmail(ctx, email)
+	if existingUser != nil && existingUser.Type == domain.UserTypeAPIKey {
+		return nil, fmt.Errorf("API keys cannot accept invitations")
+	}
 	var user *domain.User
 
 	if err != nil {

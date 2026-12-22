@@ -118,7 +118,7 @@ func main() {
 	}
 
 	// Load configuration
-	cfg, err := config.Load()
+	cfg, err := config.LoadWithOptions(config.LoadOptions{EnvFile: ".env", PrepareSecrets: true})
 	if err != nil {
 		log.Fatalf("Failed to load configuration: %v", err)
 	}

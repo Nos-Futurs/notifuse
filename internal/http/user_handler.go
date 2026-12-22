@@ -263,6 +263,10 @@ func (h *UserHandler) GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if user == nil || (userType != "" && string(user.Type) != userType) {
+		WriteJSONError(w, "Unauthorized", 401)
+		return
+	}
 	// Add user email domain to span for context (masking email for privacy)
 	span.AddAttributes(trace.StringAttribute("user.email.domain", extractEmailDomain(user.Email)))
 

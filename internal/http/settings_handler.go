@@ -102,8 +102,13 @@ func (h *SettingsHandler) requireRootUser(w http.ResponseWriter, r *http.Request
 		return nil
 	}
 
-	user, err := h.userService.GetUserByID(ctx, userID)
-	if err != nil {
+	sessionID, _ := ctx.Value(domain.SessionIDKey).(string)
+	if sessionID == "" || ctx.Value(domain.UserTypeKey) != string(domain.UserTypeUser) {
+		WriteJSONError(w, "Unauthorized", http.StatusUnauthorized)
+		return nil
+	}
+	user, err := h.userService.VerifyUserSession(ctx, userID, sessionID)
+	if err != nil || user == nil || user.Type != domain.UserTypeUser {
 		WriteJSONError(w, "Unauthorized", http.StatusUnauthorized)
 		return nil
 	}

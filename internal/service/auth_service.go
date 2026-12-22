@@ -114,6 +114,9 @@ func (s *AuthService) AuthenticateUserFromContext(ctx context.Context) (*domain.
 		return s.VerifyUserSession(ctx, userID, sessionID)
 	} else if userType == string(domain.UserTypeAPIKey) {
 		user, err := s.GetUserByID(ctx, userID)
+		if err == nil && (user == nil || user.Type != domain.UserTypeAPIKey) {
+			return nil, domain.ErrAPIKeyRevoked
+		}
 		if errors.Is(err, ErrUserNotFound) {
 			// Revoking an API key deletes its user row, and that delete is the
 			// whole of the revocation — the token itself stays signed and valid
@@ -157,11 +160,11 @@ func (s *AuthService) AuthenticateUserForWorkspace(ctx context.Context, workspac
 		// Platform admins (ROOT_EMAIL) are full owners of every workspace. Elevate a root user
 		// who happens to hold a non-owner membership row so their access is identical to a root
 		// user who holds no row at all (handled below).
-		if s.isRootEmail != nil && s.isRootEmail(user.Email) && userWorkspace.Role != "owner" {
+		if user.Type == domain.UserTypeUser && s.isRootEmail != nil && s.isRootEmail(user.Email) && userWorkspace.Role != "owner" {
 			userWorkspace.Role = "owner"
 			userWorkspace.Permissions = domain.FullPermissions
 		}
-	case errors.Is(err, domain.ErrUserNotInWorkspace) && s.isRootEmail != nil && s.isRootEmail(user.Email):
+	case errors.Is(err, domain.ErrUserNotInWorkspace) && user.Type == domain.UserTypeUser && s.isRootEmail != nil && s.isRootEmail(user.Email):
 		// Platform-admin override: a configured ROOT_EMAIL gets synthesized owner access to
 		// every existing workspace, even without a membership row. Keyed off the typed
 		// not-found error so genuine DB failures still propagate. The GetByID check above
@@ -224,6 +227,9 @@ func (s *AuthService) VerifyUserSession(ctx context.Context, userID, sessionID s
 		return nil, err
 	}
 
+	if user == nil || user.Type != domain.UserTypeUser {
+		return nil, domain.ErrSessionAuthFailed
+	}
 	return user, nil
 }
 
@@ -341,6 +347,9 @@ func (s *AuthService) ValidateInvitationToken(tokenString string) (invitationID,
 		return "", "", "", fmt.Errorf("invalid invitation token: token not valid")
 	}
 
+	if claims.ExpiresAt == nil || claims.InvitationID == "" || claims.WorkspaceID == "" || claims.Email == "" {
+		return "", "", "", fmt.Errorf("incomplete invitation")
+	}
 	return claims.InvitationID, claims.WorkspaceID, claims.Email, nil
 }
 

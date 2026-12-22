@@ -342,7 +342,7 @@ func TestUserHandler_GetCurrentUser_WithSessionVerification(t *testing.T) {
 
 	userID := "test-user"
 	sessionID := "test-session"
-	user := &domain.User{
+	user := &domain.User{Type: domain.UserTypeUser,
 		ID:    userID,
 		Email: "test@example.com",
 		Name:  "Test User",
@@ -447,7 +447,7 @@ func TestUserHandler_GetCurrentUser_WithSessionVerification(t *testing.T) {
 		// API keys don't have sessions, so session verification should be skipped
 		mockUserSvc.EXPECT().
 			GetUserByID(gomock.Any(), userID).
-			Return(user, nil)
+			Return(&domain.User{ID: user.ID, Email: user.Email, Type: domain.UserTypeAPIKey}, nil)
 		mockWorkspaceSvc.EXPECT().
 			ListWorkspaces(gomock.Any()).
 			Return(workspaces, nil)
@@ -926,7 +926,7 @@ func TestUserHandler_GetCurrentUserFileManagerSecretDependsOnTheCaller(t *testin
 	const userID = "test-user"
 	const sessionID = "test-session"
 
-	user := &domain.User{ID: userID, Email: "u@example.com"}
+	user := &domain.User{Type: domain.UserTypeUser, ID: userID, Email: "u@example.com"}
 
 	newWorkspace := func() *domain.Workspace {
 		workspace := &domain.Workspace{ID: "ws1", Name: "Acme"}
@@ -940,7 +940,7 @@ func TestUserHandler_GetCurrentUserFileManagerSecretDependsOnTheCaller(t *testin
 
 	t.Run("an API key does not get it", func(t *testing.T) {
 		handler, mockUserSvc, mockWorkspaceSvc, _ := setupUserHandlerTest(t)
-		mockUserSvc.EXPECT().GetUserByID(gomock.Any(), userID).Return(user, nil)
+		mockUserSvc.EXPECT().GetUserByID(gomock.Any(), userID).Return(&domain.User{ID: user.ID, Email: user.Email, Type: domain.UserTypeAPIKey}, nil)
 		mockWorkspaceSvc.EXPECT().ListWorkspaces(gomock.Any()).Return([]*domain.Workspace{newWorkspace()}, nil)
 
 		req := httptest.NewRequest(http.MethodGet, "/api/user.me", nil)

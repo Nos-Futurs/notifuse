@@ -38,14 +38,16 @@ func (r *SQLAuthRepository) GetSessionByID(ctx context.Context, sessionID string
 // GetUserByID retrieves a user by ID
 func (r *SQLAuthRepository) GetUserByID(ctx context.Context, userID string) (*domain.User, error) {
 	var user domain.User
+	var name sql.NullString
 	err := r.systemDB.QueryRowContext(ctx,
-		"SELECT id, email, created_at FROM users WHERE id = $1",
+		"SELECT id, email, created_at, type, name FROM users WHERE id = $1",
 		userID,
-	).Scan(&user.ID, &user.Email, &user.CreatedAt)
+	).Scan(&user.ID, &user.Email, &user.CreatedAt, &user.Type, &name)
 
 	if err != nil {
 		return nil, err
 	}
 
+	user.Name = name.String
 	return &user, nil
 }

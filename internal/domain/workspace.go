@@ -828,12 +828,13 @@ func (w *Workspace) GetEmailProviderWithIntegrationID(isMarketing bool) (*EmailP
 	return &integration.EmailProvider, integrationID, nil
 }
 
-func (w *Workspace) MarshalJSON() ([]byte, error) {
+func (w Workspace) MarshalJSON() ([]byte, error) {
 	type Alias Workspace
 	if w.Integrations == nil {
 		w.Integrations = []Integration{}
 	}
-	return json.Marshal((*Alias)(w))
+	w.Settings.EncryptedSecretKey = ""
+	return json.Marshal(Alias(w))
 }
 
 type FileManagerSettings struct {

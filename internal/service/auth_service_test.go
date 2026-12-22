@@ -48,7 +48,7 @@ func TestAuthService_AuthenticateUserFromContext(t *testing.T) {
 	sessionID := "session123"
 
 	t.Run("successful authentication with user type", func(t *testing.T) {
-		user := &domain.User{
+		user := &domain.User{Type: domain.UserTypeUser,
 			ID:    userID,
 			Email: "test@example.com",
 		}
@@ -85,7 +85,7 @@ func TestAuthService_AuthenticateUserFromContext(t *testing.T) {
 	})
 
 	t.Run("successful authentication with API key type", func(t *testing.T) {
-		user := &domain.User{
+		user := &domain.User{Type: domain.UserTypeAPIKey,
 			ID:    userID,
 			Email: "test@example.com",
 		}
@@ -247,7 +247,7 @@ func TestAuthService_AuthenticateUserForWorkspace(t *testing.T) {
 	workspaceID := "workspace123"
 
 	t.Run("successful authentication", func(t *testing.T) {
-		user := &domain.User{
+		user := &domain.User{Type: domain.UserTypeUser,
 			ID:    userID,
 			Email: "test@example.com",
 		}
@@ -309,7 +309,7 @@ func TestAuthService_AuthenticateUserForWorkspace(t *testing.T) {
 	})
 
 	t.Run("successful authentication with API key", func(t *testing.T) {
-		user := &domain.User{
+		user := &domain.User{Type: domain.UserTypeAPIKey,
 			ID:    userID,
 			Email: "test@example.com",
 		}
@@ -361,7 +361,7 @@ func TestAuthService_AuthenticateUserForWorkspace(t *testing.T) {
 	})
 
 	t.Run("user already in context", func(t *testing.T) {
-		user := &domain.User{
+		user := &domain.User{Type: domain.UserTypeUser,
 			ID:    userID,
 			Email: "test@example.com",
 		}
@@ -391,7 +391,7 @@ func TestAuthService_AuthenticateUserForWorkspace(t *testing.T) {
 	})
 
 	t.Run("user not in workspace", func(t *testing.T) {
-		user := &domain.User{
+		user := &domain.User{Type: domain.UserTypeUser,
 			ID:    userID,
 			Email: "test@example.com",
 		}
@@ -449,7 +449,7 @@ func TestAuthService_VerifyUserSession(t *testing.T) {
 	sessionID := "session123"
 
 	t.Run("successful verification", func(t *testing.T) {
-		user := &domain.User{
+		user := &domain.User{Type: domain.UserTypeUser,
 			ID:    userID,
 			Email: "test@example.com",
 		}
@@ -923,7 +923,7 @@ func TestAuthService_AuthenticateUserForWorkspace_PlatformAdmin(t *testing.T) {
 		)
 		expiresAt := time.Now().Add(1 * time.Hour)
 		mockAuthRepo.EXPECT().GetSessionByID(ctx, sessionID, userID).Return(&expiresAt, nil)
-		mockAuthRepo.EXPECT().GetUserByID(ctx, userID).Return(&domain.User{ID: userID, Email: email}, nil)
+		mockAuthRepo.EXPECT().GetUserByID(ctx, userID).Return(&domain.User{ID: userID, Email: email, Type: domain.UserTypeUser}, nil)
 		return ctx
 	}
 
@@ -1003,4 +1003,13 @@ func TestAuthService_AuthenticateUserForWorkspace_PlatformAdmin(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "member", uw.Role)
 	})
+}
+
+func TestCredentialKindMustMatch(t *testing.T) {
+	repo, _, _, svc := setupAuthTest(t)
+	ctx := context.WithValue(context.Background(), domain.UserIDKey, "u")
+	ctx = context.WithValue(ctx, domain.UserTypeKey, string(domain.UserTypeAPIKey))
+	repo.EXPECT().GetUserByID(ctx, "u").Return(&domain.User{ID: "u", Type: domain.UserTypeUser}, nil)
+	_, err := svc.AuthenticateUserFromContext(ctx)
+	require.ErrorIs(t, err, domain.ErrAPIKeyRevoked)
 }

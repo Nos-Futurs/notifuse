@@ -217,7 +217,8 @@ type PlanLimitsConfig struct {
 
 // LoadOptions contains options for loading configuration
 type LoadOptions struct {
-	EnvFile string // Optional environment file to load (e.g., ".env", ".env.test")
+	PrepareSecrets bool   // Only the server startup path can rotate persisted credentials.
+	EnvFile        string // Optional environment file to load (e.g., ".env", ".env.test")
 }
 
 // SystemSettings holds configuration loaded from database
@@ -577,6 +578,11 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 		return nil, fmt.Errorf("SECRET_KEY (or PASETO_PRIVATE_KEY for backward compatibility) must be set")
 	}
 
+	keys, err := parseKeys(secretKey)
+	if err != nil {
+		return nil, err
+	}
+	secretKey = keys[0]
 	// Try to load system settings from database
 	var systemSettings *SystemSettings
 	var isInstalled bool
@@ -584,13 +590,24 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 	db, err := sql.Open("postgres", getSystemDSN(&dbConfig))
 	if err == nil {
 		defer func() { _ = db.Close() }()
-		if err := db.Ping(); err == nil {
+		if pingErr := db.Ping(); pingErr == nil {
+			if opts.PrepareSecrets {
+				if err := PrepareSecrets(context.Background(), db, keys); err != nil {
+					return nil, fmt.Errorf("checking encrypted settings: %w", err)
+				}
+			}
 			// Database is accessible, try to load settings
 			systemSettings, err = loadSystemSettings(db, secretKey)
 			if err == nil && systemSettings != nil {
 				isInstalled = systemSettings.IsInstalled
+			} else if opts.PrepareSecrets && err != nil {
+				return nil, err
 			}
+		} else if opts.PrepareSecrets {
+			return nil, fmt.Errorf("connect to system database: %w", pingErr)
 		}
+	} else if opts.PrepareSecrets {
+		return nil, err
 	}
 
 	// Track env var values from viper (before any database fallbacks are applied)
@@ -685,12 +702,6 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 	} else {
 		// Use raw string bytes
 		jwtSecret = []byte(secretKey)
-	}
-
-	// Warn if secret is less than recommended length
-	if len(jwtSecret) < 32 {
-		fmt.Fprintf(os.Stderr, "⚠️  WARNING: SECRET_KEY is only %d bytes. For production use, it should be at least 32 bytes (256 bits) for secure JWT signing.\n", len(jwtSecret))
-		fmt.Fprintf(os.Stderr, "   Generate a secure key with: openssl rand -base64 32\n")
 	}
 
 	// Load config values with database override logic

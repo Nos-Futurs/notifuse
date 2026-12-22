@@ -66,10 +66,10 @@ func TestAuthRepository_GetUserByID(t *testing.T) {
 	email := "test@example.com"
 	createdAt := time.Now().UTC().Truncate(time.Second)
 
-	rows := sqlmock.NewRows([]string{"id", "email", "created_at"}).
-		AddRow(userID, email, createdAt)
+	rows := sqlmock.NewRows([]string{"id", "email", "created_at", "type", "name"}).
+		AddRow(userID, email, createdAt, "user", "Anna")
 
-	mock.ExpectQuery(`SELECT id, email, created_at FROM users WHERE id = \$1`).
+	mock.ExpectQuery(`SELECT id, email, created_at, type, name FROM users WHERE id = \$1`).
 		WithArgs(userID).
 		WillReturnRows(rows)
 
@@ -81,7 +81,7 @@ func TestAuthRepository_GetUserByID(t *testing.T) {
 	assert.Equal(t, createdAt.Unix(), user.CreatedAt.Unix())
 
 	// Test case 2: User not found
-	mock.ExpectQuery(`SELECT id, email, created_at FROM users WHERE id = \$1`).
+	mock.ExpectQuery(`SELECT id, email, created_at, type, name FROM users WHERE id = \$1`).
 		WithArgs("nonexistent").
 		WillReturnError(sql.ErrNoRows)
 
@@ -91,7 +91,7 @@ func TestAuthRepository_GetUserByID(t *testing.T) {
 	assert.Equal(t, sql.ErrNoRows, err)
 
 	// Test case 3: Database error
-	mock.ExpectQuery(`SELECT id, email, created_at FROM users WHERE id = \$1`).
+	mock.ExpectQuery(`SELECT id, email, created_at, type, name FROM users WHERE id = \$1`).
 		WithArgs("error-id").
 		WillReturnError(errors.New("database error"))
 

@@ -87,6 +87,10 @@ func (ac *AuthConfig) RequireAuth() func(http.Handler) http.Handler {
 				writeJSONError(w, "User type not found in token", http.StatusUnauthorized)
 				return
 			}
+			if claims.Type != string(domain.UserTypeUser) && claims.Type != string(domain.UserTypeAPIKey) {
+				writeJSONError(w, "Invalid account type", 401)
+				return
+			}
 			if claims.Type == string(domain.UserTypeUser) && claims.SessionID == "" {
 				writeJSONError(w, "Session ID not found in token", http.StatusUnauthorized)
 				return
