@@ -15245,3 +15245,7 @@ msgstr "Aufbewahrung festlegen"
 #: src/pages/LogsPage.tsx
 msgid "Audit log"
 msgstr "Auditprotokoll"
+
+#: src/components/templates/CreateTemplateDrawer.tsx
+msgid "The editor mode cannot be changed after creation."
+msgstr "Der Bearbeitungsmodus lässt sich nach dem Erstellen nicht mehr ändern."

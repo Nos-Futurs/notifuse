@@ -1,3 +1,4 @@
+import { nameCount } from '../../utils/fieldLimits'
 import { useCallback, useEffect, useState } from 'react'
 import { Form, Input, Select, App, Switch, Descriptions } from 'antd'
 import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons'
@@ -197,7 +198,7 @@ export function GeneralSettings({ workspace, onWorkspaceUpdate, isOwner }: Gener
           label={t`Workspace Name`}
           rules={[{ required: true, message: t`Please enter workspace name` }]}
         >
-          <Input placeholder={t`Enter workspace name`} />
+          <Input count={nameCount} placeholder={t`Enter workspace name`} />
         </Form.Item>
 
         <Form.Item

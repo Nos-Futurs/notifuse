@@ -15245,3 +15245,7 @@ msgstr "保存期間を設定"
 #: src/pages/LogsPage.tsx
 msgid "Audit log"
 msgstr "監査ログ"
+
+#: src/components/templates/CreateTemplateDrawer.tsx
+msgid "The editor mode cannot be changed after creation."
+msgstr "作成後に編集モードは変更できません。"

@@ -15245,3 +15245,7 @@ msgstr "Imposta la conservazione"
 #: src/pages/LogsPage.tsx
 msgid "Audit log"
 msgstr "Registro di controllo"
+
+#: src/components/templates/CreateTemplateDrawer.tsx
+msgid "The editor mode cannot be changed after creation."
+msgstr "La modalità di modifica non può essere cambiata dopo la creazione."

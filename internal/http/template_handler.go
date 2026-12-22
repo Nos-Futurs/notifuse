@@ -119,6 +119,10 @@ func (h *TemplateHandler) handleCreate(w http.ResponseWriter, r *http.Request) {
 		// surfaced as a 500.
 		var exists *domain.ErrTemplateExists
 		if errors.As(err, &exists) {
+			if exists.Deleted {
+				WriteJSONError(w, "This ID belongs to a deleted template. Choose a new ID.", http.StatusBadRequest)
+				return
+			}
 			WriteJSONError(w, "Template id already exists", http.StatusBadRequest)
 			return
 		}

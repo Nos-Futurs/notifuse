@@ -15245,3 +15245,7 @@ msgstr "Set audit retention"
 #: src/pages/LogsPage.tsx
 msgid "Audit log"
 msgstr "Audit log"
+
+#: src/components/templates/CreateTemplateDrawer.tsx
+msgid "The editor mode cannot be changed after creation."
+msgstr "The editor mode cannot be changed after creation."

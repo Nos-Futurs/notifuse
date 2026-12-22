@@ -97,6 +97,10 @@ func (r *templateRepository) CreateTemplate(ctx context.Context, workspaceID str
 		// server error and the author never learns the id is taken.
 		var pqErr *pq.Error
 		if errors.As(err, &pqErr) && pqErr.Code == "23505" {
+			var deleted bool
+			if err := workspaceDB.QueryRowContext(ctx, "SELECT deleted_at IS NOT NULL FROM templates WHERE id=$1 ORDER BY version DESC LIMIT 1", template.ID).Scan(&deleted); err == nil && deleted {
+				return &domain.ErrTemplateExists{Deleted: true, Message: "template id belongs to a deleted template"}
+			}
 			return &domain.ErrTemplateExists{Message: "template id already exists"}
 		}
 		return fmt.Errorf("failed to create template: %w", err)
@@ -131,7 +135,7 @@ func (r *templateRepository) GetTemplateByID(ctx context.Context, workspaceID st
 				settings,
 				translations,
 				created_at,
-				updated_at
+				updated_at, deleted_at
 			FROM templates
 			WHERE id = $1 AND version = $2
 		`
@@ -153,7 +157,7 @@ func (r *templateRepository) GetTemplateByID(ctx context.Context, workspaceID st
 				settings,
 				translations,
 				created_at,
-				updated_at
+				updated_at, deleted_at
 			FROM templates
 			WHERE id = $1
 			ORDER BY version DESC
@@ -232,7 +236,7 @@ func (r *templateRepository) GetTemplates(ctx context.Context, workspaceID strin
 		"t.settings",
 		"t.translations",
 		"t.created_at",
-		"t.updated_at",
+		"t.updated_at", "t.deleted_at",
 	).Prefix(latestVersionsCTE).
 		From("templates t").
 		Join("latest_versions lv ON t.id = lv.id AND t.version = lv.max_version").
@@ -304,7 +308,9 @@ func (r *templateRepository) UpdateTemplate(ctx context.Context, workspaceID str
 	//     (id, version) rejects the loser with a unique violation (23505)
 	// Both map to a version conflict. RETURNING reports the newly-created version.
 	query := `
-		WITH curr AS (
+		WITH anchor AS (
+ SELECT deleted_at FROM templates WHERE id=$1 ORDER BY version LIMIT 1 FOR UPDATE
+ ), curr AS (
 			SELECT COALESCE(MAX(version), 0) AS max_v
 			FROM templates
 			WHERE id = $1
@@ -318,8 +324,8 @@ func (r *templateRepository) UpdateTemplate(ctx context.Context, workspaceID str
 			$1, $2, curr.max_v + 1, $3, $4, $5, $6,
 			$7, $8, $9, $10, $11,
 			$12, $13
-		FROM curr
-		WHERE $14 = 0 OR curr.max_v = $14
+		FROM curr CROSS JOIN anchor
+ WHERE anchor.deleted_at IS NULL AND ($14 = 0 OR curr.max_v = $14)
 		RETURNING version
 	`
 	err = workspaceDB.QueryRowContext(ctx, query,
@@ -358,8 +364,14 @@ func (r *templateRepository) UpdateTemplate(ctx context.Context, workspaceID str
 // version (best-effort) so the client can rebase onto it.
 func (r *templateRepository) newVersionConflict(ctx context.Context, db *sql.DB, id string, baseVersion int64) error {
 	var latest int64
-	_ = db.QueryRowContext(ctx,
-		`SELECT COALESCE(MAX(version), 0) FROM templates WHERE id = $1`, id).Scan(&latest)
+	err := db.QueryRowContext(ctx,
+		`SELECT COALESCE(MAX(version) FILTER (WHERE deleted_at IS NULL), 0) FROM templates WHERE id = $1`, id).Scan(&latest)
+	if err != nil {
+		return fmt.Errorf("read latest template version: %w", err)
+	}
+	if latest == 0 {
+		return &domain.ErrTemplateNotFound{Message: "template not found"}
+	}
 	return &domain.ErrTemplateVersionConflict{BaseVersion: baseVersion, LatestVersion: latest}
 }
 
@@ -370,10 +382,20 @@ func (r *templateRepository) DeleteTemplate(ctx context.Context, workspaceID str
 		return fmt.Errorf("failed to get workspace connection: %w", err)
 	}
 
-	// Soft delete by setting deleted_at
+	// Serialize against the insert CTE. A separate UPDATE takes a fresh
+	// snapshot so a save that finished while we waited is deleted too.
+	tx, err := workspaceDB.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err = tx.ExecContext(ctx, "SELECT version FROM templates WHERE id=$1 ORDER BY version LIMIT 1 FOR UPDATE", id); err != nil {
+		return err
+	}
+
 	query := `UPDATE templates SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`
 
-	result, err := workspaceDB.ExecContext(ctx, query, id)
+	result, err := tx.ExecContext(ctx, query, id)
 	if err != nil {
 		return fmt.Errorf("failed to delete template: %w", err)
 	}
@@ -387,7 +409,7 @@ func (r *templateRepository) DeleteTemplate(ctx context.Context, workspaceID str
 		return &domain.ErrTemplateNotFound{Message: "template not found"}
 	}
 
-	return nil
+	return tx.Commit()
 }
 
 // scanTemplate scans a template from a database row
@@ -415,7 +437,7 @@ func scanTemplate(scanner interface {
 		&template.Settings,
 		&translationsJSON,
 		&template.CreatedAt,
-		&template.UpdatedAt,
+		&template.UpdatedAt, &template.DeletedAt,
 	)
 	if err != nil {
 		return nil, err

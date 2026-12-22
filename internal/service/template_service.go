@@ -316,6 +316,10 @@ func (s *TemplateService) UpdateTemplate(ctx context.Context, workspaceID string
 		return fmt.Errorf("failed to check if template exists: %w", err)
 	}
 
+	if existingTemplate.DeletedAt != nil {
+		return &domain.ErrTemplateNotFound{Message: "template not found"}
+	}
+
 	// The client's base revision (the version its edit was based on) rides in on
 	// template.Version. 0 (unset) preserves legacy last-writer-wins behavior.
 	baseVersion := template.Version

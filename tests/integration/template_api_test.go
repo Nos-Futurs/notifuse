@@ -3,7 +3,9 @@ package integration
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -671,7 +673,7 @@ func TestTemplateVersionConflict(t *testing.T) {
 	}
 
 	// Create the template (version 1).
-	createResp, err := client.CreateTemplate(payload("Conflict Base", nil))
+	createResp, err := client.CreateTemplate(payload(strings.Repeat("é", 255), nil))
 	require.NoError(t, err, "Should be able to create template")
 	require.Equal(t, http.StatusCreated, createResp.StatusCode, "Should be able to create template")
 	_ = createResp.Body.Close()
@@ -698,6 +700,33 @@ func TestTemplateVersionConflict(t *testing.T) {
 	status, r = doUpdate("Legacy no base_version", nil)
 	require.Equal(t, http.StatusOK, status, "omitting base_version preserves last-writer-wins")
 	assert.Equal(t, 4, r.Template.Version)
+	status, _ = doUpdate(strings.Repeat("é", 256), nil)
+	require.Equal(t, 400, status)
+	deleted, err := client.Post("/api/templates.delete", map[string]string{"workspace_id": workspaceID, "id": templateID})
+	require.NoError(t, err)
+	deleted.Body.Close()
+	require.Less(t, deleted.StatusCode, 300)
+	status, _ = doUpdate("obsolete edit", nil)
+	require.Equal(t, 404, status)
+	resp, err := client.Get("/api/templates.get", map[string]string{"workspace_id": workspaceID, "id": templateID})
+	require.NoError(t, err)
+	var data struct {
+		Template struct {
+			DeletedAt *time.Time `json:"deleted_at"`
+			Version   int
+		}
+	}
+	require.NoError(t, json.NewDecoder(resp.Body).Decode(&data))
+	resp.Body.Close()
+	require.NotNil(t, data.Template.DeletedAt)
+	require.Equal(t, 4, data.Template.Version)
+	resp, err = client.CreateTemplate(payload("another", nil))
+	require.NoError(t, err)
+	raw, err := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	require.NoError(t, err)
+	require.Equal(t, 400, resp.StatusCode)
+	require.Contains(t, string(raw), "deleted template")
 }
 
 // TestTemplateConcurrentSaveRace is the core proof that the optimistic-concurrency guard

@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	// Import the notifuse_mjml package
 
@@ -208,8 +209,8 @@ func (t *Template) Validate() error {
 	if t.Name == "" {
 		return fmt.Errorf("invalid template: name is required")
 	}
-	if len(t.Name) > 32 {
-		return fmt.Errorf("invalid template: name length must be between 1 and 32")
+	if utf8.RuneCountInString(t.Name) > 255 {
+		return fmt.Errorf("invalid template: name length must be between 1 and 255")
 	}
 
 	if t.Version <= 0 {
@@ -556,8 +557,8 @@ func (r *CreateTemplateRequest) Validate() (template *Template, workspaceID stri
 	if r.Name == "" {
 		return nil, "", fmt.Errorf("invalid create template request: name is required")
 	}
-	if len(r.Name) > 32 {
-		return nil, "", fmt.Errorf("invalid create template request: name length must be between 1 and 32")
+	if utf8.RuneCountInString(r.Name) > 255 {
+		return nil, "", fmt.Errorf("invalid create template request: name length must be between 1 and 255")
 	}
 
 	if r.Channel == "" {
@@ -713,8 +714,8 @@ func (r *UpdateTemplateRequest) Validate() (template *Template, workspaceID stri
 	if r.Name == "" {
 		return nil, "", fmt.Errorf("invalid update template request: name is required")
 	}
-	if len(r.Name) > 32 {
-		return nil, "", fmt.Errorf("invalid update template request: name length must be between 1 and 32")
+	if utf8.RuneCountInString(r.Name) > 255 {
+		return nil, "", fmt.Errorf("invalid update template request: name length must be between 1 and 255")
 	}
 
 	if r.Channel == "" {
@@ -863,6 +864,7 @@ func (e *ErrTemplateNotFound) Error() string {
 // is taken. The handler turns it into a 400 naming the id; without it the caller gets
 // a 500 and no way to learn the id is already in use.
 type ErrTemplateExists struct {
+	Deleted bool
 	Message string
 }
 

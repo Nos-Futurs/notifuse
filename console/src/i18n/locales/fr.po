@@ -15245,3 +15245,7 @@ msgstr "Définir la durée de conservation"
 #: src/pages/LogsPage.tsx
 msgid "Audit log"
 msgstr "Journal d’audit"
+
+#: src/components/templates/CreateTemplateDrawer.tsx
+msgid "The editor mode cannot be changed after creation."
+msgstr "Le mode d’édition ne peut plus être modifié après la création."

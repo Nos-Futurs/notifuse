@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strconv"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Notifuse/notifuse/pkg/notifuse_mjml"
 	"github.com/asaskevich/govalidator"
@@ -327,6 +328,12 @@ func (req *CreateTransactionalRequest) Validate() error {
 		return NewValidationError("notification.name is required")
 	}
 
+	if utf8.RuneCountInString(req.Notification.ID) > 32 {
+		return NewValidationError("notification.id cannot exceed 32 characters")
+	}
+	if utf8.RuneCountInString(req.Notification.Name) > 255 {
+		return NewValidationError("notification.name cannot exceed 255 characters")
+	}
 	if len(req.Notification.Channels) == 0 {
 		return NewValidationError("notification must have at least one channel")
 	}
@@ -381,6 +388,12 @@ func (req *UpdateTransactionalRequest) Validate() error {
 		return NewValidationError("id is required")
 	}
 
+	if utf8.RuneCountInString(req.ID) > 32 {
+		return NewValidationError("notification.id cannot exceed 32 characters")
+	}
+	if utf8.RuneCountInString(req.Updates.Name) > 255 {
+		return NewValidationError("notification.name cannot exceed 255 characters")
+	}
 	if err := notifuse_mjml.ValidateTrackingMode(req.Updates.TrackingSettings.TrackingMode); err != nil {
 		return NewValidationError(err.Error())
 	}

@@ -4356,7 +4356,7 @@ func TestTransactionalNotificationService_ContactScopeContainment(t *testing.T) 
 func TestTransactionalNotificationService_UpdateNotification_TrackingSettingsPresence(t *testing.T) {
 	ctx := context.Background()
 	workspace := "test-workspace"
-	notificationID := uuid.New().String()
+	notificationID := "password_reset"
 
 	// Seeded richly: against an empty stored value a wipe and a preserve look the
 	// same.

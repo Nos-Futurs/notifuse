@@ -15245,3 +15245,7 @@ msgstr "Configura la retenció"
 #: src/pages/LogsPage.tsx
 msgid "Audit log"
 msgstr "Registre d’auditoria"
+
+#: src/components/templates/CreateTemplateDrawer.tsx
+msgid "The editor mode cannot be changed after creation."
+msgstr "El mode d’edició no es pot canviar després de la creació."

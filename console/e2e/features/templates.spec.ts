@@ -146,6 +146,11 @@ test.describe('Templates Feature', () => {
       await expect(nameInput).toBeVisible()
       await expect(nameInput).toHaveValue('')
       await expect(nameInput).toHaveAttribute('placeholder', 'i.e: Welcome Email')
+      const longName = 'é'.repeat(254) + '🌳'
+      await nameInput.fill(longName + 'x')
+      await expect(nameInput).toHaveValue(longName)
+      await expect(drawer.getByPlaceholder('i.e: welcome-email')).toHaveValue('e'.repeat(32))
+      await expect(drawer.getByText('The editor mode cannot be changed after creation.')).toBeVisible()
     })
 
     test('shows subject field', async ({ authenticatedPage }) => {

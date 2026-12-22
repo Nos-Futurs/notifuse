@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Notifuse/notifuse/pkg/crypto"
 	"github.com/asaskevich/govalidator"
@@ -664,7 +665,7 @@ func (w *Workspace) Validate(passphrase string) error {
 	if w.Name == "" {
 		return fmt.Errorf("invalid workspace: name is required")
 	}
-	if len(w.Name) > 255 {
+	if utf8.RuneCountInString(w.Name) > 255 {
 		return fmt.Errorf("invalid workspace: name length must be between 1 and 255")
 	}
 
@@ -1400,16 +1401,19 @@ func (r *CreateWorkspaceRequest) Validate(passphrase string) error {
 	if !govalidator.IsAlphanumeric(r.ID) {
 		return fmt.Errorf("invalid create workspace request: id must be alphanumeric")
 	}
-	if len(r.ID) > 32 {
-		return fmt.Errorf("invalid create workspace request: id length must be between 1 and 32")
+	if strings.ToLower(r.ID) != r.ID {
+		return fmt.Errorf("invalid create workspace request: id must contain lowercase letters and digits only")
+	}
+	if len(r.ID) > 20 {
+		return fmt.Errorf("invalid create workspace request: id length must be between 1 and 20")
 	}
 
 	// Validate Name
 	if r.Name == "" {
 		return fmt.Errorf("invalid create workspace request: name is required")
 	}
-	if len(r.Name) > 32 {
-		return fmt.Errorf("invalid create workspace request: name length must be between 1 and 32")
+	if utf8.RuneCountInString(r.Name) > 255 {
+		return fmt.Errorf("invalid create workspace request: name length must be between 1 and 255")
 	}
 
 	// Validate Settings
@@ -1530,8 +1534,8 @@ func (r *UpdateWorkspaceRequest) Validate(passphrase string) error {
 	if r.Name == "" {
 		return fmt.Errorf("invalid update workspace request: name is required")
 	}
-	if len(r.Name) > 32 {
-		return fmt.Errorf("invalid update workspace request: name length must be between 1 and 32")
+	if utf8.RuneCountInString(r.Name) > 255 {
+		return fmt.Errorf("invalid update workspace request: name length must be between 1 and 255")
 	}
 
 	// Validate Settings

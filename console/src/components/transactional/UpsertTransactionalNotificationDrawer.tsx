@@ -1,3 +1,4 @@
+import { nameCount } from '../../utils/fieldLimits'
 import { useState, useEffect } from 'react'
 import { Button, Drawer, Form, Input, Select, Space, App, Row, Col } from 'antd'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -23,6 +24,7 @@ const generateApiId = (name: string): string => {
     .replace(/[^\w\s]/g, '')
     .replace(/\s+/g, '_')
     .replace(/_+/g, '_')
+    .slice(0, 32)
 }
 
 interface UpsertTransactionalNotificationDrawerProps {
@@ -269,7 +271,7 @@ export function UpsertTransactionalNotificationDrawer({
                     : undefined
                 }
               >
-                <Input placeholder={t`E.g. Password Reset Email`} disabled={isIntegrationManaged} />
+                <Input count={nameCount} placeholder={t`E.g. Password Reset Email`} disabled={isIntegrationManaged} />
               </Form.Item>
 
               <Form.Item
@@ -284,7 +286,7 @@ export function UpsertTransactionalNotificationDrawer({
                   }
                 ]}
               >
-                <Input placeholder={t`E.g. password_reset`} disabled={!!notification} />
+                <Input maxLength={32} showCount placeholder={t`E.g. password_reset`} disabled={!!notification} />
               </Form.Item>
 
               <Form.Item

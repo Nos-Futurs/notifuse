@@ -615,7 +615,7 @@ func TestCreateWorkspaceRequest_Validate(t *testing.T) {
 			name: "name too long",
 			request: CreateWorkspaceRequest{
 				ID:   "test123",
-				Name: string(make([]byte, 33)), // 33 chars
+				Name: strings.Repeat("é", 256),
 				Settings: WorkspaceSettings{
 					WebsiteURL:      "https://example.com",
 					LogoURL:         "https://example.com/logo.png",

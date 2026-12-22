@@ -1,3 +1,4 @@
+import { nameCount } from '../../utils/fieldLimits'
 import { useState, useMemo, useRef } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import {
@@ -795,15 +796,15 @@ export function CreateTemplateDrawer({
             </div>
             <div className="relative">
               <div style={{ display: tab === 'settings' ? 'block' : 'none' }}>
-                <div className="p-8">
+                <div className="p-4 md:p-8">
                   <Row gutter={24}>
-                    <Col span={6}>
+                    <Col xs={24} md={12} xl={6}>
                       <Form.Item name="name" label={t`Template name`} rules={[{ required: true }]}>
                         <Input
-                          placeholder={t`i.e: Welcome Email`}
+                          count={nameCount} placeholder={t`i.e: Welcome Email`}
                           onChange={(e) => {
                             if (!template) {
-                              const id = kebabCase(e.target.value)
+                              const id = kebabCase(e.target.value).slice(0, 32)
                               form.setFieldsValue({ id: id })
                               form.validateFields(['id'])
                             }
@@ -811,7 +812,7 @@ export function CreateTemplateDrawer({
                         />
                       </Form.Item>
                     </Col>
-                    <Col span={6}>
+                    <Col xs={24} md={12} xl={6}>
                       <Form.Item
                         name="id"
                         label={t`Template ID (utm_content)`}
@@ -841,11 +842,11 @@ export function CreateTemplateDrawer({
                       >
                         <Input
                           disabled={template ? true : false}
-                          placeholder={t`i.e: welcome-email`}
+                          maxLength={32} showCount placeholder={t`i.e: welcome-email`}
                         />
                       </Form.Item>
                     </Col>
-                    <Col span={6}>
+                    <Col xs={24} md={12} xl={6}>
                       <Form.Item
                         name="category"
                         label={t`Category`}
@@ -887,8 +888,8 @@ export function CreateTemplateDrawer({
                         />
                       </Form.Item>
                     </Col>
-                    <Col span={6}>
-                      <Form.Item label={t`Editor mode`}>
+                    <Col xs={24} md={12} xl={6}>
+                      <Form.Item label={t`Editor mode`} extra={t`The editor mode cannot be changed after creation.`}>
                         <Radio.Group
                           value={editorMode}
                           onChange={(e) => setEditorMode(e.target.value as 'visual' | 'code')}
@@ -905,7 +906,7 @@ export function CreateTemplateDrawer({
 
                   <div className="text-lg my-8 font-bold">{t`Sender`}</div>
                   <Row gutter={24}>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <Form.Item
                         name={['email', 'subject']}
                         label={showTranslationsTab ? t`Email subject (${workspace.settings.default_language})` : t`Email subject`}
@@ -944,7 +945,7 @@ export function CreateTemplateDrawer({
                       </Form.Item>
 
                       <Row gutter={24}>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={['email', 'reply_to']}
                             label={t`Reply to`}
@@ -953,7 +954,7 @@ export function CreateTemplateDrawer({
                             <Input />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} md={12}>
                           <Form.Item
                             name={['email', 'sender_id']}
                             label={categoryValue === 'marketing' ? t`Custom sender (marketing email provider)` : t`Custom sender (transactional email provider)`}
@@ -970,7 +971,7 @@ export function CreateTemplateDrawer({
                         </Col>
                       </Row>
                     </Col>
-                    <Col span={12}>
+                    <Col xs={24} md={12}>
                       <div className="flex justify-center">
                         <IphoneEmailPreview
                           sender={emailSender?.name || t`Sender Name`}

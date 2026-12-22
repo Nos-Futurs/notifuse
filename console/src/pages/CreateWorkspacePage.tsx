@@ -1,3 +1,4 @@
+import { nameCount } from '../utils/fieldLimits'
 import { useState } from 'react'
 import { Form, Input, Button, Tooltip, App } from 'antd'
 import { useNavigate } from '@tanstack/react-router'
@@ -128,7 +129,7 @@ export function CreateWorkspacePage() {
               { min: 3, message: t`Workspace name must be at least 3 characters long` }
             ]}
           >
-            <Input placeholder={t`Enter a name for your workspace`} onChange={handleNameChange} />
+            <Input count={nameCount} placeholder={t`Enter a name for your workspace`} onChange={handleNameChange} />
           </Form.Item>
 
           <Form.Item
@@ -150,7 +151,7 @@ export function CreateWorkspacePage() {
             ]}
           >
             <Input
-              placeholder="workspaceid"
+              maxLength={20} showCount placeholder="workspaceid"
               suffix={
                 <Tooltip title={t`ID is automatically generated but can be modified if needed`}>
                   <InfoCircleOutlined style={{ color: 'rgba(0,0,0,.45)' }} />

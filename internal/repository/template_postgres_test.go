@@ -400,17 +400,17 @@ func TestTemplateRepository_GetTemplateByID(t *testing.T) {
 	templateID := template.ID
 	version := template.Version
 
-	columns := []string{"id", "name", "version", "channel", "email", "web", "category", "template_macro_id", "integration_id", "test_data", "settings", "translations", "created_at", "updated_at"}
+	columns := []string{"id", "name", "version", "channel", "email", "web", "category", "template_macro_id", "integration_id", "test_data", "settings", "translations", "created_at", "updated_at", "deleted_at"}
 
 	// === Test Case 1: Get Latest Version (version = 0) ===
 	mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
 	rowsLatest := sqlmock.NewRows(columns).
-		AddRow(templateID, template.Name, version, template.Channel, template.Email, template.Web, template.Category, nil, template.IntegrationID, template.TestData, template.Settings, nil, template.CreatedAt, template.UpdatedAt)
+		AddRow(templateID, template.Name, version, template.Channel, template.Email, template.Web, template.Category, nil, template.IntegrationID, template.TestData, template.Settings, nil, template.CreatedAt, template.UpdatedAt, nil)
 	mockSQL.ExpectQuery(regexp.QuoteMeta(`
 			SELECT
 				id, name, version, channel, email, web, category, template_macro_id, integration_id,
 				test_data, settings, translations,
-				created_at, updated_at
+				created_at, updated_at, deleted_at
 			FROM templates
 			WHERE id = $1
 			ORDER BY version DESC
@@ -436,12 +436,12 @@ func TestTemplateRepository_GetTemplateByID(t *testing.T) {
 	// === Test Case 2: Get Specific Version ===
 	mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
 	rowsSpecific := sqlmock.NewRows(columns).
-		AddRow(templateID, template.Name, version, template.Channel, template.Email, template.Web, template.Category, nil, template.IntegrationID, template.TestData, template.Settings, nil, template.CreatedAt, template.UpdatedAt)
+		AddRow(templateID, template.Name, version, template.Channel, template.Email, template.Web, template.Category, nil, template.IntegrationID, template.TestData, template.Settings, nil, template.CreatedAt, template.UpdatedAt, nil)
 	mockSQL.ExpectQuery(regexp.QuoteMeta(`
 			SELECT
 				id, name, version, channel, email, web, category, template_macro_id, integration_id,
 				test_data, settings, translations,
-				created_at, updated_at
+				created_at, updated_at, deleted_at
 			FROM templates
 			WHERE id = $1 AND version = $2
 		`)).WithArgs(templateID, version).WillReturnRows(rowsSpecific)
@@ -494,7 +494,7 @@ func TestTemplateRepository_GetTemplateByID(t *testing.T) {
 	// === Test Case 6: JSON Unmarshal Error (Simulated by invalid JSON) ===
 	mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
 	rowsInvalidJSON := sqlmock.NewRows(columns).
-		AddRow(templateID, template.Name, version, template.Channel, nil, nil, template.Category, nil, nil, template.TestData, template.Settings, nil, template.CreatedAt, template.UpdatedAt).
+		AddRow(templateID, template.Name, version, template.Channel, nil, nil, template.Category, nil, nil, template.TestData, template.Settings, nil, template.CreatedAt, template.UpdatedAt, nil).
 		RowError(0, fmt.Errorf("scan error"))
 	mockSQL.ExpectQuery(regexp.QuoteMeta(`SELECT id, name, version, channel, email, web, category`)).WithArgs(templateID, version).WillReturnRows(rowsInvalidJSON)
 
@@ -589,14 +589,14 @@ func TestTemplateRepository_GetTemplates(t *testing.T) {
 	tmpl2.Version = 1 // Latest version for tmpl-2
 	tmpl2.UpdatedAt = time.Now().UTC()
 
-	columns := []string{"id", "name", "version", "channel", "email", "web", "category", "template_macro_id", "integration_id", "test_data", "settings", "translations", "created_at", "updated_at"}
+	columns := []string{"id", "name", "version", "channel", "email", "web", "category", "template_macro_id", "integration_id", "test_data", "settings", "translations", "created_at", "updated_at", "deleted_at"}
 
 	// === Test Case 1: Success - No Category Filter ===
 	t.Run("Success - No Category Filter", func(t *testing.T) {
 		mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
 		rows := sqlmock.NewRows(columns).
-			AddRow(tmpl2.ID, tmpl2.Name, tmpl2.Version, tmpl2.Channel, tmpl2.Email, tmpl2.Web, tmpl2.Category, nil, tmpl2.IntegrationID, tmpl2.TestData, tmpl2.Settings, nil, tmpl2.CreatedAt, tmpl2.UpdatedAt). // tmpl2 is newer
-			AddRow(tmpl1.ID, tmpl1.Name, tmpl1.Version, tmpl1.Channel, tmpl1.Email, tmpl1.Web, tmpl1.Category, nil, tmpl1.IntegrationID, tmpl1.TestData, tmpl1.Settings, nil, tmpl1.CreatedAt, tmpl1.UpdatedAt)
+			AddRow(tmpl2.ID, tmpl2.Name, tmpl2.Version, tmpl2.Channel, tmpl2.Email, tmpl2.Web, tmpl2.Category, nil, tmpl2.IntegrationID, tmpl2.TestData, tmpl2.Settings, nil, tmpl2.CreatedAt, tmpl2.UpdatedAt, nil). // tmpl2 is newer
+			AddRow(tmpl1.ID, tmpl1.Name, tmpl1.Version, tmpl1.Channel, tmpl1.Email, tmpl1.Web, tmpl1.Category, nil, tmpl1.IntegrationID, tmpl1.TestData, tmpl1.Settings, nil, tmpl1.CreatedAt, tmpl1.UpdatedAt, nil)
 
 		// Expect squirrel generated query
 		expectedQuery := `
@@ -605,7 +605,7 @@ func TestTemplateRepository_GetTemplates(t *testing.T) {
 				FROM templates
 				GROUP BY id
 			)
-			SELECT t.id, t.name, t.version, t.channel, t.email, t.web, t.category, t.template_macro_id, t.integration_id, t.test_data, t.settings, t.translations, t.created_at, t.updated_at
+			SELECT t.id, t.name, t.version, t.channel, t.email, t.web, t.category, t.template_macro_id, t.integration_id, t.test_data, t.settings, t.translations, t.created_at, t.updated_at, t.deleted_at
 			FROM templates t JOIN latest_versions lv ON t.id = lv.id AND t.version = lv.max_version
 			WHERE t.deleted_at IS NULL
 			ORDER BY t.updated_at DESC
@@ -631,7 +631,7 @@ func TestTemplateRepository_GetTemplates(t *testing.T) {
 		// Only tmpl2 should match if we assume tmpl1 has a different category or filter matches tmpl2's category
 		// Let's assume both have the same category for this test, but only return one for simplicity of setup
 		rowsFiltered := sqlmock.NewRows(columns).
-			AddRow(tmpl2.ID, tmpl2.Name, tmpl2.Version, tmpl2.Channel, tmpl2.Email, tmpl2.Web, filterCategory, nil, tmpl2.IntegrationID, tmpl2.TestData, tmpl2.Settings, nil, tmpl2.CreatedAt, tmpl2.UpdatedAt)
+			AddRow(tmpl2.ID, tmpl2.Name, tmpl2.Version, tmpl2.Channel, tmpl2.Email, tmpl2.Web, filterCategory, nil, tmpl2.IntegrationID, tmpl2.TestData, tmpl2.Settings, nil, tmpl2.CreatedAt, tmpl2.UpdatedAt, nil)
 
 		// Expect squirrel generated query with category filter
 		expectedFilteredQuery := `
@@ -640,7 +640,7 @@ func TestTemplateRepository_GetTemplates(t *testing.T) {
 				FROM templates
 				GROUP BY id
 			)
-			SELECT t.id, t.name, t.version, t.channel, t.email, t.web, t.category, t.template_macro_id, t.integration_id, t.test_data, t.settings, t.translations, t.created_at, t.updated_at
+			SELECT t.id, t.name, t.version, t.channel, t.email, t.web, t.category, t.template_macro_id, t.integration_id, t.test_data, t.settings, t.translations, t.created_at, t.updated_at, t.deleted_at
 			FROM templates t JOIN latest_versions lv ON t.id = lv.id AND t.version = lv.max_version
 			WHERE t.deleted_at IS NULL AND t.category = $1
 			ORDER BY t.updated_at DESC
@@ -662,7 +662,7 @@ func TestTemplateRepository_GetTemplates(t *testing.T) {
 		mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
 		// Only return email templates
 		rowsFiltered := sqlmock.NewRows(columns).
-			AddRow(tmpl2.ID, tmpl2.Name, tmpl2.Version, tmpl2.Channel, tmpl2.Email, tmpl2.Web, tmpl2.Category, nil, tmpl2.IntegrationID, tmpl2.TestData, tmpl2.Settings, nil, tmpl2.CreatedAt, tmpl2.UpdatedAt)
+			AddRow(tmpl2.ID, tmpl2.Name, tmpl2.Version, tmpl2.Channel, tmpl2.Email, tmpl2.Web, tmpl2.Category, nil, tmpl2.IntegrationID, tmpl2.TestData, tmpl2.Settings, nil, tmpl2.CreatedAt, tmpl2.UpdatedAt, nil)
 
 		// Expect squirrel generated query with channel filter
 		expectedChannelQuery := `
@@ -671,7 +671,7 @@ func TestTemplateRepository_GetTemplates(t *testing.T) {
 				FROM templates
 				GROUP BY id
 			)
-			SELECT t.id, t.name, t.version, t.channel, t.email, t.web, t.category, t.template_macro_id, t.integration_id, t.test_data, t.settings, t.translations, t.created_at, t.updated_at
+			SELECT t.id, t.name, t.version, t.channel, t.email, t.web, t.category, t.template_macro_id, t.integration_id, t.test_data, t.settings, t.translations, t.created_at, t.updated_at, t.deleted_at
 			FROM templates t JOIN latest_versions lv ON t.id = lv.id AND t.version = lv.max_version
 			WHERE t.deleted_at IS NULL AND t.channel = $1
 			ORDER BY t.updated_at DESC
@@ -693,7 +693,7 @@ func TestTemplateRepository_GetTemplates(t *testing.T) {
 		filterCategory := "Test Category"
 		mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
 		rowsFiltered := sqlmock.NewRows(columns).
-			AddRow(tmpl2.ID, tmpl2.Name, tmpl2.Version, tmpl2.Channel, tmpl2.Email, tmpl2.Web, filterCategory, nil, tmpl2.IntegrationID, tmpl2.TestData, tmpl2.Settings, nil, tmpl2.CreatedAt, tmpl2.UpdatedAt)
+			AddRow(tmpl2.ID, tmpl2.Name, tmpl2.Version, tmpl2.Channel, tmpl2.Email, tmpl2.Web, filterCategory, nil, tmpl2.IntegrationID, tmpl2.TestData, tmpl2.Settings, nil, tmpl2.CreatedAt, tmpl2.UpdatedAt, nil)
 
 		// Expect squirrel generated query with both filters
 		expectedBothQuery := `
@@ -702,7 +702,7 @@ func TestTemplateRepository_GetTemplates(t *testing.T) {
 				FROM templates
 				GROUP BY id
 			)
-			SELECT t.id, t.name, t.version, t.channel, t.email, t.web, t.category, t.template_macro_id, t.integration_id, t.test_data, t.settings, t.translations, t.created_at, t.updated_at
+			SELECT t.id, t.name, t.version, t.channel, t.email, t.web, t.category, t.template_macro_id, t.integration_id, t.test_data, t.settings, t.translations, t.created_at, t.updated_at, t.deleted_at
 			FROM templates t JOIN latest_versions lv ON t.id = lv.id AND t.version = lv.max_version
 			WHERE t.deleted_at IS NULL AND t.category = $1 AND t.channel = $2
 			ORDER BY t.updated_at DESC
@@ -764,7 +764,7 @@ func TestTemplateRepository_GetTemplates(t *testing.T) {
 	t.Run("Row Scan Error", func(t *testing.T) {
 		mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
 		invalidJSONRows := sqlmock.NewRows(columns).
-			AddRow(tmpl1.ID, tmpl1.Name, tmpl1.Version, tmpl1.Channel, nil, nil, tmpl1.Category, nil, nil, tmpl1.TestData, tmpl1.Settings, nil, tmpl1.CreatedAt, tmpl1.UpdatedAt).
+			AddRow(tmpl1.ID, tmpl1.Name, tmpl1.Version, tmpl1.Channel, nil, nil, tmpl1.Category, nil, nil, tmpl1.TestData, tmpl1.Settings, nil, tmpl1.CreatedAt, tmpl1.UpdatedAt, nil).
 			RowError(0, fmt.Errorf("scan error")) // Simulate scan error on the first row
 		expectedQuery := `
 			WITH latest_versions AS \(.*\)
@@ -912,7 +912,7 @@ func TestTemplateRepository_UpdateTemplate(t *testing.T) {
 		mockSQL.ExpectQuery(regexp.QuoteMeta(`INSERT INTO templates`)).
 			WillReturnError(sql.ErrNoRows)
 		// The conflict path reads the current latest version to report back.
-		mockSQL.ExpectQuery(regexp.QuoteMeta(`SELECT COALESCE(MAX(version), 0) FROM templates WHERE id = $1`)).
+		mockSQL.ExpectQuery(regexp.QuoteMeta(`SELECT COALESCE(MAX(version) FILTER (WHERE deleted_at IS NULL), 0) FROM templates WHERE id = $1`)).
 			WithArgs(updatedTemplate.ID).
 			WillReturnRows(sqlmock.NewRows([]string{"coalesce"}).AddRow(int64(9)))
 
@@ -937,7 +937,7 @@ func TestTemplateRepository_UpdateTemplate(t *testing.T) {
 		mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
 		mockSQL.ExpectQuery(regexp.QuoteMeta(`INSERT INTO templates`)).
 			WillReturnError(&pq.Error{Code: "23505", Constraint: "templates_pkey"})
-		mockSQL.ExpectQuery(regexp.QuoteMeta(`SELECT COALESCE(MAX(version), 0) FROM templates WHERE id = $1`)).
+		mockSQL.ExpectQuery(regexp.QuoteMeta(`SELECT COALESCE(MAX(version) FILTER (WHERE deleted_at IS NULL), 0) FROM templates WHERE id = $1`)).
 			WithArgs(updatedTemplate.ID).
 			WillReturnRows(sqlmock.NewRows([]string{"coalesce"}).AddRow(int64(6)))
 
@@ -986,10 +986,13 @@ func TestTemplateRepository_DeleteTemplate(t *testing.T) {
 
 	// === Test Case 1: Success ===
 	mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
+	mockSQL.ExpectBegin()
+	mockSQL.ExpectExec("SELECT version FROM templates").WillReturnResult(sqlmock.NewResult(0, 1))
 	mockSQL.ExpectExec(regexp.QuoteMeta(`UPDATE templates SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`)).
 		WithArgs(templateID).
 		WillReturnResult(sqlmock.NewResult(0, 1)) // 1 row affected
 
+	mockSQL.ExpectCommit()
 	err := repo.DeleteTemplate(ctx, workspaceID, templateID)
 	require.NoError(t, err)
 	mockWorkspaceRepo.AssertExpectations(t)
@@ -997,10 +1000,13 @@ func TestTemplateRepository_DeleteTemplate(t *testing.T) {
 
 	// === Test Case 2: Template Not Found (0 rows affected) ===
 	mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
+	mockSQL.ExpectBegin()
+	mockSQL.ExpectExec("SELECT version FROM templates").WillReturnResult(sqlmock.NewResult(0, 1))
 	mockSQL.ExpectExec(regexp.QuoteMeta(`UPDATE templates SET deleted_at = NOW() WHERE id = $1 AND deleted_at IS NULL`)).
 		WithArgs("not-found-id").
 		WillReturnResult(sqlmock.NewResult(0, 0)) // 0 rows affected
 
+	mockSQL.ExpectRollback()
 	err = repo.DeleteTemplate(ctx, workspaceID, "not-found-id")
 	require.Error(t, err)
 	var notFoundErr *domain.ErrTemplateNotFound
@@ -1010,10 +1016,13 @@ func TestTemplateRepository_DeleteTemplate(t *testing.T) {
 
 	// === Test Case 3: DB Error on Exec ===
 	mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
+	mockSQL.ExpectBegin()
+	mockSQL.ExpectExec("SELECT version FROM templates").WillReturnResult(sqlmock.NewResult(0, 1))
 	mockSQL.ExpectExec(regexp.QuoteMeta(`UPDATE templates SET deleted_at = NOW()`)). // Simplified regex for update
 												WithArgs(templateID).
 												WillReturnError(fmt.Errorf("db update error"))
 
+	mockSQL.ExpectRollback()
 	err = repo.DeleteTemplate(ctx, workspaceID, templateID)
 	require.Error(t, err)
 	assert.NotErrorIs(t, err, sql.ErrNoRows)
@@ -1024,10 +1033,13 @@ func TestTemplateRepository_DeleteTemplate(t *testing.T) {
 
 	// === Test Case 4: Error getting RowsAffected (less common) ===
 	mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
+	mockSQL.ExpectBegin()
+	mockSQL.ExpectExec("SELECT version FROM templates").WillReturnResult(sqlmock.NewResult(0, 1))
 	mockSQL.ExpectExec(regexp.QuoteMeta(`UPDATE templates SET deleted_at = NOW()`)). // Simplified regex for update
 												WithArgs(templateID).
 												WillReturnResult(sqlmock.NewErrorResult(fmt.Errorf("rows affected error"))) // Simulate error getting rows affected
 
+	mockSQL.ExpectRollback()
 	err = repo.DeleteTemplate(ctx, workspaceID, templateID)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "failed to get affected rows")
@@ -1054,12 +1066,12 @@ func TestTemplateRepository_TranslationsNilConsistency(t *testing.T) {
 	workspaceID := "ws-1"
 	template := createTestTemplate()
 
-	columns := []string{"id", "name", "version", "channel", "email", "web", "category", "template_macro_id", "integration_id", "test_data", "settings", "translations", "created_at", "updated_at"}
+	columns := []string{"id", "name", "version", "channel", "email", "web", "category", "template_macro_id", "integration_id", "test_data", "settings", "translations", "created_at", "updated_at", "deleted_at"}
 
 	t.Run("nil translations from DB returns empty map not nil", func(t *testing.T) {
 		mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
 		rows := sqlmock.NewRows(columns).
-			AddRow(template.ID, template.Name, template.Version, template.Channel, template.Email, template.Web, template.Category, nil, template.IntegrationID, template.TestData, template.Settings, nil, template.CreatedAt, template.UpdatedAt)
+			AddRow(template.ID, template.Name, template.Version, template.Channel, template.Email, template.Web, template.Category, nil, template.IntegrationID, template.TestData, template.Settings, nil, template.CreatedAt, template.UpdatedAt, nil)
 		mockSQL.ExpectQuery(regexp.QuoteMeta(`SELECT`)).WithArgs(template.ID).WillReturnRows(rows)
 
 		result, err := repo.GetTemplateByID(ctx, workspaceID, template.ID, 0)
@@ -1072,7 +1084,7 @@ func TestTemplateRepository_TranslationsNilConsistency(t *testing.T) {
 	t.Run("empty JSON object from DB returns empty map", func(t *testing.T) {
 		mockWorkspaceRepo.On("GetConnection", ctx, workspaceID).Return(db, nil).Once()
 		rows := sqlmock.NewRows(columns).
-			AddRow(template.ID, template.Name, template.Version, template.Channel, template.Email, template.Web, template.Category, nil, template.IntegrationID, template.TestData, template.Settings, []byte(`{}`), template.CreatedAt, template.UpdatedAt)
+			AddRow(template.ID, template.Name, template.Version, template.Channel, template.Email, template.Web, template.Category, nil, template.IntegrationID, template.TestData, template.Settings, []byte(`{}`), template.CreatedAt, template.UpdatedAt, nil)
 		mockSQL.ExpectQuery(regexp.QuoteMeta(`SELECT`)).WithArgs(template.ID).WillReturnRows(rows)
 
 		result, err := repo.GetTemplateByID(ctx, workspaceID, template.ID, 0)
