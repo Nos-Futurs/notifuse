@@ -1098,6 +1098,8 @@ func (s *BroadcastService) SendToIndividual(ctx context.Context, request *domain
 		TrackingSettings: trackingSettings,
 	}
 	// Wires the resolved variant's tree/source + its inbox-preview override.
+	workspace.Settings.EmailTracking.Restrict(&compileReq.TrackingSettings)
+	compileReq.TrackingSettings.TrackingMode = broadcast.TrackingMode
 	emailContent.ApplyToCompileRequest(&compileReq, nil)
 	compiledTemplate, err := s.templateSvc.CompileTemplate(ctx, compileReq)
 	if err != nil {

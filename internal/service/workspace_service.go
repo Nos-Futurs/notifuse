@@ -401,6 +401,19 @@ func (s *WorkspaceService) UpdateWorkspace(ctx context.Context, id string, name 
 	}
 
 	existingWorkspace.Settings.MarketingEmailProviderID = settings.MarketingEmailProviderID
+	if p := settings.EmailTracking; p != nil {
+		if p.UnknownConsent == "" {
+			p.UnknownConsent = "track"
+			if prev := existingWorkspace.Settings.EmailTracking; prev != nil && prev.UnknownConsent != "" {
+				p.UnknownConsent = prev.UnknownConsent
+			}
+		}
+		if p.UnknownConsent != "track" && p.UnknownConsent != "no_track" {
+			return nil, fmt.Errorf("invalid unknown_consent")
+		}
+		settings.EmailTrackingEnabled = p.OpensEnabled || p.ClicksEnabled
+	}
+	existingWorkspace.Settings.EmailTracking = settings.EmailTracking
 	existingWorkspace.Settings.EmailTrackingEnabled = settings.EmailTrackingEnabled
 
 	// Verify DNS ownership if custom endpoint URL is being set or changed

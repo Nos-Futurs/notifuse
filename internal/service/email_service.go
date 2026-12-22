@@ -510,6 +510,7 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 		IdentifyAllowedHosts: identifyAllowedHosts,
 	}
 
+	workspace.Settings.EmailTracking.Restrict(&trackingSettings)
 	compileTemplateRequest := domain.CompileTemplateRequest{
 		WorkspaceID:      request.WorkspaceID,
 		MessageID:        request.MessageID,

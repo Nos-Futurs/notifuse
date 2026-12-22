@@ -45,6 +45,11 @@ export interface WorkspaceSettings {
   transactional_email_provider_id?: string
   marketing_email_provider_id?: string
   email_tracking_enabled: boolean
+  email_tracking?: {
+    opens_enabled: boolean
+    clicks_enabled: boolean
+    unknown_consent: 'track' | 'no_track'
+  }
   template_blocks?: TemplateBlock[]
   custom_endpoint_url?: string
   custom_field_labels?: Record<string, string>

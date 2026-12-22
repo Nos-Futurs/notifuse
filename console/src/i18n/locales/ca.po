@@ -15287,3 +15287,23 @@ msgstr "Conserva només els paràmetres UTM"
 
 msgid "Disable open and click tracking for this broadcast."
 msgstr "Desactiva el seguiment d’obertures i clics per a aquesta campanya."
+
+#: src/components/settings/GeneralSettings.tsx
+msgid "Track opens"
+msgstr "Registra obertures"
+
+#: src/components/settings/GeneralSettings.tsx
+msgid "Track clicks"
+msgstr "Registra clics"
+
+#: src/components/settings/GeneralSettings.tsx
+msgid "Contacts without recorded consent"
+msgstr "Contactes sense consentiment registrat"
+
+#: src/components/settings/GeneralSettings.tsx
+msgid "Do not track"
+msgstr "No facis seguiment"
+
+#: src/components/settings/GeneralSettings.tsx
+msgid "Use workspace settings"
+msgstr "Utilitza la configuració de l’espai de treball"

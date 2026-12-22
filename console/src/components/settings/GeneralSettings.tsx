@@ -1,7 +1,6 @@
 import { nameCount } from '../../utils/fieldLimits'
 import { useCallback, useEffect, useState } from 'react'
 import { Form, Input, Select, App, Switch, Descriptions } from 'antd'
-import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons'
 import { useLingui } from '@lingui/react/macro'
 import { Workspace } from '../../services/api/types'
 import { workspaceService } from '../../services/api/workspace'
@@ -22,7 +21,7 @@ interface GeneralSettingsFormValues {
   website_url?: string
   logo_url?: string
   timezone: string
-  email_tracking_enabled: boolean
+  email_tracking: NonNullable<Workspace['settings']['email_tracking']>
   custom_endpoint_url?: string
   languages?: string[]
   default_language?: string
@@ -39,7 +38,11 @@ function toFormValues(workspace: Workspace | null): GeneralSettingsFormValues {
     website_url: workspace?.settings.website_url || '',
     logo_url: workspace?.settings.logo_url || '',
     timezone: workspace?.settings.timezone || 'UTC',
-    email_tracking_enabled: workspace?.settings.email_tracking_enabled || false,
+    email_tracking: workspace?.settings.email_tracking || {
+      opens_enabled: !!workspace?.settings.email_tracking_enabled,
+      clicks_enabled: !!workspace?.settings.email_tracking_enabled,
+      unknown_consent: 'track'
+    },
     custom_endpoint_url: workspace?.settings.custom_endpoint_url || '',
     languages: workspace?.settings.languages || ['en'],
     default_language: workspace?.settings.default_language || 'en'
@@ -83,7 +86,8 @@ export function GeneralSettings({ workspace, onWorkspaceUpdate, isOwner }: Gener
           logo_url: (values.logo_url as string | null | undefined) || null,
           cover_url: workspace?.settings.cover_url || null,
           timezone: values.timezone,
-          email_tracking_enabled: values.email_tracking_enabled,
+          email_tracking_enabled: values.email_tracking.opens_enabled || values.email_tracking.clicks_enabled,
+          email_tracking: values.email_tracking,
           // Emptied means emptied. workspaces.update keeps every setting its body leaves
           // out, and undefined is dropped by JSON.stringify — so sending it restored the
           // very domain the operator was migrating off. An empty string is a value the
@@ -155,18 +159,14 @@ export function GeneralSettings({ workspace, onWorkspaceUpdate, isOwner }: Gener
             {workspace?.settings.timezone || 'UTC'}
           </Descriptions.Item>
 
-          <Descriptions.Item label={t`Email Opens and Clicks Tracking`}>
-            {workspace?.settings.email_tracking_enabled ? (
-              <span style={{ color: '#52c41a' }}>
-                <CheckCircleOutlined style={{ marginRight: '8px' }} />
-                {t`Enabled`}
-              </span>
-            ) : (
-              <span style={{ color: '#ff4d4f' }}>
-                <CloseCircleOutlined style={{ marginRight: '8px' }} />
-                {t`Disabled`}
-              </span>
-            )}
+          <Descriptions.Item label={t`Track opens`}>
+            {toFormValues(workspace).email_tracking.opens_enabled ? t`Enabled` : t`Disabled`}
+          </Descriptions.Item>
+          <Descriptions.Item label={t`Track clicks`}>
+            {toFormValues(workspace).email_tracking.clicks_enabled ? t`Enabled` : t`Disabled`}
+          </Descriptions.Item>
+          <Descriptions.Item label={t`Contacts without recorded consent`}>
+            {toFormValues(workspace).email_tracking.unknown_consent === 'no_track' ? t`Do not track` : t`Use workspace settings`}
           </Descriptions.Item>
 
           <Descriptions.Item label={t`Custom Endpoint URL`}>
@@ -255,13 +255,19 @@ export function GeneralSettings({ workspace, onWorkspaceUpdate, isOwner }: Gener
           />
         </Form.Item>
 
-        <Form.Item
-          name="email_tracking_enabled"
-          label={t`Email Opens and Clicks Tracking`}
-          tooltip={t`When enabled, links in the email will be tracked for opens and clicks`}
-          valuePropName="checked"
-        >
-          <Switch />
+        <div className="flex flex-wrap gap-x-10">
+          <Form.Item name={['email_tracking', 'opens_enabled']} label={t`Track opens`} valuePropName="checked">
+            <Switch />
+          </Form.Item>
+          <Form.Item name={['email_tracking', 'clicks_enabled']} label={t`Track clicks`} valuePropName="checked">
+            <Switch />
+          </Form.Item>
+        </div>
+        <Form.Item name={['email_tracking', 'unknown_consent']} label={t`Contacts without recorded consent`}>
+          <Select options={[
+            { value: 'track', label: t`Use workspace settings` },
+            { value: 'no_track', label: t`Do not track` }
+          ]} />
         </Form.Item>
 
         <Form.Item

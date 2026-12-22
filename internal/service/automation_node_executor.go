@@ -297,6 +297,7 @@ func (e *EmailNodeExecutor) Execute(ctx context.Context, params NodeExecutionPar
 	// 6. Setup tracking settings, including this contact's web analytics identity
 	trackingSettings := e.buildTrackingSettings(params, workspace, config.TemplateID, messageID)
 
+	workspace.Settings.EmailTracking.Restrict(&trackingSettings)
 	// 7. Build template data using shared domain.BuildTemplateData
 	var listID, listName string
 	if params.Automation.ListID != "" {

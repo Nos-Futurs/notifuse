@@ -379,3 +379,25 @@ test.describe('Workspace Settings Feature', () => {
     })
   })
 })
+
+test('chooses email tracking separately', async ({ authenticatedPageWithData: page }, info) => {
+  let payload: unknown
+  await page.route('**/api/workspaces.update*', route => {
+    payload = route.request().postDataJSON()
+    return route.fulfill({ json: { success: true } })
+  })
+  await page.goto('/console/workspace/test-workspace/settings/general')
+  const opens = page.getByRole('switch', { name: 'Track opens' })
+  const clicks = page.getByRole('switch', { name: 'Track clicks' })
+  await expect(opens).toBeVisible()
+  if (await opens.isChecked()) await opens.click()
+  if (!(await clicks.isChecked())) await clicks.click()
+  await page.getByLabel('Contacts without recorded consent').click({ force: true })
+  await page.locator('.ant-select-item-option').filter({ hasText: 'Do not track' }).click()
+  await clicks.scrollIntoViewIfNeeded()
+  await page.screenshot({path: info.outputPath('channels.png'), animations:'disabled'})
+  await page.getByRole('button', {name:'Save Changes'}).click()
+  await expect.poll(() => payload).toMatchObject({
+    settings: {email_tracking_enabled:true, email_tracking:{opens_enabled:false, clicks_enabled:true, unknown_consent:'no_track'}}
+  })
+})

@@ -1156,7 +1156,7 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 
 		// Process this batch of recipients
 		sent, failed, sendErr := o.messageSender.SendBatch(
-			ctx,
+			workspace.Settings.EmailTracking.ForBatch(ctx),
 			task.WorkspaceID,
 			integrationID,
 			workspace.Settings.SecretKey,

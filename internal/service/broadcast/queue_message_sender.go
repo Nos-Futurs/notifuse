@@ -356,6 +356,7 @@ func (s *queueMessageSender) buildQueueEntry(
 	}
 	// Wires the resolved variant's tree/source + its inbox-preview override.
 	emailContent.ApplyToCompileRequest(&compileReq, nil)
+	domain.BatchTracking(ctx).Restrict(&compileReq.TrackingSettings)
 	if broadcast.TrackingMode == notifuse_mjml.TrackingModeCampaign {
 		compileReq.TrackingSettings.TrackingMode = notifuse_mjml.TrackingModeCampaign
 	}

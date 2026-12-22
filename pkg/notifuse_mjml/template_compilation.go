@@ -134,6 +134,8 @@ func ValidateTrackingMode(mode string) error {
 }
 
 type TrackingSettings struct {
+	SuppressOpen   bool `json:"-"`
+	SuppressClick  bool `json:"-"`
 	EnableTracking bool `json:"enable_tracking"`
 	// TrackingMode is the per-notification tri-state tracking preference; see
 	// the TrackingMode* constants. Stored canonically: inherit is the absent value.
@@ -162,7 +164,7 @@ type TrackingSettings struct {
 // settings supplied" from a real change; IdentifyAllowedHosts makes the struct
 // non-comparable, so `== TrackingSettings{}` is not available for that check.
 func (t TrackingSettings) IsZero() bool {
-	return !t.EnableTracking &&
+	return !t.EnableTracking && !t.SuppressClick && !t.SuppressOpen &&
 		t.TrackingMode == "" &&
 		t.Endpoint == "" &&
 		t.UTMSource == "" &&
@@ -520,7 +522,7 @@ func (t *TrackingSettings) GetTrackingURL(sourceURL string) string {
 	// Append UTM parameters to the destination URL
 	destinationURL := t.applyUTMParameters(sourceURL)
 
-	if !t.EnableTracking || t.TrackingMode == TrackingModeCampaign {
+	if !t.EnableTracking || t.SuppressClick || t.TrackingMode == TrackingModeCampaign {
 		return destinationURL
 	}
 
@@ -974,6 +976,9 @@ func TrackLinks(htmlString string, trackingSettings TrackingSettings) (updatedHT
 		return htmlString, nil
 	}
 
+	if trackingSettings.SuppressClick {
+		trackingSettings.IdentifyToken = ""
+	}
 	if trackingSettings.TrackingMode == TrackingModeCampaign {
 		trackingSettings.EnableTracking = false
 		trackingSettings.IdentifyToken = ""
@@ -1038,7 +1043,7 @@ func TrackLinks(htmlString string, trackingSettings TrackingSettings) (updatedHT
 
 		trackedURL := destinationURL
 
-		if trackingSettings.EnableTracking {
+		if trackingSettings.EnableTracking && !trackingSettings.SuppressClick {
 			// Use current Unix timestamp (seconds) for bot detection.
 			// The UTM-augmented destination URL is what gets encrypted into the
 			// token, so the redirect target preserves the UTM parameters.
@@ -1050,7 +1055,7 @@ func TrackLinks(htmlString string, trackingSettings TrackingSettings) (updatedHT
 		return beforeURL + trackedURL + afterURL
 	})
 
-	if trackingSettings.EnableTracking {
+	if trackingSettings.EnableTracking && !trackingSettings.SuppressOpen {
 		// Insert tracking pixel before </body>. The pixel is wrapped in a <table>
 		// by GenerateHTMLOpenTrackingPixel to look like a structural layout element
 		// rather than a standalone tracking pixel.

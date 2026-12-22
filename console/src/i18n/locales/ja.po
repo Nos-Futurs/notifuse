@@ -15287,3 +15287,23 @@ msgstr "UTM パラメータのみ保持"
 
 msgid "Disable open and click tracking for this broadcast."
 msgstr "この配信の開封とクリックの計測を無効にします。"
+
+#: src/components/settings/GeneralSettings.tsx
+msgid "Track opens"
+msgstr "開封を計測"
+
+#: src/components/settings/GeneralSettings.tsx
+msgid "Track clicks"
+msgstr "クリックを計測"
+
+#: src/components/settings/GeneralSettings.tsx
+msgid "Contacts without recorded consent"
+msgstr "同意の記録がない連絡先"
+
+#: src/components/settings/GeneralSettings.tsx
+msgid "Do not track"
+msgstr "計測しない"
+
+#: src/components/settings/GeneralSettings.tsx
+msgid "Use workspace settings"
+msgstr "ワークスペースの設定を使用"

@@ -431,15 +431,16 @@ func (b *BlogSettings) Scan(value interface{}) error {
 
 // WorkspaceSettings contains configurable workspace settings
 type WorkspaceSettings struct {
-	WebsiteURL                   string              `json:"website_url,omitempty"`
-	LogoURL                      string              `json:"logo_url,omitempty"`
-	CoverURL                     string              `json:"cover_url,omitempty"`
-	Timezone                     string              `json:"timezone"`
-	FileManager                  FileManagerSettings `json:"file_manager,omitempty"`
-	TransactionalEmailProviderID string              `json:"transactional_email_provider_id,omitempty"`
-	MarketingEmailProviderID     string              `json:"marketing_email_provider_id,omitempty"`
-	EncryptedSecretKey           string              `json:"encrypted_secret_key,omitempty"`
-	EmailTrackingEnabled         bool                `json:"email_tracking_enabled"`
+	EmailTracking                *EmailTrackingSettings `json:"email_tracking,omitempty"`
+	WebsiteURL                   string                 `json:"website_url,omitempty"`
+	LogoURL                      string                 `json:"logo_url,omitempty"`
+	CoverURL                     string                 `json:"cover_url,omitempty"`
+	Timezone                     string                 `json:"timezone"`
+	FileManager                  FileManagerSettings    `json:"file_manager,omitempty"`
+	TransactionalEmailProviderID string                 `json:"transactional_email_provider_id,omitempty"`
+	MarketingEmailProviderID     string                 `json:"marketing_email_provider_id,omitempty"`
+	EncryptedSecretKey           string                 `json:"encrypted_secret_key,omitempty"`
+	EmailTrackingEnabled         bool                   `json:"email_tracking_enabled"`
 	// TemplateBlocks live inside this settings blob rather than in their own table,
 	// which is why block CRUD emits no webhook events while template CRUD does:
 	// every webhook event in the product is produced by a row trigger writing to
@@ -471,6 +472,9 @@ type WorkspaceSettings struct {
 
 // Validate validates workspace settings
 func (ws *WorkspaceSettings) Validate(passphrase string) error {
+	if policy := ws.EmailTracking; policy != nil && policy.UnknownConsent != "" && policy.UnknownConsent != "track" && policy.UnknownConsent != "no_track" {
+		return fmt.Errorf("unknown_consent must be track or no_track")
+	}
 	if ws.Timezone == "" {
 		return fmt.Errorf("timezone is required")
 	}
@@ -1451,6 +1455,7 @@ var preservableWorkspaceSettingKeys = []string{
 	"transactional_email_provider_id",
 	"marketing_email_provider_id",
 	"email_tracking_enabled",
+	"email_tracking",
 	"custom_endpoint_url",
 }
 
@@ -1514,6 +1519,16 @@ func (ws *WorkspaceSettings) PreserveOmitted(stored WorkspaceSettings) {
 	keep("file_manager", func() { ws.FileManager = stored.FileManager })
 	keep("transactional_email_provider_id", func() { ws.TransactionalEmailProviderID = stored.TransactionalEmailProviderID })
 	keep("marketing_email_provider_id", func() { ws.MarketingEmailProviderID = stored.MarketingEmailProviderID })
+	keep("email_tracking", func() {
+		if stored.EmailTracking != nil {
+			copy := *stored.EmailTracking
+			if _, omitted := ws.omittedKeys["email_tracking_enabled"]; !omitted && ws.EmailTrackingEnabled != stored.EmailTrackingEnabled {
+				copy.OpensEnabled = ws.EmailTrackingEnabled
+				copy.ClicksEnabled = ws.EmailTrackingEnabled
+			}
+			ws.EmailTracking = &copy
+		}
+	})
 	keep("email_tracking_enabled", func() { ws.EmailTrackingEnabled = stored.EmailTrackingEnabled })
 	keep("custom_endpoint_url", func() { ws.CustomEndpointURL = stored.CustomEndpointURL })
 }
