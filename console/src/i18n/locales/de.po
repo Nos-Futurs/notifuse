@@ -15145,3 +15145,35 @@ msgstr "Die Endpunkt-URL dieses Webhooks gehört Zapier und kann hier nicht geä
 #: src/components/file_manager/fileManager.tsx:784
 msgid "Zip"
 msgstr "PLZ"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Return to draft?"
+msgstr "Zurück zum Entwurf?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This broadcast won’t send until you schedule it again. Its date and time will be kept."
+msgstr "Der Versand erfolgt erst nach erneuter Planung. Datum und Uhrzeit bleiben erhalten."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Back to draft"
+msgstr "Zum Entwurf"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Keep scheduled"
+msgstr "Geplant lassen"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Delete this broadcast?"
+msgstr "Kampagne löschen?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This cannot be undone. Sent messages and their logs will be kept."
+msgstr "Dies ist endgültig. Gesendete Nachrichten und Protokolle bleiben erhalten."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Broadcast returned to draft"
+msgstr "Als Entwurf gespeichert"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Failed to return broadcast to draft"
+msgstr "Speichern als Entwurf fehlgeschlagen"

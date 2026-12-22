@@ -152,6 +152,20 @@ func (mr *MockBroadcastRepositoryMockRecorder) ListBroadcastsTx(arg0, arg1, arg2
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListBroadcastsTx", reflect.TypeOf((*MockBroadcastRepository)(nil).ListBroadcastsTx), arg0, arg1, arg2)
 }
 
+// UnscheduleBroadcast mocks base method.
+func (m *MockBroadcastRepository) UnscheduleBroadcast(arg0 context.Context, arg1, arg2 string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UnscheduleBroadcast", arg0, arg1, arg2)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// UnscheduleBroadcast indicates an expected call of UnscheduleBroadcast.
+func (mr *MockBroadcastRepositoryMockRecorder) UnscheduleBroadcast(arg0, arg1, arg2 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UnscheduleBroadcast", reflect.TypeOf((*MockBroadcastRepository)(nil).UnscheduleBroadcast), arg0, arg1, arg2)
+}
+
 // UpdateBroadcast mocks base method.
 func (m *MockBroadcastRepository) UpdateBroadcast(arg0 context.Context, arg1 *domain.Broadcast) error {
 	m.ctrl.T.Helper()

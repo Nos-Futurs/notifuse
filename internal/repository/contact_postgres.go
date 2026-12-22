@@ -1414,6 +1414,14 @@ func (r *contactRepository) BulkUpsertContacts(ctx context.Context, workspaceID 
 	return results, nil
 }
 
+// A list's opt-out preference never overrides a delivery suppression.
+func eligibleListMembers(query sq.SelectBuilder, excludeOptOut bool) sq.SelectBuilder {
+	if excludeOptOut {
+		query = query.Where(sq.NotEq{"cl.status": domain.ContactListStatusUnsubscribed})
+	}
+	return query.Where(sq.NotEq{"cl.status": domain.ContactListStatusBounced}).Where(sq.NotEq{"cl.status": domain.ContactListStatusComplained})
+}
+
 // GetContactsForBroadcast retrieves contacts based on broadcast audience settings
 // It supports filtering by lists, handling unsubscribed contacts, and deduplication
 // Uses cursor-based pagination with afterEmail for deterministic ordering (fixes Issue #157)
@@ -1454,12 +1462,7 @@ func (r *contactRepository) GetContactsForBroadcast(
 			query = query.Where(sq.Gt{"c.email": afterEmail})
 		}
 
-		// Exclude unsubscribed contacts if required
-		if audience.ExcludeUnsubscribed {
-			query = query.Where(sq.NotEq{"cl.status": domain.ContactListStatusUnsubscribed})
-			query = query.Where(sq.NotEq{"cl.status": domain.ContactListStatusBounced})
-			query = query.Where(sq.NotEq{"cl.status": domain.ContactListStatusComplained})
-		}
+		query = eligibleListMembers(query, audience.ExcludeUnsubscribed)
 
 		// Exclude contacts that have not completed double opt-in when the list requires it.
 		// When l.is_double_optin is true, a contact_list row with status='pending' means the
@@ -1738,12 +1741,7 @@ func (r *contactRepository) CountContactsForBroadcast(
 		// Filter out soft-deleted lists (matches GetContactsForBroadcast)
 		query = query.Where(sq.Eq{"l.deleted_at": nil})
 
-		// Exclude unsubscribed contacts if required
-		if audience.ExcludeUnsubscribed {
-			query = query.Where(sq.NotEq{"cl.status": domain.ContactListStatusUnsubscribed})
-			query = query.Where(sq.NotEq{"cl.status": domain.ContactListStatusBounced})
-			query = query.Where(sq.NotEq{"cl.status": domain.ContactListStatusComplained})
-		}
+		query = eligibleListMembers(query, audience.ExcludeUnsubscribed)
 
 		// Exclude contacts that have not completed double opt-in when the list requires it.
 		// When l.is_double_optin is true, a contact_list row with status='pending' means the

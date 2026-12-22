@@ -15145,3 +15145,35 @@ msgstr "La URL del punto final de este webhook pertenece a Zapier, así que no s
 #: src/components/file_manager/fileManager.tsx:784
 msgid "Zip"
 msgstr "Código postal"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Return to draft?"
+msgstr "¿Volver a borrador?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This broadcast won’t send until you schedule it again. Its date and time will be kept."
+msgstr "No se enviará hasta que vuelvas a programarlo. Se conservarán la fecha y la hora."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Back to draft"
+msgstr "Volver a borrador"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Keep scheduled"
+msgstr "Mantener programación"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Delete this broadcast?"
+msgstr "¿Eliminar esta campaña?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This cannot be undone. Sent messages and their logs will be kept."
+msgstr "No se puede deshacer. Se conservarán los mensajes enviados y sus registros."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Broadcast returned to draft"
+msgstr "Campaña devuelta a borrador"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Failed to return broadcast to draft"
+msgstr "No se pudo volver a borrador"

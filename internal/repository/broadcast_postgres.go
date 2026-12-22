@@ -479,6 +479,24 @@ func (r *broadcastRepository) DeleteBroadcast(ctx context.Context, workspaceID, 
 
 // DeleteBroadcastTx deletes a broadcast from the database within a transaction
 func (r *broadcastRepository) DeleteBroadcastTx(ctx context.Context, tx *sql.Tx, workspaceID, id string) error {
+	// Recheck under lock. A subscription worker can claim a row while the
+	// console is displaying the confirmation.
+	var state string
+	err := tx.QueryRowContext(ctx, "SELECT status FROM broadcasts WHERE id=$1 AND workspace_id=$2 FOR UPDATE", id, workspaceID).Scan(&state)
+	if err == sql.ErrNoRows {
+		return &domain.ErrBroadcastNotFound{ID: id}
+	}
+	if err != nil {
+		return err
+	}
+	switch state {
+	case "draft", "cancelled", "failed", "processed":
+	default:
+		return domain.BroadcastBusy
+	}
+	if err := requireDrained(ctx, tx, id); err != nil {
+		return err
+	}
 	query := `
 		DELETE FROM broadcasts
 		WHERE id = $1 AND workspace_id = $2
@@ -552,4 +570,76 @@ func scanBroadcast(scanner interface {
 	}
 
 	return broadcast, nil
+}
+
+func requireDrained(ctx context.Context, tx *sql.Tx, id string) error {
+	var busy bool
+	err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM email_queue
+ WHERE source_type='broadcast' AND source_id=$1 AND
+ (status IN ('pending','paused','processing') OR (status='failed' AND attempts<max_attempts)))`, id).Scan(&busy)
+	if err != nil {
+		return err
+	}
+	if busy {
+		return domain.BroadcastBusy
+	}
+	return nil
+}
+
+// Lock the scheduler entry before changing the workspace. A pending task
+// must never be claimable while its campaign returns to the editor.
+func (r *broadcastRepository) UnscheduleBroadcast(ctx context.Context, ws, id string) error {
+	db, err := r.workspaceRepo.GetSystemConnection(ctx)
+	if err != nil {
+		return err
+	}
+	jobs, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer jobs.Rollback()
+	rows, err := jobs.QueryContext(ctx, `SELECT status,last_run_at FROM tasks WHERE workspace_id=$1 AND broadcast_id=$2 AND type='send_broadcast' FOR UPDATE`, ws, id)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var status string
+		var last sql.NullTime
+		if err := rows.Scan(&status, &last); err != nil {
+			return err
+		}
+		if status != "pending" || last.Valid {
+			return domain.BroadcastStarted
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if _, err = jobs.ExecContext(ctx, `DELETE FROM tasks WHERE workspace_id=$1 AND broadcast_id=$2 AND type='send_broadcast' AND status='pending' AND last_run_at IS NULL`, ws, id); err != nil {
+		return err
+	}
+	err = r.WithTransaction(ctx, ws, func(tx *sql.Tx) error {
+		var eligible bool
+		err := tx.QueryRowContext(ctx, `SELECT status='scheduled' AND started_at IS NULL AND COALESCE(enqueued_count,0)=0
+ FROM broadcasts WHERE workspace_id=$1 AND id=$2 FOR UPDATE`, ws, id).Scan(&eligible)
+		if err == sql.ErrNoRows {
+			return &domain.ErrBroadcastNotFound{ID: id}
+		}
+		if err != nil {
+			return err
+		}
+		if !eligible {
+			return domain.BroadcastStarted
+		}
+		if err := requireDrained(ctx, tx, id); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `UPDATE broadcasts SET status='draft', schedule=jsonb_set(schedule,'{is_scheduled}','false'), updated_at=NOW() WHERE workspace_id=$1 AND id=$2`, ws, id)
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	return jobs.Commit()
 }

@@ -2500,6 +2500,89 @@
         }
       }
     },
+    "/api/broadcasts.unschedule": {
+      "post": {
+        "summary": "Return a scheduled broadcast to draft",
+        "description": "Remove the pending send task and retain the scheduled date and time.",
+        "operationId": "unscheduleBroadcast",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBroadcastRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Broadcast returned to draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "example": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request - validation failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - invalid or missing authentication token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Broadcast state or queue prevents this action"
+          },
+          "404": {
+            "description": "Broadcast not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/broadcasts.cancel": {
       "post": {
         "summary": "Cancel a broadcast",
@@ -2716,6 +2799,9 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Broadcast state or queue prevents this action"
           },
           "404": {
             "description": "Broadcast not found",

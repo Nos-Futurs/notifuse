@@ -901,7 +901,7 @@ func (s *BroadcastService) DeleteBroadcast(ctx context.Context, request *domain.
 
 	// Broadcasts in 'sending' status cannot be deleted
 	if broadcast.Status == domain.BroadcastStatusProcessing {
-		err := fmt.Errorf("broadcasts in 'sending' status cannot be deleted")
+		err := domain.BroadcastConflict("broadcasts in 'sending' status cannot be deleted")
 		s.logger.Error("Cannot delete broadcast with sending status")
 		return err
 	}
@@ -1610,4 +1610,18 @@ func ValidateSlug(slug string) error {
 	}
 
 	return nil
+}
+
+func (s *BroadcastService) UnscheduleBroadcast(ctx context.Context, req *domain.CancelBroadcastRequest) error {
+	ctx, _, member, err := s.authService.AuthenticateUserForWorkspace(ctx, req.WorkspaceID)
+	if err != nil {
+		return fmt.Errorf("failed to authenticate user: %w", err)
+	}
+	if !member.HasPermission(domain.PermissionResourceBroadcasts, domain.PermissionTypeWrite) {
+		return domain.NewPermissionError(domain.PermissionResourceBroadcasts, domain.PermissionTypeWrite, "Write access to broadcasts required")
+	}
+	if err := req.Validate(); err != nil {
+		return err
+	}
+	return s.repo.UnscheduleBroadcast(ctx, req.WorkspaceID, req.ID)
 }

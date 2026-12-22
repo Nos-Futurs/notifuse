@@ -1,14 +1,10 @@
-import { Layout, Menu, Select, Space, Button, Dropdown, message, Avatar } from 'antd'
+import { Grid, Drawer, Layout, Menu, Select, Space, Button, Dropdown, message, Avatar } from 'antd'
 import type { MenuProps } from 'antd'
 import { Outlet, Link, useParams, useMatches, useNavigate } from '@tanstack/react-router'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { useLingui } from '@lingui/react/macro'
 import md5 from 'blueimp-md5'
-import {
-  faPaperPlane,
-  faFileLines,
-  faQuestionCircle
-} from '@fortawesome/free-regular-svg-icons'
+import { faPaperPlane, faFileLines, faQuestionCircle } from '@fortawesome/free-regular-svg-icons'
 import {
   faPlus,
   faPowerOff,
@@ -58,10 +54,15 @@ const getGravatarUrl = (email: string | undefined, size: number = 32): string =>
 
 export function WorkspaceLayout() {
   const { t } = useLingui()
-  const { workspaceId } = useParams({ from: '/console/workspace/$workspaceId' })
+  const { workspaceId } = useParams({
+    from: '/console/workspace/$workspaceId'
+  })
   const { signout, workspaces, user, refreshWorkspaces } = useAuth()
   const navigate = useNavigate()
-  const [collapsed, setCollapsed] = useState(false)
+  const mobile = Grid.useBreakpoint().md === false
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [compact, setCollapsed] = useState(false)
+  const collapsed = !mobile && compact
   const [userPermissions, setUserPermissions] = useState<UserPermissions | null>(null)
   const [loadingPermissions, setLoadingPermissions] = useState(true)
 
@@ -79,6 +80,7 @@ export function WorkspaceLayout() {
       )?.[0] ?? null)
   const inWebAnalytics = activeGroup === 'web-analytics'
 
+  useEffect(() => setMenuOpen(false), [currentPath, mobile])
   const [openKeys, setOpenKeys] = useState<string[]>(activeGroup ? [activeGroup] : [])
 
   // Entering a group reveals it and leaving reclaims the rows it costs, so the
@@ -113,7 +115,10 @@ export function WorkspaceLayout() {
         if (currentUserMember) {
           // The stored map may be partial or null; a resource it does not mention is denied,
           // which is what the empty base spells out.
-          setUserPermissions({ ...createEmptyPermissions(), ...currentUserMember.permissions })
+          setUserPermissions({
+            ...createEmptyPermissions(),
+            ...currentUserMember.permissions
+          })
         } else {
           // User is not a member of this workspace, set empty permissions
           setUserPermissions(createEmptyPermissions())
@@ -154,9 +159,15 @@ export function WorkspaceLayout() {
     } else if (opened === 'content') {
       // Mirrors the first child the group actually renders.
       if (hasAccess('templates')) {
-        navigate({ to: '/console/workspace/$workspaceId/templates', params: { workspaceId } })
+        navigate({
+          to: '/console/workspace/$workspaceId/templates',
+          params: { workspaceId }
+        })
       } else {
-        navigate({ to: '/console/workspace/$workspaceId/blog', params: { workspaceId } })
+        navigate({
+          to: '/console/workspace/$workspaceId/blog',
+          params: { workspaceId }
+        })
       }
     }
   }
@@ -481,107 +492,131 @@ export function WorkspaceLayout() {
         </Link>
       )
     }
-  ].filter((item) => Boolean(item)) as Array<{ key: string; icon: React.ReactNode; label: React.ReactNode }>
+  ].filter((item) => Boolean(item)) as Array<{
+    key: string
+    icon: React.ReactNode
+    label: React.ReactNode
+  }>
 
   return (
     <ContactsCsvUploadProvider>
       <Layout style={{ minHeight: '100vh', backgroundColor: '#F9F9F9' }}>
         <Layout>
-          <Sider
-            width={250}
-            theme="light"
-            style={{
-              position: 'fixed',
-              height: '100vh',
-              left: 0,
-              top: 0,
-              // The nav inside owns the scrolling; the panel must not also
-              // scroll, or the logo and the collapse button travel with it.
-              overflow: 'hidden',
-              zIndex: 10,
-              backgroundColor: '#F9F9F9'
-            }}
-            collapsible
-            collapsed={collapsed}
-            trigger={null}
-            className="workspace-sider border-r border-gray-200"
-          >
-            <div
-              style={{
-                flex: '0 0 auto',
-                padding: '16px 0 16px 27px',
-                textAlign: 'center',
-                borderBottom: '1px solid #f0f0f0'
-              }}
+          {mobile ? (
+            <Drawer
+              placement="left"
+              open={menuOpen}
+              onClose={() => setMenuOpen(false)}
+              title="Notifuse"
+              size={280}
+              styles={{ body: { padding: 0 } }}
             >
-              <img
-                src={collapsed ? '/console/icon.png' : '/console/logo.png'}
-                alt=""
-                style={{
-                  height: '31px',
-                  width: 'auto',
-                  transition: 'height 0.2s'
-                }}
-              />
-            </div>
-            <div className="workspace-sider-nav">
               <Menu
                 mode="inline"
                 selectedKeys={[selectedKey]}
                 openKeys={openKeys}
                 onOpenChange={handleOpenChange}
-                style={{
-                  borderRight: 0,
-                  backgroundColor: '#F9F9F9',
-                  fontSize: '13px',
-                  // Item labels are <Link> anchors, which index.css pins to 500.
-                  // Submenu titles are plain text and inherit this instead, so it
-                  // has to match or the group rows read heavier than the rest.
-                  fontWeight: 500
-                }}
+                onClick={() => setMenuOpen(false)}
                 items={loadingPermissions ? [] : menuItems}
-                theme="light"
               />
-            </div>
-            <div
+            </Drawer>
+          ) : (
+            <Sider
+              width={250}
+              theme="light"
               style={{
-                flex: '0 0 auto',
-                padding: '16px',
-                borderTop: '1px solid #f0f0f0',
+                position: 'fixed',
+                height: '100vh',
+                left: 0,
+                top: 0,
+                // The nav inside owns the scrolling; the panel must not also
+                // scroll, or the logo and the collapse button travel with it.
+                overflow: 'hidden',
+                zIndex: 10,
                 backgroundColor: '#F9F9F9'
               }}
+              collapsible
+              collapsed={collapsed}
+              trigger={null}
+              className="workspace-sider border-r border-gray-200"
             >
               <div
                 style={{
+                  flex: '0 0 auto',
+                  padding: '16px 0 16px 27px',
                   textAlign: 'center',
-                  fontSize: '9px',
-                  color: '#000',
-                  opacity: 0.7,
-                  marginBottom: '8px'
+                  borderBottom: '1px solid #f0f0f0'
                 }}
               >
-                v{window.VERSION || '1.0'}
+                <img
+                  src={collapsed ? '/console/icon.png' : '/console/logo.png'}
+                  alt=""
+                  style={{
+                    height: '31px',
+                    width: 'auto',
+                    transition: 'height 0.2s'
+                  }}
+                />
               </div>
-              <Button
-                type="text"
-                block
-                icon={<FontAwesomeIcon icon={collapsed ? faAngleRight : faAngleLeft} />}
-                onClick={() => setCollapsed(!collapsed)}
+              <div className="workspace-sider-nav">
+                <Menu
+                  mode="inline"
+                  selectedKeys={[selectedKey]}
+                  openKeys={openKeys}
+                  onOpenChange={handleOpenChange}
+                  style={{
+                    borderRight: 0,
+                    backgroundColor: '#F9F9F9',
+                    fontSize: '13px',
+                    // Item labels are <Link> anchors, which index.css pins to 500.
+                    // Submenu titles are plain text and inherit this instead, so it
+                    // has to match or the group rows read heavier than the rest.
+                    fontWeight: 500
+                  }}
+                  items={loadingPermissions ? [] : menuItems}
+                  theme="light"
+                />
+              </div>
+              <div
+                style={{
+                  flex: '0 0 auto',
+                  padding: '16px',
+                  borderTop: '1px solid #f0f0f0',
+                  backgroundColor: '#F9F9F9'
+                }}
               >
-                {!collapsed && t`Collapse`}
-              </Button>
-            </div>
-          </Sider>
+                <div
+                  style={{
+                    textAlign: 'center',
+                    fontSize: '9px',
+                    color: '#000',
+                    opacity: 0.7,
+                    marginBottom: '8px'
+                  }}
+                >
+                  v{window.VERSION || '1.0'}
+                </div>
+                <Button
+                  type="text"
+                  block
+                  icon={<FontAwesomeIcon icon={collapsed ? faAngleRight : faAngleLeft} />}
+                  onClick={() => setCollapsed(!collapsed)}
+                >
+                  {!collapsed && t`Collapse`}
+                </Button>
+              </div>
+            </Sider>
+          )}
           <Header
             style={{
               position: 'fixed',
               top: 0,
               right: 0,
-              width: `calc(100% - ${collapsed ? '80px' : '250px'})`,
+              width: mobile ? '100%' : `calc(100% - ${collapsed ? '80px' : '250px'})`,
               height: '64px',
               backgroundColor: '#F9F9F9',
               borderBottom: '1px solid #f0f0f0',
-              padding: '0 24px',
+              padding: mobile ? '0 8px' : '0 24px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -589,11 +624,21 @@ export function WorkspaceLayout() {
               transition: 'width 0.2s'
             }}
           >
+            {mobile && (
+              <Button
+                type="text"
+                aria-label="Menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen(true)}
+              >
+                ☰
+              </Button>
+            )}
             <Select
               value={workspaceId}
               variant="filled"
               onChange={handleWorkspaceChange}
-              style={{ width: '200px' }}
+              style={{ width: mobile ? '38vw' : '200px' }}
               placeholder={t`Select workspace`}
               options={[
                 ...workspaces.map((workspace: Workspace) => ({
@@ -631,7 +676,7 @@ export function WorkspaceLayout() {
                   : [])
               ]}
             />
-            <Space size="middle">
+            <Space size={mobile ? 2 : 'middle'}>
               <Dropdown
                 trigger={['click']}
                 menu={{
@@ -668,9 +713,10 @@ export function WorkspaceLayout() {
                 <Button
                   color="default"
                   variant="filled"
+                  aria-label={t`Help`}
                   icon={<FontAwesomeIcon icon={faQuestionCircle} />}
                 >
-                  {t`Help`}
+                  {!mobile && t`Help`}
                 </Button>
               </Dropdown>
               <LanguageSwitcher />
@@ -692,10 +738,10 @@ export function WorkspaceLayout() {
                 trigger={['click']}
                 placement="bottomRight"
               >
-                <Button type="text">
+                <Button type="text" aria-label={user?.email}>
                   <Space size="small">
                     <Avatar src={getGravatarUrl(user?.email)} size={24} />
-                    {user?.email}
+                    {!mobile && user?.email}
                     <DownOutlined style={{ fontSize: '10px' }} />
                   </Space>
                 </Button>
@@ -704,9 +750,9 @@ export function WorkspaceLayout() {
           </Header>
           <Layout
             style={{
-              marginLeft: collapsed ? '80px' : '250px',
+              marginLeft: mobile ? 0 : collapsed ? '80px' : '250px',
               marginTop: '64px',
-              padding: isSettingsPage ? '0' : '24px',
+              padding: isSettingsPage ? '0' : mobile ? '12px' : '24px',
               transition: 'margin-left 0.2s',
               backgroundColor: '#F9F9F9'
             }}

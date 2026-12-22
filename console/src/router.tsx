@@ -1,34 +1,20 @@
 import { useEffect } from 'react'
-import { createRootRoute, createRoute, redirect, useParams, useNavigate } from '@tanstack/react-router'
+import {
+  createRootRoute,
+  createRoute,
+  redirect,
+  useParams,
+  useNavigate
+} from '@tanstack/react-router'
 import { RootLayout } from './layouts/RootLayout'
 import { WorkspaceLayout } from './layouts/WorkspaceLayout'
-import { SignInPage } from './pages/SignInPage'
-import { LogoutPage } from './pages/LogoutPage'
-import { AcceptInvitationPage } from './pages/AcceptInvitationPage'
-import { CreateWorkspacePage } from './pages/CreateWorkspacePage'
-import { DashboardPage } from './pages/DashboardPage'
-import { WorkspaceSettingsPage } from './pages/WorkspaceSettingsPage'
-import { ContactsPage } from './pages/ContactsPage'
-import { ListsPage } from './pages/ListsPage'
-import { FileManagerPage } from './pages/FileManagerPage'
-import { TemplatesPage } from './pages/TemplatesPage'
-import { BroadcastsPage } from './pages/BroadcastsPage'
-import { AutomationsPage } from './pages/AutomationsPage'
-import { TransactionalNotificationsPage } from './pages/TransactionalNotificationsPage'
-import { LogsPage } from './pages/LogsPage'
-import { AnalyticsPage } from './pages/AnalyticsPage'
-import { WebAnalyticsPage } from './pages/WebAnalyticsPage'
-import { WebAnalyticsLivePage } from './pages/WebAnalyticsLivePage'
 import {
   DATE_PRESETS,
   type ComparisonMode,
   type DatePreset
 } from './components/web_analytics/lib/types'
 import { WEB_ANALYTICS_TABS, type WebAnalyticsSearch } from './components/web_analytics/context'
-import { DebugSegmentPage } from './pages/DebugSegmentPage'
-import { BlogPage } from './pages/BlogPage'
-import SetupWizard from './pages/SetupWizard'
-import { createRouter } from '@tanstack/react-router'
+import { createRouter, lazyRouteComponent } from '@tanstack/react-router'
 
 export interface ContactsSearch {
   email?: string
@@ -84,14 +70,14 @@ const rootRoute = createRootRoute({
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/console/',
-  component: DashboardPage
+  component: lazyRouteComponent(() => import('./pages/DashboardPage'), 'DashboardPage')
 })
 
 // Create the signin route
 const signinRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/console/signin',
-  component: SignInPage,
+  component: lazyRouteComponent(() => import('./pages/SignInPage'), 'SignInPage'),
   validateSearch: (search: Record<string, unknown>): SignInSearch => ({
     email: search.email as string | undefined,
     oidc_error: typeof search.oidc_error === 'string' ? search.oidc_error : undefined
@@ -102,21 +88,24 @@ const signinRoute = createRoute({
 const logoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/console/logout',
-  component: LogoutPage
+  component: lazyRouteComponent(() => import('./pages/LogoutPage'), 'LogoutPage')
 })
 
 // Create the setup wizard route
 const setupRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/console/setup',
-  component: SetupWizard
+  component: lazyRouteComponent(() => import('./pages/SetupWizard'))
 })
 
 // Create the accept invitation route
 const acceptInvitationRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/console/accept-invitation',
-  component: AcceptInvitationPage,
+  component: lazyRouteComponent(
+    () => import('./pages/AcceptInvitationPage'),
+    'AcceptInvitationPage'
+  ),
   validateSearch: (search: Record<string, unknown>): AcceptInvitationSearch => ({
     token: search.token as string | undefined
   })
@@ -126,7 +115,7 @@ const acceptInvitationRoute = createRoute({
 const workspaceCreateRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/console/workspace/create',
-  component: CreateWorkspacePage
+  component: lazyRouteComponent(() => import('./pages/CreateWorkspacePage'), 'CreateWorkspacePage')
 })
 
 // Create the workspace route
@@ -140,14 +129,14 @@ const workspaceRoute = createRoute({
 const workspaceIndexRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/',
-  component: AnalyticsPage
+  component: lazyRouteComponent(() => import('./pages/AnalyticsPage'), 'AnalyticsPage')
 })
 
 // Create workspace child routes
 const workspaceBroadcastsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/broadcasts',
-  component: BroadcastsPage,
+  component: lazyRouteComponent(() => import('./pages/BroadcastsPage'), 'BroadcastsPage'),
   validateSearch: (search: Record<string, unknown>): BroadcastsSearch => {
     // Repeated query keys (?status=a&status=b) parse to arrays; coerce to a
     // single value, trim, and drop empties so the page always sees a clean
@@ -165,19 +154,19 @@ const workspaceBroadcastsRoute = createRoute({
 const workspaceAutomationsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/automations',
-  component: AutomationsPage
+  component: lazyRouteComponent(() => import('./pages/AutomationsPage'), 'AutomationsPage')
 })
 
 const workspaceListsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/lists',
-  component: ListsPage
+  component: lazyRouteComponent(() => import('./pages/ListsPage'), 'ListsPage')
 })
 
 export const workspaceFileManagerRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/file-manager',
-  component: FileManagerPage,
+  component: lazyRouteComponent(() => import('./pages/FileManagerPage'), 'FileManagerPage'),
   validateSearch: (search: Record<string, unknown>): FileManagerSearch => ({
     path: search.path as string | undefined
   })
@@ -186,19 +175,22 @@ export const workspaceFileManagerRoute = createRoute({
 const workspaceTransactionalNotificationsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/transactional-notifications',
-  component: TransactionalNotificationsPage
+  component: lazyRouteComponent(
+    () => import('./pages/TransactionalNotificationsPage'),
+    'TransactionalNotificationsPage'
+  )
 })
 
 const workspaceLogsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/logs',
-  component: LogsPage
+  component: lazyRouteComponent(() => import('./pages/LogsPage'), 'LogsPage')
 })
 
 export const workspaceContactsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/contacts',
-  component: ContactsPage,
+  component: lazyRouteComponent(() => import('./pages/ContactsPage'), 'ContactsPage'),
   validateSearch: (search: Record<string, unknown>): ContactsSearch => ({
     email: search.email as string | undefined,
     external_id: search.external_id as string | undefined,
@@ -221,7 +213,9 @@ export const workspaceContactsRoute = createRoute({
 
 // eslint-disable-next-line react-refresh/only-export-components -- Internal redirect component
 const WorkspaceSettingsRedirect = () => {
-  const { workspaceId } = useParams({ from: '/console/workspace/$workspaceId/settings' })
+  const { workspaceId } = useParams({
+    from: '/console/workspace/$workspaceId/settings'
+  })
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -244,13 +238,16 @@ const workspaceSettingsRedirectRoute = createRoute({
 const workspaceSettingsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/settings/$section',
-  component: WorkspaceSettingsPage
+  component: lazyRouteComponent(
+    () => import('./pages/WorkspaceSettingsPage'),
+    'WorkspaceSettingsPage'
+  )
 })
 
 const workspaceTemplatesRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/templates',
-  component: TemplatesPage,
+  component: lazyRouteComponent(() => import('./pages/TemplatesPage'), 'TemplatesPage'),
   validateSearch: (search: Record<string, unknown>): TemplatesSearch => {
     // The default JSON.parse-based search parser coerces number/boolean-looking
     // values (?q=123 -> number, ?q=a&q=b -> array), and the search box calls
@@ -269,12 +266,14 @@ const workspaceTemplatesRoute = createRoute({
 const workspaceAnalyticsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/analytics',
-  component: AnalyticsPage
+  component: lazyRouteComponent(() => import('./pages/AnalyticsPage'), 'AnalyticsPage')
 })
 
 // eslint-disable-next-line react-refresh/only-export-components -- Internal redirect component
 const WebAnalyticsRedirect = () => {
-  const { workspaceId } = useParams({ from: '/console/workspace/$workspaceId/web-analytics' })
+  const { workspaceId } = useParams({
+    from: '/console/workspace/$workspaceId/web-analytics'
+  })
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -297,13 +296,16 @@ const workspaceWebAnalyticsRedirectRoute = createRoute({
 const workspaceWebAnalyticsLiveRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/web-analytics/live',
-  component: WebAnalyticsLivePage
+  component: lazyRouteComponent(
+    () => import('./pages/WebAnalyticsLivePage'),
+    'WebAnalyticsLivePage'
+  )
 })
 
 const workspaceWebAnalyticsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/web-analytics/$tab',
-  component: WebAnalyticsPage,
+  component: lazyRouteComponent(() => import('./pages/WebAnalyticsPage'), 'WebAnalyticsPage'),
   // An unknown section used to render the dashboard under whatever URL was
   // typed, so the address bar and the highlighted sidebar entry disagreed.
   // Rewrite it instead, and replace so Back leaves the section entirely.
@@ -350,13 +352,13 @@ const workspaceWebAnalyticsRoute = createRoute({
 const workspaceNewSegmentRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/debug-segment',
-  component: DebugSegmentPage
+  component: lazyRouteComponent(() => import('./pages/DebugSegmentPage'), 'DebugSegmentPage')
 })
 
 const workspaceBlogRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/blog',
-  component: BlogPage,
+  component: lazyRouteComponent(() => import('./pages/BlogPage'), 'BlogPage'),
   validateSearch: (search: Record<string, unknown>): BlogSearch => ({
     status: search.status as string | undefined,
     category_id: search.category_id as string | undefined

@@ -7,7 +7,6 @@ import {
   Space,
   Tooltip,
   Button,
-  Modal,
   Input,
   App,
   Badge,
@@ -44,7 +43,6 @@ import {
   faPenToSquare,
   faTrashCan,
   faCirclePlay,
-  faCopy,
   faEye,
   faCircleQuestion,
   faPaperPlane
@@ -147,7 +145,9 @@ const StatusBadge = ({ broadcast, remainingTime, progressStats }: StatusBadgePro
       )
     case 'scheduled':
       return (
-        <Tooltip title={t`This broadcast is scheduled and will start sending at the specified time.`}>
+        <Tooltip
+          title={t`This broadcast is scheduled and will start sending at the specified time.`}
+        >
           <span>
             <Badge status="processing" text={t`Scheduled`} />
           </span>
@@ -155,7 +155,9 @@ const StatusBadge = ({ broadcast, remainingTime, progressStats }: StatusBadgePro
       )
     case 'processing':
       return (
-        <Tooltip title={t`Preparing emails for delivery. Contacts are being added to the sending queue.`}>
+        <Tooltip
+          title={t`Preparing emails for delivery. Contacts are being added to the sending queue.`}
+        >
           <span>
             <Badge status="processing" text={t`Preparing...`} />
           </span>
@@ -234,7 +236,9 @@ const StatusBadge = ({ broadcast, remainingTime, progressStats }: StatusBadgePro
       )
     case 'test_completed':
       return (
-        <Tooltip title={t`A/B test has completed. Select a winner to send to the remaining recipients.`}>
+        <Tooltip
+          title={t`A/B test has completed. Select a winner to send to the remaining recipients.`}
+        >
           <span>
             <Badge status="success" text={t`Test Completed`} />
           </span>
@@ -242,7 +246,9 @@ const StatusBadge = ({ broadcast, remainingTime, progressStats }: StatusBadgePro
       )
     case 'winner_selected':
       return (
-        <Tooltip title={t`A winner has been selected. Emails are being sent to the remaining recipients.`}>
+        <Tooltip
+          title={t`A winner has been selected. Emails are being sent to the remaining recipients.`}
+        >
           <span>
             <Badge status="success" text={t`Winner Selected`} />
           </span>
@@ -259,7 +265,8 @@ interface BroadcastCardProps {
   lists: List[]
   segments: { id: string; name: string; color: string; users_count?: number }[]
   workspaceId: string
-  onDelete: (broadcast: Broadcast) => void
+  onDelete: (broadcast: Broadcast) => Promise<void>
+  onUnschedule: (broadcast: Broadcast) => Promise<void>
   onPause: (broadcast: Broadcast) => void
   onResume: (broadcast: Broadcast) => void
   onCancel: (broadcast: Broadcast) => void
@@ -278,6 +285,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
   segments,
   workspaceId,
   onDelete,
+  onUnschedule,
   onPause,
   onResume,
   onCancel,
@@ -369,7 +377,9 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
       queryClient.invalidateQueries({
         queryKey: ['broadcasts', workspaceId, currentPage, pageSize]
       })
-      queryClient.invalidateQueries({ queryKey: ['testResults', workspaceId, broadcast.id] })
+      queryClient.invalidateQueries({
+        queryKey: ['testResults', workspaceId, broadcast.id]
+      })
     } catch (error) {
       message.error(t`Failed to select winner`)
       console.error(error)
@@ -471,7 +481,11 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
           </div>
         )}
 
-        {task.type && <div className="text-xs text-gray-500 mt-2">{t`Task type:`} {task.type}</div>}
+        {task.type && (
+          <div className="text-xs text-gray-500 mt-2">
+            {t`Task type:`} {task.type}
+          </div>
+        )}
       </div>
     )
   }
@@ -562,7 +576,9 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                     broadcast={broadcast}
                     lists={lists}
                     segments={segments}
-                    buttonContent={<FontAwesomeIcon icon={faPenToSquare} style={{ opacity: 0.7 }} />}
+                    buttonContent={
+                      <FontAwesomeIcon icon={faPenToSquare} style={{ opacity: 0.7 }} />
+                    }
                     buttonProps={{
                       size: 'small',
                       type: 'text',
@@ -643,24 +659,45 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
               </Popconfirm>
             </Tooltip>
           )}
+          {broadcast.status === 'scheduled' && !broadcast.started_at && (
+            <Popconfirm
+              title={t`Return to draft?`}
+              styles={{ root: { maxWidth: 'min(340px, 92vw)' } }}
+              description={t`This broadcast won’t send until you schedule it again. Its date and time will be kept.`}
+              okText={t`Back to draft`}
+              cancelText={t`Keep scheduled`}
+              onConfirm={() => onUnschedule(broadcast)}
+              disabled={!permissions?.broadcasts?.write}
+            >
+              <Button size="small" disabled={!permissions?.broadcasts?.write}>
+                {t`Back to draft`}
+              </Button>
+            </Popconfirm>
+          )}
+          {['draft', 'cancelled', 'failed'].includes(broadcast.status) && (
+            <Popconfirm
+              title={t`Delete this broadcast?`}
+              description={t`This cannot be undone. Sent messages and their logs will be kept.`}
+              okText={t`Delete`}
+              okButtonProps={{ danger: true }}
+              cancelText={t`Cancel`}
+              onConfirm={() => onDelete(broadcast)}
+              disabled={!permissions?.broadcasts?.write}
+              styles={{ root: { maxWidth: 'min(320px, 90vw)' } }}
+            >
+              <Button
+                type="text"
+                danger
+                size="small"
+                aria-label={t`Delete Broadcast`}
+                disabled={!permissions?.broadcasts?.write}
+              >
+                <FontAwesomeIcon icon={faTrashCan} />
+              </Button>
+            </Popconfirm>
+          )}
           {broadcast.status === 'draft' && (
             <>
-              <Tooltip
-                title={
-                  !permissions?.broadcasts?.write
-                    ? t`You don't have write permission for broadcasts`
-                    : t`Delete Broadcast`
-                }
-              >
-                <Button
-                  type="text"
-                  size="small"
-                  onClick={() => onDelete(broadcast)}
-                  disabled={!permissions?.broadcasts?.write}
-                >
-                  <FontAwesomeIcon icon={faTrashCan} style={{ opacity: 0.7 }} />
-                </Button>
-              </Tooltip>
               <Tooltip
                 title={
                   !permissions?.broadcasts?.write
@@ -686,7 +723,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
         </Space>
       }
       key={broadcast.id}
-      className="!mb-6"
+      className="broadcast-card !mb-6"
     >
       <div className="p-6">
         {/* Show progress bar when sending */}
@@ -813,7 +850,8 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                     render: (record) => (
                       <div>
                         <div>
-                          <span className="font-medium text-gray-500">{t`From:`}</span> {record.sender}
+                          <span className="font-medium text-gray-500">{t`From:`}</span>{' '}
+                          {record.sender}
                         </div>
                         {record.replyTo && record.replyTo !== '-' && (
                           <div>
@@ -830,13 +868,26 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                           title: t`Opens`,
                           key: 'opens',
                           width: 80,
-                          render: (_: unknown, record: { metrics?: { open_rate?: number; opens?: number; recipients?: number } }) => {
+                          render: (
+                            _: unknown,
+                            record: {
+                              metrics?: {
+                                open_rate?: number
+                                opens?: number
+                                recipients?: number
+                              }
+                            }
+                          ) => {
                             const metrics = record.metrics
                             if (!metrics) {
                               return (
                                 <Tooltip title={t`0 opens out of 0 recipients`}>
                                   <>
-                                    <FontAwesomeIcon icon={faEye} style={{ opacity: 0.7 }} className="text-purple-500" />
+                                    <FontAwesomeIcon
+                                      icon={faEye}
+                                      style={{ opacity: 0.7 }}
+                                      className="text-purple-500"
+                                    />
                                     <span className="cursor-help ml-1">{t`N/A`}</span>
                                   </>
                                 </Tooltip>
@@ -848,7 +899,11 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                             return (
                               <Tooltip title={t`${opens} opens out of ${recipients} recipients`}>
                                 <>
-                                  <FontAwesomeIcon icon={faEye} style={{ opacity: 0.7 }} className="text-purple-500" />{' '}
+                                  <FontAwesomeIcon
+                                    icon={faEye}
+                                    style={{ opacity: 0.7 }}
+                                    className="text-purple-500"
+                                  />{' '}
                                   <span className="cursor-help ml-1">
                                     {(openRate * 100).toFixed(1)}%
                                   </span>
@@ -861,7 +916,16 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                           title: t`Clicks`,
                           key: 'clicks',
                           width: 80,
-                          render: (_: unknown, record: { metrics?: { click_rate?: number; clicks?: number; recipients?: number } }) => {
+                          render: (
+                            _: unknown,
+                            record: {
+                              metrics?: {
+                                click_rate?: number
+                                clicks?: number
+                                recipients?: number
+                              }
+                            }
+                          ) => {
                             const metrics = record.metrics
                             if (!metrics) {
                               return (
@@ -883,7 +947,11 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                             return (
                               <Tooltip title={t`${clicks} clicks out of ${recipients} recipients`}>
                                 <>
-                                  <FontAwesomeIcon icon={faArrowPointer} style={{ opacity: 0.7 }} className="text-cyan-500" />{' '}
+                                  <FontAwesomeIcon
+                                    icon={faArrowPointer}
+                                    style={{ opacity: 0.7 }}
+                                    className="text-cyan-500"
+                                  />{' '}
                                   <span className="cursor-help ml-1">
                                     {(clickRate * 100).toFixed(1)}%
                                   </span>
@@ -930,7 +998,10 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                                 icon={
                                   <FontAwesomeIcon icon={faPaperPlane} className="opacity-70" />
                                 }
-                                onClick={() => record.template && handleTestTemplate(toTemplateApiType(record.template))}
+                                onClick={() =>
+                                  record.template &&
+                                  handleTestTemplate(toTemplateApiType(record.template))
+                                }
                                 disabled={
                                   !(permissions?.templates?.read && permissions?.contacts?.write)
                                 }
@@ -1016,7 +1087,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
             </div>
 
             <Row gutter={32}>
-              <Col span={8}>
+              <Col xs={24} md={8}>
                 <Subtitle className="mt-8 mb-4">{t`Audience`}</Subtitle>
 
                 <Descriptions bordered={false} size="small" column={1}>
@@ -1071,8 +1142,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                     <Descriptions.Item label={t`Scheduled`}>
                       {dayjs(
                         `${broadcast.schedule.scheduled_date} ${broadcast.schedule.scheduled_time}`
-                      ).format('lll')}
-                      {' '}
+                      ).format('lll')}{' '}
                       {broadcast.schedule.use_recipient_timezone
                         ? t`in recipients timezone`
                         : t`in ${broadcast.schedule.timezone}`}
@@ -1113,7 +1183,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                   )}
                 </Descriptions>
               </Col>
-              <Col span={8}>
+              <Col xs={24} md={8}>
                 <Subtitle className="mt-8 mb-4">{t`Web Analytics`}</Subtitle>
                 <Descriptions bordered={false} size="small" column={1}>
                   {broadcast.utm_parameters?.source && (
@@ -1147,7 +1217,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                   )}
                 </Descriptions>
               </Col>
-              <Col span={8}>
+              <Col xs={24} md={8}>
                 {broadcast.test_settings.enabled && (
                   <>
                     <Subtitle className="mt-8 mb-4">{t`A/B Test`}</Subtitle>
@@ -1228,8 +1298,12 @@ const STATUS_GROUP_VALUES = ['all', 'draft', 'scheduled', 'sending', 'sent', 'fa
 
 export function BroadcastsPage() {
   const { t } = useLingui()
-  const { workspaceId } = useParams({ from: '/console/workspace/$workspaceId/broadcasts' })
-  const navigate = useNavigate({ from: '/console/workspace/$workspaceId/broadcasts' })
+  const { workspaceId } = useParams({
+    from: '/console/workspace/$workspaceId/broadcasts'
+  })
+  const navigate = useNavigate({
+    from: '/console/workspace/$workspaceId/broadcasts'
+  })
   const routeSearch = useSearch({
     from: '/console/workspace/$workspaceId/broadcasts'
   }) as BroadcastsSearch
@@ -1251,10 +1325,6 @@ export function BroadcastsPage() {
   // external changes (back/forward, deep links), so in-progress typing is never
   // overwritten.
   const lastNavigatedQRef = useRef<string | undefined>(undefined)
-  const [deleteModalVisible, setDeleteModalVisible] = useState(false)
-  const [broadcastToDelete, setBroadcastToDelete] = useState<Broadcast | null>(null)
-  const [confirmationInput, setConfirmationInput] = useState('')
-  const [isDeleting, setIsDeleting] = useState(false)
   const [isScheduleModalVisible, setIsScheduleModalVisible] = useState(false)
   const [broadcastToSchedule, setBroadcastToSchedule] = useState<Broadcast | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
@@ -1303,7 +1373,10 @@ export function BroadcastsPage() {
   // silently treats it as "All". replace: avoids adding a history entry.
   useEffect(() => {
     if (routeSearch.status && !STATUS_GROUP_VALUES.includes(routeSearch.status)) {
-      navigate({ replace: true, search: (prev) => ({ ...prev, status: undefined }) })
+      navigate({
+        replace: true,
+        search: (prev) => ({ ...prev, status: undefined })
+      })
     }
   }, [routeSearch.status, navigate])
 
@@ -1338,7 +1411,12 @@ export function BroadcastsPage() {
 
   const handleStatusGroupChange = (value: string) => {
     setCurrentPage(1)
-    navigate({ search: (prev) => ({ ...prev, status: value === 'all' ? undefined : value }) })
+    navigate({
+      search: (prev) => ({
+        ...prev,
+        status: value === 'all' ? undefined : value
+      })
+    })
   }
 
   const handleSearchChange = (value: string) => {
@@ -1352,7 +1430,10 @@ export function BroadcastsPage() {
       setCurrentPage(1)
       // replace: each keystroke updates the URL in place instead of pushing a
       // history entry, so Back doesn't step through every intermediate term.
-      navigate({ replace: true, search: (prev) => ({ ...prev, q: trimmed || undefined }) })
+      navigate({
+        replace: true,
+        search: (prev) => ({ ...prev, q: trimmed || undefined })
+      })
     }, 300)
   }
 
@@ -1361,7 +1442,9 @@ export function BroadcastsPage() {
     lastNavigatedQRef.current = ''
     setSearchInput('')
     setCurrentPage(1)
-    navigate({ search: (prev) => ({ ...prev, status: undefined, q: undefined }) })
+    navigate({
+      search: (prev) => ({ ...prev, status: undefined, q: undefined })
+    })
   }
 
   // Fetch lists for the current workspace
@@ -1384,10 +1467,7 @@ export function BroadcastsPage() {
 
   const segments = segmentsData?.segments || []
 
-  const handleDeleteBroadcast = async () => {
-    if (!broadcastToDelete) return
-
-    setIsDeleting(true)
+  const handleDeleteBroadcast = async (broadcastToDelete: Broadcast) => {
     try {
       await broadcastApi.delete({
         workspace_id: workspaceId,
@@ -1403,14 +1483,8 @@ export function BroadcastsPage() {
       if (currentPage > 1 && data?.broadcasts.length === 1) {
         setCurrentPage(currentPage - 1)
       }
-      setDeleteModalVisible(false)
-      setBroadcastToDelete(null)
-      setConfirmationInput('')
     } catch (error) {
-      message.error(t`Failed to delete broadcast`)
-      console.error(error)
-    } finally {
-      setIsDeleting(false)
+      message.error(error instanceof Error ? error.message : t`Failed to delete broadcast`)
     }
   }
 
@@ -1462,15 +1536,20 @@ export function BroadcastsPage() {
     }
   }
 
-  const openDeleteModal = (broadcast: Broadcast) => {
-    setBroadcastToDelete(broadcast)
-    setDeleteModalVisible(true)
-  }
-
-  const closeDeleteModal = () => {
-    setDeleteModalVisible(false)
-    setBroadcastToDelete(null)
-    setConfirmationInput('')
+  const handleUnschedule = async (broadcast: Broadcast) => {
+    try {
+      await broadcastApi.unschedule({
+        workspace_id: workspaceId,
+        id: broadcast.id
+      })
+      message.success(t`Broadcast returned to draft`)
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : t`Failed to return broadcast to draft`)
+    } finally {
+      await queryClient.invalidateQueries({
+        queryKey: ['broadcasts', workspaceId]
+      })
+    }
   }
 
   const handleScheduleBroadcast = (broadcast: Broadcast) => {
@@ -1485,11 +1564,19 @@ export function BroadcastsPage() {
 
   const handleRefreshBroadcast = (broadcast: Broadcast) => {
     // Refresh specific broadcast data
-    queryClient.invalidateQueries({ queryKey: ['broadcast-stats', workspaceId, broadcast.id] })
-    queryClient.invalidateQueries({ queryKey: ['task', workspaceId, broadcast.id] })
-    queryClient.invalidateQueries({ queryKey: ['testResults', workspaceId, broadcast.id] })
+    queryClient.invalidateQueries({
+      queryKey: ['broadcast-stats', workspaceId, broadcast.id]
+    })
+    queryClient.invalidateQueries({
+      queryKey: ['task', workspaceId, broadcast.id]
+    })
+    queryClient.invalidateQueries({
+      queryKey: ['testResults', workspaceId, broadcast.id]
+    })
     // Also refresh the main broadcast data to get updated status
-    queryClient.invalidateQueries({ queryKey: ['broadcasts', workspaceId, currentPage, pageSize] })
+    queryClient.invalidateQueries({
+      queryKey: ['broadcasts', workspaceId, currentPage, pageSize]
+    })
     message.success(t`Broadcast "${broadcast.name}" refreshed`)
   }
 
@@ -1503,8 +1590,8 @@ export function BroadcastsPage() {
   const hasMarketingEmailProvider = currentWorkspace?.settings?.marketing_email_provider_id
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+    <div className="p-0 md:p-6">
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-6">
         <div className="text-2xl font-medium">{t`Broadcasts`}</div>
         {currentWorkspace && (hasBroadcasts || hasActiveFilter) && (
           <Space>
@@ -1532,8 +1619,9 @@ export function BroadcastsPage() {
       </div>
 
       {(hasBroadcasts || hasActiveFilter) && (
-        <div className="flex justify-between items-center mb-6 gap-4">
+        <div className="flex flex-wrap justify-between items-center mb-6 gap-4">
           <Segmented
+            style={{ maxWidth: '100%', overflowX: 'auto' }}
             value={statusGroup}
             onChange={(value) => handleStatusGroupChange(value as string)}
             options={[
@@ -1567,7 +1655,7 @@ export function BroadcastsPage() {
           description={t`You don't have a marketing email provider configured. Please set up an email provider in your workspace settings to send broadcasts.`}
           type="warning"
           showIcon
-          className="!mb-6"
+          className="broadcast-card !mb-6"
           action={
             <Button
               type="primary"
@@ -1597,7 +1685,8 @@ export function BroadcastsPage() {
               lists={lists}
               segments={segments}
               workspaceId={workspaceId}
-              onDelete={openDeleteModal}
+              onDelete={handleDeleteBroadcast}
+              onUnschedule={handleUnschedule}
               onPause={handlePauseBroadcast}
               onResume={handleResumeBroadcast}
               onCancel={handleCancelBroadcast}
@@ -1631,9 +1720,7 @@ export function BroadcastsPage() {
           <Title level={4} type="secondary">
             {t`No broadcasts match your filters`}
           </Title>
-          <Paragraph type="secondary">
-            {t`Try adjusting your search or status filter`}
-          </Paragraph>
+          <Paragraph type="secondary">{t`Try adjusting your search or status filter`}</Paragraph>
           <div className="mt-4">
             <Button onClick={handleClearFilters}>{t`Clear filters`}</Button>
           </div>
@@ -1682,59 +1769,6 @@ export function BroadcastsPage() {
           })
         }}
       />
-
-      <Modal
-        title={t`Delete Broadcast`}
-        open={deleteModalVisible}
-        onCancel={closeDeleteModal}
-        footer={[
-          <Button key="cancel" onClick={closeDeleteModal}>
-            {t`Cancel`}
-          </Button>,
-          <Button
-            key="delete"
-            type="primary"
-            danger
-            loading={isDeleting}
-            disabled={confirmationInput !== (broadcastToDelete?.id || '')}
-            onClick={handleDeleteBroadcast}
-          >
-            {t`Delete`}
-          </Button>
-        ]}
-      >
-        {broadcastToDelete && (
-          <>
-            <p>{t`Are you sure you want to delete the broadcast "${broadcastToDelete.name}"?`}</p>
-            <p>
-              {t`This action cannot be undone. To confirm, please enter the broadcast ID:`}{' '}
-              <Text code>{broadcastToDelete.id}</Text>
-              <Tooltip title={t`Copy to clipboard`}>
-                <Button
-                  type="text"
-                  icon={<FontAwesomeIcon icon={faCopy} style={{ opacity: 0.7 }} />}
-                  size="small"
-                  onClick={() => {
-                    navigator.clipboard.writeText(broadcastToDelete.id)
-                    message.success(t`Broadcast ID copied to clipboard`)
-                  }}
-                />
-              </Tooltip>
-            </p>
-            <Input
-              placeholder={t`Enter broadcast ID to confirm`}
-              value={confirmationInput}
-              onChange={(e) => setConfirmationInput(e.target.value)}
-              status={
-                confirmationInput && confirmationInput !== broadcastToDelete.id ? 'error' : ''
-              }
-            />
-            {confirmationInput && confirmationInput !== broadcastToDelete.id && (
-              <p className="text-red-500 mt-2">{t`ID doesn't match`}</p>
-            )}
-          </>
-        )}
-      </Modal>
     </div>
   )
 }

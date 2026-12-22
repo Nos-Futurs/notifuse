@@ -15145,3 +15145,35 @@ msgstr "L'URL endpoint di questo webhook appartiene a Zapier, quindi non può es
 #: src/components/file_manager/fileManager.tsx:784
 msgid "Zip"
 msgstr "Zip"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Return to draft?"
+msgstr "Tornare alla bozza?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This broadcast won’t send until you schedule it again. Its date and time will be kept."
+msgstr "La campagna non partirà finché non la riprogrammi. Data e ora saranno conservate."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Back to draft"
+msgstr "Torna in bozza"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Keep scheduled"
+msgstr "Mantieni programma"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Delete this broadcast?"
+msgstr "Eliminare la campagna?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This cannot be undone. Sent messages and their logs will be kept."
+msgstr "Operazione irreversibile. I messaggi inviati e i registri saranno conservati."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Broadcast returned to draft"
+msgstr "Campagna riportata in bozza"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Failed to return broadcast to draft"
+msgstr "Impossibile tornare alla bozza"

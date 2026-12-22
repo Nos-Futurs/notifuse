@@ -372,6 +372,10 @@ export const broadcastApi = {
     return api.post<{ success: boolean }>('/api/broadcasts.resume', params)
   },
 
+  unschedule: async (params: CancelBroadcastRequest): Promise<{ success: boolean }> => {
+    return api.post<{ success: boolean }>('/api/broadcasts.unschedule', params)
+  },
+
   cancel: async (params: CancelBroadcastRequest): Promise<{ success: boolean }> => {
     return api.post<{ success: boolean }>('/api/broadcasts.cancel', params)
   },

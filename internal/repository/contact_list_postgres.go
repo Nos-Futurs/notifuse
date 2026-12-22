@@ -99,16 +99,16 @@ func (r *contactListRepository) BulkAddContactsToLists(ctx context.Context, work
 				first = false
 
 				qb.WriteString("($")
-			qb.WriteString(strconv.Itoa(argIndex))
-			qb.WriteString(", $")
-			qb.WriteString(strconv.Itoa(argIndex + 1))
-			qb.WriteString(", $")
-			qb.WriteString(strconv.Itoa(argIndex + 2))
-			qb.WriteString(", $")
-			qb.WriteString(strconv.Itoa(argIndex + 3))
-			qb.WriteString(", $")
-			qb.WriteString(strconv.Itoa(argIndex + 4))
-			qb.WriteString(", NULL)")
+				qb.WriteString(strconv.Itoa(argIndex))
+				qb.WriteString(", $")
+				qb.WriteString(strconv.Itoa(argIndex + 1))
+				qb.WriteString(", $")
+				qb.WriteString(strconv.Itoa(argIndex + 2))
+				qb.WriteString(", $")
+				qb.WriteString(strconv.Itoa(argIndex + 3))
+				qb.WriteString(", $")
+				qb.WriteString(strconv.Itoa(argIndex + 4))
+				qb.WriteString(", NULL)")
 				argIndex += 5
 
 				args = append(args, email, listID, status, now, now)
@@ -242,7 +242,9 @@ func (r *contactListRepository) UpdateContactListStatus(ctx context.Context, wor
 
 	query := `
 		UPDATE contact_lists
-		SET status = $1, updated_at = $2, deleted_at = NULL	
+		SET status = CASE
+            WHEN $1 = 'unsubscribed' AND status IN ('bounced','complained') THEN status
+            ELSE $1 END, updated_at = $2, deleted_at = NULL
 		WHERE email = $3 AND list_id = $4
 	`
 

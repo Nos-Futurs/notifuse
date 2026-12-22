@@ -447,6 +447,19 @@ type CreateBroadcastRequest struct {
 	DataFeed      *DataFeedSettings     `json:"data_feed,omitempty"`
 }
 
+// New campaigns respect opt-outs unless a caller explicitly requests otherwise.
+// The database decoder and patch semantics must preserve historical choices.
+func (r *CreateBroadcastRequest) UnmarshalJSON(b []byte) error {
+	type wire CreateBroadcastRequest
+	var payload wire
+	payload.Audience.ExcludeUnsubscribed = true
+	if err := json.Unmarshal(b, &payload); err != nil {
+		return err
+	}
+	*r = CreateBroadcastRequest(payload)
+	return nil
+}
+
 // Validate validates the create broadcast request
 func (r *CreateBroadcastRequest) Validate() (*Broadcast, error) {
 	broadcast := &Broadcast{
@@ -1143,6 +1156,7 @@ type TestRecipientFeedResponse struct {
 
 // BroadcastService defines the interface for broadcast operations
 type BroadcastService interface {
+	UnscheduleBroadcast(context.Context, *CancelBroadcastRequest) error
 	// CreateBroadcast creates a new broadcast
 	CreateBroadcast(ctx context.Context, request *CreateBroadcastRequest) (*Broadcast, error)
 
@@ -1199,6 +1213,7 @@ type BroadcastSender interface {
 
 // BroadcastRepository defines the data access layer for broadcasts
 type BroadcastRepository interface {
+	UnscheduleBroadcast(ctx context.Context, workspaceID, id string) error
 	CreateBroadcast(ctx context.Context, broadcast *Broadcast) error
 	GetBroadcast(ctx context.Context, workspaceID, broadcastID string) (*Broadcast, error)
 	UpdateBroadcast(ctx context.Context, broadcast *Broadcast) error
@@ -1240,3 +1255,13 @@ func (b *Broadcast) SetTemplateForVariation(variationIndex int, template *Templa
 
 	b.TestSettings.Variations[variationIndex].Template = template
 }
+
+// BroadcastConflict describes a refused lifecycle transition.
+type BroadcastConflict string
+
+func (e BroadcastConflict) Error() string { return string(e) }
+
+const (
+	BroadcastBusy    BroadcastConflict = "Cancel the broadcast and wait for queued deliveries to finish before deleting it."
+	BroadcastStarted BroadcastConflict = "Only a scheduled broadcast that has not started can return to draft."
+)

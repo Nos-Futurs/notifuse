@@ -15145,3 +15145,35 @@ msgstr "Zapier owns this webhook's endpoint URL, so it cannot be changed here. C
 #: src/components/file_manager/fileManager.tsx:784
 msgid "Zip"
 msgstr "Zip"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Return to draft?"
+msgstr "Return to draft?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This broadcast won’t send until you schedule it again. Its date and time will be kept."
+msgstr "This broadcast won’t send until you schedule it again. Its date and time will be kept."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Back to draft"
+msgstr "Back to draft"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Keep scheduled"
+msgstr "Keep scheduled"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Delete this broadcast?"
+msgstr "Delete this broadcast?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This cannot be undone. Sent messages and their logs will be kept."
+msgstr "This cannot be undone. Sent messages and their logs will be kept."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Broadcast returned to draft"
+msgstr "Broadcast returned to draft"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Failed to return broadcast to draft"
+msgstr "Failed to return broadcast to draft"

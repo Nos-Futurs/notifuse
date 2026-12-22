@@ -15145,3 +15145,35 @@ msgstr "Zapier és el propietari de l'URL del punt final d'aquest webhook, de ma
 #: src/components/file_manager/fileManager.tsx:784
 msgid "Zip"
 msgstr "Codi postal"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Return to draft?"
+msgstr "Tornar a esborrany?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This broadcast won’t send until you schedule it again. Its date and time will be kept."
+msgstr "No s’enviarà fins que ho tornis a programar. Es conservaran la data i l’hora."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Back to draft"
+msgstr "Torna a esborrany"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Keep scheduled"
+msgstr "Mantén la programació"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Delete this broadcast?"
+msgstr "Vols suprimir la campanya?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This cannot be undone. Sent messages and their logs will be kept."
+msgstr "No es pot desfer. Es conservaran els missatges enviats i els registres."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Broadcast returned to draft"
+msgstr "Campanya desada com a esborrany"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Failed to return broadcast to draft"
+msgstr "No s’ha pogut tornar a esborrany"

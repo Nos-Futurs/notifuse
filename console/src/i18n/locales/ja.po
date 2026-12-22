@@ -15145,3 +15145,35 @@ msgstr "このWebhookのエンドポイントURLはZapierが所有している�
 #: src/components/file_manager/fileManager.tsx:784
 msgid "Zip"
 msgstr "郵便番号"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Return to draft?"
+msgstr "下書きに戻しますか？"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This broadcast won’t send until you schedule it again. Its date and time will be kept."
+msgstr "再度スケジュールするまで配信されません。日時は保持されます。"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Back to draft"
+msgstr "下書きに戻す"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Keep scheduled"
+msgstr "予約を維持"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Delete this broadcast?"
+msgstr "この配信を削除しますか？"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This cannot be undone. Sent messages and their logs will be kept."
+msgstr "元に戻せません。送信済みのメッセージとログは保持されます。"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Broadcast returned to draft"
+msgstr "下書きに戻しました"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Failed to return broadcast to draft"
+msgstr "下書きに戻せませんでした"

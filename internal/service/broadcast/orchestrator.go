@@ -530,6 +530,9 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 				return
 			}
 
+			if broadcast.Status == domain.BroadcastStatusDraft {
+				return
+			}
 			broadcast.Status = targetStatus
 			broadcast.UpdatedAt = time.Now().UTC()
 			if interrupted {
@@ -687,6 +690,9 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 				return false, err
 			}
 
+			if broadcast.Status == domain.BroadcastStatusDraft {
+				return true, nil
+			}
 			// Update broadcast status to processed
 			broadcast.Status = domain.BroadcastStatusProcessed
 			broadcast.UpdatedAt = time.Now().UTC()
@@ -751,6 +757,11 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 	}
 
 	// Check if we should perform auto winner evaluation
+	// An interrupted unschedule can leave a stale job in the system
+	// database. It cannot deliver or change a draft.
+	if broadcast.Status == domain.BroadcastStatusDraft {
+		return true, nil
+	}
 	if broadcastState.Phase == "test" && broadcast.Status == domain.BroadcastStatusTestCompleted {
 		if o.shouldEvaluateWinner(broadcast) {
 			if err := o.evaluateWinner(ctx, broadcast, broadcastState); err != nil {

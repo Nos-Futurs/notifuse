@@ -250,6 +250,8 @@ func TestBroadcastRepository_DeleteBroadcast_Success(t *testing.T) {
 	mock.ExpectBegin()
 
 	// Expect DELETE query with the correct parameters and returning 1 row affected
+	mock.ExpectQuery("SELECT status FROM broadcasts").WithArgs(broadcastID, workspaceID).WillReturnRows(sqlmock.NewRows([]string{"status"}).AddRow("draft"))
+	mock.ExpectQuery("SELECT EXISTS .*FROM email_queue").WithArgs(broadcastID).WillReturnRows(sqlmock.NewRows([]string{"busy"}).AddRow(false))
 	mock.ExpectExec("DELETE FROM broadcasts").
 		WithArgs(broadcastID, workspaceID).
 		WillReturnResult(sqlmock.NewResult(0, 1))
@@ -287,6 +289,8 @@ func TestBroadcastRepository_DeleteBroadcast_NotFound(t *testing.T) {
 	mock.ExpectBegin()
 
 	// Expect DELETE query with the correct parameters but no rows affected
+	mock.ExpectQuery("SELECT status FROM broadcasts").WithArgs(broadcastID, workspaceID).WillReturnRows(sqlmock.NewRows([]string{"status"}).AddRow("draft"))
+	mock.ExpectQuery("SELECT EXISTS .*FROM email_queue").WithArgs(broadcastID).WillReturnRows(sqlmock.NewRows([]string{"busy"}).AddRow(false))
 	mock.ExpectExec("DELETE FROM broadcasts").
 		WithArgs(broadcastID, workspaceID).
 		WillReturnResult(sqlmock.NewResult(0, 0))
@@ -328,6 +332,8 @@ func TestBroadcastRepository_DeleteBroadcast_ExecError(t *testing.T) {
 
 	// Expect DELETE query but return an error
 	expectedErr := errors.New("database error")
+	mock.ExpectQuery("SELECT status FROM broadcasts").WithArgs(broadcastID, workspaceID).WillReturnRows(sqlmock.NewRows([]string{"status"}).AddRow("draft"))
+	mock.ExpectQuery("SELECT EXISTS .*FROM email_queue").WithArgs(broadcastID).WillReturnRows(sqlmock.NewRows([]string{"busy"}).AddRow(false))
 	mock.ExpectExec("DELETE FROM broadcasts").
 		WithArgs(broadcastID, workspaceID).
 		WillReturnError(expectedErr)
@@ -367,6 +373,8 @@ func TestBroadcastRepository_DeleteBroadcast_RowsAffectedError(t *testing.T) {
 
 	// Create a custom result that returns an error for RowsAffected
 	expectedErr := errors.New("rows affected error")
+	mock.ExpectQuery("SELECT status FROM broadcasts").WithArgs(broadcastID, workspaceID).WillReturnRows(sqlmock.NewRows([]string{"status"}).AddRow("draft"))
+	mock.ExpectQuery("SELECT EXISTS .*FROM email_queue").WithArgs(broadcastID).WillReturnRows(sqlmock.NewRows([]string{"busy"}).AddRow(false))
 	mock.ExpectExec("DELETE FROM broadcasts").
 		WithArgs(broadcastID, workspaceID).
 		WillReturnResult(sqlmock.NewErrorResult(expectedErr))

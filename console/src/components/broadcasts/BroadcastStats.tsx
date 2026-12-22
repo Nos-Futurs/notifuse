@@ -125,8 +125,8 @@ export function BroadcastStats({
   }
 
   return (
-    <Row gutter={[16, 16]} wrap className="flex-nowrap overflow-x-auto">
-      <Col span={3}>
+    <Row gutter={[16, 16]} wrap>
+      <Col xs={12} sm={6} xl={3}>
         <Tooltip title={t`${stats.total_sent} total emails sent - Click to view details`}>
           <div
             className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
@@ -150,7 +150,7 @@ export function BroadcastStats({
           </div>
         </Tooltip>
       </Col>
-      <Col span={3}>
+      <Col xs={12} sm={6} xl={3}>
         <Tooltip
           title={
             isSmtpProvider
@@ -184,7 +184,7 @@ export function BroadcastStats({
           </div>
         </Tooltip>
       </Col>
-      <Col span={3}>
+      <Col xs={12} sm={6} xl={3}>
         <Tooltip title={t`${stats.total_opened} total opens - Click to view details`}>
           <div
             className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
@@ -208,7 +208,7 @@ export function BroadcastStats({
           </div>
         </Tooltip>
       </Col>
-      <Col span={3}>
+      <Col xs={12} sm={6} xl={3}>
         <Tooltip title={t`${stats.total_clicked} total clicks - Click to view details`}>
           <div
             className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
@@ -232,7 +232,7 @@ export function BroadcastStats({
           </div>
         </Tooltip>
       </Col>
-      <Col span={3}>
+      <Col xs={12} sm={6} xl={3}>
         <Tooltip title={t`${stats.total_failed} emails failed to send - Click to view details`}>
           <div
             className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
@@ -256,7 +256,7 @@ export function BroadcastStats({
           </div>
         </Tooltip>
       </Col>
-      <Col span={3}>
+      <Col xs={12} sm={6} xl={3}>
         <Tooltip
           title={
             isSmtpProvider
@@ -290,7 +290,7 @@ export function BroadcastStats({
           </div>
         </Tooltip>
       </Col>
-      <Col span={3}>
+      <Col xs={12} sm={6} xl={3}>
         <Tooltip
           title={
             isSmtpProvider
@@ -324,7 +324,7 @@ export function BroadcastStats({
           </div>
         </Tooltip>
       </Col>
-      <Col span={3}>
+      <Col xs={12} sm={6} xl={3}>
         <Tooltip title={t`${stats.total_unsubscribed} total unsubscribes - Click to view details`}>
           <div
             className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"

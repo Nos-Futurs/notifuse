@@ -15145,3 +15145,35 @@ msgstr "L'URL du point d'accès de ce webhook appartient à Zapier et ne peut do
 #: src/components/file_manager/fileManager.tsx:784
 msgid "Zip"
 msgstr "Zip"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Return to draft?"
+msgstr "Repasser en brouillon ?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This broadcast won’t send until you schedule it again. Its date and time will be kept."
+msgstr "L’envoi est suspendu jusqu’à la prochaine programmation. La date et l’heure sont conservées."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Back to draft"
+msgstr "Repasser en brouillon"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Keep scheduled"
+msgstr "Garder la programmation"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Delete this broadcast?"
+msgstr "Supprimer cette campagne ?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This cannot be undone. Sent messages and their logs will be kept."
+msgstr "Cette action est irréversible. Les messages envoyés et leurs journaux sont conservés."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Broadcast returned to draft"
+msgstr "Campagne remise en brouillon"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Failed to return broadcast to draft"
+msgstr "Impossible de remettre la campagne en brouillon"

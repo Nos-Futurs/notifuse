@@ -1,7 +1,9 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -53,6 +55,7 @@ func (h *BroadcastHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/api/broadcasts.schedule", restrictedInDemo(requireAuth(http.HandlerFunc(h.HandleSchedule))))
 	mux.Handle("/api/broadcasts.pause", requireAuth(http.HandlerFunc(h.HandlePause)))
 	mux.Handle("/api/broadcasts.resume", requireAuth(http.HandlerFunc(h.HandleResume)))
+	mux.Handle("/api/broadcasts.unschedule", requireAuth(http.HandlerFunc(h.HandleUnschedule)))
 	mux.Handle("/api/broadcasts.cancel", requireAuth(http.HandlerFunc(h.HandleCancel)))
 	mux.Handle("/api/broadcasts.sendToIndividual", requireAuth(http.HandlerFunc(h.HandleSendToIndividual)))
 	mux.Handle("/api/broadcasts.delete", requireAuth(http.HandlerFunc(h.HandleDelete)))
@@ -367,7 +370,15 @@ func (h *BroadcastHandler) HandleResume(w http.ResponseWriter, r *http.Request) 
 }
 
 // HandleCancel handles the broadcast cancel request
+func (h *BroadcastHandler) HandleUnschedule(w http.ResponseWriter, r *http.Request) {
+	h.changeSchedule(w, r, h.service.UnscheduleBroadcast, "unschedule")
+}
+
 func (h *BroadcastHandler) HandleCancel(w http.ResponseWriter, r *http.Request) {
+	h.changeSchedule(w, r, h.service.CancelBroadcast, "cancel")
+}
+
+func (h *BroadcastHandler) changeSchedule(w http.ResponseWriter, r *http.Request, action func(context.Context, *domain.CancelBroadcastRequest) error, verb string) {
 	if r.Method != http.MethodPost {
 		WriteJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -385,8 +396,13 @@ func (h *BroadcastHandler) HandleCancel(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	err := h.service.CancelBroadcast(r.Context(), &req)
+	err := action(r.Context(), &req)
 	if err != nil {
+		var conflict domain.BroadcastConflict
+		if errors.As(err, &conflict) {
+			WriteJSONError(w, conflict.Error(), http.StatusConflict)
+			return
+		}
 		if writePermissionError(w, err) {
 			return
 		}
@@ -394,8 +410,8 @@ func (h *BroadcastHandler) HandleCancel(w http.ResponseWriter, r *http.Request) 
 			WriteJSONError(w, "Broadcast not found", http.StatusNotFound)
 			return
 		}
-		h.logger.WithField("error", err.Error()).Error("Failed to cancel broadcast")
-		WriteJSONError(w, "Failed to cancel broadcast", http.StatusInternalServerError)
+		h.logger.WithField("error", err.Error()).Error("Failed to " + verb + " broadcast")
+		WriteJSONError(w, "Failed to "+verb+" broadcast", http.StatusInternalServerError)
 		return
 	}
 
@@ -463,6 +479,11 @@ func (h *BroadcastHandler) HandleDelete(w http.ResponseWriter, r *http.Request) 
 
 	err := h.service.DeleteBroadcast(r.Context(), &req)
 	if err != nil {
+		var conflict domain.BroadcastConflict
+		if errors.As(err, &conflict) {
+			WriteJSONError(w, conflict.Error(), http.StatusConflict)
+			return
+		}
 		if writePermissionError(w, err) {
 			return
 		}

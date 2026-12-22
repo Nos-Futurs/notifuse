@@ -15145,3 +15145,35 @@ msgstr "A URL do endpoint deste webhook pertence ao Zapier, portanto não pode s
 #: src/components/file_manager/fileManager.tsx:784
 msgid "Zip"
 msgstr "Zip"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Return to draft?"
+msgstr "Voltar para rascunho?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This broadcast won’t send until you schedule it again. Its date and time will be kept."
+msgstr "O envio só ocorrerá após novo agendamento. A data e a hora serão mantidas."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Back to draft"
+msgstr "Voltar para rascunho"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Keep scheduled"
+msgstr "Manter agendamento"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Delete this broadcast?"
+msgstr "Excluir esta campanha?"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "This cannot be undone. Sent messages and their logs will be kept."
+msgstr "A ação é irreversível. As mensagens enviadas e os registros serão mantidos."
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Broadcast returned to draft"
+msgstr "Campanha salva como rascunho"
+
+#: src/pages/BroadcastsPage.tsx
+msgid "Failed to return broadcast to draft"
+msgstr "Erro ao voltar para rascunho"
