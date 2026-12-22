@@ -45,8 +45,8 @@ describe('Notification Center App', () => {
     vi.clearAllMocks()
   })
 
-  describe('Auto-unsubscribe action', () => {
-    it('should automatically unsubscribe when URL has action=unsubscribe and lid', async () => {
+  describe('Confirm unsubscribe action', () => {
+    it('should only after confirmation unsubscribe when URL has action=unsubscribe and lid', async () => {
       const mockUnsubscribe = vi.mocked(notificationCenterApi.unsubscribeOneClick)
       const mockParseParams = vi.mocked(notificationCenterApi.parseNotificationCenterParams)
 
@@ -61,6 +61,10 @@ describe('Notification Center App', () => {
       })
 
       render(<App />)
+      const answer = await screen.findByRole('button',{name:/^unsubscribe$/i})
+      expect(notificationCenterApi.unsubscribeOneClick).not.toHaveBeenCalled()
+      expect(screen.getAllByRole('heading', {name:/Newsletter/})).toHaveLength(1)
+      await userEvent.click(answer)
 
       await waitFor(() => {
         expect(mockUnsubscribe).toHaveBeenCalledWith({
@@ -73,7 +77,7 @@ describe('Notification Center App', () => {
       })
     })
 
-    it('should show success message after auto-unsubscribe', async () => {
+    it('should show success message after confirmed unsubscribe', async () => {
       const mockParseParams = vi.mocked(notificationCenterApi.parseNotificationCenterParams)
 
       mockParseParams.mockReturnValue({
@@ -87,13 +91,17 @@ describe('Notification Center App', () => {
       })
 
       render(<App />)
+      const answer = await screen.findByRole('button',{name:/^unsubscribe$/i})
+      expect(notificationCenterApi.unsubscribeOneClick).not.toHaveBeenCalled()
+      expect(screen.getAllByRole('heading', {name:/Newsletter/})).toHaveLength(1)
+      await userEvent.click(answer)
 
       await waitFor(() => {
         expect(screen.getByText(/unsubscribed successfully/i)).toBeInTheDocument()
       })
     })
 
-    it('should show error message if auto-unsubscribe fails', async () => {
+    it('should show error message if confirmed unsubscribe fails', async () => {
       const mockUnsubscribe = vi.mocked(notificationCenterApi.unsubscribeOneClick)
       const mockParseParams = vi.mocked(notificationCenterApi.parseNotificationCenterParams)
 
@@ -110,6 +118,10 @@ describe('Notification Center App', () => {
       })
 
       render(<App />)
+      const answer = await screen.findByRole('button',{name:/^unsubscribe$/i})
+      expect(notificationCenterApi.unsubscribeOneClick).not.toHaveBeenCalled()
+      expect(screen.getAllByRole('heading', {name:/Newsletter/})).toHaveLength(1)
+      await userEvent.click(answer)
 
       await waitFor(() => {
         expect(screen.getByText(/failed to unsubscribe/i)).toBeInTheDocument()
@@ -141,8 +153,8 @@ describe('Notification Center App', () => {
     })
   })
 
-  describe('Auto-confirm action', () => {
-    it('should automatically subscribe when URL has action=confirm and lid', async () => {
+  describe('Confirm confirm action', () => {
+    it('should only after confirmation subscribe when URL has action=confirm and lid', async () => {
       const mockSubscribe = vi.mocked(notificationCenterApi.subscribeToLists)
       const mockParseParams = vi.mocked(notificationCenterApi.parseNotificationCenterParams)
 
@@ -157,6 +169,10 @@ describe('Notification Center App', () => {
       })
 
       render(<App />)
+      const answer = await screen.findByRole('button',{name:/^subscribe$/i})
+      expect(notificationCenterApi.subscribeToLists).not.toHaveBeenCalled()
+      expect(screen.getAllByRole('heading', {name:/Newsletter/})).toHaveLength(1)
+      await userEvent.click(answer)
 
       await waitFor(() => {
         expect(mockSubscribe).toHaveBeenCalledWith({
@@ -171,7 +187,7 @@ describe('Notification Center App', () => {
       })
     })
 
-    it('should show success message after auto-confirm', async () => {
+    it('should show success message after confirmed confirm', async () => {
       const mockParseParams = vi.mocked(notificationCenterApi.parseNotificationCenterParams)
 
       mockParseParams.mockReturnValue({
@@ -185,13 +201,17 @@ describe('Notification Center App', () => {
       })
 
       render(<App />)
+      const answer = await screen.findByRole('button',{name:/^subscribe$/i})
+      expect(notificationCenterApi.subscribeToLists).not.toHaveBeenCalled()
+      expect(screen.getAllByRole('heading', {name:/Newsletter/})).toHaveLength(1)
+      await userEvent.click(answer)
 
       await waitFor(() => {
         expect(screen.getByText(/subscription confirmed successfully/i)).toBeInTheDocument()
       })
     })
 
-    it('should show error message if auto-confirm fails', async () => {
+    it('should show error message if confirmed confirm fails', async () => {
       const mockSubscribe = vi.mocked(notificationCenterApi.subscribeToLists)
       const mockParseParams = vi.mocked(notificationCenterApi.parseNotificationCenterParams)
 
@@ -208,6 +228,10 @@ describe('Notification Center App', () => {
       })
 
       render(<App />)
+      const answer = await screen.findByRole('button',{name:/^subscribe$/i})
+      expect(notificationCenterApi.subscribeToLists).not.toHaveBeenCalled()
+      expect(screen.getAllByRole('heading', {name:/Newsletter/})).toHaveLength(1)
+      await userEvent.click(answer)
 
       await waitFor(() => {
         expect(screen.getByText(/failed to confirm subscription/i)).toBeInTheDocument()

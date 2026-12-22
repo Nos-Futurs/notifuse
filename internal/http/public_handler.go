@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"strings"
@@ -243,6 +244,25 @@ func (h *NotificationCenterHandler) handleUnsubscribe(w http.ResponseWriter, r *
 }
 
 func (h *NotificationCenterHandler) handleUnsubscribeOneClick(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		var input domain.UnsubscribeFromListsRequest
+		if input.FromOneClickURLParams(r.URL.Query()) != nil || input.EmailHMAC == "" {
+			WriteJSONError(w, "Invalid request", 400)
+			return
+		}
+		query := url.Values{"wid": {input.WorkspaceID}, "email": {input.Email}, "email_hmac": {input.EmailHMAC}}
+		if input.MessageID != "" {
+			query.Set("mid", input.MessageID)
+		}
+		if len(input.ListIDs) == 1 && input.ListIDs[0] != "" {
+			query.Set("lid", input.ListIDs[0])
+			query.Set("action", "unsubscribe")
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		http.Redirect(w, r, "/notification-center?"+query.Encode(), http.StatusSeeOther)
+		return
+	}
 
 	if r.Method != http.MethodPost {
 		WriteJSONError(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -290,8 +310,22 @@ func (h *NotificationCenterHandler) handleUnsubscribeOneClick(w http.ResponseWri
 		// by the mail provider, so a UA blocklist only drops legitimate unsubscribes
 		// (the contact stays subscribed while the provider sees success). A missing
 		// token is a real 400, never a silent success. Authorization is the HMAC below.
-		bodyBytes, _ := io.ReadAll(io.LimitReader(r.Body, maxUnsubscribeBodyBytes))
-		if !strings.Contains(string(bodyBytes), "List-Unsubscribe=One-Click") {
+		r.Body = http.MaxBytesReader(w, r.Body, maxUnsubscribeBodyBytes)
+		kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
+		var parseErr error
+		if kind == "multipart/form-data" {
+			parseErr = r.ParseMultipartForm(maxUnsubscribeBodyBytes)
+			if r.MultipartForm != nil {
+				defer r.MultipartForm.RemoveAll()
+			}
+		} else {
+			if kind == "" || kind == "text/plain" {
+				r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+			}
+			parseErr = r.ParseForm()
+		}
+		tokens := r.PostForm["List-Unsubscribe"]
+		if parseErr != nil || len(tokens) != 1 || tokens[0] != "One-Click" {
 			h.logger.WithField("user_agent", r.Header.Get("User-Agent")).
 				Warn("One-click unsubscribe POST missing RFC 8058 List-Unsubscribe=One-Click token")
 			WriteJSONError(w, "Invalid request", http.StatusBadRequest)

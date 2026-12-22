@@ -311,14 +311,30 @@ func TestNotificationCenterHandler_handleUnsubscribeOneClick(t *testing.T) {
 	const validQuery = "wid=ws123&email=test%40example.com&email_hmac=deadbeef&lids=list1&mid=msg-1"
 	const oneClickBody = "List-Unsubscribe=One-Click"
 
-	t.Run("rejects non-POST methods", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodGet, "/unsubscribe-oneclick?"+validQuery, strings.NewReader(oneClickBody))
+	t.Run("opening a link presents the question without mutating membership", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		handler.handleUnsubscribeOneClick(rec, httptest.NewRequest(http.MethodGet, "/unsubscribe-oneclick?"+validQuery, nil))
+		require.Equal(t, 303, rec.Code)
+		target, err := rec.Result().Location()
+		require.NoError(t, err)
+		require.Equal(t, "/notification-center", target.Path)
+		require.Equal(t, "list1", target.Query().Get("lid"))
+		require.Equal(t, "unsubscribe", target.Query().Get("action"))
+	})
+	t.Run("multipart provider post", func(t *testing.T) {
+		mockListService.EXPECT().UnsubscribeFromLists(gomock.Any(), gomock.Any(), false).Return(nil)
+		body := "--test\r\nContent-Disposition: form-data; name=\"List-Unsubscribe\"\r\n\r\nOne-Click\r\n--test--\r\n"
+		req := httptest.NewRequest(http.MethodPost, "/unsubscribe-oneclick?"+validQuery, strings.NewReader(body))
+		req.Header.Set("Content-Type", "multipart/form-data; boundary=test")
 		rec := httptest.NewRecorder()
 		handler.handleUnsubscribeOneClick(rec, req)
-		assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
-		assert.JSONEq(t, `{"error":"Method not allowed"}`, rec.Body.String())
+		require.Equal(t, 200, rec.Code)
 	})
-
+	t.Run("rejects unrelated methods", func(t *testing.T) {
+		rec := httptest.NewRecorder()
+		handler.handleUnsubscribeOneClick(rec, httptest.NewRequest(http.MethodPut, "/unsubscribe-oneclick?"+validQuery, nil))
+		require.Equal(t, 405, rec.Code)
+	})
 	// The unsubscribe must succeed for ANY User-Agent as long as the RFC 8058 token is
 	// present - including automated callers (curl, Go stdlib, empty UA, even a security
 	// scanner) that mail-provider backends use. This is the regression guard for the
@@ -368,6 +384,7 @@ func TestNotificationCenterHandler_handleUnsubscribeOneClick(t *testing.T) {
 	// called, asserted by the absence of a mock expectation (gomock fails on any call).
 	rejectCases := []struct{ name, contentType, body string }{
 		{"empty body", "application/x-www-form-urlencoded", ""},
+		{"substring only", "application/x-www-form-urlencoded", "xList-Unsubscribe=One-Click"},
 		{"wrong token value", "application/x-www-form-urlencoded", "List-Unsubscribe=Two-Click"},
 	}
 	for _, rc := range rejectCases {

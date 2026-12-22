@@ -1,4 +1,17 @@
-export type Language = 'en' | 'fr' | 'es' | 'de' | 'zh' | 'hi' | 'ar' | 'pt' | 'ru' | 'ja' | 'pl'
+export type Language =
+  | 'en'
+  | 'fr'
+  | 'es'
+  | 'de'
+  | 'zh'
+  | 'hi'
+  | 'ar'
+  | 'pt'
+  | 'ru'
+  | 'ja'
+  | 'pl'
+  | 'cs'
+  | 'sk'
 
 export interface TranslationObject {
   [key: string]: {
@@ -7,6 +20,21 @@ export interface TranslationObject {
 }
 
 export const translations: TranslationObject = {
+  cancel: {
+    en: 'Cancel',
+    fr: 'Annuler',
+    es: 'Cancelar',
+    de: 'Abbrechen',
+    zh: '取消',
+    hi: 'रद्द करें',
+    ar: 'إلغاء',
+    pt: 'Cancelar',
+    ru: 'Отмена',
+    ja: 'キャンセル',
+    pl: 'Anuluj',
+    cs: 'Zrušit',
+    sk: 'Zrušiť'
+  },
   loading: {
     en: 'Loading...',
     fr: 'Chargement...',
@@ -18,6 +46,8 @@ export const translations: TranslationObject = {
     pt: 'Carregando...',
     ru: 'Загрузка...',
     ja: '読み込み中...',
+    cs: 'Načítání…',
+    sk: 'Načítava sa…',
     pl: 'Ładowanie...'
   },
   error: {
@@ -31,6 +61,8 @@ export const translations: TranslationObject = {
     pt: 'Erro',
     ru: 'Ошибка',
     ja: 'エラー',
+    cs: 'Chyba',
+    sk: 'Chyba',
     pl: 'Błąd'
   },
   missingParameters: {
@@ -44,6 +76,8 @@ export const translations: TranslationObject = {
     pt: 'Parâmetros necessários ausentes. Por favor, verifique o URL.',
     ru: 'Отсутствуют необходимые параметры. Пожалуйста, проверьте URL.',
     ja: '必要なパラメータが不足しています。URLを確認してください。',
+    cs: 'Chybí povinné údaje. Zkontrolujte odkaz.',
+    sk: 'Chýbajú povinné údaje. Skontrolujte odkaz.',
     pl: 'Brakuje wymaganych parametrów. Sprawdź adres URL.'
   },
   emailSubscriptions: {
@@ -57,6 +91,8 @@ export const translations: TranslationObject = {
     pt: 'Assinaturas de e-mail',
     ru: 'Подписки на электронную почту',
     ja: 'メール配信登録',
+    cs: 'Odběry e-mailů',
+    sk: 'Odbery e-mailov',
     pl: 'Subskrypcje e-mail'
   },
   welcome: {
@@ -70,6 +106,8 @@ export const translations: TranslationObject = {
     pt: 'Bem-vindo,',
     ru: 'Добро пожаловать,',
     ja: 'ようこそ、',
+    cs: 'Vítejte,',
+    sk: 'Vitajte,',
     pl: 'Witaj,'
   },
   processing: {
@@ -83,6 +121,8 @@ export const translations: TranslationObject = {
     pt: 'Processando...',
     ru: 'Обработка...',
     ja: '処理中...',
+    cs: 'Zpracování…',
+    sk: 'Spracúva sa…',
     pl: 'Przetwarzanie...'
   },
   subscribe: {
@@ -96,6 +136,8 @@ export const translations: TranslationObject = {
     pt: 'Assinar',
     ru: 'Подписаться',
     ja: '登録する',
+    cs: 'Přihlásit se',
+    sk: 'Prihlásiť sa',
     pl: 'Subskrybuj'
   },
   unsubscribe: {
@@ -109,6 +151,8 @@ export const translations: TranslationObject = {
     pt: 'Cancelar assinatura',
     ru: 'Отписаться',
     ja: '登録解除',
+    cs: 'Odhlásit se',
+    sk: 'Odhlásiť sa',
     pl: 'Anuluj subskrypcję'
   },
   noSubscriptions: {
@@ -122,6 +166,8 @@ export const translations: TranslationObject = {
     pt: 'Nenhuma configuração de assinatura disponível.',
     ru: 'Настройки подписок недоступны.',
     ja: '利用可能な購読設定はありません。',
+    cs: 'Nastavení odběrů není k dispozici.',
+    sk: 'Nastavenia odberov nie sú k dispozícii.',
     pl: 'Brak dostępnych ustawień subskrypcji.'
   },
   visitWebsite: {
@@ -135,6 +181,8 @@ export const translations: TranslationObject = {
     pt: 'Visite nosso site',
     ru: 'Посетите наш сайт',
     ja: 'ウェブサイトにアクセス',
+    cs: 'Navštivte náš web',
+    sk: 'Navštívte náš web',
     pl: 'Odwiedź naszą stronę'
   },
   successSubscribed: {
@@ -148,6 +196,8 @@ export const translations: TranslationObject = {
     pt: 'Assinatura bem-sucedida',
     ru: 'Успешная подписка',
     ja: '登録が完了しました',
+    cs: 'Odběr byl aktivován.',
+    sk: 'Odber bol aktivovaný.',
     pl: 'Pomyślnie zasubskrybowano'
   },
   successUnsubscribed: {
@@ -161,6 +211,8 @@ export const translations: TranslationObject = {
     pt: 'Cancelamento bem-sucedido',
     ru: 'Успешная отписка',
     ja: '登録解除が完了しました',
+    cs: 'Odběr byl zrušen.',
+    sk: 'Odber bol zrušený.',
     pl: 'Pomyślnie anulowano subskrypcję'
   },
   failedSubscribe: {
@@ -174,6 +226,8 @@ export const translations: TranslationObject = {
     pt: 'Falha na assinatura. Por favor, tente novamente.',
     ru: 'Не удалось подписаться. Пожалуйста, попробуйте снова.',
     ja: '登録に失敗しました。もう一度お試しください。',
+    cs: 'Přihlášení se nezdařilo. Zkuste to znovu.',
+    sk: 'Prihlásenie zlyhalo. Skúste to znova.',
     pl: 'Nie udało się zasubskrybować. Spróbuj ponownie.'
   },
   failedUnsubscribe: {
@@ -187,6 +241,8 @@ export const translations: TranslationObject = {
     pt: 'Falha no cancelamento. Por favor, tente novamente.',
     ru: 'Не удалось отписаться. Пожалуйста, попробуйте снова.',
     ja: '登録解除に失敗しました。もう一度お試しください。',
+    cs: 'Odhlášení se nezdařilo. Zkuste to znovu.',
+    sk: 'Odhlásenie zlyhalo. Skúste to znova.',
     pl: 'Nie udało się anulować subskrypcji. Spróbuj ponownie.'
   },
   failedToLoad: {
@@ -200,6 +256,8 @@ export const translations: TranslationObject = {
     pt: 'Falha ao carregar notificações',
     ru: 'Не удалось загрузить уведомления',
     ja: '通知の読み込みに失敗しました',
+    cs: 'Oznámení se nepodařilo načíst.',
+    sk: 'Upozornenia sa nepodarilo načítať.',
     pl: 'Nie udało się załadować powiadomień'
   },
   successHeader: {
@@ -213,6 +271,8 @@ export const translations: TranslationObject = {
     pt: '✓ Sucesso!',
     ru: '✓ Успех!',
     ja: '✓ 成功！',
+    cs: 'Hotovo',
+    sk: 'Hotovo',
     pl: '✓ Sukces!'
   },
   errorHeader: {
@@ -226,6 +286,8 @@ export const translations: TranslationObject = {
     pt: '✗ Erro',
     ru: '✗ Ошибка',
     ja: '✗ エラー',
+    cs: 'Chyba',
+    sk: 'Chyba',
     pl: '✗ Błąd'
   },
   confirmSubscriptionSuccess: {
@@ -239,6 +301,8 @@ export const translations: TranslationObject = {
     pt: 'Assinatura confirmada com sucesso!',
     ru: 'Подписка успешно подтверждена!',
     ja: '登録が正常に確認されました！',
+    cs: 'Odběr byl potvrzen.',
+    sk: 'Odber bol potvrdený.',
     pl: 'Subskrypcja potwierdzona pomyślnie!'
   },
   confirmSubscriptionFailed: {
@@ -252,6 +316,8 @@ export const translations: TranslationObject = {
     pt: 'Falha ao confirmar a assinatura',
     ru: 'Не удалось подтвердить подписку',
     ja: '登録の確認に失敗しました',
+    cs: 'Odběr se nepodařilo potvrdit.',
+    sk: 'Odber sa nepodarilo potvrdiť.',
     pl: 'Nie udało się potwierdzić subskrypcji'
   },
   unsubscribeSuccess: {
@@ -265,6 +331,8 @@ export const translations: TranslationObject = {
     pt: 'Você foi cancelado com sucesso.',
     ru: 'Вы успешно отписаны.',
     ja: '正常に登録解除されました。',
+    cs: 'Odběr byl zrušen.',
+    sk: 'Odber bol zrušený.',
     pl: 'Zostałeś pomyślnie wypisany.'
   },
   unsubscribeFailed: {
@@ -278,6 +346,8 @@ export const translations: TranslationObject = {
     pt: 'Falha ao cancelar a assinatura',
     ru: 'Не удалось отписаться',
     ja: '登録解除に失敗しました',
+    cs: 'Odběr se nepodařilo zrušit.',
+    sk: 'Odber sa nepodarilo zrušiť.',
     pl: 'Nie udało się wypisać'
   }
 }
@@ -298,7 +368,9 @@ export function getLanguage(): Language {
     'pt',
     'ru',
     'ja',
-    'pl'
+    'pl',
+    'cs',
+    'sk'
   ]
 
   if (supportedLanguages.includes(browserLang as Language)) {

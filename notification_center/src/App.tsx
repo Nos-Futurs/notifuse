@@ -8,8 +8,6 @@ import {
 } from './api/notification_center'
 import type { ContactPreferencesResponse, List } from './api/notification_center'
 import { Button } from '@/components/ui/button'
-import { Toaster } from '@/components/ui/sonner'
-import { toast } from 'sonner'
 import { getTranslation, getLanguage } from './translations'
 import type { Language } from './translations'
 import languageIcon from './assets/language-icon.svg'
@@ -26,6 +24,8 @@ const languageNames: Record<Language, string> = {
   pt: 'Português',
   ru: 'Русский',
   ja: '日本語',
+  cs: 'Čeština',
+  sk: 'Slovenčina',
   pl: 'Polski'
 }
 
@@ -38,6 +38,7 @@ function App() {
   const [allLists, setAllLists] = useState<Array<List & { status?: string }>>([])
   const [language, setLanguage] = useState<Language>(getLanguage())
   const [showLanguageMenu, setShowLanguageMenu] = useState(false)
+  const [question, setQuestion] = useState<{ id: string; join: boolean } | null>(null)
   const [confirmationResult, setConfirmationResult] = useState<{
     success: boolean
     messageKey: string
@@ -76,74 +77,6 @@ function App() {
           setLoading(false)
           // Don't make API calls in preview mode
           return
-        }
-
-        // Handle confirmation action
-        if (params.action === 'confirm' && params.lid) {
-          try {
-            // Use the existing API client to subscribe to lists
-            const response = await subscribeToLists({
-              workspace_id: params.wid,
-              contact: {
-                id: '', // Will be populated by the backend
-                email: params.email,
-                email_hmac: params.email_hmac
-              },
-              list_ids: [params.lid]
-            })
-
-            if (response.success) {
-              setConfirmationResult({
-                success: true,
-                messageKey: 'confirmSubscriptionSuccess',
-                listId: params.lid
-              })
-            } else {
-              setConfirmationResult({
-                success: false,
-                messageKey: 'confirmSubscriptionFailed'
-              })
-            }
-          } catch (err) {
-            console.error('Failed to confirm subscription:', err)
-            setConfirmationResult({
-              success: false,
-              messageKey: 'confirmSubscriptionFailed'
-            })
-          }
-        }
-
-        // Handle unsubscribe action
-        if (params.action === 'unsubscribe' && params.lid) {
-          try {
-            // Automatically unsubscribe from the list
-            const response = await unsubscribeOneClick({
-              wid: params.wid,
-              email: params.email,
-              email_hmac: params.email_hmac,
-              lids: [params.lid],
-              mid: params.mid
-            })
-
-            if (response.success) {
-              setConfirmationResult({
-                success: true,
-                messageKey: 'unsubscribeSuccess',
-                listId: params.lid
-              })
-            } else {
-              setConfirmationResult({
-                success: false,
-                messageKey: 'unsubscribeFailed'
-              })
-            }
-          } catch (err) {
-            console.error('Failed to unsubscribe:', err)
-            setConfirmationResult({
-              success: false,
-              messageKey: 'unsubscribeFailed'
-            })
-          }
         }
 
         // Load notification center data
@@ -224,6 +157,12 @@ function App() {
           })
         }
 
+        if (params.lid && (params.action === 'confirm' || params.action === 'unsubscribe')) {
+          const target = combinedLists.find((list) => list.id === params.lid)
+          if (target && target.status !== 'bounced' && target.status !== 'complained') {
+            setQuestion({ id: target.id, join: params.action === 'confirm' })
+          }
+        }
         setAllLists(combinedLists)
         setSubscriptions(initialSubscriptions)
         setLoading(false)
@@ -314,121 +253,52 @@ function App() {
     }
   }
 
-  const subscribe = async (listId: string) => {
+  const changeSubscription = async (listId: string, join: boolean, fromLink = false) => {
+    const params = parseNotificationCenterParams()
+    if (!params || !notificationData || processingLists[listId]) return
+    setProcessingLists((prev) => ({ ...prev, [listId]: true }))
+    setConfirmationResult(null)
     try {
-      // Clear any previous confirmation result (e.g., from unsubscribe action)
-      setConfirmationResult(null)
-
-      // Set processing state
-      setProcessingLists((prev) => ({ ...prev, [listId]: true }))
-
-      // Update local state optimistically
-      setSubscriptions((prev) => ({
-        ...prev,
-        [listId]: true
-      }))
-
-      // Also update list status if possible
+      const result = join
+        ? await subscribeToLists({
+            workspace_id: params.wid,
+            contact: fromLink
+              ? { id: '', email: params.email, email_hmac: params.email_hmac }
+              : { ...notificationData.contact, email_hmac: params.email_hmac },
+            list_ids: [listId]
+          })
+        : await unsubscribeOneClick({
+            wid: params.wid,
+            email: params.email,
+            email_hmac: params.email_hmac,
+            lids: [listId],
+            mid: params.mid
+          })
+      if (!result.success) throw new Error('Membership change rejected')
+      setSubscriptions((prev) => ({ ...prev, [listId]: join }))
       setAllLists((prev) =>
-        prev.map((list) => (list.id === listId ? { ...list, status: 'active' } : list))
+        prev.map((item) =>
+          item.id === listId ? { ...item, status: join ? 'active' : 'unsubscribed' } : item
+        )
       )
-
-      if (notificationData?.contact) {
-        const params = parseNotificationCenterParams()
-
-        if (!params) {
-          throw new Error('Missing required parameters')
-        }
-
-        // Call API to subscribe to list
-        // Include email_hmac from URL params for private list authentication
-        await subscribeToLists({
-          workspace_id: params.wid,
-          contact: { ...notificationData.contact, email_hmac: params.email_hmac },
-          list_ids: [listId]
-        })
-
-        toast.success(t('successSubscribed'), {
-          style: { backgroundColor: '#f0fdf4', borderLeft: '4px solid #22c55e', color: '#166534' },
-          duration: 3000
-        })
-      }
-    } catch (err) {
-      // Revert local state on error
-      setSubscriptions((prev) => ({
-        ...prev,
-        [listId]: false
-      }))
-
-      // Revert list status
-      setAllLists((prev) =>
-        prev.map((list) => (list.id === listId ? { ...list, status: 'unsubscribed' } : list))
-      )
-
-      console.error('Failed to subscribe:', err)
-      toast.error(t('failedSubscribe'))
+      if (fromLink) setQuestion(null)
+      setConfirmationResult({
+        success: true,
+        listId,
+        messageKey: join ? 'confirmSubscriptionSuccess' : 'unsubscribeSuccess'
+      })
+    } catch {
+      setConfirmationResult({
+        success: false,
+        messageKey: join ? 'confirmSubscriptionFailed' : 'unsubscribeFailed'
+      })
     } finally {
-      // Clear processing state
       setProcessingLists((prev) => ({ ...prev, [listId]: false }))
     }
   }
 
-  const unsubscribe = async (listId: string) => {
-    try {
-      // Set processing state
-      setProcessingLists((prev) => ({ ...prev, [listId]: true }))
-
-      // Update local state optimistically
-      setSubscriptions((prev) => ({
-        ...prev,
-        [listId]: false
-      }))
-
-      // Also update list status if possible
-      setAllLists((prev) =>
-        prev.map((list) => (list.id === listId ? { ...list, status: 'unsubscribed' } : list))
-      )
-
-      if (notificationData?.contact) {
-        const params = parseNotificationCenterParams()
-
-        if (!params) {
-          throw new Error('Missing required parameters')
-        }
-
-        // Call API to unsubscribe from list
-        await unsubscribeOneClick({
-          wid: params.wid,
-          email: params.email,
-          email_hmac: params.email_hmac,
-          lids: [listId],
-          mid: params.mid
-        })
-
-        toast.success(t('successUnsubscribed'), {
-          style: { backgroundColor: '#f0fdf4', borderLeft: '4px solid #22c55e', color: '#166534' },
-          duration: 3000
-        })
-      }
-    } catch (err) {
-      // Revert local state on error
-      setSubscriptions((prev) => ({
-        ...prev,
-        [listId]: true
-      }))
-
-      // Revert list status
-      setAllLists((prev) =>
-        prev.map((list) => (list.id === listId ? { ...list, status: 'active' } : list))
-      )
-
-      console.error('Failed to unsubscribe:', err)
-      toast.error(t('failedUnsubscribe'))
-    } finally {
-      // Clear processing state
-      setProcessingLists((prev) => ({ ...prev, [listId]: false }))
-    }
-  }
+  const target = allLists.find((list) => list.id === question?.id)
+  const otherLists = allLists.filter((list) => list.id !== question?.id)
 
   if (loading) {
     return (
@@ -493,7 +363,6 @@ function App() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
-      <Toaster />
       {/* Topbar with bottom border */}
       <div className="bg-white border-b border-gray-200 w-full">
         <div className="flex items-center h-16 px-4 max-w-[600px] mx-auto">
@@ -557,9 +426,7 @@ function App() {
                             email: p.email,
                             email_hmac: p.email_hmac,
                             language: code
-                          }).catch((err) =>
-                            console.error('Failed to sync language:', err)
-                          )
+                          }).catch((err) => console.error('Failed to sync language:', err))
                         }
                       }}
                       onKeyDown={(e) => handleLanguageOptionKeyDown(e, code)}
@@ -588,6 +455,34 @@ function App() {
                 </div>
               </div>
 
+              {question && target && (
+                <section
+                  aria-labelledby="membership-title"
+                  className="mb-6 rounded-sm border border-gray-300 p-4"
+                >
+                  <h2 id="membership-title" className="font-medium break-words">
+                    {t(question.join ? 'subscribe' : 'unsubscribe')} · {target.name}
+                    {language === 'fr' ? ' ?' : '?'}
+                  </h2>
+                  <div className="mt-4 flex flex-wrap gap-3">
+                    <Button
+                      disabled={processingLists[target.id]}
+                      onClick={() => changeSubscription(target.id, question.join, true)}
+                    >
+                      {processingLists[target.id]
+                        ? t('processing')
+                        : t(question.join ? 'subscribe' : 'unsubscribe')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={processingLists[target.id]}
+                      onClick={() => setQuestion(null)}
+                    >
+                      {t('cancel')}
+                    </Button>
+                  </div>
+                </section>
+              )}
               {/* Confirmation result */}
               {confirmationResult && (
                 <div
@@ -601,14 +496,19 @@ function App() {
                     {confirmationResult.success ? t('successHeader') : t('errorHeader')}
                   </div>
                   <div className="mt-1 text-sm">{t(confirmationResult.messageKey)}</div>
+                  {confirmationResult.listId && (
+                    <strong>
+                      {allLists.find((list) => list.id === confirmationResult.listId)?.name}
+                    </strong>
+                  )}
                 </div>
               )}
 
               {/* All Lists section with toggles - showing both public and private lists */}
-              {allLists.length > 0 && (
+              {otherLists.length > 0 && (
                 <div className="mb-6">
                   <div className="space-y-3">
-                    {allLists.map((list) => {
+                    {otherLists.map((list) => {
                       const isSubscribed = subscriptions[list.id] || false
                       const isActive = list.status === 'active'
                       const canToggle = list.status !== 'bounced' && list.status !== 'complained'
@@ -639,26 +539,24 @@ function App() {
                             <div className="ml-4">
                               <Button
                                 variant="outline"
-                                onClick={() =>
-                                  isSubscribed ? unsubscribe(list.id) : subscribe(list.id)
-                                }
+                                onClick={() => changeSubscription(list.id, !isSubscribed)}
                                 size="sm"
                                 disabled={processingLists[list.id] || !canToggle}
                                 className={`cursor-pointer ${
                                   !canToggle
                                     ? 'border-gray-300 text-gray-400 cursor-not-allowed'
                                     : isSubscribed
-                                    ? 'border-red-500 text-red-500 hover:bg-red-50'
-                                    : 'border-blue-500 text-blue-500 hover:bg-blue-50'
+                                      ? 'border-red-500 text-red-500 hover:bg-red-50'
+                                      : 'border-blue-500 text-blue-500 hover:bg-blue-50'
                                 }`}
                               >
                                 {processingLists[list.id]
                                   ? t('processing')
                                   : !canToggle
-                                  ? list.status
-                                  : isSubscribed
-                                  ? t('unsubscribe')
-                                  : t('subscribe')}
+                                    ? list.status
+                                    : isSubscribed
+                                      ? t('unsubscribe')
+                                      : t('subscribe')}
                               </Button>
                             </div>
                           </div>
