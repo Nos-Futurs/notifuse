@@ -16,6 +16,9 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
+// ErrUnknownWorkspace means the system catalogue has no such workspace.
+var ErrUnknownWorkspace = errors.New("unknown workspace")
+
 // ConnectionManager manages database connections with a shared pool approach
 type ConnectionManager interface {
 	// GetSystemConnection returns the system database connection
@@ -166,14 +169,27 @@ func (cm *connectionManager) GetWorkspaceConnection(ctx context.Context, workspa
 	// multi-instance deployment) will linger here and error on use until
 	// CloseWorkspaceConnection is called — the single-instance self-hosted target
 	// deletes the pool on the same instance, so this is not reachable there.
+	// LRU ordering only needs a coarse timestamp. Concurrent requests
+	// for a busy workspace can usually share the read lock.
+	const touchInterval = 100 * time.Millisecond
 	cm.mu.RLock()
 	pool, ok := cm.workspacePools[workspaceID]
+	recent := ok && time.Since(cm.poolAccessTimes[workspaceID]) < touchInterval
 	cm.mu.RUnlock()
+	if recent {
+		return pool, nil
+	}
 	if ok {
 		cm.mu.Lock()
-		cm.poolAccessTimes[workspaceID] = time.Now()
+		// The pool may have been evicted or replaced since the read.
+		pool, ok = cm.workspacePools[workspaceID]
+		if ok {
+			cm.poolAccessTimes[workspaceID] = time.Now()
+		}
 		cm.mu.Unlock()
-		return pool, nil
+		if ok {
+			return pool, nil
+		}
 	}
 
 	// Slow path: create the pool. singleflight coalesces concurrent creators for
@@ -189,18 +205,30 @@ func (cm *connectionManager) GetWorkspaceConnection(ctx context.Context, workspa
 			return existing, nil
 		}
 
-		// Reserve capacity (fast, in-memory; may evict LRU idle pools).
-		if err := cm.reserveCapacityForNewPool(workspaceID); err != nil {
-			return nil, err
-		}
-		defer cm.releasePoolReservation()
-
 		// Detach creation from the (arbitrary) first coalesced caller's context:
 		// singleflight serves every waiter from this one creation, so one
 		// caller's cancellation must not fail the others. A bounded timeout keeps
 		// a hung connect from wedging all waiters.
 		createCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), workspacePoolCreateTimeout)
 		defer cancel()
+
+		// A miss must not displace a real tenant or trigger database
+		// provisioning. Share this check with concurrent requests for the ID.
+		var registered bool
+		err := cm.systemDB.QueryRowContext(createCtx,
+			"SELECT EXISTS (SELECT 1 FROM workspaces WHERE id = $1)", workspaceID).Scan(&registered)
+		if err != nil {
+			return nil, fmt.Errorf("check workspace registration: %w", err)
+		}
+		if !registered {
+			return nil, ErrUnknownWorkspace
+		}
+
+		// Reserve capacity (fast, in-memory; may evict LRU idle pools).
+		if err := cm.reserveCapacityForNewPool(workspaceID); err != nil {
+			return nil, err
+		}
+		defer cm.releasePoolReservation()
 
 		// Network I/O happens WITHOUT cm.mu held.
 		newPool, err := cm.createWorkspacePool(createCtx, workspaceID)
