@@ -589,7 +589,7 @@ func TestGetContacts(t *testing.T) {
 
 		// Use nanosecond precision to match the cursor format
 		cursorTime := time.Now()
-		cursorEmail := "previous@example.com"
+		cursorEmail := "prev~ious~name@example.com"
 		cursorStr := fmt.Sprintf("%s~%s", cursorTime.Format(time.RFC3339Nano), cursorEmail)
 		encodedCursor := base64.StdEncoding.EncodeToString([]byte(cursorStr))
 

@@ -1284,7 +1284,7 @@ func TestBroadcastRepository_ListBroadcasts_WithStatusesAndSearch(t *testing.T) 
 		)
 
 	// Data query pins the same WHERE clause plus pagination placeholders.
-	mock.ExpectQuery(`FROM broadcasts WHERE workspace_id = \$1 AND status IN \(\$2, \$3\) AND name ILIKE \$4 ORDER BY created_at DESC LIMIT \$5 OFFSET \$6`).
+	mock.ExpectQuery(`FROM broadcasts WHERE workspace_id = \$1 AND status IN \(\$2, \$3\) AND name ILIKE \$4 ORDER BY created_at DESC, id DESC LIMIT \$5 OFFSET \$6`).
 		WithArgs(workspaceID, statuses[0], statuses[1], "%promo%", 10, 0).
 		WillReturnRows(rows)
 
@@ -1342,7 +1342,7 @@ func TestBroadcastRepository_ListBroadcasts_SearchOnly(t *testing.T) {
 			nil,
 		)
 
-	mock.ExpectQuery(`FROM broadcasts WHERE workspace_id = \$1 AND name ILIKE \$2 ORDER BY created_at DESC LIMIT \$3 OFFSET \$4`).
+	mock.ExpectQuery(`FROM broadcasts WHERE workspace_id = \$1 AND name ILIKE \$2 ORDER BY created_at DESC, id DESC LIMIT \$3 OFFSET \$4`).
 		WithArgs(workspaceID, `%50\% off%`, 25, 0).
 		WillReturnRows(rows)
 

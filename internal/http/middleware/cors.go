@@ -3,17 +3,29 @@ package middleware
 import (
 	"net/http"
 	"os"
+	"strings"
 )
 
 // CORSMiddleware handles CORS headers for all requests
 func CORSMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Get allowed origin from environment variable with default value "*"
-		allowOrigin := os.Getenv("CORS_ALLOW_ORIGIN")
-		if allowOrigin == "" {
-			allowOrigin = "*"
+		allowed := strings.TrimSpace(os.Getenv("CORS_ALLOW_ORIGIN"))
+		if allowed == "" || allowed == "*" {
+			w.Header().Set("Access-Control-Allow-Origin", "*")
+		} else {
+			w.Header().Add("Vary", "Origin")
+			origin := r.Header.Get("Origin")
+			for _, item := range strings.Split(allowed, ",") {
+				value := strings.TrimSpace(item)
+				if value == "" || value == "*" {
+					continue
+				}
+				if value == origin || (origin == "" && value == allowed) {
+					w.Header().Set("Access-Control-Allow-Origin", value)
+					break
+				}
+			}
 		}
-		w.Header().Set("Access-Control-Allow-Origin", allowOrigin)
 
 		// Allow specific HTTP methods
 		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")

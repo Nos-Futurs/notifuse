@@ -85,3 +85,20 @@ func TestCORSMiddleware(t *testing.T) {
 		assert.Equal(t, "true", w.Header().Get("Access-Control-Allow-Credentials"))
 	})
 }
+
+func TestCORSOriginList(t *testing.T) {
+	t.Setenv("CORS_ALLOW_ORIGIN", " https://console.example , https://second.example:8443, ")
+	handler := CORSMiddleware(http.NotFoundHandler())
+	for _, origin := range []string{"https://console.example", "https://second.example:8443", "https://console.example.invalid", "http://console.example", "null", ""} {
+		req := httptest.NewRequest("OPTIONS", "/api/user.me", nil)
+		req.Header.Set("Origin", origin)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		expected := ""
+		if origin == "https://console.example" || origin == "https://second.example:8443" {
+			expected = origin
+		}
+		assert.Equal(t, expected, rec.Header().Get("Access-Control-Allow-Origin"))
+		assert.Equal(t, "Origin", rec.Header().Get("Vary"))
+	}
+}
