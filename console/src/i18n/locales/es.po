@@ -15277,3 +15277,7 @@ msgstr "Confirma que el contacto ha renovado su consentimiento y que la direcci√
 #: src/components/contacts/ContactDetailsDrawer.tsx
 msgid "Resubscribe"
 msgstr "Volver a suscribir"
+
+#: src/components/email_builder/ui/tiptap/components/TiptapToolbar.tsx
+msgid "Web version of the email"
+msgstr "Versi√≥n web del correo"

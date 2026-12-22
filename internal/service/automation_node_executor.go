@@ -340,7 +340,7 @@ func (e *EmailNodeExecutor) Execute(ctx context.Context, params NodeExecutionPar
 	}
 	// Wires the resolved variant's tree/source + its inbox-preview override.
 	emailContent.ApplyToCompileRequest(&compileReq, nil)
-	compiledTemplate, err := notifuse_mjml.CompileTemplate(compileReq)
+	compiledTemplate, err := domain.CompileMarketingEmail(compileReq, workspace.Settings.SecretKey)
 	if err != nil {
 		return nil, fmt.Errorf("failed to compile template: %w", err)
 	}
@@ -400,6 +400,8 @@ func (e *EmailNodeExecutor) Execute(ctx context.Context, params NodeExecutionPar
 		MessageID:     messageID,
 		TemplateID:    config.TemplateID,
 		Payload: domain.EmailQueuePayload{
+			TemplateVersion:     int(template.Version),
+			TemplateData:        templateData,
 			FromAddress:         sender.Email,
 			FromName:            sender.Name,
 			Subject:             subject,

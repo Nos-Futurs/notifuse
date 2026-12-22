@@ -267,6 +267,7 @@ export const EmojiButton: React.FC<EmojiButtonProps> = ({ onEmojiSelect, title }
 export const LinkButton: React.FC<LinkButtonProps> = ({ editor, title }) => {
   const { t } = useLingui()
   const [visible, setVisible] = React.useState(false)
+  const readerLink = '{{ view_in_browser_url }}'
   const [linkType, setLinkType] = React.useState<LinkType>('url')
   const [linkValue, setLinkValue] = React.useState('')
 
@@ -285,7 +286,10 @@ export const LinkButton: React.FC<LinkButtonProps> = ({ editor, title }) => {
       if (currentHref) {
         setLinkValue(currentHref)
         // Try to determine link type based on current href
-        if (currentHref.startsWith('mailto:')) {
+        if (/^{{\s*view_in_browser_url\s*}}$/.test(currentHref)) {
+          setLinkType('browser')
+          setLinkValue(readerLink)
+        } else if (currentHref.startsWith('mailto:')) {
           setLinkType('email')
           setLinkValue(currentHref.replace('mailto:', ''))
         } else if (currentHref.startsWith('tel:')) {
@@ -337,7 +341,8 @@ export const LinkButton: React.FC<LinkButtonProps> = ({ editor, title }) => {
     { value: 'url', label: t`URL` },
     { value: 'email', label: t`Email` },
     { value: 'phone', label: t`Phone` },
-    { value: 'anchor', label: t`Anchor` }
+    { value: 'anchor', label: t`Anchor` },
+    { value: 'browser', label: t`Web version of the email` }
   ]
 
   // Placeholder strings contain Liquid template syntax - not translatable
@@ -367,7 +372,11 @@ export const LinkButton: React.FC<LinkButtonProps> = ({ editor, title }) => {
             </label>
             <Select
               value={linkType}
-              onChange={setLinkType}
+              onChange={(next: LinkType) => {
+                if (next === 'browser') setLinkValue(readerLink)
+                else if (linkType === 'browser') setLinkValue('')
+                setLinkType(next)
+              }}
               options={linkTypeOptions}
               style={{ width: '100%' }}
               size="small"
@@ -377,7 +386,7 @@ export const LinkButton: React.FC<LinkButtonProps> = ({ editor, title }) => {
             <label
               style={{ display: 'block', marginBottom: '4px', fontSize: '14px', fontWeight: '500' }}
             >
-              {linkType === 'url'
+              {linkType === 'url' || linkType === 'browser'
                 ? t`URL`
                 : linkType === 'email'
                   ? t`Email Address`
@@ -387,6 +396,7 @@ export const LinkButton: React.FC<LinkButtonProps> = ({ editor, title }) => {
             </label>
             <Input
               value={linkValue}
+              readOnly={linkType === 'browser'}
               onChange={(e) => setLinkValue(e.target.value)}
               placeholder={getPlaceholder()}
               size="small"

@@ -15277,3 +15277,7 @@ msgstr "Confirm that the contact has given fresh consent and the address can rec
 #: src/components/contacts/ContactDetailsDrawer.tsx
 msgid "Resubscribe"
 msgstr "Resubscribe"
+
+#: src/components/email_builder/ui/tiptap/components/TiptapToolbar.tsx
+msgid "Web version of the email"
+msgstr "Web version of the email"

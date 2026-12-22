@@ -356,7 +356,7 @@ func (s *queueMessageSender) buildQueueEntry(
 	}
 	// Wires the resolved variant's tree/source + its inbox-preview override.
 	emailContent.ApplyToCompileRequest(&compileReq, nil)
-	compiledTemplate, err := notifuse_mjml.CompileTemplate(compileReq)
+	compiledTemplate, err := domain.CompileMarketingEmail(compileReq, workspaceSecretKey)
 	if err != nil {
 		return nil, fmt.Errorf("failed to compile template: %w", err)
 	}

@@ -533,6 +533,7 @@ func (t *TrackingSettings) GetTrackingURL(sourceURL string) string {
 
 // CompileTemplateRequest represents the request for compiling a template
 type CompileTemplateRequest struct {
+	CaptureReaderHTML      func(string)     `json:"-"`
 	WorkspaceID            string           `json:"workspace_id"`
 	MessageID              string           `json:"message_id"`
 	VisualEditorTree       EmailBlock       `json:"visual_editor_tree"`
@@ -895,6 +896,9 @@ func CompileTemplate(req CompileTemplateRequest) (resp *CompileTemplateResponse,
 	// an mj-button), so surface them as structured compile errors like every
 	// other failure path rather than as a Go error — that way the rendered
 	// subject/subject_preview reach the client instead of being dropped.
+	if req.CaptureReaderHTML != nil {
+		req.CaptureReaderHTML(htmlResult)
+	}
 	trackedHTML, err := TrackLinks(htmlResult, req.TrackingSettings)
 	if err != nil {
 		return &CompileTemplateResponse{

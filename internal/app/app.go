@@ -1409,6 +1409,7 @@ func (a *App) InitHandlers() error {
 	templateHandler.RegisterRoutes(a.mux)
 	templateBlockHandler.RegisterRoutes(a.mux)
 	emailHandler.RegisterRoutes(a.mux)
+	a.mux.HandleFunc("/v/", httpHandler.BrowserCopy(a.config.APIEndpoint, a.workspaceRepo, a.templateRepo, a.messageHistoryRepo))
 	broadcastHandler.RegisterRoutes(a.mux)
 	blogHandler.RegisterRoutes(a.mux)
 	blogThemeHandler.RegisterRoutes(a.mux)

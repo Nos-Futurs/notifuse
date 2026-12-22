@@ -328,7 +328,7 @@ func (s *messageSender) SendToRecipient(ctx context.Context, workspaceID string,
 	}
 	// Wires the resolved variant's tree/source + its inbox-preview override.
 	emailContent.ApplyToCompileRequest(&compileReq, nil)
-	compiledTemplate, err := notifuse_mjml.CompileTemplate(compileReq)
+	compiledTemplate, err := domain.CompileMarketingEmail(compileReq, workspaceSecretKey)
 
 	if err != nil {
 		s.logger.WithFields(map[string]interface{}{

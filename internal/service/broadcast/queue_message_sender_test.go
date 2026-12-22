@@ -627,9 +627,8 @@ func TestQueueMessageSender_SendBatch(t *testing.T) {
 				entry := entries[0]
 
 				// System variables should be rendered in HTML (not raw Liquid)
-				// URLs are now inside encrypted /r/ tracking tokens
-				assert.Contains(t, entry.Payload.HTMLContent, "/r/",
-					"system URLs should be rendered as encrypted tracking redirects")
+				assert.Contains(t, entry.Payload.HTMLContent, "/notification-center?")
+				assert.NotContains(t, entry.Payload.HTMLContent, "/r/")
 				// Tracking pixel should be present with encrypted /t/ path and table wrapper
 				assert.Contains(t, entry.Payload.HTMLContent, "/t/",
 					"tracking pixel should use encrypted /t/ path")

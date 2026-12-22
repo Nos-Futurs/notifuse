@@ -15277,3 +15277,7 @@ msgstr "再度同意を得たことと、メールを受信できるアドレス
 #: src/components/contacts/ContactDetailsDrawer.tsx
 msgid "Resubscribe"
 msgstr "再登録"
+
+#: src/components/email_builder/ui/tiptap/components/TiptapToolbar.tsx
+msgid "Web version of the email"
+msgstr "メールのウェブ版"

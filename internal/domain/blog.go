@@ -168,6 +168,9 @@ func (c *BlogCategory) Validate() error {
 		return fmt.Errorf("slug is required")
 	}
 
+	if c.Slug == "v" {
+		return fmt.Errorf("category slug v is reserved for email links")
+	}
 	if !slugRegex.MatchString(c.Slug) {
 		return fmt.Errorf("slug must contain only lowercase letters, numbers, and hyphens")
 	}
@@ -326,6 +329,9 @@ func (r *CreateBlogCategoryRequest) Validate() error {
 		return fmt.Errorf("slug is required")
 	}
 
+	if r.Slug == "v" {
+		return fmt.Errorf("category slug v is reserved for email links")
+	}
 	if !slugRegex.MatchString(r.Slug) {
 		return fmt.Errorf("slug must contain only lowercase letters, numbers, and hyphens")
 	}
@@ -365,6 +371,9 @@ func (r *UpdateBlogCategoryRequest) Validate() error {
 		return fmt.Errorf("slug is required")
 	}
 
+	if r.Slug == "v" {
+		return fmt.Errorf("category slug v is reserved for email links")
+	}
 	if !slugRegex.MatchString(r.Slug) {
 		return fmt.Errorf("slug must contain only lowercase letters, numbers, and hyphens")
 	}

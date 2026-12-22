@@ -69,6 +69,11 @@ func (s *MessageHistoryService) ListMessages(ctx context.Context, workspaceID st
 	}
 	// codecov:ignore:end
 
+	for _, msg := range messages {
+		if msg != nil {
+			delete(msg.MessageData.Data, domain.BrowserCopyKey)
+		}
+	}
 	return &domain.MessageListResult{
 		Messages:   messages,
 		NextCursor: nextCursor,
