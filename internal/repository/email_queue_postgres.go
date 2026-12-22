@@ -194,7 +194,7 @@ func (r *EmailQueueRepository) MarkAsProcessing(ctx context.Context, workspaceID
 		WHERE id = $1 AND (
 			status IN ('pending', 'failed')
 			OR (status = 'processing' AND updated_at < NOW() - INTERVAL '2 minutes')
-		)
+		) AND (next_retry_at IS NULL OR next_retry_at<=NOW())
 	`
 
 	result, err := db.ExecContext(ctx, query, id)
@@ -280,7 +280,7 @@ func (r *EmailQueueRepository) SetNextRetry(ctx context.Context, workspaceID str
 	query := `
 		UPDATE email_queue
 		SET next_retry_at = $1, status = 'pending', updated_at = NOW()
-		WHERE id = $2
+		WHERE id = $2 AND status IN ('pending','failed')
 	`
 
 	_, err = db.ExecContext(ctx, query, nextRetry, entryID)
@@ -528,4 +528,48 @@ func (r *EmailQueueRepository) DeleteForEmail(ctx context.Context, workspaceID s
 		return 0, fmt.Errorf("failed to delete queue entries for contact: %w", err)
 	}
 	return result.RowsAffected()
+}
+
+// DeferLimited returns the claim to the queue without using a delivery
+// attempt. A quota pause and all its queue changes commit together.
+func (r *EmailQueueRepository) DeferLimited(ctx context.Context, workspaceID, id string, retry time.Time, reason string) error {
+	db, err := r.getDB(ctx, workspaceID)
+	if err != nil {
+		return err
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	var provider string
+	if err = tx.QueryRowContext(ctx, `SELECT integration_id FROM email_queue WHERE id=$1 AND status='processing'`, id).Scan(&provider); err != nil {
+		return err
+	}
+	if reason != "" {
+		if _, err = tx.ExecContext(ctx, `UPDATE broadcasts SET status='paused',pause_reason=$2,paused_at=now(),updated_at=now()
+ WHERE status IN ('processing','processed','testing','winner_selected','test_completed')
+ AND id IN (SELECT source_id FROM email_queue WHERE integration_id=$1 AND source_type='broadcast' AND status IN ('pending','processing','failed'))`, provider, reason); err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, `UPDATE email_queue SET status='paused',updated_at=now()
+ WHERE source_type='broadcast' AND status IN ('pending','failed')
+ AND source_id IN (SELECT id FROM broadcasts WHERE status='paused') AND integration_id=$1`, provider); err != nil {
+			return err
+		}
+	}
+	result, err := tx.ExecContext(ctx, `UPDATE email_queue SET attempts=GREATEST(0,attempts-1),
+ status=CASE WHEN source_type='broadcast' AND EXISTS(SELECT 1 FROM broadcasts WHERE id=email_queue.source_id AND status='paused') THEN 'paused' ELSE 'pending' END,
+ updated_at=now(),next_retry_at=$2 WHERE id=$1 AND status='processing'`, id, retry)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n != 1 {
+		return sql.ErrNoRows
+	}
+	return tx.Commit()
 }

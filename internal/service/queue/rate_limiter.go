@@ -10,6 +10,7 @@ import (
 // IntegrationRateLimiter manages rate limits per integration
 // Each integration has its own rate limiter based on its configured RateLimitPerMinute
 type IntegrationRateLimiter struct {
+	pressure sync.Map
 	limiters sync.Map // map[integrationID]*rate.Limiter
 }
 
@@ -29,6 +30,7 @@ func (irl *IntegrationRateLimiter) GetOrCreateLimiter(integrationID string, rate
 		ratePerSecond = 1.0 / 60.0
 	}
 
+	ratePerSecond *= irl.factor(integrationID)
 	if existing, ok := irl.limiters.Load(integrationID); ok {
 		limiter := existing.(*rate.Limiter)
 		// Update rate if changed (SetLimit is thread-safe)
@@ -105,6 +107,7 @@ type RateLimiterStats struct {
 // Clear removes all rate limiters (useful for testing or shutdown)
 func (irl *IntegrationRateLimiter) Clear() {
 	irl.limiters.Range(func(key, value interface{}) bool {
+		irl.pressure.Delete(key)
 		irl.limiters.Delete(key)
 		return true
 	})
@@ -112,5 +115,6 @@ func (irl *IntegrationRateLimiter) Clear() {
 
 // Remove removes the rate limiter for a specific integration
 func (irl *IntegrationRateLimiter) Remove(integrationID string) {
+	irl.pressure.Delete(integrationID)
 	irl.limiters.Delete(integrationID)
 }

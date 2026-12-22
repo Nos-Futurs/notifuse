@@ -143,6 +143,9 @@ type EmailQueueRepository interface {
 	// Delete removes a queue entry (used when max retries exhausted)
 	Delete(ctx context.Context, workspaceID string, entryID string) error
 
+	// DeferLimited releases a refused send and optionally pauses affected broadcasts.
+	DeferLimited(ctx context.Context, workspaceID, entryID string, retry time.Time, pauseReason string) error
+
 	// SetNextRetry updates next_retry_at WITHOUT incrementing attempts
 	// Used by circuit breaker to schedule retry without burning retry attempts
 	SetNextRetry(ctx context.Context, workspaceID string, entryID string, nextRetry time.Time) error

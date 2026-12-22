@@ -297,15 +297,6 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 		return
 	}
 
-	// Mark as processing (this increments attempts)
-	if err := w.queueRepo.MarkAsProcessing(w.ctx, workspace.ID, entry.ID); err != nil {
-		w.logger.WithFields(map[string]interface{}{
-			"entry_id": entry.ID,
-			"error":    err.Error(),
-		}).Warn("Failed to mark entry as processing, may be processed by another worker")
-		return
-	}
-
 	// Wait for rate limiter - always use current integration rate limit (not stale payload value)
 	ratePerMinute := integration.EmailProvider.RateLimitPerMinute
 	if ratePerMinute <= 0 {
@@ -318,6 +309,15 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 			"entry_id": entry.ID,
 			"error":    err.Error(),
 		}).Debug("Rate limit wait cancelled")
+		return
+	}
+
+	// Mark as processing (this increments attempts)
+	if err := w.queueRepo.MarkAsProcessing(w.ctx, workspace.ID, entry.ID); err != nil {
+		w.logger.WithFields(map[string]interface{}{
+			"entry_id": entry.ID,
+			"error":    err.Error(),
+		}).Warn("Failed to mark entry as processing, may be processed by another worker")
 		return
 	}
 
@@ -403,6 +403,23 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 			"original":    err.Error(),
 		}).Debug("Classified send error")
 
+		if limited, quota := providerLimit(classifiedErr); limited {
+			now := time.Now()
+			reason := ""
+			if quota {
+				reason = "Email provider quota exhausted"
+			} else if w.rateLimiter.refused(entry.IntegrationID, now) {
+				reason = "Email provider continued throttling at minimum speed"
+			}
+			retry := now.Add(time.Duration(float64(time.Minute) / (float64(ratePerMinute) * w.rateLimiter.factor(entry.IntegrationID))))
+			if reason != "" {
+				retry = now.Add(time.Minute)
+			}
+			if err := w.queueRepo.DeferLimited(w.ctx, workspace.ID, entry.ID, retry, reason); err != nil {
+				w.logger.WithField("entry_id", entry.ID).Error(fmt.Sprintf("Cannot defer throttled message: %v", err))
+			}
+			return
+		}
 		// Record failure to circuit breaker (only counts provider errors)
 		w.circuitBreaker.RecordFailure(entry.IntegrationID, classifiedErr)
 
@@ -410,6 +427,7 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 		return
 	}
 
+	w.rateLimiter.accepted(entry.IntegrationID)
 	// Record success to reset circuit breaker
 	w.circuitBreaker.RecordSuccess(entry.IntegrationID)
 

@@ -299,3 +299,17 @@ func (mr *MockEmailQueueRepositoryMockRecorder) SetNextRetry(arg0, arg1, arg2, a
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetNextRetry", reflect.TypeOf((*MockEmailQueueRepository)(nil).SetNextRetry), arg0, arg1, arg2, arg3)
 }
+
+// DeferLimited mocks base method.
+func (m *MockEmailQueueRepository) DeferLimited(arg0 context.Context, arg1, arg2 string, arg3 time.Time, arg4 string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeferLimited", arg0, arg1, arg2, arg3, arg4)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeferLimited indicates an expected call of DeferLimited.
+func (mr *MockEmailQueueRepositoryMockRecorder) DeferLimited(arg0, arg1, arg2, arg3, arg4 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeferLimited", reflect.TypeOf((*MockEmailQueueRepository)(nil).DeferLimited), arg0, arg1, arg2, arg3, arg4)
+}

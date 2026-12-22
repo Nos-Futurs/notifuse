@@ -7,6 +7,7 @@ import (
 	"github.com/Notifuse/notifuse/tests/testutil"
 	"github.com/stretchr/testify/require"
 	"testing"
+	"time"
 )
 
 func TestBroadcastTransitions(t *testing.T) {
@@ -88,4 +89,52 @@ func TestBroadcastTransitions(t *testing.T) {
 	require.NoError(t, db.QueryRow("SELECT count(*) FROM message_history WHERE id=$1", msg.ID).Scan(&n))
 	require.Equal(t, 1, n)
 	post("delete", 404)
+}
+
+func TestProviderPressure(t *testing.T) {
+	testutil.SkipIfShort(t)
+	testutil.SetupTestEnvironment()
+	defer testutil.CleanupTestEnvironment()
+	suite := testutil.NewIntegrationTestSuite(t, func(cfg *config.Config) testutil.AppInterface { return app.NewApp(cfg) })
+	defer suite.Cleanup()
+	f := suite.DataFactory
+	ws, err := f.CreateWorkspace()
+	require.NoError(t, err)
+	api := suite.ServerManager.GetApp()
+	q := api.GetEmailQueueRepository()
+	ctx := t.Context()
+	var entries []*domain.EmailQueueEntry
+	for _, provider := range []string{"a", "a", "b"} {
+		bc, err := f.CreateBroadcast(ws.ID, func(b *domain.Broadcast) { b.Status = domain.BroadcastStatusProcessing })
+		require.NoError(t, err)
+		entries = append(entries, testutil.CreateTestEmailQueueEntry(provider, "pressure@example.com", bc.ID, domain.EmailQueueSourceBroadcast))
+	}
+	entries[0].Attempts = 1
+	require.NoError(t, q.Enqueue(ctx, ws.ID, entries))
+	retry := time.Now().Add(time.Minute)
+	require.NoError(t, q.MarkAsProcessing(ctx, ws.ID, entries[0].ID))
+	require.NoError(t, q.DeferLimited(ctx, ws.ID, entries[0].ID, retry, ""))
+	require.Error(t, q.MarkAsProcessing(ctx, ws.ID, entries[0].ID))
+	current, err := q.GetBySourceID(ctx, ws.ID, domain.EmailQueueSourceBroadcast, entries[0].SourceID)
+	require.NoError(t, err)
+	require.Len(t, current, 1)
+	require.Equal(t, 1, current[0].Attempts)
+	require.Equal(t, domain.EmailQueueStatusPending, current[0].Status)
+	require.NoError(t, q.MarkAsProcessing(ctx, ws.ID, entries[1].ID))
+	require.NoError(t, q.DeferLimited(ctx, ws.ID, entries[1].ID, retry, "quota"))
+	for _, entry := range entries {
+		bc, err := api.GetBroadcastRepository().GetBroadcast(ctx, ws.ID, entry.SourceID)
+		require.NoError(t, err)
+		rows, err := q.GetBySourceID(ctx, ws.ID, entry.SourceType, entry.SourceID)
+		require.NoError(t, err)
+		require.Len(t, rows, 1)
+		require.Equal(t, entry.Attempts, rows[0].Attempts)
+		if entry.IntegrationID == "a" {
+			require.Equal(t, domain.BroadcastStatusPaused, bc.Status)
+			require.Equal(t, domain.EmailQueueStatusPaused, rows[0].Status)
+		} else {
+			require.Equal(t, domain.BroadcastStatusProcessing, bc.Status)
+			require.Equal(t, domain.EmailQueueStatusPending, rows[0].Status)
+		}
+	}
 }
