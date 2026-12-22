@@ -15265,3 +15265,15 @@ msgstr "Dimentica disiscrizioni, mancati recapiti e reclami"
 #: src/components/contacts/DeleteContactModal.tsx
 msgid "By default, a keyed address hash preserves these choices for three years if the contact returns."
 msgstr "Per impostazione predefinita, un hash con chiave dell’indirizzo conserva queste scelte per tre anni in caso di ritorno del contatto."
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe this contact?"
+msgstr "Iscrivere di nuovo questo contatto?"
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Confirm that the contact has given fresh consent and the address can receive email."
+msgstr "Conferma che il contatto ha rinnovato il consenso e che l’indirizzo può ricevere email."
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe"
+msgstr "Iscrivi di nuovo"

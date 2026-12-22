@@ -447,6 +447,10 @@ SubscribeToListsRequest:
     - contact
     - list_ids
   properties:
+    resubscribe:
+      type: boolean
+      default: false
+      description: Bearer requests may reactivate an unsubscribed membership with renewed consent. This flag has no effect on public requests, complaints or bounces.
     workspace_id:
       type: string
       description: The ID of the workspace
@@ -771,6 +775,10 @@ UpdateContactListStatusRequest:
     - list_id
     - status
   properties:
+    resubscribe:
+      type: boolean
+      default: false
+      description: Set with active status to confirm renewed consent after an unsubscribe or a resolved bounce. Complaints remain blocked.
     workspace_id:
       type: string
       description: The ID of the workspace

@@ -370,16 +370,11 @@ func TestNotificationCenterService_GetContactPreferences(t *testing.T) {
 			},
 			expectedResp: &domain.ContactPreferencesResponse{
 				Contact: &domain.Contact{
-					Email: validEmail,
-					ContactLists: []*domain.ContactList{
-						{
-							ListID: "list-1",
-							Status: domain.ContactListStatusActive,
-						},
-					},
+					Email:        validEmail,
+					ContactLists: []*domain.ContactList{},
 				},
 				PublicLists:  nil, // Using nil instead of empty slice to match implementation
-				ContactLists: mockContactLists,
+				ContactLists: []*domain.ContactList{},
 				LogoURL:      "https://example.com/logo.png",
 				WebsiteURL:   "https://example.com",
 			},

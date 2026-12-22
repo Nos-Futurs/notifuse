@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -804,6 +805,9 @@ func (e *AddToListNodeExecutor) Execute(ctx context.Context, params NodeExecutio
 	}
 
 	err = e.contactListRepo.AddContactToList(ctx, params.WorkspaceID, contactList)
+	if errors.Is(err, domain.ErrOptOut) {
+		return &NodeExecutionResult{NextNodeID: params.Node.NextNodeID, Status: domain.ContactAutomationStatusActive, Output: buildNodeOutput(domain.NodeTypeAddToList, map[string]any{"list_id": config.ListID, "skipped": true, "reason": "suppressed"})}, nil
+	}
 	if err != nil {
 		// Log but don't fail - contact might already be in list
 		return &NodeExecutionResult{

@@ -328,6 +328,7 @@ type ListStats struct {
 }
 
 type SubscribeToListsRequest struct {
+	Resubscribe bool     `json:"resubscribe,omitempty"`
 	WorkspaceID string   `json:"workspace_id"`
 	Contact     Contact  `json:"contact"`
 	ListIDs     []string `json:"list_ids"`

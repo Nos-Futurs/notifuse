@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"time"
@@ -250,7 +251,17 @@ func (r *GetListsByContactRequest) FromURLParams(queryParams url.Values) (err er
 	return nil
 }
 
+var ErrOptOut = errors.New("contact is suppressed on this list")
+
+type rejoinKey struct{}
+
+func WithResubscription(ctx context.Context) context.Context {
+	return context.WithValue(ctx, rejoinKey{}, true)
+}
+func ResubscriptionRequested(ctx context.Context) bool { return ctx.Value(rejoinKey{}) == true }
+
 type UpdateContactListStatusRequest struct {
+	Resubscribe bool   `json:"resubscribe,omitempty"`
 	WorkspaceID string `json:"workspace_id"`
 	Email       string `json:"email"`
 	ListID      string `json:"list_id"`

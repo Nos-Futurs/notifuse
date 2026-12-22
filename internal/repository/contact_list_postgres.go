@@ -40,8 +40,11 @@ func (r *contactListRepository) AddContactToList(ctx context.Context, workspaceI
 		ON CONFLICT (email, list_id) DO UPDATE
 		SET status = $3, updated_at = $5, deleted_at = NULL
 		WHERE contact_lists.status NOT IN ('bounced', 'complained')
-	`
-	_, err = workspaceDB.ExecContext(ctx, query,
+ `
+	if !domain.ResubscriptionRequested(ctx) && (contactList.Status == domain.ContactListStatusActive || contactList.Status == domain.ContactListStatusPending) {
+		query += " AND contact_lists.status <> 'unsubscribed'"
+	}
+	result, err := workspaceDB.ExecContext(ctx, query,
 		contactList.Email,
 		contactList.ListID,
 		contactList.Status,
@@ -52,6 +55,11 @@ func (r *contactListRepository) AddContactToList(ctx context.Context, workspaceI
 		return fmt.Errorf("failed to add contact to list: %w", err)
 	}
 
+	if n, err := result.RowsAffected(); err != nil {
+		return err
+	} else if n == 0 {
+		return domain.ErrOptOut
+	}
 	return nil
 }
 
@@ -144,7 +152,7 @@ func (r *contactListRepository) ReserveConfirmation(ctx context.Context, workspa
 		return false, err
 	}
 	result, err := db.ExecContext(ctx, `UPDATE contact_lists SET confirmation_requested_at=now()
- WHERE email=$1 AND list_id=$2 AND deleted_at IS NULL AND status='pending'
+ WHERE email=$1 AND list_id=$2 AND deleted_at IS NULL AND status IN ('pending','unsubscribed')
  AND (confirmation_requested_at IS NULL OR confirmation_requested_at <= now() - interval '10 minutes')`, email, listID)
 	if err != nil {
 		return false, err
@@ -268,11 +276,18 @@ func (r *contactListRepository) UpdateContactListStatus(ctx context.Context, wor
 	query := `
 		UPDATE contact_lists
 		SET status = CASE
-            WHEN $1 = 'unsubscribed' AND status IN ('bounced','complained') THEN status
+            WHEN status = 'complained' OR ($1 = 'unsubscribed' AND status = 'bounced') THEN status
             ELSE $1 END, updated_at = $2, deleted_at = CASE WHEN $1 IN ('unsubscribed','complained','bounced') THEN deleted_at ELSE NULL END
 		WHERE email = $3 AND list_id = $4
 	`
 
+	if status == domain.ContactListStatusActive || status == domain.ContactListStatusPending {
+		if status == domain.ContactListStatusActive && domain.ResubscriptionRequested(ctx) {
+			query += " AND status <> 'complained'"
+		} else {
+			query += " AND status NOT IN ('unsubscribed','bounced','complained')"
+		}
+	}
 	result, err := workspaceDB.ExecContext(ctx, query,
 		status,
 		now,

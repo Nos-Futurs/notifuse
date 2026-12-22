@@ -145,7 +145,15 @@ func (h *ContactListHandler) handleUpdateStatus(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	result, err := h.service.UpdateContactListStatus(r.Context(), workspaceID, contactList.Email, contactList.ListID, contactList.Status)
+	ctx := r.Context()
+	if req.Resubscribe && contactList.Status == domain.ContactListStatusActive {
+		ctx = domain.WithResubscription(ctx)
+	}
+	result, err := h.service.UpdateContactListStatus(ctx, workspaceID, contactList.Email, contactList.ListID, contactList.Status)
+	if errors.Is(err, domain.ErrOptOut) {
+		WriteJSONError(w, err.Error(), http.StatusConflict)
+		return
+	}
 	if err != nil {
 		if writeServiceError(w, err, "You do not have access to this workspace") {
 			return

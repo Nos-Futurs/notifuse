@@ -18,8 +18,9 @@ type key struct{}
 type identity struct{ actor, kind, name, workspace string }
 type scope struct {
 	sync.Mutex
-	id        identity
-	ambiguous bool
+	id           identity
+	ambiguous    bool
+	resubscribed bool
 }
 
 // Bind is called only after the service has verified workspace membership.
@@ -37,6 +38,15 @@ func Bind(ctx context.Context, actor, kind, name, workspace string) {
 	s.id = id
 }
 
+// Resubscribed marks a successful explicit change to a previously suppressed membership.
+func Resubscribed(ctx context.Context) {
+	if s, _ := ctx.Value(key{}).(*scope); s != nil {
+		s.Lock()
+		s.resubscribed = true
+		s.Unlock()
+	}
+}
+
 func Record(db *sql.DB, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if db == nil || !strings.HasPrefix(r.URL.Path, "/api/") || r.Method == http.MethodOptions {
@@ -47,12 +57,15 @@ func Record(db *sql.DB, next http.Handler) http.Handler {
 		request := r.WithContext(context.WithValue(r.Context(), key{}, s))
 		metrics := httpsnoop.CaptureMetrics(next, w, request)
 		s.Lock()
-		id, ambiguous := s.id, s.ambiguous
+		id, ambiguous, restored := s.id, s.ambiguous, s.resubscribed
 		s.Unlock()
 		if ambiguous || id.workspace == "" || request.Pattern == "" {
 			return
 		}
 		action := strings.TrimPrefix(request.Pattern, "/api/")
+		if restored {
+			action = strings.SplitN(action, ".", 2)[0] + ".resubscribe"
+		}
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 2*time.Second)
 		defer cancel()
 		reqID := w.Header().Get("X-Request-ID")

@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
+	"github.com/Notifuse/notifuse/internal/audit"
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/pkg/cache"
 	"github.com/Notifuse/notifuse/pkg/disposable_emails"
@@ -296,6 +298,29 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 		isAuthenticated = true
 	}
 
+	// get the lists
+	lists, err := s.repo.GetLists(ctx, workspace.ID)
+	if err != nil {
+		s.logger.WithField("list_ids", payload.ListIDs).Error(fmt.Sprintf("Failed to get lists: %v", err))
+		return nil, fmt.Errorf("failed to get lists: %w", err)
+	}
+
+	byID := make(map[string]*domain.List, len(lists))
+	for _, list := range lists {
+		if list.DeletedAt == nil {
+			byID[list.ID] = list
+		}
+	}
+	for _, id := range payload.ListIDs {
+		list := byID[id]
+		if list == nil {
+			return nil, &domain.ErrListNotFound{Message: fmt.Sprintf("list %s not found", id)}
+		}
+		if !list.IsPublic && !hasBearerToken {
+			return nil, fmt.Errorf("list is not public")
+		}
+	}
+
 	// if the contact is not authenticated we only allow inserting the contact to avoid public frontend injections
 	canUpsert := true
 	if !isAuthenticated {
@@ -305,6 +330,26 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 		}
 	}
 
+	// A bearer request may edit a contact only if at least one requested
+	// membership can accept it. Reuse these reads below.
+	histories := make(map[string]*domain.ContactList)
+	if hasBearerToken && len(payload.ListIDs) > 0 {
+		canUpsert = false
+		for _, id := range payload.ListIDs {
+			if _, seen := histories[id]; seen {
+				continue
+			}
+			previous, lookupErr := s.contactListRepo.SubscriptionHistory(ctx, workspace.ID, payload.Contact.Email, id)
+			var missing *domain.ErrContactListNotFound
+			if lookupErr != nil && !errors.As(lookupErr, &missing) {
+				return nil, fmt.Errorf("failed to check existing subscription: %w", lookupErr)
+			}
+			histories[id] = previous
+			if previous == nil || (!domain.IsTerminalContactListStatus(previous.Status) && (previous.Status != domain.ContactListStatusUnsubscribed || payload.Resubscribe)) {
+				canUpsert = true
+			}
+		}
+	}
 	if canUpsert {
 		// upsert the contact
 		_, err = s.contactRepo.UpsertContact(ctx, workspace.ID, &payload.Contact)
@@ -312,13 +357,6 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 			s.logger.WithField("email", payload.Contact.Email).Error(fmt.Sprintf("Failed to upsert contact: %v", err))
 			return nil, fmt.Errorf("failed to upsert contact: %w", err)
 		}
-	}
-
-	// get the lists
-	lists, err := s.repo.GetLists(ctx, workspace.ID)
-	if err != nil {
-		s.logger.WithField("list_ids", payload.ListIDs).Error(fmt.Sprintf("Failed to get lists: %v", err))
-		return nil, fmt.Errorf("failed to get lists: %w", err)
 	}
 
 	// One entry per requested list, in the order they were asked for.
@@ -331,37 +369,15 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 		}
 		seen[listID] = true
 
-		var list *domain.List
-		for _, l := range lists {
-			if l.ID == listID {
-				list = l
-				break
-			}
-		}
-
-		if list == nil {
-			s.logger.WithField("list_id", listID).Error("List not found")
-			// Typed, so the handler can answer 404 and name the list. A Zap or a
-			// script outliving the list it points at is the ordinary way here, and
-			// an untyped error made that an unexplained 500.
-			return nil, &domain.ErrListNotFound{Message: fmt.Sprintf("list %s not found", listID)}
-		}
-
-		// reject if the list is not public and the request is not authenticated
-		// (authenticated = bearer token OR valid HMAC from notification center)
-		if !list.IsPublic && !isAuthenticated {
-			return nil, fmt.Errorf("list is not public")
-		}
-
-		// Check existing subscription status to prevent overwriting
-		existingCL, err := s.contactListRepo.SubscriptionHistory(ctx, workspace.ID, payload.Contact.Email, listID)
-		if err != nil {
-			if _, ok := err.(*domain.ErrContactListNotFound); !ok {
+		list := byID[listID]
+		existingCL, loaded := histories[listID]
+		if !loaded {
+			existingCL, err = s.contactListRepo.SubscriptionHistory(ctx, workspace.ID, payload.Contact.Email, listID)
+			var missing *domain.ErrContactListNotFound
+			if err != nil && !errors.As(err, &missing) {
 				return nil, fmt.Errorf("failed to check existing subscription: %w", err)
 			}
-			// Not found — proceed as new subscription
 		}
-
 		skipDBWrite := false
 		forceDoubleOptin := false
 
@@ -393,8 +409,15 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 				results = append(results, membershipResult(existingCL, list.Name))
 				continue
 			case domain.ContactListStatusUnsubscribed:
-				// Allow re-subscribe — force double opt-in for compliance
-				forceDoubleOptin = true
+				if hasBearerToken && !payload.Resubscribe {
+					results = append(results, membershipResult(existingCL, list.Name))
+					continue
+				}
+				if !isAuthenticated {
+					// Send a confirmation, but keep the opt-out until the signed link is accepted.
+					skipDBWrite = true
+					forceDoubleOptin = true
+				}
 			}
 		}
 
@@ -415,7 +438,19 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 
 		if !skipDBWrite {
 			// Subscribe to the list
-			err = s.contactListRepo.AddContactToList(ctx, workspace.ID, contactList)
+			writeCtx := ctx
+			if isAuthenticated && (!hasBearerToken || payload.Resubscribe) {
+				writeCtx = domain.WithResubscription(ctx)
+			}
+			err = s.contactListRepo.AddContactToList(writeCtx, workspace.ID, contactList)
+			if errors.Is(err, domain.ErrOptOut) {
+				current, getErr := s.contactListRepo.SubscriptionHistory(ctx, workspace.ID, payload.Contact.Email, listID)
+				if getErr != nil {
+					return nil, getErr
+				}
+				results = append(results, membershipResult(current, list.Name))
+				continue
+			}
 			if err != nil {
 				// codecov:ignore:start
 				s.logger.WithField("email", contactList.Email).
@@ -423,6 +458,9 @@ func (s *ListService) SubscribeToListsWithResults(ctx context.Context, payload *
 					Error(fmt.Sprintf("Failed to subscribe to list: %v", err))
 				// codecov:ignore:end
 				return nil, fmt.Errorf("failed to subscribe to list: %w", err)
+			}
+			if hasBearerToken && existingCL != nil && existingCL.Status == domain.ContactListStatusUnsubscribed && payload.Resubscribe {
+				audit.Resubscribed(ctx)
 			}
 		}
 

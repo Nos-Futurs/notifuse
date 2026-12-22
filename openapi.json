@@ -1846,6 +1846,9 @@
               }
             }
           },
+          "409": {
+            "description": "The requested change conflicts with a prior opt-out, bounce or complaint."
+          },
           "500": {
             "description": "Internal server error",
             "content": {
@@ -4654,7 +4657,7 @@
     "/subscribe": {
       "post": {
         "summary": "Subscribe to email lists",
-        "description": "Subscribe a contact to one or more email lists. This is a public endpoint that doesn't require authentication.\n\n**Important:** For unauthenticated requests, only **public lists** can be subscribed to. To subscribe to private lists, you can either:\n- Provide a valid `email_hmac` in the contact object (used by the notification center for re-subscribing after unsubscribing)\n- Use the authenticated `/api/lists.subscribe` endpoint with a bearer token\n\nIf the list has double opt-in enabled, a confirmation email will be sent.\n",
+        "description": "Subscribe a contact to one or more email lists. This is a public endpoint that doesn't require authentication.\n\nOnly public lists can be joined here, even with a valid `email_hmac`. Use the bearer-authenticated lists.subscribe endpoint for private lists.\nA previously unsubscribed contact stays unsubscribed until they confirm using a signed link. Confirmation requests are limited to one per address and list every ten minutes.\n",
         "operationId": "subscribeToLists",
         "security": [],
         "requestBody": {
@@ -4736,7 +4739,7 @@
     "/api/lists.subscribe": {
       "post": {
         "summary": "Subscribe to email lists (authenticated)",
-        "description": "Subscribe a contact to one or more email lists. This is an authenticated endpoint that requires a bearer token.\n\nUnlike the public `/subscribe` endpoint, this endpoint can subscribe contacts to **any list** (public or private) as long as the authenticated user has write permission on lists.\n\n**Note:** Double opt-in is bypassed for authenticated requests. Contacts are immediately set to `active` status regardless of the list's double opt-in setting. This allows administrators to manually add contacts without requiring email confirmation.\n",
+        "description": "Subscribe a contact to one or more email lists. This is an authenticated endpoint that requires a bearer token.\n\nUnlike the public `/subscribe` endpoint, this endpoint can subscribe contacts to **any list** (public or private) as long as the authenticated user has write permission on lists.\n\nNew memberships become active immediately. Existing unsubscribes are preserved unless the caller confirms fresh consent with `resubscribe: true`. Bounces and complaints always remain suppressed here.\n",
         "operationId": "subscribeToListsAuthenticated",
         "security": [
           {
@@ -7145,6 +7148,11 @@
           "list_ids"
         ],
         "properties": {
+          "resubscribe": {
+            "type": "boolean",
+            "default": false,
+            "description": "Bearer requests may reactivate an unsubscribed membership with renewed consent. This flag has no effect on public requests, complaints or bounces."
+          },
           "workspace_id": {
             "type": "string",
             "description": "The ID of the workspace",
@@ -7551,6 +7559,11 @@
           "status"
         ],
         "properties": {
+          "resubscribe": {
+            "type": "boolean",
+            "default": false,
+            "description": "Set with active status to confirm renewed consent after an unsubscribe or a resolved bounce. Complaints remain blocked."
+          },
           "workspace_id": {
             "type": "string",
             "description": "The ID of the workspace",

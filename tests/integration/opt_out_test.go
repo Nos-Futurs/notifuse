@@ -68,4 +68,60 @@ func TestOptOutRetention(t *testing.T) {
 		require.NoError(t, db.QueryRow("SELECT count(*) FROM contact_opt_outs").Scan(&count))
 		require.Zero(t, count)
 	}
+
+	u, err := f.CreateUser()
+	require.NoError(t, err)
+	require.NoError(t, f.AddUserToWorkspace(u.ID, ws.ID, "owner"))
+	client := suite.APIClient
+	require.NoError(t, client.Login(u.Email, "password"))
+	client.SetWorkspaceID(ws.ID)
+	for _, initial := range []domain.ContactListStatus{"unsubscribed", "bounced", "complained"} {
+		c, err := f.CreateContact(ws.ID, func(c *domain.Contact) { c.Email = string(initial) + "@example.org" })
+		require.NoError(t, err)
+		_, err = f.CreateContactList(ws.ID, func(m *domain.ContactList) { m.ListID = list.ID; m.Email = c.Email; m.Status = initial })
+		require.NoError(t, err)
+		if initial == "complained" {
+			require.NoError(t, members.UpdateContactListStatus(ctx, ws.ID, c.Email, list.ID, "bounced"))
+		}
+		require.NoError(t, members.BulkAddContactsToLists(ctx, ws.ID, []string{c.Email}, []string{list.ID}, "active"))
+		require.ErrorIs(t, members.AddContactToList(ctx, ws.ID, &domain.ContactList{ListID: list.ID, Email: c.Email, Status: "active"}), domain.ErrOptOut)
+		check := func(expected domain.ContactListStatus) {
+			m, err := members.SubscriptionHistory(ctx, ws.ID, c.Email, list.ID)
+			require.NoError(t, err)
+			require.Equal(t, expected, m.Status)
+		}
+		restore := func(flag bool, want int) {
+			res, err := client.Post("/api/contactLists.updateStatus", map[string]any{"workspace_id": ws.ID, "email": c.Email, "list_id": list.ID, "status": "active", "resubscribe": flag})
+			require.NoError(t, err)
+			res.Body.Close()
+			require.Equal(t, want, res.StatusCode)
+		}
+		restore(false, 409)
+		check(initial)
+		for _, explicit := range []bool{false, true} {
+			res, err := client.Post("/api/lists.subscribe", map[string]any{"workspace_id": ws.ID, "contact": map[string]string{"email": c.Email, "first_name": "overwritten"}, "list_ids": []string{list.ID}, "resubscribe": explicit})
+			require.NoError(t, err)
+			res.Body.Close()
+			require.Equal(t, 200, res.StatusCode)
+			if explicit && initial == "unsubscribed" {
+				check("active")
+			} else {
+				check(initial)
+				var changed bool
+				require.NoError(t, db.QueryRow("SELECT COALESCE(first_name='overwritten',false) FROM contacts WHERE email=$1", c.Email).Scan(&changed))
+				require.False(t, changed)
+			}
+		}
+		if initial == "bounced" {
+			restore(true, 200)
+			check("active")
+		}
+		if initial == "complained" {
+			restore(true, 409)
+			check(initial)
+		}
+	}
+	var recorded int
+	require.NoError(t, suite.DBManager.GetDB().QueryRow("SELECT count(*) FROM audit_logs WHERE workspace_id=$1 AND action IN ('lists.resubscribe','contactLists.resubscribe')", ws.ID).Scan(&recorded))
+	require.Equal(t, 2, recorded)
 }

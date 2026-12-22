@@ -1,6 +1,7 @@
 import React from 'react'
 import {
   Drawer,
+  Grid,
   Space,
   Tag,
   Typography,
@@ -95,7 +96,8 @@ export function ContactDetailsDrawer({
   // Internal drawer visibility state
   const [internalVisible, setInternalVisible] = React.useState(false)
   const [gravatarUrl, setGravatarUrl] = React.useState<string>('')
-  const { message: messageApi } = App.useApp()
+  const compact = !Grid.useBreakpoint().lg
+  const { message: messageApi, modal } = App.useApp()
 
   // Determine if drawer is visible (either controlled externally or internally)
   const isVisible = externalVisible !== undefined ? externalVisible : internalVisible
@@ -377,6 +379,22 @@ export function ContactDetailsDrawer({
     statusForm.setFieldsValue({
       status: list.status
     })
+    if (list.status === 'unsubscribed' || list.status === 'bounced') {
+      modal.confirm({
+        title: t`Resubscribe this contact?`,
+        content: t`Confirm that the contact has given fresh consent and the address can receive email.`,
+        okText: t`Resubscribe`,
+        onOk: () =>
+          updateStatusMutation.mutateAsync({
+            workspace_id: workspace.id,
+            email: contactEmail,
+            list_id: list.list_id,
+            status: 'active',
+            resubscribe: true
+          })
+      })
+      return
+    }
     setStatusModalVisible(true)
   }
 
@@ -621,7 +639,7 @@ export function ContactDetailsDrawer({
 
       <Drawer
         title={t`Contact Details`}
-        size={1200}
+        size={compact ? '100%' : 1200}
         placement="right"
         className="drawer-body-no-padding"
         onClose={handleClose}
@@ -637,14 +655,13 @@ export function ContactDetailsDrawer({
           </Tooltip>
         }
       >
-        <div className="flex h-full">
-          {/* Left column - Contact Details (400px fixed width) */}
+        <div className={compact ? 'h-full overflow-y-auto' : 'flex h-full'}>
           <div
-            className="bg-gray-50 overflow-y-auto h-full"
+            className={compact ? 'bg-gray-50' : 'bg-gray-50 overflow-y-auto h-full'}
             style={{
-              width: '400px',
-              minWidth: '400px',
-              maxWidth: '400px',
+              width: compact ? '100%' : 400,
+              flexShrink: 0,
+              overflowWrap: 'anywhere',
               borderRight: '1px solid #f0f0f0'
             }}
           >
@@ -942,9 +959,9 @@ export function ContactDetailsDrawer({
           </div>
 
           {/* Right column - Timeline and Message History (remaining space) */}
-          <div className="flex-1 p-8 overflow-y-auto h-full">
+          <div className={compact ? 'p-3' : 'flex-1 min-w-0 p-8 overflow-y-auto h-full'}>
             {/* List subscriptions with action buttons */}
-            <div className="flex justify-between items-center mb-3">
+            <div className="flex flex-wrap gap-2 justify-between items-center mb-3">
               <Title level={5} style={{ margin: 0 }}>
                 {t`List Subscriptions`}
               </Title>
@@ -993,6 +1010,7 @@ export function ContactDetailsDrawer({
                     title: t`Subscribed on`,
                     dataIndex: 'created_at',
                     key: 'created_at',
+                    hidden: compact,
                     width: '30%',
                     render: (date: string) => {
                       if (!date) return '-'
@@ -1009,16 +1027,19 @@ export function ContactDetailsDrawer({
                   {
                     title: '',
                     key: 'actions',
-                    width: '20%',
+                    width: compact ? undefined : '20%',
                     render: (_: unknown, record: ContactListWithName) => (
                       <Button
                         size="small"
+                        disabled={record.status === 'complained'}
                         onClick={() => openStatusModal(record)}
                         loading={
                           updateStatusMutation.isPending && selectedList?.list_id === record.list_id
                         }
                       >
-                        {t`Change Status`}
+                        {record.status === 'unsubscribed' || record.status === 'bounced'
+                          ? t`Resubscribe`
+                          : t`Change Status`}
                       </Button>
                     )
                   }

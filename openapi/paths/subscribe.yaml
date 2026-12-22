@@ -4,11 +4,8 @@
     description: |
       Subscribe a contact to one or more email lists. This is a public endpoint that doesn't require authentication.
 
-      **Important:** For unauthenticated requests, only **public lists** can be subscribed to. To subscribe to private lists, you can either:
-      - Provide a valid `email_hmac` in the contact object (used by the notification center for re-subscribing after unsubscribing)
-      - Use the authenticated `/api/lists.subscribe` endpoint with a bearer token
-
-      If the list has double opt-in enabled, a confirmation email will be sent.
+      Only public lists can be joined here, even with a valid `email_hmac`. Use the bearer-authenticated lists.subscribe endpoint for private lists.
+      A previously unsubscribed contact stays unsubscribed until they confirm using a signed link. Confirmation requests are limited to one per address and list every ten minutes.
     operationId: subscribeToLists
     security: []
     requestBody:
@@ -65,7 +62,7 @@
 
       Unlike the public `/subscribe` endpoint, this endpoint can subscribe contacts to **any list** (public or private) as long as the authenticated user has write permission on lists.
 
-      **Note:** Double opt-in is bypassed for authenticated requests. Contacts are immediately set to `active` status regardless of the list's double opt-in setting. This allows administrators to manually add contacts without requiring email confirmation.
+      New memberships become active immediately. Existing unsubscribes are preserved unless the caller confirms fresh consent with `resubscribe: true`. Bounces and complaints always remain suppressed here.
     operationId: subscribeToListsAuthenticated
     security:
       - BearerAuth: []

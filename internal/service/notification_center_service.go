@@ -76,6 +76,24 @@ func (s *NotificationCenterService) GetContactPreferences(ctx context.Context, w
 		}
 	}
 
+	visible := make(map[string]bool, len(lists))
+	for _, list := range lists {
+		if list.DeletedAt == nil {
+			visible[list.ID] = list.IsPublic
+		}
+	}
+	filtered := make([]*domain.ContactList, 0, len(contact.ContactLists))
+	for _, m := range contact.ContactLists {
+		if m == nil || m.DeletedAt != nil {
+			continue
+		}
+		if public, exists := visible[m.ListID]; exists && (public || m.Status == domain.ContactListStatusActive) {
+			filtered = append(filtered, m)
+		}
+	}
+	copyContact := *contact
+	copyContact.ContactLists = filtered
+	contact = &copyContact
 	return &domain.ContactPreferencesResponse{
 		Contact:      contact,
 		PublicLists:  publicLists,

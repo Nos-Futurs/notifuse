@@ -21,6 +21,8 @@
           application/json:
             schema:
               $ref: '../components/schemas/contact.yaml#/UpdateContactListStatusResponse'
+      '409':
+        description: The requested change conflicts with a prior opt-out, bounce or complaint.
       '400':
         description: Bad request - validation failed
         content:

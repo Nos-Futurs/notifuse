@@ -15265,3 +15265,15 @@ msgstr "Oublier les désabonnements, les rebonds et les plaintes"
 #: src/components/contacts/DeleteContactModal.tsx
 msgid "By default, a keyed address hash preserves these choices for three years if the contact returns."
 msgstr "Par défaut, une empreinte de l’adresse calculée avec une clé conserve ces choix pendant trois ans si le contact revient."
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe this contact?"
+msgstr "Réabonner ce contact ?"
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Confirm that the contact has given fresh consent and the address can receive email."
+msgstr "Confirmez que le contact a renouvelé son consentement et que son adresse peut recevoir des e-mails."
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe"
+msgstr "Réabonner"

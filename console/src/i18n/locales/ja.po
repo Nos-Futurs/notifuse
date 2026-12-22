@@ -15265,3 +15265,15 @@ msgstr "配信停止、バウンス、苦情の記録も削除する"
 #: src/components/contacts/DeleteContactModal.tsx
 msgid "By default, a keyed address hash preserves these choices for three years if the contact returns."
 msgstr "通常は連絡先の再登録に備え、アドレスの鍵付きハッシュでこれらの設定を3年間保持します。"
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe this contact?"
+msgstr "この連絡先を再登録しますか？"
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Confirm that the contact has given fresh consent and the address can receive email."
+msgstr "再度同意を得たことと、メールを受信できるアドレスであることを確認してください。"
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe"
+msgstr "再登録"

@@ -28,6 +28,7 @@ export interface GetListsByContactRequest {
 }
 
 export interface UpdateContactListStatusRequest {
+  resubscribe?: boolean
   workspace_id: string
   email: string
   list_id: string

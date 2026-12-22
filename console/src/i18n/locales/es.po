@@ -15265,3 +15265,15 @@ msgstr "Olvidar bajas, rebotes y quejas"
 #: src/components/contacts/DeleteContactModal.tsx
 msgid "By default, a keyed address hash preserves these choices for three years if the contact returns."
 msgstr "Por defecto, una huella de la dirección calculada con una clave conserva estas opciones durante tres años si el contacto vuelve."
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe this contact?"
+msgstr "¿Volver a suscribir a este contacto?"
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Confirm that the contact has given fresh consent and the address can receive email."
+msgstr "Confirma que el contacto ha renovado su consentimiento y que la dirección puede recibir correos."
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe"
+msgstr "Volver a suscribir"

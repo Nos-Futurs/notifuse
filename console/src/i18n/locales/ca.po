@@ -15265,3 +15265,15 @@ msgstr "Oblida les baixes, els rebots i les queixes"
 #: src/components/contacts/DeleteContactModal.tsx
 msgid "By default, a keyed address hash preserves these choices for three years if the contact returns."
 msgstr "Per defecte, una empremta de l’adreça calculada amb una clau conserva aquestes opcions durant tres anys si el contacte torna."
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe this contact?"
+msgstr "Vols tornar a subscriure aquest contacte?"
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Confirm that the contact has given fresh consent and the address can receive email."
+msgstr "Confirma que el contacte ha renovat el consentiment i que l’adreça pot rebre correus."
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe"
+msgstr "Torna a subscriure"

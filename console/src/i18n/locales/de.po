@@ -15265,3 +15265,15 @@ msgstr "Abmeldungen, Rückläufer und Beschwerden vergessen"
 #: src/components/contacts/DeleteContactModal.tsx
 msgid "By default, a keyed address hash preserves these choices for three years if the contact returns."
 msgstr "Ein mit einem Schlüssel erzeugter Hash der Adresse speichert diese Angaben drei Jahre lang für den Fall einer Rückkehr."
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe this contact?"
+msgstr "Kontakt erneut anmelden?"
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Confirm that the contact has given fresh consent and the address can receive email."
+msgstr "Bestätige, dass der Kontakt erneut zugestimmt hat und die Adresse E-Mails empfangen kann."
+
+#: src/components/contacts/ContactDetailsDrawer.tsx
+msgid "Resubscribe"
+msgstr "Erneut anmelden"

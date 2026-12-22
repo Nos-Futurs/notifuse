@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/Notifuse/notifuse/internal/audit"
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/pkg/logger"
 )
@@ -175,7 +176,7 @@ func (s *ContactListService) UpdateContactListStatus(ctx context.Context, worksp
 		)
 	}
 
-	_, err = s.repo.GetContactListByIDs(ctx, workspaceID, email, listID)
+	membership, err := s.repo.GetContactListByIDs(ctx, workspaceID, email, listID)
 	if err != nil {
 		// If contact is not in the list, return success with message
 		if _, ok := err.(*domain.ErrContactListNotFound); ok {
@@ -191,6 +192,12 @@ func (s *ContactListService) UpdateContactListStatus(ctx context.Context, worksp
 		return nil, fmt.Errorf("contact list not found: %w", err)
 	}
 
+	if membership != nil && (status == domain.ContactListStatusPending || status == domain.ContactListStatusActive) {
+		allow := status == domain.ContactListStatusActive && domain.ResubscriptionRequested(ctx)
+		if membership.Status == domain.ContactListStatusComplained || !allow && (membership.Status == domain.ContactListStatusBounced || membership.Status == domain.ContactListStatusUnsubscribed) {
+			return nil, domain.ErrOptOut
+		}
+	}
 	if err := s.repo.UpdateContactListStatus(ctx, workspaceID, email, listID, status); err != nil {
 		s.logger.WithField("email", email).
 			WithField("list_id", listID).
@@ -198,6 +205,9 @@ func (s *ContactListService) UpdateContactListStatus(ctx context.Context, worksp
 		return nil, fmt.Errorf("failed to update contact list status: %w", err)
 	}
 
+	if membership != nil && status == domain.ContactListStatusActive && (membership.Status == domain.ContactListStatusUnsubscribed || membership.Status == domain.ContactListStatusBounced) {
+		audit.Resubscribed(ctx)
+	}
 	return &domain.UpdateContactListStatusResult{
 		Success: true,
 		Message: "status updated successfully",
