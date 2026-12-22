@@ -2547,7 +2547,7 @@ func TestFillTimeSeriesGaps(t *testing.T) {
 			},
 			expectedData: []map[string]interface{}{
 				{"count": 10, "category": "A", "created_at_day": "2024-01-01T00:00:00Z"},
-				{"count": 0, "category": "", "created_at_day": "2024-01-02T00:00:00Z"},
+				{"count": 0, "category": "A", "created_at_day": "2024-01-02T00:00:00Z"},
 			},
 			description: "Should handle dimensions in gap filling",
 		},

@@ -1,9 +1,13 @@
 package http
 
 import (
+	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
+	"github.com/lib/pq"
+	"io"
 	"net/http"
+	"time"
 
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/internal/http/middleware"
@@ -61,8 +65,13 @@ func (h *AnalyticsHandler) handleQuery(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req AnalyticsQueryRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		h.logger.WithField("error", err.Error()).Error("Failed to decode analytics query request")
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		h.writeErrorResponse(w, http.StatusRequestEntityTooLarge, "Query body exceeds 1 MiB")
+		return
+	}
+	if err != nil || json.Unmarshal(body, &req) != nil {
 		h.writeErrorResponse(w, http.StatusBadRequest, "Invalid request payload")
 		return
 	}
@@ -74,13 +83,26 @@ func (h *AnalyticsHandler) handleQuery(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Execute the query
-	response, err := h.service.Query(r.Context(), req.WorkspaceID, req.Query)
+	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
+	defer cancel()
+	response, err := h.service.Query(ctx, req.WorkspaceID, req.Query)
 	if err != nil {
 		h.logger.WithField("workspace_id", req.WorkspaceID).WithField("error", err.Error()).Error("Analytics query failed")
 		if writeServiceError(w, err, "You do not have access to this workspace") {
 			return
 		}
-		h.writeErrorResponse(w, http.StatusInternalServerError, fmt.Sprintf("Query failed: %v", err))
+		var invalid *analytics.InputError
+		var dbErr *pq.Error
+		switch {
+		case errors.As(err, &invalid):
+			h.writeErrorResponse(w, 400, invalid.Error())
+		case errors.Is(ctx.Err(), context.DeadlineExceeded), errors.Is(err, context.DeadlineExceeded):
+			h.writeErrorResponse(w, 504, "Query timed out. Narrow the date range or add filters.")
+		case errors.As(err, &dbErr) && (dbErr.Code.Class() == "22" || dbErr.Code == "42883"):
+			h.writeErrorResponse(w, 400, "Check the filter operators and values against the dimension types.")
+		default:
+			h.writeErrorResponse(w, 500, "Query failed")
+		}
 		return
 	}
 
@@ -115,7 +137,7 @@ func (h *AnalyticsHandler) handleGetSchemas(w http.ResponseWriter, r *http.Reque
 		if writeServiceError(w, err, "You do not have access to this workspace") {
 			return
 		}
-		h.writeErrorResponse(w, http.StatusInternalServerError, fmt.Sprintf("Failed to get schemas: %v", err))
+		h.writeErrorResponse(w, http.StatusInternalServerError, "Failed to get schemas")
 		return
 	}
 

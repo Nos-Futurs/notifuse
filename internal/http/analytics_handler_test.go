@@ -160,7 +160,7 @@ func TestAnalyticsHandler_handleQuery(t *testing.T) {
 					Return((*analytics.Response)(nil), assert.AnError)
 			},
 			expectedStatus: http.StatusInternalServerError,
-			expectedError:  "Query failed:",
+			expectedError:  "Query failed",
 		},
 	}
 
@@ -294,7 +294,7 @@ func TestAnalyticsHandler_handleGetSchemas(t *testing.T) {
 					Return((map[string]analytics.SchemaDefinition)(nil), assert.AnError)
 			},
 			expectedStatus: http.StatusInternalServerError,
-			expectedError:  "Failed to get schemas:",
+			expectedError:  "Failed to get schemas",
 		},
 	}
 
@@ -492,10 +492,9 @@ func TestAnalyticsHandler_Integration(t *testing.T) {
 
 	// Verify meta
 	meta := responseData["meta"].(map[string]interface{})
-	assert.Contains(t, meta["query"].(string), "SELECT")
-	assert.Contains(t, meta["query"].(string), "message_history")
-
-	// Expectations are automatically verified by gomock
+	assert.NotContains(t, meta, "query")
+	assert.NotContains(t, meta, "params")
+	assert.NotContains(t, meta, "executionTime")
 }
 
 // Denials must reach the client as 403. The handler previously mapped every
@@ -572,4 +571,13 @@ func TestAnalyticsHandler_DenialsAnswer403(t *testing.T) {
 
 		assert.Equal(t, http.StatusInternalServerError, w.Code)
 	})
+}
+
+func TestAnalyticsBodyBound(t *testing.T) {
+	svc := mocks.NewMockAnalyticsService(gomock.NewController(t))
+	h := NewAnalyticsHandler(svc, func() ([]byte, error) { return nil, nil }, logger.NewLogger())
+	body := append([]byte(`{"workspace_id":"test"}`), bytes.Repeat([]byte(" "), 1<<20)...)
+	w := httptest.NewRecorder()
+	h.handleQuery(w, httptest.NewRequest(http.MethodPost, "/api/analytics.query", bytes.NewReader(body)))
+	require.Equal(t, 413, w.Code)
 }

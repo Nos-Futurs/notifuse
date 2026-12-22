@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
+	"github.com/Notifuse/notifuse/pkg/database"
 	"io"
 	"net"
 	"net/http"
@@ -473,6 +474,8 @@ func SetupTestEnvironment() {
 
 // CleanupTestEnvironment cleans up test environment variables and connections
 func CleanupTestEnvironment() {
+	// A later suite must not reuse the previous server’s closed registration database.
+	database.ResetConnectionManager()
 	// Clean up the global connection pool to prevent connection leaks between tests
 	CleanupAllTestConnections()
 

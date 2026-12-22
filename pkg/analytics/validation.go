@@ -2,6 +2,8 @@ package analytics
 
 import (
 	"errors"
+	"math"
+	"strconv"
 	"time"
 )
 
@@ -30,6 +32,15 @@ func DefaultValidate(query Query, schemas map[string]SchemaDefinition) error {
 		}
 	}
 
+	if len(query.TimeDimensions) > 1 {
+		return errors.New("select only one time dimension")
+	}
+	if query.Timezone != nil && *query.Timezone == "Local" {
+		return ErrInvalidTimezone
+	}
+	if query.Limit != nil && *query.Limit > maxRows {
+		return tooManyRows
+	}
 	// Validate time dimensions
 	for _, timeDim := range query.TimeDimensions {
 		// Check if dimension exists
@@ -37,6 +48,9 @@ func DefaultValidate(query Query, schemas map[string]SchemaDefinition) error {
 			return ErrUnsupportedDimension
 		}
 
+		if schema.Dimensions[timeDim.Dimension].Type != "time" {
+			return errors.New("select a time dimension for timeDimensions")
+		}
 		// Check granularity
 		validGranularities := map[string]bool{
 			"hour": true, "day": true, "week": true, "month": true, "year": true,
@@ -44,13 +58,27 @@ func DefaultValidate(query Query, schemas map[string]SchemaDefinition) error {
 		if !validGranularities[timeDim.Granularity] {
 			return ErrUnsupportedGranularity
 		}
+		if timeDim.DateRange != nil {
+			start, end, err := seriesBounds(timeDim, query.GetDefaultTimezone())
+			if err != nil {
+				return err
+			}
+			if timeDim.Granularity == "hour" && end.Sub(start) >= time.Hour*maxRows || timeDim.Granularity == "day" && end.Sub(start) >= 24*time.Hour*maxRows {
+				return tooManyRows
+			}
+			if (timeDim.Granularity == "week" || timeDim.Granularity == "month") && len(generateTimeRange(start, end, timeDim.Granularity)) > maxRows {
+				return tooManyRows
+			}
+		}
 	}
 
 	// Validate filters
 	for _, filter := range query.Filters {
 		// Check if dimension exists
 		if _, exists := schema.Dimensions[filter.Member]; !exists {
-			// Also check measures for filters
+			if _, ok := schema.Measures[filter.Member]; ok {
+				return errors.New("use having to filter measures")
+			}
 			if _, exists := schema.Measures[filter.Member]; !exists {
 				return ErrUnsupportedDimension
 			}
@@ -68,6 +96,9 @@ func DefaultValidate(query Query, schemas map[string]SchemaDefinition) error {
 			return ErrUnsupportedOperator
 		}
 
+		if err := validateValues(filter, schema.Dimensions[filter.Member].Type); err != nil {
+			return err
+		}
 		// Check values (allow empty values for set/notSet operators)
 		if len(filter.Values) == 0 && filter.Operator != "set" && filter.Operator != "notSet" {
 			return errors.New("filter values cannot be empty")
@@ -85,6 +116,9 @@ func DefaultValidate(query Query, schemas map[string]SchemaDefinition) error {
 		}
 		if !validHavingOperators[having.Operator] {
 			return ErrUnsupportedOperator
+		}
+		if err := validateValues(having, "number"); err != nil {
+			return err
 		}
 		if len(having.Values) == 0 {
 			return errors.New("having values cannot be empty")
@@ -123,4 +157,74 @@ func DefaultValidate(query Query, schemas map[string]SchemaDefinition) error {
 // Validate validates the analytics query using the default validation logic
 func (q *Query) Validate(schemas map[string]SchemaDefinition) error {
 	return DefaultValidate(*q, schemas)
+}
+
+const maxRows = 50000
+
+// InputError only contains messages safe for the API client.
+type InputError struct{ Err error }
+
+func (e *InputError) Error() string { return e.Err.Error() }
+func (e *InputError) Unwrap() error { return e.Err }
+
+var tooManyRows = &InputError{errors.New("reduce the date range or number of groups to at most 50000 rows")}
+
+func validateValues(f Filter, kind string) error {
+	switch f.Operator {
+	case "contains", "notContains", "startsWith", "notStartsWith", "endsWith", "notEndsWith":
+		if kind != "string" {
+			return errors.New("text matching requires a string dimension")
+		}
+	case "inDateRange", "notInDateRange", "beforeDate", "afterDate":
+		if kind != "time" {
+			return errors.New("date comparisons require a time dimension")
+		}
+	}
+	switch f.Operator {
+	case "inDateRange", "notInDateRange":
+		if len(f.Values) != 2 {
+			return errors.New("provide two date bounds")
+		}
+	case "set", "notSet":
+		return nil
+	case "equals", "notEquals", "in", "notIn":
+	default:
+		if len(f.Values) > 1 {
+			return errors.New("provide a single comparison value")
+		}
+	}
+	for _, v := range f.Values {
+		switch kind {
+		case "number":
+			n, err := strconv.ParseFloat(v, 64)
+			if err != nil || math.IsNaN(n) || math.IsInf(n, 0) {
+				return errors.New("provide a numeric filter value")
+			}
+		case "time":
+			if _, err := parseDateRangeBound(v, "UTC"); err != nil {
+				return errors.New("provide an ISO date or timestamp")
+			}
+		}
+	}
+	return nil
+}
+
+func seriesBounds(d TimeDimension, zone string) (time.Time, time.Time, error) {
+	var bounds [2]time.Time
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		return time.Time{}, time.Time{}, ErrInvalidTimezone
+	}
+	for i, s := range *d.DateRange {
+		t, err := parseDateRangeBound(s, zone)
+		if err != nil {
+			return time.Time{}, time.Time{}, errors.New("provide valid ISO date bounds")
+		}
+		t = t.In(loc)
+		bounds[i] = time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), 0, time.UTC)
+	}
+	if bounds[1].Before(bounds[0]) {
+		return time.Time{}, time.Time{}, errors.New("end must follow start")
+	}
+	return bounds[0], bounds[1], nil
 }

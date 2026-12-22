@@ -1,8 +1,12 @@
 package analytics
 
 import (
+	"cmp"
 	"database/sql"
+	"encoding/json"
 	"fmt"
+	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -570,14 +574,17 @@ func ScanRows(rows *sql.Rows) ([]map[string]interface{}, error) {
 	// client would call .map on it — an empty workspace, or any filter
 	// combination with no matches, is enough to crash the page.
 	data := make([]map[string]interface{}, 0)
-	for rows.Next() {
-		// Create a slice of interface{} to hold the values
-		values := make([]interface{}, len(columns))
-		valuePtrs := make([]interface{}, len(columns))
-		for i := range values {
-			valuePtrs[i] = &values[i]
-		}
+	// Create a slice of interface{} to hold the values
+	values := make([]interface{}, len(columns))
+	valuePtrs := make([]interface{}, len(columns))
+	for i := range values {
+		valuePtrs[i] = &values[i]
+	}
 
+	for rows.Next() {
+		if len(data) >= maxRows {
+			return nil, tooManyRows
+		}
 		// Scan the row
 		if err := rows.Scan(valuePtrs...); err != nil {
 			return nil, fmt.Errorf("failed to scan row: %w", err)
@@ -676,16 +683,10 @@ func fillTimeSeriesGaps(data []map[string]interface{}, query Query) ([]map[strin
 
 	// Determine time range strategy based on granularity and data
 	var timeRange []string
-	startTime, err := time.Parse("2006-01-02", timeDim.DateRange[0])
+	startTime, endTime, err := seriesBounds(timeDim, query.GetDefaultTimezone())
 	if err != nil {
-		return data, fmt.Errorf("failed to parse start date: %w", err)
+		return nil, err
 	}
-
-	endTime, err := time.Parse("2006-01-02", timeDim.DateRange[1])
-	if err != nil {
-		return data, fmt.Errorf("failed to parse end date: %w", err)
-	}
-
 	// For hour granularity with same-day range and existing data, use data-driven approach
 	if timeDim.Granularity == "hour" && startTime.Equal(endTime) && len(data) > 0 {
 		timeRange = generateTimeRangeFromData(data, timeDimColumn, timeDim)
@@ -698,44 +699,115 @@ func fillTimeSeriesGaps(data []map[string]interface{}, query Query) ([]map[strin
 		return data, nil
 	}
 
-	// Create a map of existing data by time dimension
-	existingData := make(map[string]map[string]interface{})
+	if len(timeRange) > maxRows {
+		return nil, tooManyRows
+	}
+	type bucket struct {
+		labels []any
+		values map[string]map[string]any
+	}
+	groups := make(map[string]*bucket)
+	if len(query.Dimensions) == 0 {
+		groups["null"] = &bucket{values: make(map[string]map[string]any)}
+	}
 	for _, row := range data {
-		if timeVal, exists := row[timeDimColumn]; exists {
-			if timeStr, ok := timeVal.(string); ok {
-				existingData[timeStr] = row
+		var labels []any
+		for _, d := range query.Dimensions {
+			labels = append(labels, row[d])
+		}
+		encoded, err := json.Marshal(labels)
+		if err != nil {
+			return nil, err
+		}
+		id := string(encoded)
+		g := groups[id]
+		if g == nil {
+			if len(groups) >= maxRows/len(timeRange) {
+				return nil, tooManyRows
 			}
+			g = &bucket{labels, make(map[string]map[string]any)}
+			groups[id] = g
+		}
+		if key, ok := row[timeDimColumn].(string); ok {
+			g.values[key] = row
 		}
 	}
-
-	// Fill gaps
-	result := make([]map[string]interface{}, 0, len(timeRange))
-	for _, timeStr := range timeRange {
-		if existingRow, exists := existingData[timeStr]; exists {
-			// Use existing data
-			result = append(result, existingRow)
-		} else {
-			// Create zero-value row
-			zeroRow := make(map[string]interface{})
-
-			// Set time dimension
-			zeroRow[timeDimColumn] = timeStr
-
-			// Set all measures to zero
-			for _, measure := range query.Measures {
-				zeroRow[measure] = 0
+	result := make([]map[string]any, 0, len(groups)*len(timeRange))
+	for _, g := range groups {
+		for _, stamp := range timeRange {
+			row := g.values[stamp]
+			if row == nil {
+				row = map[string]any{timeDimColumn: stamp}
+				for i, d := range query.Dimensions {
+					row[d] = g.labels[i]
+				}
+				for _, m := range query.Measures {
+					switch query.definitions[m].Type {
+					case "min", "max", "avg":
+						row[m] = nil
+					default:
+						row[m] = 0
+					}
+				}
 			}
-
-			// Set dimensions to empty strings or copy from first existing row
-			for _, dimension := range query.Dimensions {
-				zeroRow[dimension] = ""
-			}
-
-			result = append(result, zeroRow)
+			result = append(result, row)
 		}
 	}
-
+	fields := make([]string, 0, len(query.Order))
+	for f := range query.Order {
+		fields = append(fields, f)
+	}
+	sort.Strings(fields)
+	fields = append(fields, query.Dimensions...)
+	fields = append(fields, timeDimColumn)
+	numeric := map[string]bool{}
+	for _, m := range query.Measures {
+		numeric[m] = true
+	}
+	sort.SliceStable(result, func(i, j int) bool {
+		for _, f := range fields {
+			key := f
+			if key == timeDim.Dimension {
+				key = timeDimColumn
+			}
+			c := compareCell(result[i][key], result[j][key], numeric[key])
+			if c != 0 {
+				return (c < 0) != strings.EqualFold(query.Order[f], "desc")
+			}
+		}
+		return false
+	})
+	result = result[min(len(result), query.GetOffset()):]
+	if query.Limit != nil && *query.Limit < len(result) {
+		result = result[:*query.Limit]
+	}
 	return result, nil
+}
+
+func compareCell(a, b any, numeric bool) int {
+	if a == nil {
+		if b == nil {
+			return 0
+		}
+		return 1
+	}
+	if b == nil {
+		return -1
+	}
+	if !numeric {
+		if x, ok := a.(string); ok {
+			if y, ok := b.(string); ok {
+				return cmp.Compare(x, y)
+			}
+		}
+	}
+	x, y := fmt.Sprint(a), fmt.Sprint(b)
+	l, le := strconv.ParseFloat(x, 64)
+	r, re := strconv.ParseFloat(y, 64)
+	if le == nil && re == nil {
+		return cmp.Compare(l, r)
+	}
+	return cmp.Compare(x, y)
 }
 
 // generateTimeRange generates a slice of time strings based on start, end, and granularity
@@ -751,14 +823,14 @@ func generateTimeRange(start, end time.Time, granularity string) []string {
 	case "hour":
 		current = time.Date(current.Year(), current.Month(), current.Day(), current.Hour(), 0, 0, 0, time.UTC)
 		end = time.Date(end.Year(), end.Month(), end.Day(), end.Hour(), 0, 0, 0, time.UTC)
-		for current.Before(end) || current.Equal(end) {
+		for len(times) <= maxRows && !current.After(end) {
 			times = append(times, current.Format(time.RFC3339))
 			current = current.Add(time.Hour)
 		}
 	case "day":
 		current = time.Date(current.Year(), current.Month(), current.Day(), 0, 0, 0, 0, time.UTC)
 		end = time.Date(end.Year(), end.Month(), end.Day(), 0, 0, 0, 0, time.UTC)
-		for current.Before(end) || current.Equal(end) {
+		for len(times) <= maxRows && !current.After(end) {
 			times = append(times, current.Format(time.RFC3339))
 			current = current.AddDate(0, 0, 1)
 		}
@@ -778,21 +850,21 @@ func generateTimeRange(start, end time.Time, granularity string) []string {
 		end = end.AddDate(0, 0, -int(endWeekday-time.Monday))
 		end = time.Date(end.Year(), end.Month(), end.Day(), 0, 0, 0, 0, time.UTC)
 
-		for current.Before(end) || current.Equal(end) {
+		for len(times) <= maxRows && !current.After(end) {
 			times = append(times, current.Format(time.RFC3339))
 			current = current.AddDate(0, 0, 7)
 		}
 	case "month":
 		current = time.Date(current.Year(), current.Month(), 1, 0, 0, 0, 0, time.UTC)
 		end = time.Date(end.Year(), end.Month(), 1, 0, 0, 0, 0, time.UTC)
-		for current.Before(end) || current.Equal(end) {
+		for len(times) <= maxRows && !current.After(end) {
 			times = append(times, current.Format(time.RFC3339))
 			current = current.AddDate(0, 1, 0)
 		}
 	case "year":
 		current = time.Date(current.Year(), 1, 1, 0, 0, 0, 0, time.UTC)
 		end = time.Date(end.Year(), 1, 1, 0, 0, 0, 0, time.UTC)
-		for current.Before(end) || current.Equal(end) {
+		for len(times) <= maxRows && !current.After(end) {
 			times = append(times, current.Format(time.RFC3339))
 			current = current.AddDate(1, 0, 0)
 		}

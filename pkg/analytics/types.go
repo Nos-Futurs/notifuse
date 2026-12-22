@@ -18,12 +18,13 @@ var (
 
 // Query represents a Cube.js-style analytics query
 type Query struct {
+	definitions    map[string]MeasureDefinition
 	Schema         string            `json:"schema" valid:"required"`
 	Measures       []string          `json:"measures" valid:"required"`
 	Dimensions     []string          `json:"dimensions"`
 	Timezone       *string           `json:"timezone,omitempty"`
 	TimeDimensions []TimeDimension   `json:"timeDimensions,omitempty"`
-	Filters        []Filter          `json:"filters,omitempty"`
+	Filters        []Filter          `json:"-"`
 	Having         []Filter          `json:"having,omitempty"` // metric filters on aggregated measures (SQL HAVING)
 	Limit          *int              `json:"limit,omitempty"`
 	Offset         *int              `json:"offset,omitempty"`
@@ -53,9 +54,9 @@ type Response struct {
 // Meta contains metadata about the query execution
 type Meta struct {
 	Total         int           `json:"total"`
-	ExecutionTime time.Duration `json:"executionTime"`
-	Query         string        `json:"query"`
-	Params        []interface{} `json:"params"`
+	ExecutionTime time.Duration `json:"-"`
+	Query         string        `json:"-"`
+	Params        []interface{} `json:"-"`
 }
 
 // SchemaDefinition defines the structure of an analytics schema
@@ -81,29 +82,29 @@ type PartitionHint struct {
 
 // MeasureFilter defines a filter condition for measures (Cube.js compatible)
 type MeasureFilter struct {
-	SQL string `json:"sql"`
+	SQL string `json:"-"`
 }
 
 // MeasureDefinition defines an analytics measure
 type MeasureDefinition struct {
 	Type        string          `json:"type" valid:"in(count|sum|avg|min|max)"`
 	Title       string          `json:"title"`
-	SQL         string          `json:"sql,omitempty"`
+	SQL         string          `json:"-"`
 	Description string          `json:"description"`
-	Filters     []MeasureFilter `json:"filters,omitempty"`
+	Filters     []MeasureFilter `json:"-"`
 }
 
 // DimensionDefinition defines an analytics dimension
 type DimensionDefinition struct {
 	Type        string `json:"type" valid:"in(string|number|time)"`
 	Title       string `json:"title"`
-	SQL         string `json:"sql,omitempty"`
+	SQL         string `json:"-"`
 	Description string `json:"description"`
 }
 
 // GetDefaultTimezone returns the default timezone for queries
 func (q *Query) GetDefaultTimezone() string {
-	if q.Timezone != nil {
+	if q.Timezone != nil && *q.Timezone != "" {
 		return *q.Timezone
 	}
 	return "UTC"
@@ -152,11 +153,23 @@ func (q *Query) Query(ctx context.Context, db Querier, schema SchemaDefinition) 
 
 	// Build SQL using the SQL builder
 	sqlBuilder := NewSQLBuilder()
-	sqlQuery, args, err := sqlBuilder.BuildSQL(*q, schema)
+	plan := *q
+	wrap, local := q.groupWindow()
+	if len(plan.TimeDimensions) == 1 && plan.TimeDimensions[0].DateRange != nil {
+		plan.Limit, plan.Offset, plan.Order = nil, nil, nil
+	}
+	if plan.Limit == nil && wrap == nil {
+		ceiling := maxRows + 1
+		plan.Limit = &ceiling
+	}
+	sqlQuery, args, err := sqlBuilder.BuildSQL(plan, schema)
 	if err != nil {
 		return nil, err
 	}
 
+	if wrap != nil {
+		sqlQuery = wrap(sqlQuery)
+	}
 	// Execute the query
 	rows, err := db.QueryContext(ctx, sqlQuery, args...)
 	if err != nil {
@@ -165,7 +178,12 @@ func (q *Query) Query(ctx context.Context, db Querier, schema SchemaDefinition) 
 	defer func() { _ = rows.Close() }()
 
 	// Process rows with time series gap filling
-	data, err := ProcessRows(rows, *q)
+	input := *q
+	if wrap != nil {
+		input.Offset = &local
+	}
+	input.definitions = schema.Measures
+	data, err := ProcessRows(rows, input)
 	if err != nil {
 		return nil, err
 	}

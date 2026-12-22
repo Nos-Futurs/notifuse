@@ -81,7 +81,7 @@ func (s *AnalyticsService) Query(ctx context.Context, workspaceID string, query 
 			WithField("user_id", user.ID).
 			WithField("error", err.Error()).
 			Error("Analytics query validation failed")
-		return nil, fmt.Errorf("query validation failed: %w", err)
+		return nil, fmt.Errorf("query validation failed: %w", &analytics.InputError{Err: err})
 	}
 
 	// Execute the query through the repository
