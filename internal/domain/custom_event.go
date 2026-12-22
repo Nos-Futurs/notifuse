@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -71,6 +72,7 @@ func (e *CustomEvent) Validate() error {
 	if len(e.ExternalID) > 255 {
 		return fmt.Errorf("external_id must be 255 characters or less")
 	}
+	e.Email = strings.ToLower(strings.TrimSpace(e.Email))
 	if e.Email == "" {
 		return fmt.Errorf("email is required")
 	}
@@ -166,6 +168,7 @@ func (r *UpsertCustomEventRequest) Validate() error {
 	if r.WorkspaceID == "" {
 		return fmt.Errorf("workspace_id is required")
 	}
+	r.Email = strings.ToLower(strings.TrimSpace(r.Email))
 	if r.Email == "" {
 		return fmt.Errorf("email is required")
 	}

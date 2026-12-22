@@ -728,6 +728,13 @@ func TestSMTPService_SendEmail_Integration(t *testing.T) {
 	mailFromCmd := server.GetMailFromCommand()
 	assert.NotContains(t, mailFromCmd, "BODY=8BITMIME")
 	assert.NotContains(t, mailFromCmd, "SMTPUTF8")
+	request.FromAddress = "News@bücher.de"
+	require.NoError(t, service.SendEmail(context.Background(), request))
+	messages = server.GetMessages()
+	require.Len(t, messages, 2)
+	require.Equal(t, "News@xn--bcher-kva.de", messages[1].from)
+	require.Contains(t, string(messages[1].data), "News@xn--bcher-kva.de")
+
 }
 
 func TestSMTPService_SendEmail_DefaultEhloUsesFromDomain(t *testing.T) {

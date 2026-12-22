@@ -17,6 +17,7 @@ import (
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/pkg/logger"
 	"github.com/wneessen/go-mail"
+	"golang.org/x/net/idna"
 )
 
 // getSMTPDialTimeout returns the SMTP dial timeout.
@@ -531,6 +532,15 @@ func (s *SMTPService) SendEmail(ctx context.Context, request domain.SendEmailPro
 		return fmt.Errorf("SMTP settings required")
 	}
 
+	// Normalize the domain once, before the MIME header and the envelope
+	// are constructed. Preserve the local part exactly.
+	if at := strings.LastIndexByte(request.FromAddress, '@'); at >= 0 {
+		ascii, err := idna.Lookup.ToASCII(request.FromAddress[at+1:])
+		if err != nil {
+			return fmt.Errorf("invalid sender domain: %w", err)
+		}
+		request.FromAddress = request.FromAddress[:at+1] + ascii
+	}
 	smtpSettings := request.Provider.SMTP
 
 	// Create and configure the message using go-mail for MIME composition

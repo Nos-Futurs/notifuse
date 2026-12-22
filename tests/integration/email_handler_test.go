@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"image/png"
 	"io"
 	"net/http"
 	"net/url"
@@ -830,7 +831,7 @@ func TestEmailHandler_EncryptedTracking(t *testing.T) {
 	baseURL := suite.ServerManager.GetURL()
 	client := &http.Client{}
 
-	t.Run("encrypted open tracking returns padded pixel with cache headers", func(t *testing.T) {
+	t.Run("encrypted open tracking returns transparent pixel with cache headers", func(t *testing.T) {
 		// Create an encrypted token for open tracking
 		token, err := crypto.EncryptTrackingToken("msg-enc-1\nws-enc-1\n1000000000")
 		require.NoError(t, err)
@@ -852,7 +853,10 @@ func TestEmailHandler_EncryptedTracking(t *testing.T) {
 
 		body, err := io.ReadAll(resp.Body)
 		require.NoError(t, err)
-		assert.Equal(t, 825, len(body))
+		pixel, err := png.Decode(bytes.NewReader(body))
+		require.NoError(t, err)
+		_, _, _, alpha := pixel.At(0, 0).RGBA()
+		require.Zero(t, alpha)
 		assert.Equal(t, []byte{0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A}, body[:8])
 	})
 

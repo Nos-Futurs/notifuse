@@ -419,7 +419,7 @@ func TestCustomEventRepository_ListByEmail(t *testing.T) {
 			AddRow("orders/fulfilled", "order_1", email, json1, now, "api", nil, nil, nil, nil, nil, now, now).
 			AddRow("payment.succeeded", "payment_1", email, json2, now, "integration", nil, nil, nil, nil, nil, now, now)
 
-		mock.ExpectQuery(`SELECT (.+) FROM custom_events WHERE email = \$1 AND deleted_at IS NULL ORDER BY occurred_at DESC LIMIT \$2 OFFSET \$3`).
+		mock.ExpectQuery(`SELECT (.+) FROM custom_events WHERE lower\(email\) = lower\(\$1\) AND deleted_at IS NULL ORDER BY occurred_at DESC LIMIT \$2 OFFSET \$3`).
 			WithArgs(email, limit, offset).
 			WillReturnRows(rows)
 
@@ -443,7 +443,7 @@ func TestCustomEventRepository_ListByEmail(t *testing.T) {
 			"created_at", "updated_at",
 		})
 
-		mock.ExpectQuery(`SELECT (.+) FROM custom_events WHERE email = \$1 AND deleted_at IS NULL ORDER BY occurred_at DESC LIMIT \$2 OFFSET \$3`).
+		mock.ExpectQuery(`SELECT (.+) FROM custom_events WHERE lower\(email\) = lower\(\$1\) AND deleted_at IS NULL ORDER BY occurred_at DESC LIMIT \$2 OFFSET \$3`).
 			WithArgs(email, limit, offset).
 			WillReturnRows(rows)
 
@@ -469,7 +469,7 @@ func TestCustomEventRepository_ListByEmail(t *testing.T) {
 			GetConnection(ctx, workspaceID).
 			Return(db, nil)
 
-		mock.ExpectQuery(`SELECT (.+) FROM custom_events WHERE email = \$1 AND deleted_at IS NULL ORDER BY occurred_at DESC LIMIT \$2 OFFSET \$3`).
+		mock.ExpectQuery(`SELECT (.+) FROM custom_events WHERE lower\(email\) = lower\(\$1\) AND deleted_at IS NULL ORDER BY occurred_at DESC LIMIT \$2 OFFSET \$3`).
 			WithArgs(email, limit, offset).
 			WillReturnError(errors.New("query error"))
 
@@ -547,7 +547,7 @@ func TestCustomEventRepository_DeleteForEmail(t *testing.T) {
 			GetConnection(ctx, workspaceID).
 			Return(db, nil)
 
-		mock.ExpectExec(`DELETE FROM custom_events WHERE email = \$1`).
+		mock.ExpectExec(`DELETE FROM custom_events WHERE lower\(email\) = lower\(\$1\)`).
 			WithArgs(email).
 			WillReturnResult(sqlmock.NewResult(0, 3))
 
@@ -571,7 +571,7 @@ func TestCustomEventRepository_DeleteForEmail(t *testing.T) {
 			GetConnection(ctx, workspaceID).
 			Return(db, nil)
 
-		mock.ExpectExec(`DELETE FROM custom_events WHERE email = \$1`).
+		mock.ExpectExec(`DELETE FROM custom_events WHERE lower\(email\) = lower\(\$1\)`).
 			WithArgs(email).
 			WillReturnError(errors.New("delete error"))
 

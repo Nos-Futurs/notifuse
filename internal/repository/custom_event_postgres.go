@@ -330,7 +330,7 @@ func (r *customEventRepository) ListByEmail(ctx context.Context, workspaceID, em
 		       source, integration_id, goal_name, goal_type, goal_value,
 		       deleted_at, created_at, updated_at
 		FROM custom_events
-		WHERE email = $1 AND deleted_at IS NULL
+		WHERE lower(email) = lower($1) AND deleted_at IS NULL
 		ORDER BY occurred_at DESC
 		LIMIT $2 OFFSET $3
 	`
@@ -363,7 +363,7 @@ func (r *customEventRepository) DeleteForEmail(ctx context.Context, workspaceID,
 		return fmt.Errorf("failed to get workspace connection: %w", err)
 	}
 
-	query := `DELETE FROM custom_events WHERE email = $1`
+	query := `DELETE FROM custom_events WHERE lower(email) = lower($1)`
 
 	_, err = db.ExecContext(ctx, query, email)
 	if err != nil {
