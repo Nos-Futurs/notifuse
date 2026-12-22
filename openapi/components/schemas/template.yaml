@@ -411,9 +411,9 @@ TrackingSettings:
       description: Whether to enable click/open tracking
     tracking_mode:
       type: string
-      enum: [inherit, disabled]
+      enum: [inherit, no_tracking, disabled]
       description: |
-        Per-notification tri-state tracking preference. Absent or "inherit"
+        The no_tracking mode preserves UTM parameters without pixels, redirects or recipient identification. Absent or "inherit"
         follows the workspace tracking flag (the workspace flag always acts
         as a kill-switch and cannot be overridden). "disabled" suppresses all
         rewriting for this notification — no click-tracking redirect, no open

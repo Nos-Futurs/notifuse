@@ -58,7 +58,7 @@ func NewTransactionalNotificationService(
 // workspace kill-switch: only an explicit opt-out suppresses tracking, and no
 // mode can force tracking on when the workspace flag is off.
 func effectiveTracking(workspaceEnabled bool, mode string) bool {
-	return workspaceEnabled && mode != notifuse_mjml.TrackingModeDisabled
+	return workspaceEnabled && mode != notifuse_mjml.TrackingModeDisabled && mode != notifuse_mjml.TrackingModeCampaign
 }
 
 // canonicalTrackingMode normalizes the tri-state for storage: an explicit

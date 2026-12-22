@@ -592,6 +592,7 @@ func TestQueueMessageSender_SendBatch(t *testing.T) {
 		}
 
 		broadcast := &domain.Broadcast{
+			Audience:      domain.AudienceSettings{ExcludeUnsubscribed: true},
 			ID:            "broadcast-1",
 			WorkspaceID:   "workspace-1",
 			Name:          "Weekly Newsletter",
@@ -1342,6 +1343,7 @@ func TestQueueMessageSender_BuildQueueEntry(t *testing.T) {
 		}
 
 		broadcast := &domain.Broadcast{
+			Audience:      domain.AudienceSettings{ExcludeUnsubscribed: true},
 			ID:            "broadcast-1",
 			UTMParameters: &domain.UTMParameters{},
 		}

@@ -28,10 +28,19 @@ func TestBroadcastTransitions(t *testing.T) {
 	require.NoError(t, err)
 	system := suite.DBManager.GetDB()
 	bc, err := f.CreateBroadcast(ws.ID, func(b *domain.Broadcast) {
+		b.TrackingMode = "no_tracking"
 		b.Status = domain.BroadcastStatusScheduled
 		b.Schedule = domain.ScheduleSettings{IsScheduled: true, ScheduledDate: "2030-10-12", ScheduledTime: "10:30", Timezone: "Europe/Paris"}
 	})
 	require.NoError(t, err)
+	repo := suite.ServerManager.GetApp().GetBroadcastRepository()
+	stored, err := repo.GetBroadcast(t.Context(), ws.ID, bc.ID)
+	require.NoError(t, err)
+	require.Equal(t, "no_tracking", stored.TrackingMode)
+	require.NoError(t, repo.UpdateBroadcast(t.Context(), stored))
+	stored, err = repo.GetBroadcast(t.Context(), ws.ID, bc.ID)
+	require.NoError(t, err)
+	require.Equal(t, "no_tracking", stored.TrackingMode)
 	post := func(op string, code int) {
 		t.Helper()
 		res, err := client.Post("/api/broadcasts."+op, map[string]string{"workspace_id": ws.ID, "id": bc.ID})

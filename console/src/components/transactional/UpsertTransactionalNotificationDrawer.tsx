@@ -115,8 +115,7 @@ export function UpsertTransactionalNotificationDrawer({
         tracking_settings: {
           ...notification.tracking_settings,
           // A stored absent mode means inherit; only an explicit opt-out shows as disabled
-          tracking_mode:
-            notification.tracking_settings?.tracking_mode === 'disabled' ? 'disabled' : 'inherit'
+          tracking_mode: notification.tracking_settings?.tracking_mode || 'inherit'
         }
       })
     } else {
@@ -322,6 +321,7 @@ export function UpsertTransactionalNotificationDrawer({
                 <Select
                   options={[
                     { value: 'inherit', label: t`Follow workspace setting` },
+                    { value: 'no_tracking', label: t`Keep UTM parameters only` },
                     { value: 'disabled', label: t`Disabled for this notification` }
                   ]}
                 />

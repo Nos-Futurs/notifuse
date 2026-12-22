@@ -15281,3 +15281,9 @@ msgstr "再登録"
 #: src/components/email_builder/ui/tiptap/components/TiptapToolbar.tsx
 msgid "Web version of the email"
 msgstr "メールのウェブ版"
+
+msgid "Keep UTM parameters only"
+msgstr "UTM パラメータのみ保持"
+
+msgid "Disable open and click tracking for this broadcast."
+msgstr "この配信の開封とクリックの計測を無効にします。"

@@ -164,6 +164,7 @@ func (m *VariationMetrics) Scan(value interface{}) error {
 
 // AudienceSettings defines how recipients are determined for a broadcast
 type AudienceSettings struct {
+	storedTrackingMode  string
 	List                string   `json:"list,omitempty"`
 	Segments            []string `json:"segments,omitempty"`
 	ExcludeUnsubscribed bool     `json:"exclude_unsubscribed"`
@@ -171,7 +172,21 @@ type AudienceSettings struct {
 
 // Value implements the driver.Valuer interface for database serialization
 func (a AudienceSettings) Value() (driver.Value, error) {
-	return json.Marshal(a)
+	return json.Marshal(struct {
+		AudienceSettings
+		Mode string `json:"tracking_mode,omitempty"`
+	}{a, a.storedTrackingMode})
+}
+
+// Persist the send policy alongside the audience without changing the public audience object.
+func (b Broadcast) StoredAudience() AudienceSettings {
+	a := b.Audience
+	a.storedTrackingMode = b.TrackingMode
+	return a
+}
+func (b *Broadcast) ReadTrackingMode() {
+	b.TrackingMode = b.Audience.storedTrackingMode
+	b.Audience.storedTrackingMode = ""
 }
 
 // Scan implements the sql.Scanner interface for database deserialization
@@ -186,7 +201,15 @@ func (a *AudienceSettings) Scan(value interface{}) error {
 	}
 
 	cloned := bytes.Clone(b)
-	return json.Unmarshal(cloned, a)
+	record := struct {
+		*AudienceSettings
+		Mode string `json:"tracking_mode"`
+	}{AudienceSettings: a}
+	if err := json.Unmarshal(cloned, &record); err != nil {
+		return err
+	}
+	a.storedTrackingMode = record.Mode
+	return nil
 }
 
 // ScheduleSettings defines when a broadcast will be sent
@@ -274,6 +297,7 @@ func (s *ScheduleSettings) SetScheduledDateTime(t time.Time, timezone string) er
 
 // Broadcast represents a broadcast message campaign
 type Broadcast struct {
+	TrackingMode              string                `json:"tracking_mode,omitempty"`
 	ID                        string                `json:"id"`
 	WorkspaceID               string                `json:"workspace_id"`
 	Name                      string                `json:"name"`
@@ -333,6 +357,17 @@ func (u *UTMParameters) Scan(value interface{}) error {
 
 // Validate validates the broadcast struct
 func (b *Broadcast) Validate() error {
+	if b.TrackingMode == "inherit" {
+		b.TrackingMode = ""
+	}
+	if b.TrackingMode != "" {
+		if b.TrackingMode != "no_tracking" {
+			return fmt.Errorf("invalid tracking_mode")
+		}
+		if b.TestSettings.Enabled && b.TestSettings.AutoSendWinner {
+			return fmt.Errorf("automatic winner selection requires tracking")
+		}
+	}
 	if b.WorkspaceID == "" {
 		return fmt.Errorf("workspace_id is required")
 	}
@@ -438,6 +473,7 @@ func (b *Broadcast) Validate() error {
 // CreateBroadcastRequest defines the request to create a new broadcast.
 // Note: Scheduling must be done via the ScheduleBroadcastRequest after creation.
 type CreateBroadcastRequest struct {
+	TrackingMode  string                `json:"tracking_mode,omitempty"`
 	WorkspaceID   string                `json:"workspace_id"`
 	Name          string                `json:"name"`
 	Audience      AudienceSettings      `json:"audience"`
@@ -463,6 +499,7 @@ func (r *CreateBroadcastRequest) UnmarshalJSON(b []byte) error {
 // Validate validates the create broadcast request
 func (r *CreateBroadcastRequest) Validate() (*Broadcast, error) {
 	broadcast := &Broadcast{
+		TrackingMode:  r.TrackingMode,
 		WorkspaceID:   r.WorkspaceID,
 		Name:          r.Name,
 		Status:        BroadcastStatusDraft,
@@ -503,6 +540,7 @@ func (r *CreateBroadcastRequest) Validate() (*Broadcast, error) {
 // whose zero value is itself a legitimate payload, so their presence is recorded at
 // decode time instead.
 type UpdateBroadcastRequest struct {
+	TrackingMode  *string               `json:"tracking_mode,omitempty"`
 	WorkspaceID   string                `json:"workspace_id"`
 	ID            string                `json:"id"`
 	Name          string                `json:"name"`
@@ -557,7 +595,6 @@ func (r *UpdateBroadcastRequest) UnmarshalJSON(data []byte) error {
 			return err
 		}
 	}
-
 	r.audienceListOmitted = jsonKeyOmitted(audience, "list")
 	r.audienceSegmentsOmitted = jsonKeyOmitted(audience, "segments")
 	r.audienceExcludeUnsubscribedOmitted = jsonKeyOmitted(audience, "exclude_unsubscribed")
@@ -593,6 +630,16 @@ func (r *UpdateBroadcastRequest) Validate(existingBroadcast *Broadcast) (*Broadc
 	// object to losing. Every key stays writable: a list retargets, an empty segments
 	// array widens back to the whole list, and an explicit false switches the
 	// unsubscribed exclusion off.
+	if r.TrackingMode != nil {
+		mode := *r.TrackingMode
+		if mode == "inherit" {
+			mode = ""
+		}
+		if mode != existingBroadcast.TrackingMode && existingBroadcast.Status == BroadcastStatusPaused {
+			return nil, fmt.Errorf("cannot change tracking_mode while paused")
+		}
+		existingBroadcast.TrackingMode = mode
+	}
 	if !r.audienceListOmitted {
 		existingBroadcast.Audience.List = r.Audience.List
 	}

@@ -368,6 +368,9 @@ test.describe('Broadcasts Feature', () => {
       await drawer.getByRole('button', { name: 'Next', exact: true }).click()
 
       // Tab 2: Web Analytics
+      const privacy = drawer.getByRole('switch', { name: 'Keep UTM parameters only' })
+      await expect(privacy).not.toBeChecked()
+      await privacy.click()
       await drawer.getByLabel('utm_source').fill(testBroadcastData.utm_source!)
       await drawer.getByLabel('utm_medium').fill(testBroadcastData.utm_medium!)
       await drawer.getByLabel('utm_campaign').fill(testBroadcastData.utm_campaign!)
@@ -399,6 +402,7 @@ test.describe('Broadcasts Feature', () => {
       const body = request!.body as {
         workspace_id?: string
         name?: string
+        tracking_mode?: string
         audience?: { list?: string; exclude_unsubscribed?: boolean }
         utm_parameters?: Record<string, unknown>
         test_settings?: { enabled?: boolean; variations?: Array<{ template_id?: string }> }
@@ -406,6 +410,7 @@ test.describe('Broadcasts Feature', () => {
 
       expect(body.workspace_id).toBe(WORKSPACE_ID)
       expect(body.name).toBe(testBroadcastData.name)
+      expect(body.tracking_mode).toBe('no_tracking')
       expect(body.audience?.list).toBe('list-1')
       expect(body.audience?.exclude_unsubscribed).toBe(testBroadcastData.exclude_unsubscribed)
       expect(body.utm_parameters?.source).toBe(testBroadcastData.utm_source)

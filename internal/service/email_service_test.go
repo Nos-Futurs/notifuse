@@ -857,9 +857,9 @@ func TestSanitizeClickedURL_IdentifyTokenStripping(t *testing.T) {
 			expected: "http://user:pw@shop.example.com:8443/product",
 		},
 		{
-			name:     "Unparseable URL degrades to aggregate-only",
+			name:     "Literal percent signs are preserved while identities are removed",
 			url:      "https://shop.example.com/%zz?nf_id=abc123",
-			expected: "",
+			expected: "https://shop.example.com/%zz",
 		},
 		{
 			name:     "A token on a link back to the request host does not rescue it",
@@ -2415,4 +2415,11 @@ func TestEmailService_TestEmailProvider_PermissionEnforcement(t *testing.T) {
 	require.True(t, errors.As(err, &permErr), "expected a *domain.PermissionError, got %T: %v", err, err)
 	assert.Equal(t, domain.PermissionResourceTransactional, permErr.Resource)
 	assert.Equal(t, domain.PermissionTypeWrite, permErr.Permission)
+}
+
+func TestCampaignLinkReporting(t *testing.T) {
+	got := sanitizeClickedURL(" \nhttps://shop.example/50%o\r\nff?nf_id=private&utm_source=test  ", "mail.example")
+	if got != "https://shop.example/50%off?utm_source=test" {
+		t.Fatal(got)
+	}
 }

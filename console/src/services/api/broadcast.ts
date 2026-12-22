@@ -129,6 +129,7 @@ export interface Broadcast {
   name: string
   channel_type: string
   status: BroadcastStatus
+  tracking_mode?: 'inherit' | 'no_tracking'
   audience: AudienceSettings
   schedule: ScheduleSettings
   test_settings: BroadcastTestSettings
@@ -154,6 +155,7 @@ export interface Broadcast {
 export interface CreateBroadcastRequest {
   workspace_id: string
   name: string
+  tracking_mode?: 'inherit' | 'no_tracking'
   audience: AudienceSettings
   schedule: ScheduleSettings
   test_settings: BroadcastTestSettings
@@ -168,6 +170,7 @@ export interface UpdateBroadcastRequest {
   workspace_id: string
   id: string
   name: string
+  tracking_mode?: 'inherit' | 'no_tracking'
   audience: AudienceSettings
   // Optional because the edit drawer deliberately never sends it: it renders no date control,
   // so the only schedule it could build is the empty default — and that unbooks a scheduled

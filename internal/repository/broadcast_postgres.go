@@ -130,7 +130,7 @@ func (r *broadcastRepository) CreateBroadcastTx(ctx context.Context, tx *sql.Tx,
 		broadcast.WorkspaceID,
 		broadcast.Name,
 		broadcast.Status,
-		broadcast.Audience,
+		broadcast.StoredAudience(),
 		broadcast.Schedule,
 		broadcast.TestSettings,
 		broadcast.UTMParameters,
@@ -288,7 +288,7 @@ func (r *broadcastRepository) UpdateBroadcastTx(ctx context.Context, tx *sql.Tx,
 		broadcast.WorkspaceID,
 		broadcast.Name,
 		broadcast.Status,
-		broadcast.Audience,
+		broadcast.StoredAudience(),
 		broadcast.Schedule,
 		broadcast.TestSettings,
 		broadcast.UTMParameters,
@@ -556,6 +556,7 @@ func scanBroadcast(scanner interface {
 		return nil, err
 	}
 
+	broadcast.ReadTrackingMode()
 	// Convert sql.NullString to *string
 	if winningTemplate.Valid {
 		broadcast.WinningTemplate = &winningTemplate.String

@@ -15281,3 +15281,9 @@ msgstr "Volver a suscribir"
 #: src/components/email_builder/ui/tiptap/components/TiptapToolbar.tsx
 msgid "Web version of the email"
 msgstr "Versión web del correo"
+
+msgid "Keep UTM parameters only"
+msgstr "Conservar solo los parámetros UTM"
+
+msgid "Disable open and click tracking for this broadcast."
+msgstr "Desactiva el seguimiento de aperturas y clics para esta campaña."

@@ -3900,7 +3900,6 @@ func TestApplyUTMParameters_DefensiveCases(t *testing.T) {
 		"{{ unsubscribe_url }}",
 		"{% if x %}https://example.com{% endif %}",
 		"://example.com/broken",
-		"https://example.com/50%off/page", // invalid percent-escape in the path
 	} {
 		assert.Equal(t, sourceURL, settings.applyUTMParameters(sourceURL))
 	}

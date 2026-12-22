@@ -7725,6 +7725,14 @@
             "description": "Current status of the broadcast",
             "example": "draft"
           },
+          "tracking_mode": {
+            "type": "string",
+            "enum": [
+              "inherit",
+              "no_tracking"
+            ],
+            "description": "Use no_tracking to retain only UTM parameters. Automatic A/B winner selection requires tracking."
+          },
           "audience": {
             "$ref": "#/components/schemas/AudienceSettings"
           },
@@ -8057,6 +8065,14 @@
             "example": "Spring Newsletter 2024",
             "maxLength": 255
           },
+          "tracking_mode": {
+            "type": "string",
+            "enum": [
+              "inherit",
+              "no_tracking"
+            ],
+            "description": "Use no_tracking to retain only UTM parameters. Automatic A/B winner selection requires tracking."
+          },
           "audience": {
             "$ref": "#/components/schemas/AudienceSettings"
           },
@@ -8100,6 +8116,14 @@
             "description": "Name of the broadcast",
             "example": "Spring Newsletter 2024",
             "maxLength": 255
+          },
+          "tracking_mode": {
+            "type": "string",
+            "enum": [
+              "inherit",
+              "no_tracking"
+            ],
+            "description": "Use no_tracking to retain only UTM parameters. Automatic A/B winner selection requires tracking."
           },
           "audience": {
             "allOf": [
@@ -9129,9 +9153,10 @@
             "type": "string",
             "enum": [
               "inherit",
+              "no_tracking",
               "disabled"
             ],
-            "description": "Per-notification tri-state tracking preference. Absent or \"inherit\"\nfollows the workspace tracking flag (the workspace flag always acts\nas a kill-switch and cannot be overridden). \"disabled\" suppresses all\nrewriting for this notification — no click-tracking redirect, no open\npixel, and no UTM parameters — used for auth emails (e.g. Supabase\nmagic links) whose single-use URLs must never be modified. Update\nsemantics: an ABSENT tracking_mode field keeps the stored value (so\npartial edits cannot wipe an opt-out; an empty string is treated as\nabsent); an explicit \"inherit\" resets the notification to follow the\nworkspace flag; an explicit \"disabled\" opts it out. Note that the\nother tracking_settings fields (utm_*) are replaced wholesale on\nupdate — only tracking_mode has keep-when-absent semantics.\n"
+            "description": "The no_tracking mode preserves UTM parameters without pixels, redirects or recipient identification. Absent or \"inherit\"\nfollows the workspace tracking flag (the workspace flag always acts\nas a kill-switch and cannot be overridden). \"disabled\" suppresses all\nrewriting for this notification — no click-tracking redirect, no open\npixel, and no UTM parameters — used for auth emails (e.g. Supabase\nmagic links) whose single-use URLs must never be modified. Update\nsemantics: an ABSENT tracking_mode field keeps the stored value (so\npartial edits cannot wipe an opt-out; an empty string is treated as\nabsent); an explicit \"inherit\" resets the notification to follow the\nworkspace flag; an explicit \"disabled\" opts it out. Note that the\nother tracking_settings fields (utm_*) are replaced wholesale on\nupdate — only tracking_mode has keep-when-absent semantics.\n"
           },
           "endpoint": {
             "type": "string",

@@ -33,6 +33,10 @@ Broadcast:
         - winner_selected
       description: Current status of the broadcast
       example: draft
+    tracking_mode:
+      type: string
+      enum: [inherit, no_tracking]
+      description: Use no_tracking to retain only UTM parameters. Automatic A/B winner selection requires tracking.
     audience:
       $ref: '#/AudienceSettings'
     schedule:
@@ -304,6 +308,10 @@ CreateBroadcastRequest:
       description: Name of the broadcast
       example: Spring Newsletter 2024
       maxLength: 255
+    tracking_mode:
+      type: string
+      enum: [inherit, no_tracking]
+      description: Use no_tracking to retain only UTM parameters. Automatic A/B winner selection requires tracking.
     audience:
       $ref: '#/AudienceSettings'
     test_settings:
@@ -342,6 +350,10 @@ UpdateBroadcastRequest:
       description: Name of the broadcast
       example: Spring Newsletter 2024
       maxLength: 255
+    tracking_mode:
+      type: string
+      enum: [inherit, no_tracking]
+      description: Use no_tracking to retain only UTM parameters. Automatic A/B winner selection requires tracking.
     audience:
       allOf:
         - $ref: '#/AudienceSettingsPatch'

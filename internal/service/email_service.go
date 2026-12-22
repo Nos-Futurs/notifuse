@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
 	"strings"
 	"time"
 
@@ -269,7 +268,8 @@ func sanitizeClickedURL(clickedURL string, requestHost string) string {
 		return ""
 	}
 
-	parsed, err := url.Parse(clickedURL)
+	clickedURL = notifuse_mjml.CleanLink(clickedURL)
+	parsed, err := notifuse_mjml.ParseLink(clickedURL)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") {
 		return ""
 	}
@@ -463,7 +463,7 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 	// web analytics with email click tracking off and still need the recipient
 	// identified on landing, which is why TrackLinks treats an identity token as
 	// its own reason to rewrite the links.
-	trackingOptedOut := request.TrackingSettings.TrackingMode == notifuse_mjml.TrackingModeDisabled
+	trackingOptedOut := request.TrackingSettings.TrackingMode == notifuse_mjml.TrackingModeDisabled || request.TrackingSettings.TrackingMode == notifuse_mjml.TrackingModeCampaign
 
 	var identifyToken string
 	var identifyAllowedHosts []string

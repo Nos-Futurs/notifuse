@@ -328,6 +328,9 @@ func (s *messageSender) SendToRecipient(ctx context.Context, workspaceID string,
 	}
 	// Wires the resolved variant's tree/source + its inbox-preview override.
 	emailContent.ApplyToCompileRequest(&compileReq, nil)
+	if broadcast.TrackingMode == notifuse_mjml.TrackingModeCampaign {
+		compileReq.TrackingSettings.TrackingMode = notifuse_mjml.TrackingModeCampaign
+	}
 	compiledTemplate, err := domain.CompileMarketingEmail(compileReq, workspaceSecretKey)
 
 	if err != nil {
@@ -402,7 +405,7 @@ func (s *messageSender) SendToRecipient(ctx context.Context, workspaceID string,
 	}
 
 	// Extract List-Unsubscribe URL from template data for RFC-8058 compliance (broadcast emails only)
-	if unsubscribeURL, ok := data["oneclick_unsubscribe_url"].(string); ok && unsubscribeURL != "" {
+	if unsubscribeURL, ok := data["oneclick_unsubscribe_url"].(string); ok && unsubscribeURL != "" && broadcast.Audience.ExcludeUnsubscribed {
 		emailRequest.EmailOptions.ListUnsubscribeURL = unsubscribeURL
 	}
 

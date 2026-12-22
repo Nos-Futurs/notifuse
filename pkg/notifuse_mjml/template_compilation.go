@@ -110,6 +110,7 @@ type MapOfAny map[string]any
 const (
 	TrackingModeInherit  = "inherit"
 	TrackingModeDisabled = "disabled"
+	TrackingModeCampaign = "no_tracking"
 )
 
 // WebIdentifyQueryParam is the URL parameter a tracked link carries so the web
@@ -125,10 +126,10 @@ const WebIdentifyQueryParam = "nf_id"
 // ValidateTrackingMode rejects unknown tracking mode values.
 func ValidateTrackingMode(mode string) error {
 	switch mode {
-	case "", TrackingModeInherit, TrackingModeDisabled:
+	case "", TrackingModeInherit, TrackingModeDisabled, TrackingModeCampaign:
 		return nil
 	default:
-		return fmt.Errorf("invalid tracking_mode %q: must be %q or %q", mode, TrackingModeInherit, TrackingModeDisabled)
+		return fmt.Errorf("invalid tracking_mode %q: must be %q, %q or %q", mode, TrackingModeInherit, TrackingModeDisabled, TrackingModeCampaign)
 	}
 }
 
@@ -329,7 +330,7 @@ func (t *TrackingSettings) applyUTMParameters(sourceURL string) string {
 
 	// url.Parse is used to reject input that is not a URL at all. The string it
 	// would rebuild is never used.
-	if _, err := url.Parse(sourceURL); err != nil {
+	if _, err := ParseLink(sourceURL); err != nil {
 		return sourceURL
 	}
 
@@ -477,7 +478,7 @@ func (t *TrackingSettings) applyIdentityParam(sourceURL string) string {
 
 	// url.Parse is used to read the host for the allowlist gate and to reject
 	// input that is not a URL at all. The string it would rebuild is never used.
-	parsedURL, err := url.Parse(sourceURL)
+	parsedURL, err := ParseLink(sourceURL)
 	if err != nil {
 		return sourceURL
 	}
@@ -507,6 +508,10 @@ func (t *TrackingSettings) GetTrackingURL(sourceURL string) string {
 		return sourceURL
 	}
 
+	sourceURL = CleanLink(sourceURL)
+	if t.isReaderAction(sourceURL) || isNonTrackableURL(sourceURL) {
+		return sourceURL
+	}
 	// Ignore if URL is empty, a placeholder, mailto:, tel:, or already tracked (basic check)
 	if sourceURL == "" || strings.Contains(sourceURL, "{{") || strings.Contains(sourceURL, "{%") || strings.HasPrefix(sourceURL, "mailto:") || strings.HasPrefix(sourceURL, "tel:") {
 		return sourceURL
@@ -515,7 +520,7 @@ func (t *TrackingSettings) GetTrackingURL(sourceURL string) string {
 	// Append UTM parameters to the destination URL
 	destinationURL := t.applyUTMParameters(sourceURL)
 
-	if !t.EnableTracking {
+	if !t.EnableTracking || t.TrackingMode == TrackingModeCampaign {
 		return destinationURL
 	}
 
@@ -969,6 +974,10 @@ func TrackLinks(htmlString string, trackingSettings TrackingSettings) (updatedHT
 		return htmlString, nil
 	}
 
+	if trackingSettings.TrackingMode == TrackingModeCampaign {
+		trackingSettings.EnableTracking = false
+		trackingSettings.IdentifyToken = ""
+	}
 	// If tracking is disabled and there is nothing else to write onto the links,
 	// return the original HTML. An identity token counts: a workspace can run web
 	// analytics with click tracking off, and the recipient still has to be
@@ -998,9 +1007,9 @@ func TrackLinks(htmlString string, trackingSettings TrackingSettings) (updatedHT
 			return match // Return original if parsing fails
 		}
 
-		beforeURL := parts[1]   // <a ...href="
-		originalURL := parts[2] // the URL
-		afterURL := parts[3]    // "...>
+		beforeURL := parts[1]              // <a ...href="
+		originalURL := CleanLink(parts[2]) // the URL
+		afterURL := parts[3]               // "...>
 
 		// Skip tracking for special protocol links (mailto, tel, sms, etc.)
 		// These should not be wrapped in a redirect as it breaks their functionality

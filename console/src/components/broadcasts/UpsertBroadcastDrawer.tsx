@@ -92,6 +92,8 @@ export function UpsertBroadcastDrawer({
   const { t } = useLingui()
   const [isOpen, setIsOpen] = useState(false)
   const [form] = Form.useForm()
+  const noTracking = Form.useWatch('tracking_mode', form) === 'no_tracking'
+  const testSettings = Form.useWatch('test_settings', form)
   const queryClient = useQueryClient()
   const [loading, setLoading] = useState(false)
   const { message, modal } = App.useApp()
@@ -159,6 +161,7 @@ export function UpsertBroadcastDrawer({
       form.setFieldsValue({
         id: broadcast.id,
         name: broadcast.name,
+        tracking_mode: broadcast.tracking_mode || 'inherit',
         audience: {
           ...broadcast.audience
         },
@@ -195,6 +198,7 @@ export function UpsertBroadcastDrawer({
           segments: [],
           exclude_unsubscribed: true
         },
+        tracking_mode: 'inherit',
         test_settings: {
           enabled: false,
           sample_percentage: 50,
@@ -607,6 +611,15 @@ export function UpsertBroadcastDrawer({
                       type="info"
                       className="!mb-4"
                     />
+                    <Form.Item
+                      name="tracking_mode"
+                      label={t`Keep UTM parameters only`}
+                      extra={t`Disable open and click tracking for this broadcast.`}
+                      getValueProps={(mode) => ({ checked: mode === 'no_tracking' })}
+                      getValueFromEvent={(on) => on ? 'no_tracking' : 'inherit'}
+                    >
+                      <Switch disabled={broadcast?.status === 'paused' || (testSettings?.enabled && testSettings?.auto_send_winner)} />
+                    </Form.Item>
                     <Form.Item name={['utm_parameters', 'source']} label="utm_source">
                       <Input placeholder={t`Your website or company name`} />
                     </Form.Item>
@@ -702,7 +715,7 @@ export function UpsertBroadcastDrawer({
                                     }
                                   >
                                     <Switch
-                                      disabled={!workspace.settings?.email_tracking_enabled}
+                                      disabled={noTracking || !workspace.settings?.email_tracking_enabled}
                                     />
                                   </Form.Item>
                                 </Col>

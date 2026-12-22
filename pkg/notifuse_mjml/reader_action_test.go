@@ -28,3 +28,21 @@ func TestReaderActions(t *testing.T) {
 		testLink("https://external.org/sub"+path, false)
 	}
 }
+
+func TestCampaignOnly(t *testing.T) {
+	cfg := TrackingSettings{EnableTracking: true, Endpoint: "https://mail.example.org", UTMSource: "email", IdentifyToken: "private", IdentifyAllowedHosts: []string{"shop.example.org"}, TrackingMode: TrackingModeCampaign}
+	html, err := TrackLinks("<a href=\" https://shop.example.org/50%o\nff  \">Sale</a>", cfg)
+	if err != nil || html != `<a href="https://shop.example.org/50%off?utm_source=email">Sale</a>` {
+		t.Fatalf("%v %s", err, html)
+	}
+	cfg.TrackingMode = ""
+	if got := cfg.applyIdentityParam("https://shop.example.org/50%off"); !strings.Contains(got, "nf_id=private") {
+		t.Fatal(got)
+	}
+	for _, href := range []string{" mailto:test@example.org", " tel:12345"} {
+		out, err := TrackLinks(`<a href="`+href+`">Contact</a>`, cfg)
+		if err != nil || strings.Contains(out, "/r/") {
+			t.Fatal(out)
+		}
+	}
+}
