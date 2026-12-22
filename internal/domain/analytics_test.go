@@ -262,22 +262,22 @@ func TestPredefinedSchemasWithFilters(t *testing.T) {
 			expected: "COUNT(*) FILTER (WHERE sent_at IS NOT NULL AND channel = 'email')",
 		},
 		{
-			name:     "contacts - count active",
-			schema:   "contacts",
-			measure:  "count_active",
-			expected: "COUNT(*) FILTER (WHERE status = 'active')",
+			name:     "broadcasts - count sending",
+			schema:   "broadcasts",
+			measure:  "count_sending",
+			expected: "COUNT(*) FILTER (WHERE status = 'processing')",
 		},
 		{
 			name:     "broadcasts - count completed",
 			schema:   "broadcasts",
 			measure:  "completed_broadcasts_count",
-			expected: "COUNT(*) FILTER (WHERE status = 'completed')",
+			expected: "COUNT(*) FILTER (WHERE status = 'processed')",
 		},
 		{
 			name:     "broadcasts - avg recipients completed",
 			schema:   "broadcasts",
 			measure:  "avg_recipients_completed",
-			expected: "AVG(recipient_count) FILTER (WHERE status = 'completed')",
+			expected: "AVG(enqueued_count) FILTER (WHERE status = 'processed' AND enqueued_count > 0)",
 		},
 		{
 			name:     "email_queue - count pending",
@@ -289,7 +289,7 @@ func TestPredefinedSchemasWithFilters(t *testing.T) {
 			name:     "email_queue - count retryable",
 			schema:   "email_queue",
 			measure:  "count_retryable",
-			expected: "COUNT(*) FILTER (WHERE status = 'failed' AND attempts < max_attempts)",
+			expected: "COUNT(*) FILTER (WHERE status = 'failed' AND attempts < max_attempts AND next_retry_at IS NOT NULL)",
 		},
 		{
 			name:     "automation_node_executions - count entered",
@@ -301,7 +301,7 @@ func TestPredefinedSchemasWithFilters(t *testing.T) {
 			name:     "automation_node_executions - count completed",
 			schema:   "automation_node_executions",
 			measure:  "count_completed",
-			expected: "COUNT(*) FILTER (WHERE action = 'completed')",
+			expected: "COUNT(*) FILTER (WHERE action = 'completed' AND output->>'skipped' IS DISTINCT FROM 'true' AND output->>'error' IS NULL)",
 		},
 	}
 

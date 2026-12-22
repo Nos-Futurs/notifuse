@@ -138,8 +138,10 @@ func (e *AutomationExecutor) Execute(ctx context.Context, workspaceID string, co
 			nodeExecution.Error = strPtr(execErr.Error())
 			completedAt := time.Now().UTC()
 			nodeExecution.CompletedAt = &completedAt
-			_ = e.automationRepo.UpdateNodeExecution(ctx, workspaceID, nodeExecution)
-			return e.handleError(ctx, workspaceID, contactAutomation, execErr, "node execution failed")
+			if saveErr := e.automationRepo.UpdateNodeExecution(ctx, workspaceID, nodeExecution); saveErr != nil {
+				e.logger.WithField("error", saveErr).Warn("Could not record node failure")
+			}
+			return e.retryAfterFailure(ctx, workspaceID, contactAutomation, execErr, "node execution failed", false)
 		}
 
 		// Update contact automation state
@@ -158,6 +160,16 @@ func (e *AutomationExecutor) Execute(ctx context.Context, workspaceID string, co
 			contactAutomation.Status = result.Status
 		}
 
+		// A NULL due date is invisible to the scheduler. Make the next step
+		// recoverable after a crash or a yield at the per-tick limit.
+		if contactAutomation.Status == domain.ContactAutomationStatusActive && result.NextNodeID != nil && result.ScheduledAt == nil {
+			due := time.Now().UTC()
+			// While this worker continues, leave a recovery interval for another poller.
+			if iterations+1 < maxNodesPerTick {
+				due = due.Add(time.Minute)
+			}
+			contactAutomation.ScheduledAt = &due
+		}
 		// PERSIST STATE (critical for crash recovery). Optimistic lock on
 		// status='active' so a concurrent exit (e.g. a stop-on-reply interrupt that
 		// landed mid-tick) is not clobbered back to active/next-node.
@@ -244,6 +256,10 @@ func (e *AutomationExecutor) ProcessBatch(ctx context.Context, limit int) (int, 
 
 // handleError handles an error during execution by updating retry count and status
 func (e *AutomationExecutor) handleError(ctx context.Context, workspaceID string, ca *domain.ContactAutomation, err error, context string) error {
+	return e.retryAfterFailure(ctx, workspaceID, ca, err, context, true)
+}
+
+func (e *AutomationExecutor) retryAfterFailure(ctx context.Context, workspaceID string, ca *domain.ContactAutomation, err error, context string, record bool) error {
 	ca.RetryCount++
 	errStr := fmt.Sprintf("%s: %s", context, err.Error())
 	ca.LastError = &errStr
@@ -279,8 +295,8 @@ func (e *AutomationExecutor) handleError(ctx context.Context, workspaceID string
 		}).Warn("Automation execution failed, scheduling retry")
 	}
 
-	// Log node execution entry with error
-	if ca.CurrentNodeID != nil {
+	// An executor failure already updated its processing row.
+	if record && ca.CurrentNodeID != nil {
 		entry := &domain.NodeExecution{
 			ID:                  uuid.NewString(),
 			ContactAutomationID: ca.ID,

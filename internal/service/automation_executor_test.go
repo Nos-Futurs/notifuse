@@ -1349,8 +1349,6 @@ func TestAutomationExecutor_Execute_WebhookNode_ServerError_TriggersRetry(t *tes
 	mockAutomationRepo.EXPECT().GetNodeExecutions(gomock.Any(), workspaceID, "ca1").Return([]*domain.NodeExecution{}, nil)
 	// Node execution is updated with failure before error handling
 	mockAutomationRepo.EXPECT().UpdateNodeExecution(gomock.Any(), workspaceID, gomock.Any()).Return(nil)
-	// Error handling expects these calls for retry
-	mockAutomationRepo.EXPECT().CreateNodeExecution(gomock.Any(), workspaceID, gomock.Any()).Return(nil)
 	mockAutomationRepo.EXPECT().UpdateContactAutomationIfActive(gomock.Any(), workspaceID, gomock.Any()).Return(true, nil)
 
 	err := executor.Execute(context.Background(), workspaceID, contactAutomation)
@@ -1424,8 +1422,6 @@ func TestAutomationExecutor_Execute_WebhookNode_ClientError_TriggersRetry(t *tes
 	mockAutomationRepo.EXPECT().GetNodeExecutions(gomock.Any(), workspaceID, "ca1").Return([]*domain.NodeExecution{}, nil)
 	// Node execution is updated with failure before error handling
 	mockAutomationRepo.EXPECT().UpdateNodeExecution(gomock.Any(), workspaceID, gomock.Any()).Return(nil)
-	// Error handling expects these calls
-	mockAutomationRepo.EXPECT().CreateNodeExecution(gomock.Any(), workspaceID, gomock.Any()).Return(nil)
 	mockAutomationRepo.EXPECT().UpdateContactAutomationIfActive(gomock.Any(), workspaceID, gomock.Any()).Return(true, nil)
 
 	err := executor.Execute(context.Background(), workspaceID, contactAutomation)
@@ -1881,6 +1877,7 @@ func TestAutomationExecutor_Execute_MaxIterationsLimit(t *testing.T) {
 	mockAutomationRepo := mocks.NewMockAutomationRepository(ctrl)
 	mockContactRepo := mocks.NewMockContactRepository(ctrl)
 	mockLogger := setupMockLogger(ctrl)
+	timeline := mocks.NewMockContactTimelineRepository(ctrl)
 
 	executionCount := 0
 	customExecutor := &testNodeExecutor{
@@ -1901,7 +1898,7 @@ func TestAutomationExecutor_Execute_MaxIterationsLimit(t *testing.T) {
 		nodeExecutors: map[domain.NodeType]NodeExecutor{
 			domain.NodeTypeDelay: customExecutor,
 		},
-		logger: mockLogger,
+		logger: mockLogger, timelineRepo: timeline,
 	}
 
 	workspaceID := "ws1"
@@ -1940,14 +1937,15 @@ func TestAutomationExecutor_Execute_MaxIterationsLimit(t *testing.T) {
 
 	contact := &domain.Contact{Email: "test@example.com"}
 
-	mockAutomationRepo.EXPECT().GetByID(gomock.Any(), workspaceID, "auto1").Return(automation, nil)
-	mockContactRepo.EXPECT().GetContactByEmail(gomock.Any(), workspaceID, "test@example.com").Return(contact, nil)
+	mockAutomationRepo.EXPECT().GetByID(gomock.Any(), workspaceID, "auto1").Return(automation, nil).Times(2)
+	mockContactRepo.EXPECT().GetContactByEmail(gomock.Any(), workspaceID, "test@example.com").Return(contact, nil).Times(2)
 	// maxNodesPerTick = 10
-	mockAutomationRepo.EXPECT().CreateNodeExecution(gomock.Any(), workspaceID, gomock.Any()).Return(nil).Times(10)
-	mockAutomationRepo.EXPECT().GetNodeExecutions(gomock.Any(), workspaceID, "ca1").Return([]*domain.NodeExecution{}, nil).Times(10)
-	mockAutomationRepo.EXPECT().UpdateContactAutomationIfActive(gomock.Any(), workspaceID, gomock.Any()).Return(true, nil).Times(10)
-	mockAutomationRepo.EXPECT().UpdateNodeExecution(gomock.Any(), workspaceID, gomock.Any()).Return(nil).Times(10)
-	// No completion - stopped at max iterations
+	mockAutomationRepo.EXPECT().CreateNodeExecution(gomock.Any(), workspaceID, gomock.Any()).Return(nil).Times(15)
+	mockAutomationRepo.EXPECT().GetNodeExecutions(gomock.Any(), workspaceID, "ca1").Return([]*domain.NodeExecution{}, nil).Times(15)
+	mockAutomationRepo.EXPECT().UpdateContactAutomationIfActive(gomock.Any(), workspaceID, gomock.Any()).Return(true, nil).Times(15)
+	mockAutomationRepo.EXPECT().UpdateNodeExecution(gomock.Any(), workspaceID, gomock.Any()).Return(nil).Times(15)
+	mockAutomationRepo.EXPECT().IncrementAutomationStat(gomock.Any(), workspaceID, "auto1", "completed").Return(nil)
+	timeline.EXPECT().Create(gomock.Any(), workspaceID, gomock.Any()).Return(nil)
 
 	err := executor.Execute(context.Background(), workspaceID, contactAutomation)
 	require.NoError(t, err)
@@ -1957,7 +1955,13 @@ func TestAutomationExecutor_Execute_MaxIterationsLimit(t *testing.T) {
 	// Current node should be node11 (next after 10 executed)
 	assert.NotNil(t, contactAutomation.CurrentNodeID)
 	assert.Equal(t, "node11", *contactAutomation.CurrentNodeID)
+	require.NotNil(t, contactAutomation.ScheduledAt)
+	require.False(t, contactAutomation.ScheduledAt.After(time.Now()))
 	assert.Equal(t, domain.ContactAutomationStatusActive, contactAutomation.Status)
+	resumed := *contactAutomation
+	require.NoError(t, executor.Execute(context.Background(), workspaceID, &resumed))
+	require.Equal(t, 15, executionCount)
+	require.Equal(t, domain.ContactAutomationStatusCompleted, resumed.Status)
 }
 
 func TestAutomationExecutor_Execute_ExitReasonPropagation(t *testing.T) {

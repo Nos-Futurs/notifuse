@@ -211,33 +211,6 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				SQL:         "*",
 				Description: "Total number of contacts",
 			},
-			"count_active": {
-				Type:        "count",
-				Title:       "Active Contacts",
-				SQL:         "*",
-				Description: "Total number of active contacts",
-				Filters: []analytics.MeasureFilter{
-					{SQL: "status = 'active'"},
-				},
-			},
-			"count_unsubscribed": {
-				Type:        "count",
-				Title:       "Unsubscribed Contacts",
-				SQL:         "*",
-				Description: "Total number of unsubscribed contacts",
-				Filters: []analytics.MeasureFilter{
-					{SQL: "status = 'unsubscribed'"},
-				},
-			},
-			"count_bounced": {
-				Type:        "count",
-				Title:       "Bounced Contacts",
-				SQL:         "*",
-				Description: "Total number of bounced contacts",
-				Filters: []analytics.MeasureFilter{
-					{SQL: "status = 'bounced'"},
-				},
-			},
 			"count_recent_contacts": {
 				Type:        "count",
 				Title:       "Recent Contacts",
@@ -245,16 +218,6 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				Description: "Contacts created in the last 30 days",
 				Filters: []analytics.MeasureFilter{
 					{SQL: "created_at >= NOW() - INTERVAL '30 days'"},
-				},
-			},
-			"count_with_source": {
-				Type:        "count",
-				Title:       "Contacts with Source",
-				SQL:         "*",
-				Description: "Contacts with a known source",
-				Filters: []analytics.MeasureFilter{
-					{SQL: "source IS NOT NULL"},
-					{SQL: "source != ''"},
 				},
 			},
 			"avg_created_days_ago": {
@@ -342,7 +305,7 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				SQL:         "*",
 				Description: "Total number of broadcasts currently sending",
 				Filters: []analytics.MeasureFilter{
-					{SQL: "status = 'sending'"},
+					{SQL: "status = 'processing'"},
 				},
 			},
 			"count_recent": {
@@ -357,26 +320,30 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 			"avg_recipients": {
 				Type:        "avg",
 				Title:       "Average Recipients",
-				SQL:         "recipient_count",
+				SQL:         "enqueued_count",
 				Description: "Average number of recipients per broadcast",
+				Filters:     []analytics.MeasureFilter{{SQL: "status = 'processed'"}, {SQL: "enqueued_count > 0"}},
 			},
 			"sum_recipients": {
 				Type:        "sum",
 				Title:       "Total Recipients",
-				SQL:         "recipient_count",
+				SQL:         "enqueued_count",
 				Description: "Total number of recipients across all broadcasts",
+				Filters:     []analytics.MeasureFilter{{SQL: "status = 'processed'"}, {SQL: "enqueued_count > 0"}},
 			},
 			"max_recipients": {
 				Type:        "max",
 				Title:       "Max Recipients",
-				SQL:         "recipient_count",
+				SQL:         "enqueued_count",
 				Description: "Maximum recipients in a single broadcast",
+				Filters:     []analytics.MeasureFilter{{SQL: "status = 'processed'"}, {SQL: "enqueued_count > 0"}},
 			},
 			"min_recipients": {
 				Type:        "min",
 				Title:       "Min Recipients",
-				SQL:         "recipient_count",
+				SQL:         "enqueued_count",
 				Description: "Minimum recipients in a single broadcast",
+				Filters:     []analytics.MeasureFilter{{SQL: "status = 'processed'"}, {SQL: "enqueued_count > 0"}},
 			},
 			"test_recipients": {
 				Type:        "sum",
@@ -390,16 +357,14 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				SQL:         "*",
 				Description: "Total number of completed broadcasts",
 				Filters: []analytics.MeasureFilter{
-					{SQL: "status = 'completed'"},
+					{SQL: "status = 'processed'"},
 				},
 			},
 			"avg_recipients_completed": {
 				Type:        "avg",
-				SQL:         "recipient_count",
+				SQL:         "enqueued_count",
 				Description: "Average recipients for completed broadcasts only",
-				Filters: []analytics.MeasureFilter{
-					{SQL: "status = 'completed'"},
-				},
+				Filters:     []analytics.MeasureFilter{{SQL: "status = 'processed'"}, {SQL: "enqueued_count > 0"}},
 			},
 			"winner_recipients": {
 				Type:        "sum",
@@ -416,27 +381,23 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 			},
 			"sum_recipients_completed": {
 				Type:        "sum",
-				SQL:         "recipient_count",
+				SQL:         "enqueued_count",
 				Description: "Total recipients for completed broadcasts",
-				Filters: []analytics.MeasureFilter{
-					{SQL: "status = 'completed'"},
-				},
+				Filters:     []analytics.MeasureFilter{{SQL: "status = 'processed'"}, {SQL: "enqueued_count > 0"}},
 			},
 			"count_with_ab_test": {
 				Type:        "count",
 				SQL:         "*",
 				Description: "Broadcasts with A/B testing enabled",
 				Filters: []analytics.MeasureFilter{
-					{SQL: "test_phase_recipient_count > 0"},
+					{SQL: "test_settings->>'enabled' = 'true'"},
 				},
 			},
 			"count_large_broadcasts": {
 				Type:        "count",
 				SQL:         "*",
 				Description: "Broadcasts with more than 1000 recipients",
-				Filters: []analytics.MeasureFilter{
-					{SQL: "recipient_count > 1000"},
-				},
+				Filters:     []analytics.MeasureFilter{{SQL: "status = 'processed'"}, {SQL: "enqueued_count > 1000"}},
 			},
 		},
 		Dimensions: map[string]analytics.DimensionDefinition{
@@ -592,6 +553,8 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				SQL:         "attempts",
 				Description: "Maximum number of send attempts",
 			},
+			"count_paused": {Type: "count", Title: "Paused", SQL: "*", Description: "Emails waiting for their broadcast to resume",
+				Filters: []analytics.MeasureFilter{{SQL: "status = 'paused'"}}},
 			"count_retryable": {
 				Type:        "count",
 				Title:       "Retryable",
@@ -599,7 +562,7 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				Description: "Failed emails that can still be retried",
 				Filters: []analytics.MeasureFilter{
 					{SQL: "status = 'failed'"},
-					{SQL: "attempts < max_attempts"},
+					{SQL: "attempts < max_attempts"}, {SQL: "next_retry_at IS NOT NULL"},
 				},
 			},
 		},
@@ -696,7 +659,7 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				SQL:         "*",
 				Description: "Successfully completed executions",
 				Filters: []analytics.MeasureFilter{
-					{SQL: "action = 'completed'"},
+					{SQL: "action = 'completed'"}, {SQL: "output->>'skipped' IS DISTINCT FROM 'true'"}, {SQL: "output->>'error' IS NULL"},
 				},
 			},
 			"count_failed": {
@@ -708,13 +671,15 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 					{SQL: "action = 'failed'"},
 				},
 			},
+			"count_errors": {Type: "count", Title: "Errors", SQL: "*", Description: "Steps returning an error without a retry",
+				Filters: []analytics.MeasureFilter{{SQL: "action = 'completed'"}, {SQL: "output->>'error' IS NOT NULL"}}},
 			"count_skipped": {
 				Type:        "count",
 				Title:       "Skipped",
 				SQL:         "*",
 				Description: "Skipped executions",
 				Filters: []analytics.MeasureFilter{
-					{SQL: "action = 'skipped'"},
+					{SQL: "action = 'completed'"}, {SQL: "output->>'skipped' = 'true'"},
 				},
 			},
 		},
