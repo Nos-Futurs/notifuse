@@ -201,7 +201,11 @@ func (h *ContactHandler) handleDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.service.DeleteContact(r.Context(), req.WorkspaceID, req.Email); err != nil {
+	ctx := r.Context()
+	if req.ForgetOptOuts {
+		ctx = domain.ForgetOptOuts(ctx)
+	}
+	if err := h.service.DeleteContact(ctx, req.WorkspaceID, req.Email); err != nil {
 		if strings.Contains(err.Error(), "contact not found") {
 			WriteJSONError(w, "Contact not found", http.StatusNotFound)
 			return

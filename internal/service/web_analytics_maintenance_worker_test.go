@@ -41,6 +41,8 @@ func newMaintenanceWorkerForUsageTest(t *testing.T, now time.Time) (*WebAnalytic
 	}
 	t.Cleanup(func() { db.Close() })
 	workspaceRepo.EXPECT().GetConnection(gomock.Any(), gomock.Any()).DoAndReturn(func(ctx context.Context, id string) (*sql.DB, error) {
+		sqlMock.MatchExpectationsInOrder(false)
+		sqlMock.ExpectExec("DELETE FROM contact_opt_outs").WillReturnResult(sqlmock.NewResult(0, 0))
 		sqlMock.ExpectQuery("SELECT child.relname").WillReturnRows(sqlmock.NewRows([]string{"relname", "indisvalid"}))
 		return db, nil
 	}).AnyTimes()

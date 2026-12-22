@@ -161,10 +161,12 @@ export const contactsApi = {
   },
 
   delete: async (params: {
+    forget_opt_outs?: boolean
     workspace_id: string
     email: string
   }): Promise<DeleteContactResponse> => {
     return api.post('/api/contacts.delete', {
+      ...(params.forget_opt_outs ? {forget_opt_outs: true} : {}),
       workspace_id: params.workspace_id,
       email: params.email
     })

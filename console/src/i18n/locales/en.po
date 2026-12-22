@@ -15257,3 +15257,11 @@ msgstr "Automated traffic"
 #: src/components/web_analytics/tabs/DashboardTab.tsx
 msgid "TimeScore is the median engaged time for human sessions"
 msgstr "TimeScore is the median engaged time for human sessions"
+
+#: src/components/contacts/DeleteContactModal.tsx
+msgid "Forget opt-outs, bounces and complaints"
+msgstr "Forget opt-outs, bounces and complaints"
+
+#: src/components/contacts/DeleteContactModal.tsx
+msgid "By default, a keyed address hash preserves these choices for three years if the contact returns."
+msgstr "By default, a keyed address hash preserves these choices for three years if the contact returns."

@@ -478,9 +478,17 @@ type GetContactByExternalIDRequest struct {
 	ExternalID  string `json:"external_id" valid:"required"`
 }
 
+type forgetChoicesKey struct{}
+
+func ForgetOptOuts(ctx context.Context) context.Context {
+	return context.WithValue(ctx, forgetChoicesKey{}, true)
+}
+func ShouldForgetOptOuts(ctx context.Context) bool { return ctx.Value(forgetChoicesKey{}) == true }
+
 type DeleteContactRequest struct {
-	WorkspaceID string `json:"workspace_id" valid:"required"`
-	Email       string `json:"email" valid:"required,email"`
+	ForgetOptOuts bool   `json:"forget_opt_outs,omitempty"`
+	WorkspaceID   string `json:"workspace_id" valid:"required"`
+	Email         string `json:"email" valid:"required,email"`
 }
 
 func (r *DeleteContactRequest) Validate() error {

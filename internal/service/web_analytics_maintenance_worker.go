@@ -100,6 +100,14 @@ func (w *WebAnalyticsMaintenanceWorker) RunOnce(ctx context.Context) {
 		// not silently stop being metered and freeze its usage history.
 		w.recomputeUsage(ctx, workspace.ID, currentMonth, previousMonth)
 
+		// This pass runs for every tenant, including those without web analytics.
+		db, err := w.workspaceRepo.GetConnection(ctx, workspace.ID)
+		if err == nil {
+			_, err = db.ExecContext(ctx, "DELETE FROM contact_opt_outs WHERE expires_at <= now()")
+		}
+		if err != nil {
+			w.logger.WithField("workspace_id", workspace.ID).WithField("error", err.Error()).Error("Could not expire contact opt-outs")
+		}
 		if workspace.Settings.WebAnalytics == nil {
 			continue
 		}

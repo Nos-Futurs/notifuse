@@ -173,12 +173,13 @@ export function ContactsPage() {
 
   // Delete contact mutation with optimistic update
   const deleteContactMutation = useMutation({
-    mutationFn: (email: string) =>
+    mutationFn: ({ email, forget }: { email: string; forget: boolean }) =>
       contactsApi.delete({
+        ...(forget ? { forget_opt_outs: true } : {}),
         workspace_id: workspaceId,
         email: email
       }),
-    onMutate: async (deletedEmail) => {
+    onMutate: async ({email: deletedEmail}) => {
       // Cancel in-flight queries so they don't overwrite our optimistic update
       await queryClient.cancelQueries({ queryKey: ['contacts', workspaceId, search] })
       // Snapshot current cache for rollback
@@ -193,7 +194,7 @@ export function ContactsPage() {
       )
       return { previous }
     },
-    onSuccess: (_data, deletedEmail) => {
+    onSuccess: (_data, {email: deletedEmail}) => {
       message.success(t`Contact deleted successfully`)
       // Drop the deleted contact from the bulk selection so the selection bar
       // count stays accurate and follow-up bulk actions (e.g. add-to-list,
@@ -228,9 +229,9 @@ export function ContactsPage() {
     setContactToDelete(null)
   }
 
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = (forget: boolean) => {
     if (contactToDelete) {
-      deleteContactMutation.mutate(contactToDelete)
+      deleteContactMutation.mutate({email: contactToDelete, forget})
     }
   }
 
@@ -1172,6 +1173,7 @@ export function ContactsPage() {
       )}
 
       <DeleteContactModal
+        key={deleteModalVisible ? contactToDelete : null}
         visible={deleteModalVisible}
         onCancel={handleDeleteCancel}
         onConfirm={handleDeleteConfirm}

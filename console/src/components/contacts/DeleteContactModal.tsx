@@ -1,10 +1,11 @@
-import { Modal, Button } from 'antd'
+import { useState } from 'react'
+import { Modal, Button, Checkbox } from 'antd'
 import { useLingui } from '@lingui/react/macro'
 
 interface DeleteContactModalProps {
   visible: boolean
   onCancel: () => void
-  onConfirm: () => void
+  onConfirm: (forget: boolean) => void
   contactEmail: string
   loading?: boolean
   disabled?: boolean
@@ -18,6 +19,7 @@ export function DeleteContactModal({
   loading = false,
   disabled = false
 }: DeleteContactModalProps) {
+  const [forget, setForget] = useState(false)
   const { t } = useLingui()
 
   return (
@@ -33,7 +35,7 @@ export function DeleteContactModal({
           key="delete"
           type="primary"
           danger
-          onClick={onConfirm}
+          onClick={() => onConfirm(forget)}
           loading={loading}
           disabled={disabled}
         >
@@ -51,6 +53,12 @@ export function DeleteContactModal({
           <p>
             {t`Message history and webhook events will be anonymized (email addresses redacted) but retained for analytics.`}
           </p>
+          <Checkbox
+            checked={forget}
+            disabled={loading}
+            onChange={(event) => setForget(event.target.checked)}
+          >{t`Forget opt-outs, bounces and complaints`}</Checkbox>
+          <p>{t`By default, a keyed address hash preserves these choices for three years if the contact returns.`}</p>
           <p className="font-medium text-red-600">{t`This action cannot be undone.`}</p>
         </div>
       </div>

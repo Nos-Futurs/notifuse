@@ -152,6 +152,24 @@ describe('ContactsPage row delete and bulk selection', () => {
     state.contacts = [state.makeContact('alice@example.com'), state.makeContact('bob@example.com')]
   })
 
+  it('forgets opt-outs only on explicit request', async () => {
+    render(<ContactsPage />, { wrapper: createWrapper() })
+    await screen.findByText('alice@example.com')
+    await openRowMenu('alice@example.com')
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }))
+    const dialog = await screen.findByRole('dialog')
+    const box = within(dialog).getByRole('checkbox')
+    expect(box).not.toBeChecked()
+    fireEvent.click(box)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+    await waitFor(() =>
+      expect(contactsApi.delete).toHaveBeenCalledWith({
+        workspace_id: 'test-workspace',
+        email: 'alice@example.com',
+        forget_opt_outs: true
+      })
+    )
+  })
   it('removes the deleted contact from the selection so the count stays accurate', async () => {
     render(<ContactsPage />, { wrapper: createWrapper() })
 

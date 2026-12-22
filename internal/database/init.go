@@ -526,6 +526,7 @@ func InitializeWorkspaceDatabase(db *sql.DB) error {
 		`CREATE INDEX IF NOT EXISTS idx_email_queue_integration ON email_queue(integration_id, status)`,
 	}
 
+	queries = append(queries, schema.OptOutDDL)
 	// Run all table creation queries
 	for _, query := range queries {
 		if _, err := db.Exec(query); err != nil {

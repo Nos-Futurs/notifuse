@@ -330,7 +330,17 @@ func (r *contactListRepository) DeleteForEmail(ctx context.Context, workspaceID,
 		return fmt.Errorf("failed to get workspace connection: %w", err)
 	}
 
-	query := `DELETE FROM contact_lists WHERE email = $1`
+	query := `WITH removed AS (
+ DELETE FROM contact_lists WHERE email = $1 RETURNING list_id,status
+ )
+ INSERT INTO contact_opt_outs(address_key,list_id,status,expires_at)
+ SELECT opt_out_key($1),list_id,status,now()+interval '3 years' FROM removed
+ WHERE status IN ('unsubscribed','bounced','complained')
+ ON CONFLICT(address_key,list_id) DO UPDATE SET status=EXCLUDED.status,expires_at=EXCLUDED.expires_at`
+	if domain.ShouldForgetOptOuts(ctx) {
+		query = `WITH forgotten AS (DELETE FROM contact_opt_outs WHERE address_key=opt_out_key($1))
+ DELETE FROM contact_lists WHERE email = $1`
+	}
 
 	result, err := workspaceDB.ExecContext(ctx, query, email)
 	if err != nil {

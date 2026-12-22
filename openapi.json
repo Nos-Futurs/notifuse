@@ -7444,6 +7444,11 @@
             "format": "email",
             "description": "Email address of the contact to delete",
             "example": "user@example.com"
+          },
+          "forget_opt_outs": {
+            "type": "boolean",
+            "default": false,
+            "description": "When true, also erase remembered unsubscribes, complaints and bounces. Otherwise a keyed address hash keeps these list choices for three years to prevent accidental resubscription."
           }
         }
       },

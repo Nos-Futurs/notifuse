@@ -15257,3 +15257,11 @@ msgstr "自動アクセス"
 #: src/components/web_analytics/tabs/DashboardTab.tsx
 msgid "TimeScore is the median engaged time for human sessions"
 msgstr "TimeScoreは人間の訪問者のアクティブ時間の中央値です"
+
+#: src/components/contacts/DeleteContactModal.tsx
+msgid "Forget opt-outs, bounces and complaints"
+msgstr "配信停止、バウンス、苦情の記録も削除する"
+
+#: src/components/contacts/DeleteContactModal.tsx
+msgid "By default, a keyed address hash preserves these choices for three years if the contact returns."
+msgstr "通常は連絡先の再登録に備え、アドレスの鍵付きハッシュでこれらの設定を3年間保持します。"
