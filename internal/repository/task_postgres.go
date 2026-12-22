@@ -867,7 +867,7 @@ func (r *TaskRepository) MarkAsFailedTx(ctx context.Context, tx *sql.Tx, workspa
 
 	// Handle retries if applicable
 	var nextRunAfter *time.Time
-	if task.RetryCount < task.MaxRetries {
+	if task.RetryCount < task.MaxRetries || task.Type == "process_contact_segment_queue" || task.Type == "check_segment_recompute" {
 		// Calculate next retry time
 		retryTime := now.Add(time.Duration(task.RetryInterval) * time.Second)
 		nextRunAfter = &retryTime
@@ -1335,4 +1335,32 @@ func (r *TaskRepository) DeleteAll(ctx context.Context, workspace string) error 
 	}
 
 	return nil
+}
+
+// RepairSegmentTasks runs before dispatch. Multiple schedulers may start
+// together, so only one examines the system database at a time.
+func (r *TaskRepository) RepairSegmentTasks(ctx context.Context) error {
+	return r.WithTransaction(ctx, func(tx *sql.Tx) error {
+		var locked bool
+		if err := tx.QueryRowContext(ctx, "SELECT pg_try_advisory_xact_lock(hashtext('notifuse.segment.schedules'))").Scan(&locked); err != nil || !locked {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `
+ WITH wanted AS (
+ SELECT w.id AS workspace_id, k.kind, last.id, last.status
+ FROM workspaces w CROSS JOIN (VALUES ('process_contact_segment_queue'),('check_segment_recompute')) k(kind)
+ LEFT JOIN LATERAL (
+ SELECT id,status FROM tasks WHERE workspace_id=w.id AND type=k.kind
+ ORDER BY (status IN ('pending','running','paused')) DESC, updated_at DESC,id LIMIT 1
+ ) last ON true
+ ), restarted AS (
+ UPDATE tasks t SET status='pending', retry_count=0, next_run_after=now(), updated_at=now(),
+ completed_at=NULL,timeout_after=NULL,error_message=NULL
+ FROM wanted w WHERE t.id=w.id AND t.status IN ('failed','completed')
+ )
+ INSERT INTO tasks(id,workspace_id,type,status,created_at,updated_at,next_run_after,max_runtime,retry_interval,state)
+ SELECT gen_random_uuid(),workspace_id,kind,'pending',now(),now(),now(),50,60,'{}'::jsonb
+ FROM wanted WHERE id IS NULL`)
+		return err
+	})
 }

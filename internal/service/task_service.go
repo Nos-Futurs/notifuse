@@ -127,13 +127,15 @@ func (s *TaskService) newDispatchRequest(ctx context.Context, t *domain.Task, bo
 
 // TaskService manages task execution and state
 type TaskService struct {
-	repo        domain.TaskRepository
-	settingRepo domain.SettingRepository
-	logger      logger.Logger
-	authService *AuthService
-	processors  map[string]domain.TaskProcessor
-	lock        sync.RWMutex
-	apiEndpoint string
+	repo          domain.TaskRepository
+	settingRepo   domain.SettingRepository
+	logger        logger.Logger
+	authService   *AuthService
+	processors    map[string]domain.TaskProcessor
+	lock          sync.RWMutex
+	segmentRepair sync.Mutex
+	lastRepair    time.Time
+	apiEndpoint   string
 	// autoExecuteImmediate controls whether tasks are automatically executed when set to immediate
 	// This is mainly used to disable auto-execution during testing
 	autoExecuteImmediate bool
@@ -378,6 +380,17 @@ func (s *TaskService) ExecutePendingTasks(ctx context.Context, maxTasks int) err
 		s.logger.Debug("Updated last cron run timestamp")
 	}
 
+	// Keep dispatch available even if a repair fails. Retry on the next tick.
+	if repo, ok := s.repo.(interface{ RepairSegmentTasks(context.Context) error }); ok && s.segmentRepair.TryLock() {
+		if time.Since(s.lastRepair) >= time.Hour {
+			if err := repo.RepairSegmentTasks(ctx); err != nil {
+				s.logger.WithField("error", err).Error("Could not restore segment schedules")
+			} else {
+				s.lastRepair = time.Now()
+			}
+		}
+		s.segmentRepair.Unlock()
+	}
 	// Get the next batch of tasks
 	// each workspace has a permanent task to process the contact segment queue
 	// TODO/problem: if new number of workspaces is above 100, this will not work
