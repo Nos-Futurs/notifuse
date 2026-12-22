@@ -31,6 +31,16 @@ func TestInstanceContract(t *testing.T) {
 	require.Equal(t, "39.1", doc.Info.Version)
 	require.Equal(t, "https://mail.example.org", doc.Servers[0].URL)
 	require.Contains(t, doc.Paths, "/api/broadcasts.delete")
+	for group, actions := range map[string]string{
+		"automations":  "list get create update delete activate pause nodeExecutions",
+		"lists":        "get list create update delete stats subscribe",
+		"segments":     "get list create update delete preview rebuild contacts",
+		"contactLists": "getByIDs getContactsByList getListsByContact updateStatus removeContact",
+	} {
+		for _, op := range strings.Fields(actions) {
+			require.Contains(t, doc.Paths, "/api/"+group+"."+op)
+		}
+	}
 	r.Header.Set("If-None-Match", w.Header().Get("ETag"))
 	cached := httptest.NewRecorder()
 	mux.ServeHTTP(cached, r)

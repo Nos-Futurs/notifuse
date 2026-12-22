@@ -4,5 +4,11 @@ ErrorResponse:
     error:
       type: string
       description: Error message
+    resource:
+      type: string
+      description: Resource for which access was denied, when available
+    permission:
+      type: string
+      description: Permission needed for the action, when available
   required:
     - error

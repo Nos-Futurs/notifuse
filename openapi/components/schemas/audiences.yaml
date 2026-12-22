@@ -1,0 +1,747 @@
+ABTestNodeConfig:
+  properties:
+    description:
+      type: string
+    variants:
+      items:
+        $ref: "#/ABTestVariant"
+      type: array
+  type: object
+ABTestVariant:
+  properties:
+    id:
+      type: string
+    name:
+      type: string
+    next_node_id:
+      type: string
+    weight:
+      type: integer
+  type: object
+ActivateAutomationRequest:
+  properties:
+    automation_id:
+      type: string
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - automation_id
+AddToListNodeConfig:
+  properties:
+    description:
+      type: string
+    list_id:
+      type: string
+    metadata:
+      additionalProperties: {}
+      type: object
+    status:
+      type: string
+  type: object
+Automation:
+  properties:
+    created_at:
+      format: date-time
+      type: string
+    deleted_at:
+      format: date-time
+      type: string
+    exit_on_reply:
+      type: boolean
+    id:
+      type: string
+    list_id:
+      type: string
+    name:
+      type: string
+    nodes:
+      items:
+        $ref: "#/AutomationNode"
+      type: array
+    root_node_id:
+      type: string
+    stats:
+      $ref: "#/AutomationStats"
+    status:
+      type: string
+      enum:
+        - draft
+        - live
+        - paused
+    trigger:
+      $ref: "#/TimelineTriggerConfig"
+    trigger_sql:
+      type: string
+    updated_at:
+      format: date-time
+      type: string
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - id
+    - name
+    - status
+    - trigger
+AutomationNode:
+  properties:
+    automation_id:
+      type: string
+    config:
+      description: trigger uses TimelineTriggerConfig. delay uses DelayNodeConfig. email uses EmailNodeConfig.
+        branch uses BranchNodeConfig. filter uses FilterNodeConfig. add_to_list uses AddToListNodeConfig.
+        remove_from_list uses RemoveFromListNodeConfig. list_status_branch uses ListStatusBranchNodeConfig.
+        ab_test uses ABTestNodeConfig. webhook uses WebhookNodeConfig.
+      anyOf:
+        - $ref: "#/TimelineTriggerConfig"
+        - $ref: "#/DelayNodeConfig"
+        - $ref: "#/EmailNodeConfig"
+        - $ref: "#/BranchNodeConfig"
+        - $ref: "#/FilterNodeConfig"
+        - $ref: "#/AddToListNodeConfig"
+        - $ref: "#/RemoveFromListNodeConfig"
+        - $ref: "#/ListStatusBranchNodeConfig"
+        - $ref: "#/ABTestNodeConfig"
+        - $ref: "#/WebhookNodeConfig"
+    created_at:
+      format: date-time
+      type: string
+    id:
+      type: string
+    next_node_id:
+      type: string
+    position:
+      $ref: "#/NodePosition"
+    type:
+      type: string
+      enum:
+        - trigger
+        - delay
+        - email
+        - branch
+        - filter
+        - add_to_list
+        - remove_from_list
+        - list_status_branch
+        - ab_test
+        - webhook
+  type: object
+  required:
+    - id
+    - type
+AutomationStats:
+  properties:
+    completed:
+      type: integer
+    enrolled:
+      type: integer
+    exited:
+      type: integer
+    failed:
+      type: integer
+  type: object
+BranchNodeConfig:
+  properties:
+    default_path_id:
+      type: string
+    description:
+      type: string
+    paths:
+      items:
+        $ref: "#/BranchPath"
+      type: array
+  type: object
+BranchPath:
+  properties:
+    conditions:
+      $ref: "#/TreeNode"
+    id:
+      type: string
+    name:
+      type: string
+    next_node_id:
+      type: string
+  type: object
+ContactAutomation:
+  properties:
+    automation_id:
+      type: string
+    contact_email:
+      type: string
+    context:
+      additionalProperties: {}
+      type: object
+    current_node_id:
+      type: string
+    entered_at:
+      format: date-time
+      type: string
+    exit_reason:
+      type: string
+    id:
+      type: string
+    last_error:
+      type: string
+    last_retry_at:
+      format: date-time
+      type: string
+    max_retries:
+      type: integer
+    retry_count:
+      type: integer
+    scheduled_at:
+      format: date-time
+      type: string
+    status:
+      type: string
+  type: object
+ContactCondition:
+  properties:
+    filters:
+      items:
+        $ref: "#/DimensionFilter"
+      type: array
+  type: object
+ContactListCondition:
+  properties:
+    list_id:
+      type: string
+    operator:
+      type: string
+    status:
+      type: string
+  type: object
+ContactTimelineCondition:
+  properties:
+    broadcast_id:
+      type: string
+    count_operator:
+      type: string
+    count_value:
+      type: integer
+    filters:
+      items:
+        $ref: "#/DimensionFilter"
+      type: array
+    kind:
+      type: string
+    link_url:
+      type: string
+    template_id:
+      type: string
+    timeframe_operator:
+      type: string
+    timeframe_values:
+      items:
+        type: string
+      type: array
+  type: object
+CreateAutomationRequest:
+  properties:
+    automation:
+      $ref: "#/Automation"
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - automation
+CreateListRequest:
+  properties:
+    description:
+      type: string
+    double_optin_template:
+      $ref: "#/TemplateReference"
+    id:
+      type: string
+    is_double_optin:
+      type: boolean
+    is_public:
+      type: boolean
+    name:
+      type: string
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - id
+    - name
+CreateSegmentRequest:
+  properties:
+    color:
+      type: string
+    id:
+      type: string
+    name:
+      type: string
+    timezone:
+      type: string
+    tree:
+      $ref: "#/TreeNode"
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - id
+    - name
+    - color
+    - timezone
+    - tree
+CustomEventsGoalCondition:
+  properties:
+    aggregate_operator:
+      type: string
+    event_name:
+      type: string
+    filters:
+      items:
+        $ref: "#/DimensionFilter"
+      type: array
+    goal_name:
+      type: string
+    goal_type:
+      type: string
+    negate:
+      type: boolean
+    operator:
+      type: string
+    timeframe_operator:
+      type: string
+    timeframe_values:
+      items:
+        type: string
+      type: array
+    value:
+      type: number
+    value_2:
+      type: number
+  type: object
+DelayNodeConfig:
+  properties:
+    description:
+      type: string
+    duration:
+      type: integer
+    unit:
+      type: string
+      enum:
+        - minutes
+        - hours
+        - days
+  type: object
+  required:
+    - duration
+    - unit
+DeleteAutomationRequest:
+  properties:
+    automation_id:
+      type: string
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - automation_id
+DeleteListRequest:
+  properties:
+    id:
+      type: string
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - id
+DeleteSegmentRequest:
+  properties:
+    id:
+      type: string
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - id
+DimensionFilter:
+  properties:
+    field_name:
+      type: string
+    field_type:
+      type: string
+    json_path:
+      items:
+        type: string
+      type: array
+    number_values:
+      items:
+        type: number
+      type: array
+    operator:
+      type: string
+    string_values:
+      items:
+        type: string
+      type: array
+  type: object
+EmailNodeConfig:
+  properties:
+    description:
+      type: string
+    from_override:
+      type: string
+    integration_id:
+      type: string
+    subject_override:
+      type: string
+    template_id:
+      type: string
+  type: object
+  required:
+    - template_id
+FilterNodeConfig:
+  properties:
+    conditions:
+      $ref: "#/TreeNode"
+    continue_node_id:
+      type: string
+    description:
+      type: string
+    exit_node_id:
+      type: string
+  type: object
+List:
+  properties:
+    created_at:
+      format: date-time
+      type: string
+    description:
+      type: string
+    double_optin_template:
+      $ref: "#/TemplateReference"
+    id:
+      type: string
+    is_double_optin:
+      type: boolean
+    is_public:
+      type: boolean
+    name:
+      type: string
+    updated_at:
+      format: date-time
+      type: string
+  type: object
+ListStats:
+  properties:
+    total_active:
+      type: integer
+    total_bounced:
+      type: integer
+    total_complained:
+      type: integer
+    total_pending:
+      type: integer
+    total_unsubscribed:
+      type: integer
+  type: object
+ListStatusBranchNodeConfig:
+  properties:
+    active_node_id:
+      type: string
+    description:
+      type: string
+    list_id:
+      type: string
+    non_active_node_id:
+      type: string
+    not_in_list_node_id:
+      type: string
+  type: object
+NodeExecution:
+  properties:
+    action:
+      type: string
+    automation_id:
+      type: string
+    completed_at:
+      format: date-time
+      type: string
+    contact_automation_id:
+      type: string
+    duration_ms:
+      type: integer
+    entered_at:
+      format: date-time
+      type: string
+    error:
+      type: string
+    id:
+      type: string
+    node_id:
+      type: string
+    node_type:
+      type: string
+    output:
+      additionalProperties: {}
+      type: object
+  type: object
+NodePosition:
+  properties:
+    x:
+      type: number
+    y:
+      type: number
+  type: object
+PauseAutomationRequest:
+  properties:
+    automation_id:
+      type: string
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - automation_id
+PreviewSegmentResponse:
+  properties:
+    emails:
+      items:
+        type: string
+      type: array
+    generated_sql:
+      type: string
+    limit:
+      type: integer
+    sql_args:
+      items: {}
+      type: array
+    total_count:
+      type: integer
+  type: object
+RemoveContactFromListRequest:
+  properties:
+    email:
+      type: string
+    list_id:
+      type: string
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - email
+    - list_id
+RemoveFromListNodeConfig:
+  properties:
+    description:
+      type: string
+    list_id:
+      type: string
+  type: object
+Segment:
+  properties:
+    color:
+      type: string
+    db_created_at:
+      format: date-time
+      type: string
+    db_updated_at:
+      format: date-time
+      type: string
+    generated_args:
+      items: {}
+      type: array
+    generated_sql:
+      type: string
+    id:
+      type: string
+    name:
+      type: string
+    recompute_after:
+      format: date-time
+      type: string
+    status:
+      type: string
+    timezone:
+      type: string
+    tree:
+      $ref: "#/TreeNode"
+    users_count:
+      type: integer
+    version:
+      type: integer
+  type: object
+TemplateReference:
+  properties:
+    id:
+      type: string
+    version:
+      type: integer
+  type: object
+TimelineTriggerConfig:
+  properties:
+    conditions:
+      $ref: "#/TreeNode"
+    custom_event_name:
+      type: string
+    event_kind:
+      type: string
+    frequency:
+      type: string
+      enum:
+        - once
+        - every_time
+    list_id:
+      type: string
+    segment_id:
+      type: string
+    updated_fields:
+      items:
+        type: string
+      type: array
+  type: object
+  required:
+    - event_kind
+    - frequency
+TreeNode:
+  properties:
+    branch:
+      $ref: "#/TreeNodeBranch"
+    kind:
+      type: string
+      enum:
+        - branch
+        - leaf
+    leaf:
+      $ref: "#/TreeNodeLeaf"
+  type: object
+  required:
+    - kind
+  description: For a branch, supply a logical operator and child nodes. For a leaf, supply a source and its
+    matching condition.
+TreeNodeBranch:
+  properties:
+    leaves:
+      items:
+        $ref: "#/TreeNode"
+      type: array
+    operator:
+      type: string
+      enum:
+        - and
+        - or
+  type: object
+  required:
+    - operator
+    - leaves
+TreeNodeLeaf:
+  properties:
+    contact:
+      $ref: "#/ContactCondition"
+    contact_list:
+      $ref: "#/ContactListCondition"
+    contact_timeline:
+      $ref: "#/ContactTimelineCondition"
+    custom_events_goal:
+      $ref: "#/CustomEventsGoalCondition"
+    source:
+      type: string
+      enum:
+        - contacts
+        - contact_lists
+        - contact_timeline
+        - custom_events_goals
+  type: object
+  required:
+    - source
+UpdateAutomationRequest:
+  properties:
+    automation:
+      $ref: "#/Automation"
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - automation
+UpdateListRequest:
+  properties:
+    description:
+      type: string
+    double_optin_template:
+      $ref: "#/TemplateReference"
+    id:
+      type: string
+    is_double_optin:
+      type: boolean
+    is_public:
+      type: boolean
+    name:
+      type: string
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - id
+    - name
+UpdateSegmentRequest:
+  properties:
+    color:
+      type: string
+    id:
+      type: string
+    name:
+      type: string
+    timezone:
+      type: string
+    tree:
+      $ref: "#/TreeNode"
+    workspace_id:
+      type: string
+  type: object
+  required:
+    - workspace_id
+    - id
+    - name
+    - color
+    - timezone
+    - tree
+WebhookNodeConfig:
+  properties:
+    description:
+      type: string
+    secret:
+      type: string
+      description: Optional bearer credential for delivery to the callback URL.
+    url:
+      type: string
+      format: uri
+  type: object
+  required:
+    - url
+PreviewSegmentRequest:
+  type: object
+  properties:
+    workspace_id:
+      type: string
+    tree:
+      $ref: "#/TreeNode"
+    limit:
+      type: integer
+  required:
+    - workspace_id
+    - tree
+RebuildSegmentRequest:
+  type: object
+  properties:
+    workspace_id:
+      type: string
+    segment_id:
+      type: string
+  required:
+    - workspace_id
+    - segment_id

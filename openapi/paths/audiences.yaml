@@ -1,0 +1,909 @@
+/api/lists.get:
+  get:
+    summary: Get a list
+    operationId: lists_get
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                list:
+                  $ref: ../components/schemas/audiences.yaml#/List
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/lists.list:
+  get:
+    summary: List lists
+    operationId: lists_list
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                lists:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/audiences.yaml#/List
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/lists.create:
+  post:
+    summary: Create list
+    operationId: lists_create
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/CreateListRequest
+    responses:
+      "201":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                list:
+                  $ref: ../components/schemas/audiences.yaml#/List
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/lists.update:
+  post:
+    summary: Update list
+    operationId: lists_update
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/UpdateListRequest
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                list:
+                  $ref: ../components/schemas/audiences.yaml#/List
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/lists.delete:
+  post:
+    summary: Delete list
+    operationId: lists_delete
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/DeleteListRequest
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/segments.get:
+  get:
+    summary: Get a segment
+    operationId: segments_get
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                segment:
+                  $ref: ../components/schemas/audiences.yaml#/Segment
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/segments.list:
+  get:
+    summary: List segments
+    operationId: segments_list
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: with_count
+        in: query
+        required: false
+        schema:
+          type: boolean
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                segments:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/audiences.yaml#/Segment
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/segments.create:
+  post:
+    summary: Create segment
+    operationId: segments_create
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/CreateSegmentRequest
+    responses:
+      "201":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                segment:
+                  $ref: ../components/schemas/audiences.yaml#/Segment
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/segments.update:
+  post:
+    summary: Update segment
+    operationId: segments_update
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/UpdateSegmentRequest
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                segment:
+                  $ref: ../components/schemas/audiences.yaml#/Segment
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/segments.delete:
+  post:
+    summary: Delete segment
+    operationId: segments_delete
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/DeleteSegmentRequest
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/automations.get:
+  get:
+    summary: Get a automation
+    operationId: automations_get
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: automation_id
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                automation:
+                  $ref: ../components/schemas/audiences.yaml#/Automation
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/automations.list:
+  get:
+    summary: List automations
+    operationId: automations_list
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+      - name: list_id
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                automations:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/audiences.yaml#/Automation
+                total:
+                  type: integer
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/automations.create:
+  post:
+    summary: Create automation
+    operationId: automations_create
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/CreateAutomationRequest
+    responses:
+      "201":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                automation:
+                  $ref: ../components/schemas/audiences.yaml#/Automation
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/automations.update:
+  post:
+    summary: Update automation
+    operationId: automations_update
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/UpdateAutomationRequest
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                automation:
+                  $ref: ../components/schemas/audiences.yaml#/Automation
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/automations.delete:
+  post:
+    summary: Delete automation
+    operationId: automations_delete
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/DeleteAutomationRequest
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/lists.stats:
+  get:
+    summary: Get membership counts
+    operationId: lists_stats
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: list_id
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                list_id:
+                  type: string
+                stats:
+                  $ref: ../components/schemas/audiences.yaml#/ListStats
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/segments.preview:
+  post:
+    summary: Preview matching addresses
+    operationId: segments_preview
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/PreviewSegmentRequest
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              $ref: ../components/schemas/audiences.yaml#/PreviewSegmentResponse
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/segments.rebuild:
+  post:
+    summary: Queue a membership refresh
+    operationId: segments_rebuild
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/RebuildSegmentRequest
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+                message:
+                  type: string
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/segments.contacts:
+  get:
+    summary: Read segment members
+    operationId: segments_contacts
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: segment_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: expand
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+            - contact
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                emails:
+                  type: array
+                  items:
+                    type: string
+                contacts:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/contact.yaml#/Contact
+                limit:
+                  type: integer
+                offset:
+                  type: integer
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/automations.activate:
+  post:
+    summary: Activate automation
+    operationId: automations_activate
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/ActivateAutomationRequest
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/automations.pause:
+  post:
+    summary: Pause automation
+    operationId: automations_pause
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/PauseAutomationRequest
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/automations.nodeExecutions:
+  get:
+    summary: Read a contact’s step history
+    operationId: automations_nodeExecutions
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: automation_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: email
+        in: query
+        required: true
+        schema:
+          type: string
+          format: email
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact_automation:
+                  $ref: ../components/schemas/audiences.yaml#/ContactAutomation
+                node_executions:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/audiences.yaml#/NodeExecution
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/contactLists.getByIDs:
+  get:
+    summary: Look up a membership
+    operationId: contactLists_getByIDs
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: email
+        in: query
+        required: true
+        schema:
+          type: string
+          format: email
+      - name: list_id
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact_list:
+                  $ref: ../components/schemas/contact.yaml#/ContactList
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/contactLists.getContactsByList:
+  get:
+    summary: List memberships by list
+    operationId: contactLists_getContactsByList
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: list_id
+        in: query
+        required: true
+        schema:
+          type: string
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact_lists:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/contact.yaml#/ContactList
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/contactLists.getListsByContact:
+  get:
+    summary: List memberships by address
+    operationId: contactLists_getListsByContact
+    security:
+      - BearerAuth: []
+    parameters:
+      - name: workspace_id
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: email
+        in: query
+        required: true
+        schema:
+          type: string
+          format: email
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contact_lists:
+                  type: array
+                  items:
+                    $ref: ../components/schemas/contact.yaml#/ContactList
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable
+/api/contactLists.removeContact:
+  post:
+    summary: Remove a membership without recording an unsubscribe
+    operationId: contactLists_removeContact
+    security:
+      - BearerAuth: []
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/audiences.yaml#/RemoveContactFromListRequest
+    responses:
+      "200":
+        description: Successful operation
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                success:
+                  type: boolean
+      "400":
+        description: Invalid input
+      "401":
+        description: Authentication required
+      "403":
+        description: Workspace permission denied
+      "404":
+        description: Resource unavailable

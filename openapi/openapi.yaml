@@ -123,6 +123,58 @@ paths:
     $ref: './paths/subscribe.yaml#/~1api~1lists.subscribe'
   /api/user.rootSignin:
     $ref: './paths/user.yaml#/~1api~1user.rootSignin'
+  /api/lists.get:
+    $ref: "./paths/audiences.yaml#/~1api~1lists.get"
+  /api/lists.list:
+    $ref: "./paths/audiences.yaml#/~1api~1lists.list"
+  /api/lists.create:
+    $ref: "./paths/audiences.yaml#/~1api~1lists.create"
+  /api/lists.update:
+    $ref: "./paths/audiences.yaml#/~1api~1lists.update"
+  /api/lists.delete:
+    $ref: "./paths/audiences.yaml#/~1api~1lists.delete"
+  /api/segments.get:
+    $ref: "./paths/audiences.yaml#/~1api~1segments.get"
+  /api/segments.list:
+    $ref: "./paths/audiences.yaml#/~1api~1segments.list"
+  /api/segments.create:
+    $ref: "./paths/audiences.yaml#/~1api~1segments.create"
+  /api/segments.update:
+    $ref: "./paths/audiences.yaml#/~1api~1segments.update"
+  /api/segments.delete:
+    $ref: "./paths/audiences.yaml#/~1api~1segments.delete"
+  /api/automations.get:
+    $ref: "./paths/audiences.yaml#/~1api~1automations.get"
+  /api/automations.list:
+    $ref: "./paths/audiences.yaml#/~1api~1automations.list"
+  /api/automations.create:
+    $ref: "./paths/audiences.yaml#/~1api~1automations.create"
+  /api/automations.update:
+    $ref: "./paths/audiences.yaml#/~1api~1automations.update"
+  /api/automations.delete:
+    $ref: "./paths/audiences.yaml#/~1api~1automations.delete"
+  /api/lists.stats:
+    $ref: "./paths/audiences.yaml#/~1api~1lists.stats"
+  /api/segments.preview:
+    $ref: "./paths/audiences.yaml#/~1api~1segments.preview"
+  /api/segments.rebuild:
+    $ref: "./paths/audiences.yaml#/~1api~1segments.rebuild"
+  /api/segments.contacts:
+    $ref: "./paths/audiences.yaml#/~1api~1segments.contacts"
+  /api/automations.activate:
+    $ref: "./paths/audiences.yaml#/~1api~1automations.activate"
+  /api/automations.pause:
+    $ref: "./paths/audiences.yaml#/~1api~1automations.pause"
+  /api/automations.nodeExecutions:
+    $ref: "./paths/audiences.yaml#/~1api~1automations.nodeExecutions"
+  /api/contactLists.getByIDs:
+    $ref: "./paths/audiences.yaml#/~1api~1contactLists.getByIDs"
+  /api/contactLists.getContactsByList:
+    $ref: "./paths/audiences.yaml#/~1api~1contactLists.getContactsByList"
+  /api/contactLists.getListsByContact:
+    $ref: "./paths/audiences.yaml#/~1api~1contactLists.getListsByContact"
+  /api/contactLists.removeContact:
+    $ref: "./paths/audiences.yaml#/~1api~1contactLists.removeContact"
 components:
   securitySchemes:
     BearerAuth:
