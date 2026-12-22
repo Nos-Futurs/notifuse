@@ -1,5 +1,7 @@
 {
   "name": "Notifuse",
+  "start_url": "/console/",
+  "scope": "/console/",
   "short_name": "Notifuse",
   "icons": [
     {

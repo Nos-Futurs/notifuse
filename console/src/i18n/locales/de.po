@@ -15346,3 +15346,23 @@ msgstr "Schütze öffentliche Anmeldeformulare mit Cloudflare Turnstile. Blogfor
 #: src/components/settings/CaptchaSettings.tsx
 msgid "Before enabling, add this script to external pages that submit sign-ups using fetch."
 msgstr "Füge dieses Skript vor der Aktivierung auf externen Seiten ein, die Anmeldungen mit fetch senden."
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Read only"
+msgstr "Nur lesen"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Open full console"
+msgstr "Vollständige Konsole öffnen"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Mobile view"
+msgstr "Mobile Ansicht"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Open the full console to view this page."
+msgstr "Öffne die vollständige Konsole, um diese Seite zu sehen."
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Menu"
+msgstr "Menü"

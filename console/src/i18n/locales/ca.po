@@ -15346,3 +15346,23 @@ msgstr "Protegeix les inscripcions públiques amb Cloudflare Turnstile. Els form
 #: src/components/settings/CaptchaSettings.tsx
 msgid "Before enabling, add this script to external pages that submit sign-ups using fetch."
 msgstr "Abans d’activar-lo, afegeix aquest script a les pàgines externes que envien inscripcions amb fetch."
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Read only"
+msgstr "Només lectura"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Open full console"
+msgstr "Obre la consola completa"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Mobile view"
+msgstr "Vista mòbil"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Open the full console to view this page."
+msgstr "Obre la consola completa per veure aquesta pàgina."
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Menu"
+msgstr "Menú"

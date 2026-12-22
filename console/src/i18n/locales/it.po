@@ -15346,3 +15346,23 @@ msgstr "Proteggi le iscrizioni pubbliche con Cloudflare Turnstile. I moduli del 
 #: src/components/settings/CaptchaSettings.tsx
 msgid "Before enabling, add this script to external pages that submit sign-ups using fetch."
 msgstr "Prima di attivare, aggiungi questo script alle pagine esterne che inviano iscrizioni con fetch."
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Read only"
+msgstr "Sola lettura"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Open full console"
+msgstr "Apri console completa"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Mobile view"
+msgstr "Vista mobile"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Open the full console to view this page."
+msgstr "Apri la console completa per vedere questa pagina."
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Menu"
+msgstr "Menu"

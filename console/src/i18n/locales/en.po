@@ -15346,3 +15346,23 @@ msgstr "Protect public sign-up forms with Cloudflare Turnstile. Blog forms are p
 #: src/components/settings/CaptchaSettings.tsx
 msgid "Before enabling, add this script to external pages that submit sign-ups using fetch."
 msgstr "Before enabling, add this script to external pages that submit sign-ups using fetch."
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Read only"
+msgstr "Read only"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Open full console"
+msgstr "Open full console"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Mobile view"
+msgstr "Mobile view"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Open the full console to view this page."
+msgstr "Open the full console to view this page."
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Menu"
+msgstr "Menu"

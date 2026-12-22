@@ -15346,3 +15346,23 @@ msgstr "Cloudflare Turnstile で公開登録フォームを保護します。ブ
 #: src/components/settings/CaptchaSettings.tsx
 msgid "Before enabling, add this script to external pages that submit sign-ups using fetch."
 msgstr "有効にする前に、fetch で登録を送信する外部ページにこのスクリプトを追加してください。"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Read only"
+msgstr "読み取り専用"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Open full console"
+msgstr "フルコンソールを開く"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Mobile view"
+msgstr "モバイル表示"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Open the full console to view this page."
+msgstr "このページを見るにはフルコンソールを開いてください。"
+
+#: src/layouts/PhoneWorkspace.tsx
+msgid "Menu"
+msgstr "メニュー"

@@ -17,7 +17,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { Workspace, UserPermissions } from '../services/api/types'
 import { ContactsCsvUploadProvider } from '../components/contacts/ContactsCsvUploadProvider'
-import { useState, useEffect } from 'react'
+import { lazy, Suspense, useState, useEffect } from 'react'
 import { FileManagerProvider } from '../components/file_manager/context'
 import { FileManagerSettings } from '../components/file_manager/interfaces'
 import { workspaceService } from '../services/api/workspace'
@@ -52,6 +52,8 @@ const getGravatarUrl = (email: string | undefined, size: number = 32): string =>
   return `https://www.gravatar.com/avatar/${hash}?s=${size}&d=identicon`
 }
 
+const PhoneWorkspace = lazy(() => import('./PhoneWorkspace').then(m => ({ default: m.PhoneWorkspace })))
+
 export function WorkspaceLayout() {
   const { t } = useLingui()
   const { workspaceId } = useParams({
@@ -60,7 +62,14 @@ export function WorkspaceLayout() {
   const { signout, workspaces, user, refreshWorkspaces } = useAuth()
   const navigate = useNavigate()
   const screens = Grid.useBreakpoint()
-  const mobile = Boolean(screens.xs || (screens.sm && !screens.md))
+  const mobile = screens.xs === undefined ? window.matchMedia('(max-width: 767px)').matches : !!(screens.xs || (screens.sm && !screens.md))
+  const [full, setFull] = useState(() => sessionStorage.getItem('notifuse.fullConsole') === '1')
+  const phone = mobile && !full
+  const toggleConsole = () => {
+    sessionStorage.setItem('notifuse.fullConsole', full ? '0' : '1')
+    setFull(!full)
+    setMenuOpen(false)
+  }
   const [menuOpen, setMenuOpen] = useState(false)
   const [compact, setCollapsed] = useState(false)
   const collapsed = !mobile && compact
@@ -512,13 +521,16 @@ export function WorkspaceLayout() {
               size={280}
               styles={{ body: { padding: 0 } }}
             >
+              <div className="p-3">
+                <Button block onClick={toggleConsole}>{full ? t`Mobile view` : t`Open full console`}</Button>
+              </div>
               <Menu
                 mode="inline"
                 selectedKeys={[selectedKey]}
                 openKeys={openKeys}
                 onOpenChange={handleOpenChange}
                 onClick={() => setMenuOpen(false)}
-                items={loadingPermissions ? [] : menuItems}
+                items={loadingPermissions ? [] : phone ? menuItems.filter(item => ['analytics','contacts','broadcasts','automations','transactional-notifications','logs'].includes(item.key) || item.key === 'web-analytics').map(item => item.key === 'web-analytics' ? {...item, children:undefined, label:<Link to="/console/workspace/$workspaceId/web-analytics/$tab" params={{workspaceId,tab:'dashboard'}}>{t`Web Analytics`}</Link>} : item) : menuItems}
               />
             </Drawer>
           ) : (
@@ -625,7 +637,7 @@ export function WorkspaceLayout() {
               transition: 'width 0.2s'
             }}
           >
-            {mobile && (
+            {mobile && !phone && (
               <Button
                 type="text"
                 aria-label="Menu"
@@ -753,20 +765,24 @@ export function WorkspaceLayout() {
             style={{
               marginLeft: mobile ? 0 : collapsed ? '80px' : '250px',
               marginTop: '64px',
-              padding: isSettingsPage ? '0' : mobile ? '12px' : '24px',
+              padding: phone ? '18px 16px 100px' : isSettingsPage ? '0' : mobile ? '12px' : '24px',
               transition: 'margin-left 0.2s',
               backgroundColor: '#F9F9F9'
             }}
           >
             <Content style={{ backgroundColor: '#F9F9F9' }}>
-              <FileManagerProvider
+              {phone ? (
+                <Suspense fallback={null}><PhoneWorkspace key={workspaceId + currentPath} id={workspaceId}
+                 path={currentPath} permissions={loadingPermissions ? null : userPermissions}
+                 onFull={toggleConsole} onMenu={()=>setMenuOpen(true)} /></Suspense>
+              ) : <FileManagerProvider
                 key={`fm-${workspaceId}-${!userPermissions?.templates?.write}`}
                 settings={workspaces.find((w) => w.id === workspaceId)?.settings.file_manager}
                 onUpdateSettings={handleUpdateWorkspaceSettings}
                 readOnly={!userPermissions?.templates?.write}
               >
                 <Outlet />
-              </FileManagerProvider>
+              </FileManagerProvider>}
             </Content>
           </Layout>
         </Layout>

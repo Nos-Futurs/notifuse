@@ -497,10 +497,12 @@ async function setupApiMocks(page: Page, config: MockConfig = {}) {
 
 // Extend base test with authenticated page fixture
 export const test = base.extend<{
+  fullConsole: boolean
   authenticatedPage: Page
   authenticatedPageWithData: Page
 }>({
-  authenticatedPage: async ({ page }, use) => {
+  fullConsole: [true, { option: true }],
+  authenticatedPage: async ({ page, fullConsole }, use) => {
     // Clear request capture store before each test
     requestCapture.clear()
 
@@ -516,12 +518,13 @@ export const test = base.extend<{
       localStorage.setItem('auth_token', 'test-token-for-e2e')
       localStorage.setItem('locale', 'en')
     })
+    if (fullConsole) await page.addInitScript(() => sessionStorage.setItem('notifuse.fullConsole', '1'))
 
     // eslint-disable-next-line react-hooks/rules-of-hooks -- use() is Playwright's fixture API, not a React hook
     await use(page)
   },
 
-  authenticatedPageWithData: async ({ page }, use) => {
+  authenticatedPageWithData: async ({ page, fullConsole }, use) => {
     // Clear request capture store before each test
     requestCapture.clear()
 
@@ -537,6 +540,7 @@ export const test = base.extend<{
       localStorage.setItem('auth_token', 'test-token-for-e2e')
       localStorage.setItem('locale', 'en')
     })
+    if (fullConsole) await page.addInitScript(() => sessionStorage.setItem('notifuse.fullConsole', '1'))
 
     // eslint-disable-next-line react-hooks/rules-of-hooks -- use() is Playwright's fixture API, not a React hook
     await use(page)
