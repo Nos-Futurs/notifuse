@@ -1000,7 +1000,7 @@ func TrackLinks(htmlString string, trackingSettings TrackingSettings) (updatedHT
 
 		// Skip tracking for special protocol links (mailto, tel, sms, etc.)
 		// These should not be wrapped in a redirect as it breaks their functionality
-		if isNonTrackableURL(originalURL) {
+		if isNonTrackableURL(originalURL) || trackingSettings.isReaderAction(originalURL) {
 			return match // Return original link unchanged
 		}
 
@@ -1134,4 +1134,30 @@ func updateBlockContent(block EmailBlock, blockType MJMLComponentType, content s
 	for _, child := range block.GetChildren() {
 		updateBlockContent(child, blockType, content)
 	}
+}
+
+// Keep links controlling delivery and display out of engagement reports.
+// Match on origin and the configured installation prefix, including subpaths.
+func (s TrackingSettings) isReaderAction(href string) bool {
+	if s.Endpoint == "" || !(strings.Contains(href, "notification-center") || strings.Contains(href, "unsubscribe-oneclick") || strings.Contains(href, "/v/")) {
+		return false
+	}
+	root, err := url.Parse(s.Endpoint)
+	if err != nil || root.Host == "" {
+		return false
+	}
+	target, err := url.Parse(href)
+	if err != nil || target.User != nil || !strings.EqualFold(root.Host, target.Host) || root.Scheme != target.Scheme {
+		return false
+	}
+	path, ok := strings.CutPrefix(target.Path, strings.TrimRight(root.Path, "/")+"/")
+	if !ok {
+		return false
+	}
+	path = strings.TrimSuffix(path, "/")
+	if path == "notification-center" || path == "unsubscribe-oneclick" {
+		return true
+	}
+	token, ok := strings.CutPrefix(path, "v/")
+	return ok && token != "" && token != "." && token != ".." && !strings.Contains(token, "/")
 }
