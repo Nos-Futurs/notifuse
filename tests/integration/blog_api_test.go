@@ -1066,7 +1066,7 @@ func runBlogFeedTests(t *testing.T, suite *testutil.IntegrationTestSuite) {
 		assert.Contains(t, resp.Header.Get("Content-Type"), "application/rss+xml")
 		assert.NotEmpty(t, resp.Header.Get("ETag"))
 		assert.NotEmpty(t, resp.Header.Get("Last-Modified"))
-		assert.Contains(t, resp.Header.Get("Cache-Control"), "s-maxage=300")
+		assert.Equal(t, "public, max-age=0, must-revalidate", resp.Header.Get("Cache-Control"))
 		assert.Equal(t, "Accept-Encoding", resp.Header.Get("Vary"))
 
 		body, err := io.ReadAll(resp.Body)
@@ -1265,13 +1265,13 @@ func runBlogFeedTests(t *testing.T, suite *testutil.IntegrationTestSuite) {
 		assert.NotContains(t, strings.ToLower(bodyStr), "javascript:", "Feed must not contain javascript: URIs")
 	})
 
-	t.Run("Robots.txt references sitemap which includes feeds", func(t *testing.T) {
+	t.Run("Robots.txt names the absolute sitemap URL", func(t *testing.T) {
 		resp, err := client.MakeRequestWithHost("GET", "/robots.txt", "feed.blog", nil)
 		require.NoError(t, err)
 		defer func() { _ = resp.Body.Close() }()
 
 		body, _ := io.ReadAll(resp.Body)
-		assert.Contains(t, string(body), "Sitemap: /sitemap.xml")
+		assert.Contains(t, string(body), "Sitemap: https://feed.blog/sitemap.xml")
 	})
 
 	t.Run("Non-existent category feed returns empty items not 500", func(t *testing.T) {

@@ -830,7 +830,11 @@ func WithWorkspaceSettings(settings domain.WorkspaceSettings) WorkspaceOption {
 
 func WithCustomDomain(customDomain string) WorkspaceOption {
 	return func(w *domain.Workspace) {
-		w.Settings.CustomEndpointURL = &customDomain
+		endpoint := customDomain
+		if !strings.Contains(endpoint, "://") {
+			endpoint = "https://" + endpoint
+		}
+		w.Settings.CustomEndpointURL = &endpoint
 	}
 }
 

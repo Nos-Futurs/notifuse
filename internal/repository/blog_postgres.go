@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -149,7 +150,7 @@ func (r *blogCategoryRepository) getCategoryByField(ctx context.Context, db *sql
 		return nil, domain.MissingResource("blog category not found")
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to get blog category: %w", err)
+		return nil, fmt.Errorf("failed to get blog category: %w", blogLookupError(err))
 	}
 
 	return &category, nil
@@ -236,7 +237,7 @@ func (r *blogCategoryRepository) getCategoryByFieldTx(ctx context.Context, tx *s
 		return nil, domain.MissingResource("blog category not found")
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to get blog category: %w", err)
+		return nil, fmt.Errorf("failed to get blog category: %w", blogLookupError(err))
 	}
 
 	return &category, nil
@@ -451,6 +452,29 @@ func (r *blogPostRepository) CreatePostTx(ctx context.Context, tx *sql.Tx, post 
 	return nil
 }
 
+// A post may have no category, including when its old category was removed.
+func readBlogPost(row *sql.Row) (*domain.BlogPost, error) {
+	var p domain.BlogPost
+	var category sql.NullString
+	err := row.Scan(&p.ID, &category, &p.Slug, &p.Settings, &p.PublishedAt, &p.CreatedAt, &p.UpdatedAt, &p.DeletedAt)
+	if err == sql.ErrNoRows {
+		return nil, domain.MissingResource("blog post not found")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to get blog post: %w", blogLookupError(err))
+	}
+	p.CategoryID = category.String
+	return &p, nil
+}
+
+func blogLookupError(err error) error {
+	var state interface{ SQLState() string }
+	if errors.As(err, &state) && state.SQLState() == "22P02" {
+		return domain.InvalidInput{Cause: fmt.Errorf("invalid blog identifier: %w", err)}
+	}
+	return err
+}
+
 // GetPost retrieves a blog post by ID
 func (r *blogPostRepository) GetPost(ctx context.Context, id string) (*domain.BlogPost, error) {
 	workspaceID, ok := ctx.Value(domain.WorkspaceIDKey).(string)
@@ -469,25 +493,7 @@ func (r *blogPostRepository) GetPost(ctx context.Context, id string) (*domain.Bl
 		WHERE id = $1 AND deleted_at IS NULL
 	`
 
-	var post domain.BlogPost
-	err = workspaceDB.QueryRowContext(ctx, query, id).Scan(
-		&post.ID,
-		&post.CategoryID,
-		&post.Slug,
-		&post.Settings,
-		&post.PublishedAt,
-		&post.CreatedAt,
-		&post.UpdatedAt,
-		&post.DeletedAt,
-	)
-	if err == sql.ErrNoRows {
-		return nil, domain.MissingResource("blog post not found")
-	}
-	if err != nil {
-		return nil, fmt.Errorf("failed to get blog post: %w", err)
-	}
-
-	return &post, nil
+	return readBlogPost(workspaceDB.QueryRowContext(ctx, query, id))
 }
 
 // GetPostTx retrieves a blog post by ID within a transaction
@@ -498,25 +504,7 @@ func (r *blogPostRepository) GetPostTx(ctx context.Context, tx *sql.Tx, id strin
 		WHERE id = $1 AND deleted_at IS NULL
 	`
 
-	var post domain.BlogPost
-	err := tx.QueryRowContext(ctx, query, id).Scan(
-		&post.ID,
-		&post.CategoryID,
-		&post.Slug,
-		&post.Settings,
-		&post.PublishedAt,
-		&post.CreatedAt,
-		&post.UpdatedAt,
-		&post.DeletedAt,
-	)
-	if err == sql.ErrNoRows {
-		return nil, domain.MissingResource("blog post not found")
-	}
-	if err != nil {
-		return nil, fmt.Errorf("failed to get blog post: %w", err)
-	}
-
-	return &post, nil
+	return readBlogPost(tx.QueryRowContext(ctx, query, id))
 }
 
 // GetPostBySlug retrieves a blog post by slug
@@ -537,25 +525,7 @@ func (r *blogPostRepository) GetPostBySlug(ctx context.Context, slug string) (*d
 		WHERE slug = $1 AND deleted_at IS NULL
 	`
 
-	var post domain.BlogPost
-	err = workspaceDB.QueryRowContext(ctx, query, slug).Scan(
-		&post.ID,
-		&post.CategoryID,
-		&post.Slug,
-		&post.Settings,
-		&post.PublishedAt,
-		&post.CreatedAt,
-		&post.UpdatedAt,
-		&post.DeletedAt,
-	)
-	if err == sql.ErrNoRows {
-		return nil, domain.MissingResource("blog post not found")
-	}
-	if err != nil {
-		return nil, fmt.Errorf("failed to get blog post: %w", err)
-	}
-
-	return &post, nil
+	return readBlogPost(workspaceDB.QueryRowContext(ctx, query, slug))
 }
 
 // GetPostBySlugTx retrieves a blog post by slug within a transaction
@@ -566,25 +536,7 @@ func (r *blogPostRepository) GetPostBySlugTx(ctx context.Context, tx *sql.Tx, sl
 		WHERE slug = $1 AND deleted_at IS NULL
 	`
 
-	var post domain.BlogPost
-	err := tx.QueryRowContext(ctx, query, slug).Scan(
-		&post.ID,
-		&post.CategoryID,
-		&post.Slug,
-		&post.Settings,
-		&post.PublishedAt,
-		&post.CreatedAt,
-		&post.UpdatedAt,
-		&post.DeletedAt,
-	)
-	if err == sql.ErrNoRows {
-		return nil, domain.MissingResource("blog post not found")
-	}
-	if err != nil {
-		return nil, fmt.Errorf("failed to get blog post: %w", err)
-	}
-
-	return &post, nil
+	return readBlogPost(tx.QueryRowContext(ctx, query, slug))
 }
 
 // GetPostByCategoryAndSlug retrieves a blog post by category slug and post slug
@@ -606,25 +558,7 @@ func (r *blogPostRepository) GetPostByCategoryAndSlug(ctx context.Context, categ
 		WHERE c.slug = $1 AND p.slug = $2 AND p.deleted_at IS NULL AND c.deleted_at IS NULL
 	`
 
-	var post domain.BlogPost
-	err = workspaceDB.QueryRowContext(ctx, query, categorySlug, postSlug).Scan(
-		&post.ID,
-		&post.CategoryID,
-		&post.Slug,
-		&post.Settings,
-		&post.PublishedAt,
-		&post.CreatedAt,
-		&post.UpdatedAt,
-		&post.DeletedAt,
-	)
-	if err == sql.ErrNoRows {
-		return nil, domain.MissingResource("blog post not found")
-	}
-	if err != nil {
-		return nil, fmt.Errorf("failed to get blog post: %w", err)
-	}
-
-	return &post, nil
+	return readBlogPost(workspaceDB.QueryRowContext(ctx, query, categorySlug, postSlug))
 }
 
 // UpdatePost updates an existing blog post
