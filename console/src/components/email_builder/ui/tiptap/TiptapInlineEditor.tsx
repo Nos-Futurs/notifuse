@@ -1,3 +1,4 @@
+import { pastedMarkup } from './shared/emailMarkup'
 import React, { useEffect, useCallback, useRef } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import { useLingui } from '@lingui/react/macro'
@@ -14,7 +15,7 @@ export const TiptapInlineEditor: React.FC<TiptapInlineEditorProps> = ({
   placeholder,
   autoFocus = false,
   buttons,
-  containerStyle
+  containerStyle,
 }) => {
   const { t } = useLingui()
   const isUpdatingFromProps = useRef(false)
@@ -33,7 +34,7 @@ export const TiptapInlineEditor: React.FC<TiptapInlineEditorProps> = ({
         onChange(finalContent)
       }
     },
-    [onChange, readOnly]
+    [onChange, readOnly],
   )
 
   const editor = useEditor(
@@ -41,18 +42,20 @@ export const TiptapInlineEditor: React.FC<TiptapInlineEditorProps> = ({
       extensions: createInlineExtensions(),
       content: getInitialInlineContent(content),
       editable: !readOnly,
+      enablePasteRules: false,
       editorProps: {
+        transformPastedHTML: pastedMarkup,
         attributes: {
           'data-placeholder': resolvedPlaceholder,
-          'data-inline-mode': 'true'
-        }
+          'data-inline-mode': 'true',
+        },
       },
       onUpdate: ({ editor }) => {
         const htmlContent = editor.getHTML()
         handleContentChange(htmlContent)
-      }
+      },
     },
-    [handleContentChange, readOnly, resolvedPlaceholder]
+    [handleContentChange, readOnly, resolvedPlaceholder],
   )
 
   // Update content when prop changes (but avoid loops)
@@ -126,7 +129,7 @@ export const TiptapInlineEditor: React.FC<TiptapInlineEditorProps> = ({
         editor={editor}
         style={{
           border: 'none',
-          outline: 'none'
+          outline: 'none',
         }}
       />
     </div>

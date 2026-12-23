@@ -3,6 +3,7 @@ package notifuse_mjml
 import (
 	"github.com/Notifuse/notifuse/pkg/crypto"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/net/html"
 	"regexp"
 	"strings"
 	"testing"
@@ -45,4 +46,24 @@ func TestTrackedPersonalizedDestination(t *testing.T) {
 	target, err := crypto.DecryptTrackingToken(parts[1])
 	require.NoError(t, err)
 	require.True(t, strings.HasSuffix(target, "https://example.org/path?name=O%27Brien&id=2"), target)
+}
+
+func TestSourceEntities(t *testing.T) {
+	src := `<mjml><mj-body><mj-section><mj-column><mj-image src="https://example.org/i.jpg" alt="27&quot; monitor &lt; 30&quot;" /><mj-text><a title="Read &quot;it&quot;" href="https://example.org">Read</a></mj-text><mj-raw><span title="Raw &quot;title&quot;">Text</span></mj-raw></mj-column></mj-section></mj-body></mjml>`
+	result, e := CompileTemplate(CompileTemplateRequest{MjmlSource: &src})
+	require.NoError(t, e)
+	require.True(t, result.Success, "%v", result.Error)
+	doc, e := html.Parse(strings.NewReader(*result.HTML))
+	require.NoError(t, e)
+	values := map[string]string{}
+	for node := range doc.Descendants() {
+		for _, attr := range node.Attr {
+			if attr.Key == "alt" || attr.Key == "title" {
+				values[node.Data] = attr.Val
+			}
+		}
+	}
+	require.Equal(t, `27" monitor < 30"`, values["img"])
+	require.Equal(t, `Read "it"`, values["a"])
+	require.Equal(t, `Raw "title"`, values["span"])
 }

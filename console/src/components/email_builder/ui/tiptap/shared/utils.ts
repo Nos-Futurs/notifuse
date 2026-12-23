@@ -103,14 +103,8 @@ export const expandSelectionToNode = (editor: Editor) => {
 }
 
 // Helper function to apply formatting with node selection (for block content)
-export const applyFormattingWithNodeSelection = (editor: Editor, action: () => void) => {
-  const wasExpanded = expandSelectionToNode(editor)
+export const applyFormattingWithNodeSelection = (_editor: Editor, action: () => void) => {
   action()
-
-  // If we expanded the selection, keep it active to show what was formatted
-  if (wasExpanded) {
-    // Keep the selection as is to show what was formatted
-  }
 }
 
 // Helper function for inline formatting - more conservative approach
@@ -144,14 +138,7 @@ export const stripPlainSpans = (htmlContent: string): string => {
 
       // Process in reverse order to handle nested spans correctly
       spans.reverse().forEach((span) => {
-        // Check if this span has any meaningful attributes
-        // We consider style, class with style-related content, or data attributes as meaningful
-        const hasStyle = span.hasAttribute('style') && span.getAttribute('style')?.trim()
-        const hasDataInlineDoc = span.hasAttribute('data-inline-doc')
-        const hasClass = span.hasAttribute('class') && span.getAttribute('class')?.trim()
-
-        // Strip the span if it has no styling attributes
-        if (!hasStyle && !hasDataInlineDoc && !hasClass) {
+        if (span.attributes.length === 0) {
           // Create a document fragment with the span's children
           const fragment = document.createDocumentFragment()
           while (span.firstChild) {
@@ -201,7 +188,7 @@ export const convertBlockToInline = (htmlContent: string): string => {
       'main',
       'aside',
       'blockquote',
-      'pre'
+      'pre',
     ]
 
     blockTags.forEach((tag) => {
@@ -234,18 +221,7 @@ export const convertBlockToInline = (htmlContent: string): string => {
         })
     })
 
-    // Convert <br> tags to spaces (since we're inline now)
-    const brElements = tempDiv.querySelectorAll('br')
-    brElements.forEach((br) => {
-      const textNode = document.createTextNode(' ')
-      br.parentNode?.replaceChild(textNode, br)
-    })
-
-    // Clean up multiple consecutive spaces and normalize whitespace
-    let converted = tempDiv.innerHTML
-    converted = converted.replace(/\s+/g, ' ').trim()
-
-    return converted
+    return tempDiv.innerHTML.trim()
   } catch (error) {
     console.error('Error during block-to-inline conversion:', error)
     return htmlContent
@@ -338,8 +314,16 @@ export const sanitizeRichContent = (htmlContent: string): string => {
 
   try {
     // Strip plain spans while preserving styled spans and other valid HTML
-    const sanitized = stripPlainSpans(htmlContent)
-    return sanitized
+    const t = document.createElement('template')
+    t.innerHTML = stripPlainSpans(htmlContent)
+    for (const div of Array.from(t.content.querySelectorAll('div')).reverse()) {
+      if (div.closest('table') || div.querySelector('div,p,h1,h2,h3,h4,h5,h6,ul,ol,table')) continue
+      const p = document.createElement('p')
+      for (const attr of div.attributes) p.setAttribute(attr.name, attr.value)
+      p.append(...Array.from(div.childNodes))
+      div.replaceWith(p)
+    }
+    return t.innerHTML
   } catch (error) {
     console.error('Error during rich content sanitization:', error)
     return htmlContent
@@ -347,61 +331,9 @@ export const sanitizeRichContent = (htmlContent: string): string => {
 }
 
 // Helper function to get initial content for inline editor
-export const getInitialInlineContent = (content: string): string => {
-  if (!content) {
-    return '<span data-inline-doc=""></span>'
-  }
+export const getInitialInlineContent = (content: string) =>
+  prepareInlineContent(content) || '<span data-inline-doc=""></span>'
 
-  try {
-    // First, strip plain spans to avoid TipTap errors
-    const processedContent = stripPlainSpans(content)
-
-    // Parse the content to check for block elements
-    const tempDiv = document.createElement('div')
-    tempDiv.innerHTML = processedContent
-
-    // Check if we have block elements that need conversion
-    const blockElements = tempDiv.querySelectorAll(
-      'p, div, h1, h2, h3, h4, h5, h6, section, article, header, footer, main, aside, blockquote, pre'
-    )
-
-    if (blockElements.length > 0) {
-      // Extract just the text content and basic inline formatting
-      let textContent = ''
-      blockElements.forEach((element, index) => {
-        // Get the inner text but preserve basic inline formatting
-        const innerHTML = element.innerHTML
-
-        // Add space between block elements
-        if (index > 0) textContent += ' '
-        textContent += innerHTML
-      })
-
-      // Wrap in our inline document with the extracted content
-      return `<span data-inline-doc="">${textContent}</span>`
-    } else {
-      // No block elements, just wrap the content
-      return `<span data-inline-doc="">${processedContent}</span>`
-    }
-  } catch (error) {
-    console.error('Error processing initial content:', error)
-
-    // Ultimate fallback: extract just the text content
-    try {
-      const tempDiv = document.createElement('div')
-      tempDiv.innerHTML = content
-      const textOnly = tempDiv.textContent || tempDiv.innerText || ''
-      return `<span data-inline-doc="">${textOnly}</span>`
-    } catch (fallbackError) {
-      console.error('Text extraction fallback failed:', fallbackError)
-      return '<span data-inline-doc=""></span>' // Ultimate safe fallback
-    }
-  }
-}
-
-// Helper function to expand selection to cover the full link range
-// This is specifically for updating links when cursor is inside a link with no selection
-// IMPORTANT: Only expands if selection is empty (cursor only) to respect user's intentional selections
 export const expandSelectionToLinkRange = (editor: Editor): boolean => {
   const { state } = editor
   const { selection } = state
@@ -504,22 +436,11 @@ export const handleTextColorChange = (editor: Editor, color: string) => {
     return // Link color updated successfully
   }
 
-  // Fallback to regular textStyle handling
-  const { selection } = editor.state
-
-  if (selection.empty) {
-    if (color) {
-      editor.chain().focus().setMark('textStyle', { color }).run()
-    } else {
-      editor.chain().focus().unsetMark('textStyle').run()
-    }
-  } else {
-    if (color) {
-      editor.chain().focus().setMark('textStyle', { color }).run()
-    } else {
-      editor.chain().focus().unsetMark('textStyle').run()
-    }
-  }
+  editor
+    .chain()
+    .focus()
+    .setMark('textStyle', { color: color || null })
+    .run()
 }
 
 export const handleBackgroundColorChange = (editor: Editor, backgroundColor: string) => {
@@ -528,22 +449,11 @@ export const handleBackgroundColorChange = (editor: Editor, backgroundColor: str
     return // Link background color updated successfully
   }
 
-  // Fallback to regular textStyle handling
-  const { selection } = editor.state
-
-  if (selection.empty) {
-    if (backgroundColor) {
-      editor.chain().focus().setMark('textStyle', { backgroundColor }).run()
-    } else {
-      editor.chain().focus().unsetMark('textStyle').run()
-    }
-  } else {
-    if (backgroundColor) {
-      editor.chain().focus().setMark('textStyle', { backgroundColor }).run()
-    } else {
-      editor.chain().focus().unsetMark('textStyle').run()
-    }
-  }
+  editor
+    .chain()
+    .focus()
+    .setMark('textStyle', { backgroundColor: backgroundColor || null })
+    .run()
 }
 
 // Get the current effective color (prioritizing link color over textStyle color)
@@ -586,21 +496,25 @@ export const debugCurrentMarks = (editor: Editor): void => {
         text: node.text,
         marks: node.marks.map((mark: Mark) => ({
           type: mark.type.name,
-          attrs: mark.attrs
-        }))
+          attrs: mark.attrs,
+        })),
       })
     }
   })
 
   console.log('Active marks:', {
     link: editor.isActive('link') ? editor.getAttributes('link') : false,
-    textStyle: editor.isActive('textStyle') ? editor.getAttributes('textStyle') : false
+    textStyle: editor.isActive('textStyle') ? editor.getAttributes('textStyle') : false,
   })
   console.log('========================')
 }
 
 // Enhanced link creation that ensures style merging
-export const createLinkWithStyleMerging = (editor: Editor, href: string, linkType: string = 'url') => {
+export const createLinkWithStyleMerging = (
+  editor: Editor,
+  href: string,
+  linkType: string = 'url',
+) => {
   // Format the href based on link type
   let formattedHref = href.trim()
   switch (linkType) {
@@ -618,6 +532,18 @@ export const createLinkWithStyleMerging = (editor: Editor, href: string, linkTyp
       break
   }
 
+  if (editor.state.selection.empty && !editor.isActive('link')) {
+    editor
+      .chain()
+      .focus()
+      .insertContent({
+        type: 'text',
+        text: href.trim(),
+        marks: [{ type: 'link', attrs: { href: formattedHref } }],
+      })
+      .run()
+    return
+  }
   // Use our enhanced setLink command which automatically merges textStyle
   editor.chain().focus().setLink({ href: formattedHref }).run()
 }
@@ -645,7 +571,7 @@ export const validateLinkStyleMerging = (editor: Editor): boolean => {
 
   if (hasTextStyleWithLink) {
     console.warn(
-      'Warning: Found both link and textStyle marks on the same text. This will create nested HTML.'
+      'Warning: Found both link and textStyle marks on the same text. This will create nested HTML.',
     )
   }
 
@@ -695,7 +621,7 @@ export const testLinkParsing = (editor: Editor, htmlContent: string): void => {
         links.push({
           text: node.text || undefined,
           pos,
-          attrs: linkMark.attrs
+          attrs: linkMark.attrs,
         })
       }
     }

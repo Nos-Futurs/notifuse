@@ -255,3 +255,29 @@ th.ant-table-cell.contacts-fixed-col {
     overflow-x: auto;
   }
 }
+
+@media (max-width: 900px) {
+  .tabs-in-header.template-editor-tabs {
+    position: static;
+    width: 100%;
+    height: auto;
+    order: -1;
+  }
+  .template-editor-tabs .ant-tabs-nav {
+    margin: 0;
+  }
+  .template-editor-tabs .ant-tabs-tab {
+    line-height: 1.5;
+  }
+  .tiptap-toolbar {
+    max-width: calc(100vw - 32px) !important;
+    min-width: 0 !important;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    overscroll-behavior-x: contain;
+  }
+  .tiptap-toolbar > * {
+    flex-shrink: 0;
+  }
+}

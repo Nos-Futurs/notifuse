@@ -1,3 +1,4 @@
+import { EmailAttributes, EmailImage, NamedAnchor, EmailTable } from './emailMarkup'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import Subscript from '@tiptap/extension-subscript'
@@ -23,7 +24,7 @@ export const CustomLink = Mark.create({
       defaultProtocol: 'https',
       protocols: [],
       autolink: true,
-      validate: undefined
+      validate: undefined,
     }
   },
 
@@ -35,7 +36,7 @@ export const CustomLink = Mark.create({
         renderHTML: (attributes) => {
           if (!attributes.href) return {}
           return { href: attributes.href }
-        }
+        },
       },
       target: {
         default: null,
@@ -43,7 +44,7 @@ export const CustomLink = Mark.create({
         renderHTML: (attributes) => {
           if (!attributes.target) return {}
           return { target: attributes.target }
-        }
+        },
       },
       rel: {
         default: null,
@@ -51,7 +52,7 @@ export const CustomLink = Mark.create({
         renderHTML: (attributes) => {
           if (!attributes.rel) return {}
           return { rel: attributes.rel }
-        }
+        },
       },
       class: {
         default: null,
@@ -59,7 +60,7 @@ export const CustomLink = Mark.create({
         renderHTML: (attributes) => {
           if (!attributes.class) return {}
           return { class: attributes.class }
-        }
+        },
       },
       // Add style attributes for email compatibility
       color: {
@@ -68,12 +69,12 @@ export const CustomLink = Mark.create({
           try {
             const style = element.getAttribute('style')
             if (!style) return null
-            const colorMatch = style.match(/color:\s*([^;]+)/i)
+            const colorMatch = style.match(/(?:^|;)\s*color:\s*([^;]+)/i)
             return colorMatch ? colorMatch[1].trim() : null
           } catch {
             return null
           }
-        }
+        },
       },
       backgroundColor: {
         default: null,
@@ -86,7 +87,7 @@ export const CustomLink = Mark.create({
           } catch {
             return null
           }
-        }
+        },
       },
       style: {
         default: null,
@@ -104,7 +105,7 @@ export const CustomLink = Mark.create({
                 .split(';')
                 .map((s: string) => s.trim())
                 .filter(
-                  (s: string) => s && !s.startsWith('color:') && !s.startsWith('background-color:')
+                  (s: string) => s && !s.startsWith('color:') && !s.startsWith('background-color:'),
                 )
 
               styles.push(...otherStyles)
@@ -117,8 +118,8 @@ export const CustomLink = Mark.create({
             if (attributes.style) return { style: attributes.style }
             return {}
           }
-        }
-      }
+        },
+      },
     }
   },
 
@@ -165,7 +166,7 @@ export const CustomLink = Mark.create({
               const style = el.getAttribute('style')
               if (style) {
                 // Extract individual color properties
-                const colorMatch = style.match(/color:\s*([^;]+)/i)
+                const colorMatch = style.match(/(?:^|;)\s*color:\s*([^;]+)/i)
                 const bgMatch = style.match(/background-color:\s*([^;]+)/i)
 
                 if (colorMatch) {
@@ -189,8 +190,8 @@ export const CustomLink = Mark.create({
             console.error('Link parsing completely failed:', error)
             return false
           }
-        }
-      }
+        },
+      },
     ]
   },
 
@@ -211,22 +212,29 @@ export const CustomLink = Mark.create({
           // First, collect any existing textStyle attributes in the selection
           const existingTextStyleAttrs: Record<string, unknown> = {}
 
-          tr.doc.nodesBetween(from, to, (node: { isText?: boolean; marks?: { type: { name: string }; attrs: Record<string, unknown> }[] }) => {
-            if (node.isText) {
-              const textStyleMark = node.marks?.find((mark) => mark.type.name === 'textStyle')
-              if (textStyleMark) {
-                // Merge textStyle attributes
-                Object.assign(existingTextStyleAttrs, textStyleMark.attrs)
+          tr.doc.nodesBetween(
+            from,
+            to,
+            (node: {
+              isText?: boolean
+              marks?: { type: { name: string }; attrs: Record<string, unknown> }[]
+            }) => {
+              if (node.isText) {
+                const textStyleMark = node.marks?.find((mark) => mark.type.name === 'textStyle')
+                if (textStyleMark) {
+                  // Merge textStyle attributes
+                  Object.assign(existingTextStyleAttrs, textStyleMark.attrs)
+                }
               }
-            }
-          })
+            },
+          )
 
           // Merge existing textStyle attributes with new link attributes
           const mergedAttributes = { ...existingTextStyleAttrs, ...attributes }
 
           return chain()
             .setMark(this.name, mergedAttributes)
-            .unsetMark('textStyle') // Remove textStyle marks to avoid nesting
+
             .setMeta('preventAutolink', true)
             .run()
         },
@@ -256,13 +264,15 @@ export const CustomLink = Mark.create({
 
             tr.doc.nodesBetween(from, to, (node: { marks?: readonly ProseMirrorMark[] }) => {
               const currentLinkMark = node.marks ? linkMark.isInSet(node.marks) : null
-              if (currentLinkMark && typeof currentLinkMark === 'object' && 'attrs' in currentLinkMark) {
+              if (
+                currentLinkMark &&
+                typeof currentLinkMark === 'object' &&
+                'attrs' in currentLinkMark
+              ) {
                 // Extract color attributes from link
                 const attrs = currentLinkMark.attrs as Record<string, unknown>
-                if (attrs.color)
-                  existingLinkAttrs.color = attrs.color
-                if (attrs.backgroundColor)
-                  existingLinkAttrs.backgroundColor = attrs.backgroundColor
+                if (attrs.color) existingLinkAttrs.color = attrs.color
+                if (attrs.backgroundColor) existingLinkAttrs.backgroundColor = attrs.backgroundColor
               }
             })
 
@@ -280,21 +290,28 @@ export const CustomLink = Mark.create({
             // Adding link - collect existing textStyle attributes
             const existingTextStyleAttrs: Record<string, unknown> = {}
 
-            tr.doc.nodesBetween(from, to, (node: { isText?: boolean; marks?: { type: { name: string }; attrs: Record<string, unknown> }[] }) => {
-              if (node.isText) {
-                const textStyleMark = node.marks?.find((mark) => mark.type.name === 'textStyle')
-                if (textStyleMark) {
-                  Object.assign(existingTextStyleAttrs, textStyleMark.attrs)
+            tr.doc.nodesBetween(
+              from,
+              to,
+              (node: {
+                isText?: boolean
+                marks?: { type: { name: string }; attrs: Record<string, unknown> }[]
+              }) => {
+                if (node.isText) {
+                  const textStyleMark = node.marks?.find((mark) => mark.type.name === 'textStyle')
+                  if (textStyleMark) {
+                    Object.assign(existingTextStyleAttrs, textStyleMark.attrs)
+                  }
                 }
-              }
-            })
+              },
+            )
 
             // Merge existing textStyle attributes with new link attributes
             const mergedAttributes = { ...existingTextStyleAttrs, ...attributes }
 
             return chain()
               .setMark(this.name, mergedAttributes)
-              .unsetMark('textStyle') // Remove textStyle marks to avoid nesting
+
               .setMeta('preventAutolink', true)
               .run()
           }
@@ -313,11 +330,14 @@ export const CustomLink = Mark.create({
 
           tr.doc.nodesBetween(from, to, (node: { marks?: readonly ProseMirrorMark[] }) => {
             const currentLinkMark = node.marks ? linkMark.isInSet(node.marks) : null
-            if (currentLinkMark && typeof currentLinkMark === 'object' && 'attrs' in currentLinkMark) {
+            if (
+              currentLinkMark &&
+              typeof currentLinkMark === 'object' &&
+              'attrs' in currentLinkMark
+            ) {
               const attrs = currentLinkMark.attrs as Record<string, unknown>
               if (attrs.color) preservedAttrs.color = attrs.color
-              if (attrs.backgroundColor)
-                preservedAttrs.backgroundColor = attrs.backgroundColor
+              if (attrs.backgroundColor) preservedAttrs.backgroundColor = attrs.backgroundColor
             }
           })
 
@@ -350,24 +370,28 @@ export const CustomLink = Mark.create({
           const { from, to } = selection
           let linkFound = false
 
-          tr.doc.nodesBetween(from, to, (node: { nodeSize?: number; marks?: readonly ProseMirrorMark[] }, pos: number) => {
-            const linkMark = node.marks ? markType.isInSet(node.marks) : null
-            if (linkMark && typeof linkMark === 'object' && 'attrs' in linkMark) {
-              linkFound = true
-              const start = pos
-              const end = pos + (node.nodeSize || 0)
+          tr.doc.nodesBetween(
+            from,
+            to,
+            (node: { nodeSize?: number; marks?: readonly ProseMirrorMark[] }, pos: number) => {
+              const linkMark = node.marks ? markType.isInSet(node.marks) : null
+              if (linkMark && typeof linkMark === 'object' && 'attrs' in linkMark) {
+                linkFound = true
+                const start = pos
+                const end = pos + (node.nodeSize || 0)
 
-              // Update the link mark with new attributes
-              const linkAttrs = linkMark.attrs as Record<string, unknown>
-              const newAttrs = { ...linkAttrs, ...attributes }
-              tr.removeMark(start, end, markType)
-              tr.addMark(start, end, markType.create(newAttrs))
-            }
-            return !linkFound
-          })
+                // Update the link mark with new attributes
+                const linkAttrs = linkMark.attrs as Record<string, unknown>
+                const newAttrs = { ...linkAttrs, ...attributes }
+                tr.removeMark(start, end, markType)
+                tr.addMark(start, end, markType.create(newAttrs))
+              }
+              return !linkFound
+            },
+          )
 
           return linkFound
-        }
+        },
     }
   },
 
@@ -397,14 +421,14 @@ export const CustomLink = Mark.create({
               }
 
               return false
-            }
-          }
-        })
+            },
+          },
+        }),
       )
     }
 
     return plugins
-  }
+  },
 })
 
 // Custom inline document node for inline-only mode
@@ -436,7 +460,7 @@ export const InlineDocument = Node.create({
             return attrs
           }
           return {}
-        }
+        },
       },
       // Also parse divs with data-inline-doc for backward compatibility
       {
@@ -452,8 +476,8 @@ export const InlineDocument = Node.create({
             return attrs
           }
           return {}
-        }
-      }
+        },
+      },
     ]
   },
 
@@ -471,7 +495,7 @@ export const InlineDocument = Node.create({
         renderHTML: (attributes) => {
           if (!attributes.class) return {}
           return { class: attributes.class }
-        }
+        },
       },
       style: {
         default: null,
@@ -479,7 +503,7 @@ export const InlineDocument = Node.create({
         renderHTML: (attributes) => {
           if (!attributes.style) return {}
           return { style: attributes.style }
-        }
+        },
       },
       id: {
         default: null,
@@ -487,8 +511,8 @@ export const InlineDocument = Node.create({
         renderHTML: (attributes) => {
           if (!attributes.id) return {}
           return { id: attributes.id }
-        }
-      }
+        },
+      },
     }
   },
 
@@ -496,7 +520,7 @@ export const InlineDocument = Node.create({
   addKeyboardShortcuts() {
     return {
       Enter: () => true, // Prevent Enter key from creating new lines
-      'Shift-Enter': () => true // Prevent Shift+Enter as well
+      'Shift-Enter': () => true, // Prevent Shift+Enter as well
     }
   },
 
@@ -508,11 +532,15 @@ export const InlineDocument = Node.create({
   // Better paste handling for inline content
   addPasteRules() {
     return []
-  }
+  },
 })
 
 // Extensions for rich text editor (full-featured)
 export const createRichExtensions = () => [
+  EmailAttributes,
+  EmailImage,
+  NamedAnchor,
+  EmailTable,
   // Use StarterKit for basic functionality and commands
   StarterKit.configure({
     heading: { levels: [1, 2, 3, 4, 5, 6] },
@@ -523,50 +551,53 @@ export const createRichExtensions = () => [
     link: false,
     underline: false,
     bulletList: {
-      HTMLAttributes: {}
+      HTMLAttributes: {},
     },
     orderedList: {
-      HTMLAttributes: {}
+      HTMLAttributes: {},
     },
     listItem: {
-      HTMLAttributes: {}
+      HTMLAttributes: {},
     },
     // Configure the built-in extensions to accept more HTML
     bold: {
-      HTMLAttributes: {}
+      HTMLAttributes: {},
     },
     italic: {
-      HTMLAttributes: {}
+      HTMLAttributes: {},
     },
     strike: {
-      HTMLAttributes: {}
+      HTMLAttributes: {},
     },
     code: {
-      HTMLAttributes: {}
+      HTMLAttributes: {},
     },
     paragraph: {
-      HTMLAttributes: {}
-    }
+      HTMLAttributes: {},
+    },
   }),
   // Add our comprehensive TextStyle mark for CSS support (higher priority)
   TextStyleMark,
   // Add additional formatting
   Underline.configure({
-    HTMLAttributes: {}
+    HTMLAttributes: {},
   }),
   Subscript,
   Superscript,
   // Add custom Link extension with style support
   CustomLink.configure({
     HTMLAttributes: {
-      class: 'editor-link'
+      class: 'editor-link',
     },
-    openOnClick: false
-  })
+    openOnClick: false,
+  }),
 ]
 
 // Extensions for inline editor (inline-only)
 export const createInlineExtensions = () => [
+  EmailAttributes,
+  EmailImage,
+  NamedAnchor,
   // For inline mode: use only inline extensions, no paragraphs
   InlineDocument,
   // Add our comprehensive TextStyle mark for CSS support
@@ -595,29 +626,29 @@ export const createInlineExtensions = () => [
     trailingNode: false,
     // Keep only inline marks and commands
     bold: {
-      HTMLAttributes: {}
+      HTMLAttributes: {},
     },
     italic: {
-      HTMLAttributes: {}
+      HTMLAttributes: {},
     },
     strike: {
-      HTMLAttributes: {}
+      HTMLAttributes: {},
     },
     code: {
-      HTMLAttributes: {}
-    }
+      HTMLAttributes: {},
+    },
   }),
   // Add additional formatting
   Underline.configure({
-    HTMLAttributes: {}
+    HTMLAttributes: {},
   }),
   Subscript,
   Superscript,
   // Add custom Link extension with style support
   CustomLink.configure({
     HTMLAttributes: {
-      class: 'editor-link'
+      class: 'editor-link',
     },
-    openOnClick: false
-  })
+    openOnClick: false,
+  }),
 ]

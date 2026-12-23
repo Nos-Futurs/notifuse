@@ -1,5 +1,20 @@
 import { Mark } from '@tiptap/core'
-import { mergeAttributes } from '@tiptap/core'
+const properties = [
+  'color',
+  'backgroundColor',
+  'fontSize',
+  'fontFamily',
+  'fontWeight',
+  'fontStyle',
+  'lineHeight',
+  'letterSpacing',
+  'textDecoration',
+  'textTransform',
+  'textAlign',
+  'textShadow',
+  'verticalAlign',
+]
+const cssName = (property: string) => property.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())
 
 // Text Style mark - handles all inline CSS styles
 export const TextStyleMark = Mark.create({
@@ -7,299 +22,60 @@ export const TextStyleMark = Mark.create({
   priority: 1001, // Higher priority than default marks
   addOptions() {
     return {
-      HTMLAttributes: {}
+      HTMLAttributes: {},
     }
   },
   addAttributes() {
-    return {
-      color: {
+    const attrs: Record<
+      string,
+      { default: null; rendered: false; parseHTML: (el: HTMLElement) => string | null }
+    > = {}
+    for (const property of properties) {
+      const css = cssName(property)
+      attrs[property] = {
         default: null,
-        parseHTML: (element) => element.style.color?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.color) {
-            return {}
+        rendered: false,
+        parseHTML: (el) => {
+          const raw = el.getAttribute('style') ?? ''
+          for (const part of raw.split(';').reverse()) {
+            const i = part.indexOf(':')
+            if (i > 0 && part.slice(0, i).trim().toLowerCase() === css) {
+              const value = part.slice(i + 1).trim()
+              // The StarterKit marks own these declarations, including their toggles.
+              if (property === 'fontWeight' && /^(bold(er)?|[5-9]00)$/i.test(value)) return null
+              if (property === 'fontStyle' && value.toLowerCase() === 'italic') return null
+              return value
+            }
           }
-          return {
-            style: `color: ${attributes.color}`
-          }
-        }
-      },
-      backgroundColor: {
-        default: null,
-        parseHTML: (element) => element.style.backgroundColor?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.backgroundColor) {
-            return {}
-          }
-          return {
-            style: `background-color: ${attributes.backgroundColor}`
-          }
-        }
-      },
-      fontSize: {
-        default: null,
-        parseHTML: (element) => element.style.fontSize?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.fontSize) {
-            return {}
-          }
-          return {
-            style: `font-size: ${attributes.fontSize}`
-          }
-        }
-      },
-      fontFamily: {
-        default: null,
-        parseHTML: (element) => element.style.fontFamily?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.fontFamily) {
-            return {}
-          }
-          return {
-            style: `font-family: ${attributes.fontFamily}`
-          }
-        }
-      },
-      fontWeight: {
-        default: null,
-        parseHTML: (element) => element.style.fontWeight?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.fontWeight) {
-            return {}
-          }
-          return {
-            style: `font-weight: ${attributes.fontWeight}`
-          }
-        }
-      },
-      fontStyle: {
-        default: null,
-        parseHTML: (element) => element.style.fontStyle?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.fontStyle) {
-            return {}
-          }
-          return {
-            style: `font-style: ${attributes.fontStyle}`
-          }
-        }
-      },
-      lineHeight: {
-        default: null,
-        parseHTML: (element) => element.style.lineHeight?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.lineHeight) {
-            return {}
-          }
-          return {
-            style: `line-height: ${attributes.lineHeight}`
-          }
-        }
-      },
-      letterSpacing: {
-        default: null,
-        parseHTML: (element) => element.style.letterSpacing?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.letterSpacing) {
-            return {}
-          }
-          return {
-            style: `letter-spacing: ${attributes.letterSpacing}`
-          }
-        }
-      },
-      textDecoration: {
-        default: null,
-        parseHTML: (element) => element.style.textDecoration?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.textDecoration) {
-            return {}
-          }
-          return {
-            style: `text-decoration: ${attributes.textDecoration}`
-          }
-        }
-      },
-      textTransform: {
-        default: null,
-        parseHTML: (element) => element.style.textTransform?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.textTransform) {
-            return {}
-          }
-          return {
-            style: `text-transform: ${attributes.textTransform}`
-          }
-        }
-      },
-      textAlign: {
-        default: null,
-        parseHTML: (element) => element.style.textAlign?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.textAlign) {
-            return {}
-          }
-          return {
-            style: `text-align: ${attributes.textAlign}`
-          }
-        }
-      },
-      textShadow: {
-        default: null,
-        parseHTML: (element) => element.style.textShadow?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.textShadow) {
-            return {}
-          }
-          return {
-            style: `text-shadow: ${attributes.textShadow}`
-          }
-        }
-      },
-      verticalAlign: {
-        default: null,
-        parseHTML: (element) => element.style.verticalAlign?.replace(/['"]+/g, ''),
-        renderHTML: (attributes) => {
-          if (!attributes.verticalAlign) {
-            return {}
-          }
-          return {
-            style: `vertical-align: ${attributes.verticalAlign}`
-          }
-        }
-      },
-      // Catch-all for any other CSS styles not handled by individual attributes
-      style: {
-        default: null,
-        parseHTML: (element) => {
-          const style = element.getAttribute('style')
-          return style || null
+          return property === 'color'
+            ? el.getAttribute('color')
+            : property === 'fontFamily'
+              ? el.getAttribute('face')
+              : null
         },
-        renderHTML: (attributes) => {
-          if (!attributes.style) {
-            return {}
-          }
-          // Filter out CSS properties already handled by individual attributes,
-          // so stale catch-all values don't override updated individual attrs
-          // (e.g., after setMark updates color, the old style string still has the old color)
-          const handledProperties = [
-            'color', 'background-color', 'font-size', 'font-family',
-            'font-weight', 'font-style', 'line-height', 'letter-spacing',
-            'text-decoration', 'text-transform', 'text-align', 'text-shadow',
-            'vertical-align'
-          ]
-          const filtered = attributes.style
-            .split(';')
-            .map((s: string) => s.trim())
-            .filter((s: string) => {
-              if (!s) return false
-              const prop = s.split(':')[0]?.trim().toLowerCase()
-              return !handledProperties.includes(prop)
-            })
-            .join('; ')
-          if (!filtered) {
-            return {}
-          }
-          return {
-            style: filtered
-          }
-        }
       }
     }
+    attrs.style = { default: null, rendered: false, parseHTML: (el) => el.getAttribute('style') }
+    return attrs
   },
   parseHTML() {
-    return [
-      {
-        tag: 'span',
-        getAttrs: (element) => {
-          const hasStyles = (element as HTMLElement).hasAttribute('style')
-          if (!hasStyles) {
-            return false
-          }
-          return {}
-        }
-      },
-      {
-        tag: 'font',
-        getAttrs: (element) => {
-          const el = element as HTMLElement
-          const hasColor = el.hasAttribute('color')
-          const hasFace = el.hasAttribute('face')
-          const hasSize = el.hasAttribute('size')
-
-          if (!hasColor && !hasFace && !hasSize) {
-            return false
-          }
-
-          return {
-            color: el.getAttribute('color'),
-            fontFamily: el.getAttribute('face'),
-            fontSize: el.getAttribute('size')
-          }
-        }
-      },
-      // Parse any element with style attribute to preserve CSS
-      {
-        tag: '*[style]',
-        getAttrs: (element) => {
-          const el = element as HTMLElement
-          const style = el.getAttribute('style')
-          if (!style) return false
-
-          // Extract specific styles we handle
-          const computedStyle = el.style
-          const attrs: Record<string, unknown> = {}
-
-          if (computedStyle.color) attrs.color = computedStyle.color
-          if (computedStyle.backgroundColor) attrs.backgroundColor = computedStyle.backgroundColor
-          if (computedStyle.fontSize) attrs.fontSize = computedStyle.fontSize
-          if (computedStyle.fontFamily) attrs.fontFamily = computedStyle.fontFamily
-          if (computedStyle.fontWeight) attrs.fontWeight = computedStyle.fontWeight
-          if (computedStyle.fontStyle) attrs.fontStyle = computedStyle.fontStyle
-          if (computedStyle.lineHeight) attrs.lineHeight = computedStyle.lineHeight
-          if (computedStyle.letterSpacing) attrs.letterSpacing = computedStyle.letterSpacing
-          if (computedStyle.textDecoration) attrs.textDecoration = computedStyle.textDecoration
-          if (computedStyle.textTransform) attrs.textTransform = computedStyle.textTransform
-          if (computedStyle.textAlign) attrs.textAlign = computedStyle.textAlign
-          if (computedStyle.textShadow) attrs.textShadow = computedStyle.textShadow
-          if (computedStyle.verticalAlign) attrs.verticalAlign = computedStyle.verticalAlign
-
-          // Store full style as backup
-          attrs.style = style
-
-          return Object.keys(attrs).length > 1 ? attrs : false // More than just 'style'
-        }
-      }
-    ]
+    return [{ tag: 'span:not([data-inline-doc])' }, { tag: 'font' }]
   },
-  renderHTML({ HTMLAttributes }) {
-    // Combine all style attributes into a single style string
-    const styles = []
-    const attrs = { ...HTMLAttributes }
-
-    if (attrs.color) styles.push(`color: ${attrs.color}`)
-    if (attrs.backgroundColor) styles.push(`background-color: ${attrs.backgroundColor}`)
-    if (attrs.fontSize) styles.push(`font-size: ${attrs.fontSize}`)
-    if (attrs.fontFamily) styles.push(`font-family: ${attrs.fontFamily}`)
-    if (attrs.fontWeight) styles.push(`font-weight: ${attrs.fontWeight}`)
-    if (attrs.fontStyle) styles.push(`font-style: ${attrs.fontStyle}`)
-    if (attrs.lineHeight) styles.push(`line-height: ${attrs.lineHeight}`)
-    if (attrs.letterSpacing) styles.push(`letter-spacing: ${attrs.letterSpacing}`)
-    if (attrs.textDecoration) styles.push(`text-decoration: ${attrs.textDecoration}`)
-    if (attrs.textTransform) styles.push(`text-transform: ${attrs.textTransform}`)
-    if (attrs.textAlign) styles.push(`text-align: ${attrs.textAlign}`)
-    if (attrs.textShadow) styles.push(`text-shadow: ${attrs.textShadow}`)
-    if (attrs.verticalAlign) styles.push(`vertical-align: ${attrs.verticalAlign}`)
-
-    // Add any existing style attribute
-    if (attrs.style) {
-      styles.push(attrs.style)
+  renderHTML({ mark, HTMLAttributes }) {
+    const { style, ...attrs } = mark.attrs
+    const remaining = String(style ?? '')
+      .split(';')
+      .filter(
+        (part) => !properties.some((p) => cssName(p) === part.split(':')[0].trim().toLowerCase()),
+      )
+    for (const property of properties)
+      if (attrs[property]) remaining.push(cssName(property) + ': ' + attrs[property])
+    const span = document.createElement('span')
+    for (const [key, value] of Object.entries(HTMLAttributes)) {
+      if (typeof value === 'string') span.setAttribute(key, value)
     }
-
-    const finalAttrs = {
-      ...(styles.length > 0 && { style: styles.join('; ') })
-    }
-
-    return ['span', mergeAttributes(this.options.HTMLAttributes, finalAttrs), 0]
-  }
+    const joined = remaining.filter((part) => part.trim()).join('; ')
+    if (joined) span.setAttribute('style', joined)
+    return { dom: span, contentDOM: span }
+  },
 })

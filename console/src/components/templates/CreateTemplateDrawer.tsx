@@ -761,7 +761,7 @@ export function CreateTemplateDrawer({
                 centered
                 onChange={(k) => setTab(k)}
                 style={{ display: 'inline-block' }}
-                className="tabs-in-header"
+                className="tabs-in-header template-editor-tabs"
                 destroyOnHidden={false}
                 items={[
                   {

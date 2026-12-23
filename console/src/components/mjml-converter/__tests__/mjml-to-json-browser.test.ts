@@ -452,7 +452,9 @@ describe('MJML to JSON Browser Converter', () => {
 
       const imageBlock = columnBlock?.children?.[0]
       // Should use the last src value (with properly escaped ampersands)
-      expect((imageBlock?.attributes as Record<string, unknown>)?.src).toBe('https://example.com/img2.jpg?a=1&b=2')
+      expect((imageBlock?.attributes as Record<string, unknown>)?.src).toBe(
+        'https://example.com/img2.jpg?a=1&b=2',
+      )
       expect((imageBlock?.attributes as Record<string, unknown>)?.width).toBe('200px')
     })
   })
@@ -509,7 +511,9 @@ describe('MJML to JSON Browser Converter', () => {
 
       const result = convertMjmlToJsonBrowser(mjmlInput)
       const textBlock = result.children?.[0]?.children?.[0]?.children?.[0]?.children?.[0]
-      expect((textBlock as { content?: string })?.content).toBe('<p>Paragraph 1</p><p>Paragraph 2</p><strong>Bold</strong>')
+      expect((textBlock as { content?: string })?.content).toBe(
+        '<p>Paragraph 1</p><p>Paragraph 2</p><strong>Bold</strong>',
+      )
     })
 
     test('should not wrap mj-button content in <p> tags', () => {
@@ -658,8 +662,19 @@ describe('MJML to JSON Browser Converter', () => {
       const columnBlock = sectionBlock?.children?.[0]
       const imageBlock = columnBlock?.children?.[0]
       expect((imageBlock?.attributes as Record<string, unknown>)?.src).toBe(
-        'https://example.com?a=1&b=2'
+        'https://example.com?a=1&b=2',
       )
     })
   })
+})
+
+test('accepts HTML in MJML without loosening structural parsing', () => {
+  const source = `<mjml><mj-body><mj-section><mj-column width=100%><mj-text color=#abc><p>Tea & Coffee &minus; {% if amount < 3 %}small{% endif %}<p>More</mj-text><mj-image src=https://example.com/image.jpg /></mj-column></mj-section></mj-body></mjml>`
+  const tree = convertMjmlToJsonBrowser(source)
+  const text = JSON.stringify(tree)
+  expect(text).toContain('"width":"100%"')
+  expect(text).toContain('"color":"#abc"')
+  expect(text).toContain('Tea &amp; Coffee − {% if amount < 3 %}small{% endif %}</p><p>More</p>')
+  expect(text).toContain('https://example.com/image.jpg')
+  expect(() => convertMjmlToJsonBrowser(source.replace('</mj-column>', ''))).toThrow()
 })

@@ -212,12 +212,35 @@ export function convertMjmlToJsonBrowser(mjmlString: string): EmailBlock {
 
     // Parse MJML using browser's DOMParser
     const parser = new DOMParser()
-    const doc = parser.parseFromString(preprocessedMjml, 'text/xml')
-
-    // Check for parsing errors
-    const parserError = doc.querySelector('parsererror')
-    if (parserError) {
-      throw new Error('Invalid MJML syntax: ' + parserError.textContent)
+    const leafBodies = new Set<string>()
+    let doc = parser.parseFromString(preprocessedMjml, 'text/xml')
+    if (doc.querySelector('parsererror')) {
+      // Retry with HTML parsing confined to leaf bodies. The component
+      // hierarchy must still be balanced XML, including nested sections.
+      const relaxed = source
+        .replace(
+          /(<(mj-text|mj-button|mj-title|mj-preview|mj-raw)\b(?:[^>"']|"[^"]*"|'[^']*')*>)([\s\S]*?)(<\/\2\s*>)/gi,
+          (_, open: string, tag: string, body: string, close: string) => {
+            if (open.endsWith('/>') || /<\/?mj-(?:body|column|section|group|wrapper)\b/i.test(body))
+              return _
+            const template = document.createElement('template')
+            template.innerHTML = body
+            const content = tag === 'mj-raw' ? body : template.innerHTML
+            const placeholder = token(restore(content))
+            leafBodies.add(placeholder)
+            return open + placeholder + close
+          },
+        )
+        .replace(/<(?:mjml|mj-[\w-]+|nf-when)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi, (opening) =>
+          opening.replace(
+            /"[^"]*"|'[^']*'|(\s[\w:-]+\s*=\s*)([^\s"'=<>`]+?)(?=\s|\/?>)/g,
+            (raw, key, value) => (key ? key + '"' + value + '"' : raw),
+          ),
+        )
+        .replace(/&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/g, '&amp;')
+      doc = parser.parseFromString(preprocessMjml(relaxed), 'text/xml')
+      const issue = doc.querySelector('parsererror')
+      if (issue) throw new Error('Invalid MJML syntax: ' + issue.textContent)
     }
 
     // Find the root element (should be mjml)
@@ -267,7 +290,9 @@ export function convertMjmlToJsonBrowser(mjmlString: string): EmailBlock {
       if ((b.type as string) === 'nf-when') {
         if (b.children?.length !== 1) throw new Error('Invalid conditional block')
         const child = hydrate(b.children[0] as EmailBlock)
-        const condition = JSON.parse(restore(String((b.attributes as Record<string,string>)?.rule)))
+        const condition = JSON.parse(
+          restore(String((b.attributes as Record<string, string>)?.rule)),
+        )
         if (
           !Array.isArray(condition.rules) ||
           !condition.rules.every(
@@ -282,7 +307,14 @@ export function convertMjmlToJsonBrowser(mjmlString: string): EmailBlock {
         child.display_condition = condition
         return child
       }
-      if (b.content) b.content = restore(b.content)
+      if (b.content) {
+        const wasToken =
+          b.type === 'mj-text' &&
+          b.content.startsWith('<p>') &&
+          leafBodies.has(b.content.slice(3, -4))
+        b.content = restore(b.content)
+        if (wasToken && b.content.startsWith('<p><')) b.content = b.content.slice(3, -4)
+      }
       for (const [name, value] of Object.entries(b.attributes || {}))
         if (typeof value === 'string' && b.attributes)
           (b.attributes as Record<string, unknown>)[name] = restore(value)

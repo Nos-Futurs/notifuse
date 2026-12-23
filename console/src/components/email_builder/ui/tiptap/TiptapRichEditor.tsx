@@ -1,3 +1,4 @@
+import { pastedMarkup } from './shared/emailMarkup'
 import React, { useEffect, useCallback, useRef } from 'react'
 import { useEditor, EditorContent } from '@tiptap/react'
 import { useLingui } from '@lingui/react/macro'
@@ -14,7 +15,7 @@ export const TiptapRichEditor: React.FC<TiptapRichEditorProps> = ({
   placeholder,
   autoFocus = false,
   buttons,
-  containerStyle
+  containerStyle,
 }) => {
   const { t } = useLingui()
   const isUpdatingFromProps = useRef(false)
@@ -32,7 +33,7 @@ export const TiptapRichEditor: React.FC<TiptapRichEditorProps> = ({
         onChange(htmlContent)
       }
     },
-    [onChange, readOnly]
+    [onChange, readOnly],
   )
 
   const editor = useEditor(
@@ -40,17 +41,19 @@ export const TiptapRichEditor: React.FC<TiptapRichEditorProps> = ({
       extensions: createRichExtensions(),
       content: sanitizeRichContent(content),
       editable: !readOnly,
+      enablePasteRules: false,
       editorProps: {
+        transformPastedHTML: pastedMarkup,
         attributes: {
-          'data-placeholder': resolvedPlaceholder
-        }
+          'data-placeholder': resolvedPlaceholder,
+        },
       },
       onUpdate: ({ editor }) => {
         const htmlContent = editor.getHTML()
         handleContentChange(htmlContent)
-      }
+      },
     },
-    [handleContentChange, readOnly, resolvedPlaceholder]
+    [handleContentChange, readOnly, resolvedPlaceholder],
   )
 
   // Update content when prop changes (but avoid loops)
@@ -114,7 +117,7 @@ export const TiptapRichEditor: React.FC<TiptapRichEditorProps> = ({
         editor={editor}
         style={{
           border: 'none',
-          outline: 'none'
+          outline: 'none',
         }}
       />
     </div>

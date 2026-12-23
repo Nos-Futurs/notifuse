@@ -14,7 +14,7 @@ import {
   faHighlighter,
   faFont,
   faSmile,
-  faLink
+  faLink,
 } from '@fortawesome/free-solid-svg-icons'
 import data from '@emoji-mart/data'
 import Picker from '@emoji-mart/react'
@@ -25,13 +25,13 @@ import type {
   ColorButtonProps,
   EmojiButtonProps,
   LinkButtonProps,
-  LinkType
+  LinkType,
 } from '../shared/types'
 import {
   defaultToolbarStyle,
   defaultToolbarClasses,
   getToolbarButtonClasses,
-  toolbarSeparatorClasses
+  toolbarSeparatorClasses,
 } from '../shared/styles'
 import { applyFormattingWithNodeSelection, applyInlineFormatting } from '../shared/utils'
 import {
@@ -40,7 +40,7 @@ import {
   getEffectiveTextColor,
   getEffectiveBackgroundColor,
   createLinkWithStyleMerging,
-  expandSelectionToLinkRange
+  expandSelectionToLinkRange,
 } from '../shared/utils'
 
 // Toolbar Button Component
@@ -49,7 +49,7 @@ export const ToolbarButton: React.FC<ToolbarButtonProps> = ({
   disabled = false,
   isActive = false,
   title,
-  children
+  children,
 }) => {
   return (
     <Tooltip title={title}>
@@ -72,7 +72,7 @@ export const ColorButton: React.FC<ColorButtonProps> = ({
   currentColor,
   onColorChange,
   title,
-  isActive = false
+  isActive = false,
 }) => {
   const { t } = useLingui()
   const handleColorChange = (color: unknown) => {
@@ -187,9 +187,9 @@ export const ColorButton: React.FC<ColorButtonProps> = ({
                 '#d61f69',
                 '#bf125d',
                 '#99154b',
-                '#751a3d'
-              ]
-            }
+                '#751a3d',
+              ],
+            },
           ]}
         >
           <div style={{ position: 'relative' }}>
@@ -207,7 +207,7 @@ export const ColorButton: React.FC<ColorButtonProps> = ({
                 right: '2px',
                 height: '3px',
                 backgroundColor: currentColor || '#ffffff',
-                borderRadius: '1px'
+                borderRadius: '1px',
               }}
             />
           </div>
@@ -250,7 +250,7 @@ export const EmojiButton: React.FC<EmojiButtonProps> = ({ onEmojiSelect, title }
       trigger="click"
       placement="bottom"
       arrow={false}
-      classNames={{ root: "tiptap-emoji-popover" }}
+      classNames={{ root: 'tiptap-emoji-popover' }}
       title={title}
       open={visible}
       onOpenChange={setVisible}
@@ -343,7 +343,7 @@ export const LinkButton: React.FC<LinkButtonProps> = ({ editor, title }) => {
     { value: 'email', label: t`Email` },
     { value: 'phone', label: t`Phone` },
     { value: 'anchor', label: t`Anchor` },
-    { value: 'browser', label: t`Web version of the email` }
+    { value: 'browser', label: t`Web version of the email` },
   ]
 
   // Placeholder strings contain Liquid template syntax - not translatable
@@ -421,7 +421,7 @@ export const LinkButton: React.FC<LinkButtonProps> = ({ editor, title }) => {
       }
       trigger="click"
       arrow={false}
-      classNames={{ root: "tiptap-link-popover" }}
+      classNames={{ root: 'tiptap-link-popover' }}
       title={t`Insert Link`}
       open={visible}
       onOpenChange={setVisible}
@@ -437,7 +437,34 @@ export const LinkButton: React.FC<LinkButtonProps> = ({ editor, title }) => {
 
 // Main Toolbar Component
 export const TiptapToolbar: React.FC<TiptapToolbarProps> = ({ editor, buttons, mode = 'rich' }) => {
-  const skipped = React.useContext(Headings)
+  const toolbar=React.useRef<HTMLSpanElement>(null)
+ // The canvas can be wider than the phone and scroll independently.
+ React.useLayoutEffect(()=>{
+ const el=toolbar.current
+ if(!el)return
+ const pin=()=>{
+ el.style.translate=''
+ const rect=el.getBoundingClientRect()
+ const shift=Math.max(8-rect.left,Math.min(0,window.innerWidth-8-rect.right))
+ if(shift)el.style.translate=shift+'px'
+ }
+ pin()
+ const observer=new ResizeObserver(pin)
+ observer.observe(el)
+ window.addEventListener('resize',pin)
+ document.addEventListener('scroll',pin,true)
+ return ()=>{observer.disconnect();window.removeEventListener('resize',pin);document.removeEventListener('scroll',pin,true)}
+ },[editor])
+ const skipped = React.useContext(Headings)
+  const [, refresh] = React.useReducer((n) => n + 1, 0)
+  React.useEffect(() => {
+    if (!editor) return
+    const update = () => refresh()
+    editor.on('transaction', update)
+    return () => {
+      editor.off('transaction', update)
+    }
+  }, [editor])
   const { t } = useLingui()
   if (!editor) {
     return null
@@ -456,7 +483,7 @@ export const TiptapToolbar: React.FC<TiptapToolbarProps> = ({ editor, buttons, m
     'emoji',
     'link',
     'superscript',
-    'subscript'
+    'subscript',
   ]
 
   const activeButtons = buttons || defaultButtons
@@ -496,17 +523,26 @@ export const TiptapToolbar: React.FC<TiptapToolbarProps> = ({ editor, buttons, m
   }
 
   return (
-    <span style={defaultToolbarStyle} className={`${defaultToolbarClasses} tiptap-toolbar`}>
+    <span ref={toolbar} style={defaultToolbarStyle} className={`${defaultToolbarClasses} tiptap-toolbar`}>
       {mode === 'rich' && (
         <Select
           size="small"
           aria-label={t`Heading`}
-          style={{width: 104}}
+          style={{ width: 104 }}
           value={editor.isActive('heading') ? editor.getAttributes('heading').level : 0}
-          options={[{value: 0, label: t`Paragraph`}, ...[1,2,3,4,5,6].map(value => ({value, label: 'H'+value+(Array.from(skipped.values()).some(levels=>levels.includes(value))?' ⚠':'')}))]}
-          onChange={level => {
+          options={[
+            { value: 0, label: t`Paragraph` },
+            ...[1, 2, 3, 4, 5, 6].map((value) => ({
+              value,
+              label:
+                'H' +
+                value +
+                (Array.from(skipped.values()).some((levels) => levels.includes(value)) ? ' ⚠' : ''),
+            })),
+          ]}
+          onChange={(level) => {
             const chain = editor.chain().focus()
-            if (level) chain.setHeading({level}).run()
+            if (level) chain.setHeading({ level }).run()
             else chain.setParagraph().run()
           }}
         />
@@ -644,7 +680,7 @@ export const TiptapToolbar: React.FC<TiptapToolbarProps> = ({ editor, buttons, m
             {shouldShowButton('superscript') && (
               <ToolbarButton
                 onClick={getFormattingHandler(() =>
-                  editor.chain().focus().toggleSuperscript().run()
+                  editor.chain().focus().toggleSuperscript().run(),
                 )}
                 isActive={editor.isActive('superscript')}
                 title={t`Superscript`}
