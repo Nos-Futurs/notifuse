@@ -116,7 +116,7 @@ func TestWebAnalyticsIngestCreatesMissingPartition(t *testing.T) {
 	sessionID := waUUIDv7At(visitedAt, 0xE1)
 	require.NoError(t, repo.FlushBatch(ctx, workspace.ID,
 		[]*domain.WebSession{{
-			SessionDate: sessionDate, ID: sessionID, ContactEmail: &email,
+			SessionDate: sessionDate, ID: sessionID, ContactEmail: &email, UserAgent: "one\x00two\xff",
 			PageviewCount: 1, DurationMs: 1000, CreatedAt: visitedAt, UpdatedAt: visitedAt,
 		}},
 		[]*domain.WebPage{{

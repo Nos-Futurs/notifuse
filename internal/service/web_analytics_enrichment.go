@@ -1,12 +1,14 @@
 package service
 
 import (
+	"github.com/google/uuid"
 	"math"
 	"net/url"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/pkg/geoip"
@@ -79,7 +81,10 @@ func boundDimension(value, fallback string) string {
 		return fallback
 	}
 	if len(v) > 200 {
-		return v[:200]
+		v = v[:200]
+		for len(v) > 0 && !utf8.ValidString(v) {
+			v = v[:len(v)-1]
+		}
 	}
 	return v
 }
@@ -328,7 +333,7 @@ func BuildWebRows(payload *domain.WebTrackPayload, settings *domain.WebAnalytics
 
 	session := &domain.WebSession{
 		SessionDate: sessionDate,
-		ID:          strings.ToLower(payload.SessionID),
+		ID:          uuid.MustParse(payload.SessionID).String(),
 		BeatSeq:     payload.Seq,
 		CreatedAt:   createdAt,
 		UpdatedAt:   updatedAt,

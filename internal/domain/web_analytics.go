@@ -455,6 +455,9 @@ func normalizeWebGoalType(goalType string) string {
 }
 
 func (a *WebTrackAction) Validate() error {
+	if !webTextValid(a.Path) || !webTextValid(a.Name) {
+		return fmt.Errorf("action contains invalid text")
+	}
 	if len(a.Path) > WebTrackMaxPathLength {
 		return fmt.Errorf("action path exceeds %d characters", WebTrackMaxPathLength)
 	}
@@ -488,7 +491,7 @@ func (a *WebTrackAction) Validate() error {
 		if a.Timestamp <= 0 || a.Timestamp > webMaxEpochMs {
 			return fmt.Errorf("goal timestamp is required and must be a plausible epoch millisecond")
 		}
-		if a.Value < 0 || a.Value > WebTrackMaxGoalValue {
+		if math.IsNaN(a.Value) || a.Value < 0 || a.Value > WebTrackMaxGoalValue || (a.Value != 0 && float32(a.Value) == 0) {
 			return fmt.Errorf("goal value must be between 0 and %g", WebTrackMaxGoalValue)
 		}
 		if err := validateGoalProperties(a.Properties); err != nil {
@@ -499,6 +502,8 @@ func (a *WebTrackAction) Validate() error {
 	}
 	return nil
 }
+
+func webTextValid(s string) bool { return !strings.ContainsRune(s, 0) && utf8.ValidString(s) }
 
 // validateGoalProperties bounds a goal's properties three ways: key count, the
 // length of any one value, and the total serialized size. All three are needed —
@@ -513,6 +518,9 @@ func validateGoalProperties(props map[string]string) error {
 	}
 	total := 0
 	for key, value := range props {
+		if !webTextValid(key) || !webTextValid(value) {
+			return fmt.Errorf("invalid goal property text")
+		}
 		if len(value) > WebTrackMaxGoalPropertyValueLength {
 			return fmt.Errorf("goal property %q exceeds %d characters", key, WebTrackMaxGoalPropertyValueLength)
 		}

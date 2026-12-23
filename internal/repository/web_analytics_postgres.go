@@ -312,8 +312,18 @@ func rollupSessions(ctx context.Context, tx *sql.Tx, sessions []*domain.WebSessi
 	return nil
 }
 
+// Keep derived dimensions safe even after URL decoding or truncation.
+func webParams(values []interface{}) []interface{} {
+	for i, v := range values {
+		if text, ok := v.(string); ok {
+			values[i] = strings.ToValidUTF8(strings.ReplaceAll(text, "\x00", "�"), "�")
+		}
+	}
+	return values
+}
+
 func webSessionValues(s *domain.WebSession) []interface{} {
-	return []interface{}{
+	return webParams([]interface{}{
 		s.SessionDate, s.ID, s.CreatedAt,
 		s.BeatSeq, s.UpdatedAt,
 		clampInt32(s.DurationMs), clampSmallint(s.PageviewCount), clampInt32(s.MedianPageDurationMs), clampSmallint(s.MaxScroll), clampSmallint(s.GoalCount), s.GoalValue,
@@ -327,15 +337,15 @@ func webSessionValues(s *domain.WebSession) []interface{} {
 		s.Device, s.Browser, s.BrowserType, s.OS, s.UserAgent, s.ConnectionType,
 		s.Language, s.Timezone, s.Country, s.Region, s.City, s.Latitude, s.Longitude,
 		s.ContactEmail, s.SDKVersion,
-	}
+	})
 }
 
 func webPageValues(p *domain.WebPage) []interface{} {
-	return []interface{}{
+	return webParams([]interface{}{
 		p.SessionDate, p.SessionID, p.TabID, clampSmallint(p.PageNumber),
 		p.BeatSeq, p.Path, p.EnteredAt, p.ExitedAt, clampInt32(p.DurationMs), clampSmallint(p.MaxScroll),
 		p.IsLanding, p.IsExit, p.EntryType, p.ContactEmail,
-	}
+	})
 }
 
 func webGoalValues(g *domain.WebGoal) ([]interface{}, error) {
@@ -347,7 +357,7 @@ func webGoalValues(g *domain.WebGoal) ([]interface{}, error) {
 		}
 		properties = raw
 	}
-	return []interface{}{
+	return webParams([]interface{}{
 		g.SessionDate, g.SessionID, g.TabID, g.GoalName, g.ClientTsMs,
 		g.BeatSeq, g.GoalAt, g.GoalValue, g.GoalType, g.Path, clampSmallint(g.PageNumber), properties,
 		g.Referrer, g.ReferrerDomain, g.ReferrerPath, g.IsDirect,
@@ -359,7 +369,7 @@ func webGoalValues(g *domain.WebGoal) ([]interface{}, error) {
 		g.Device, g.Browser, g.BrowserType, g.OS, g.UserAgent, g.ConnectionType,
 		g.Language, g.Timezone, g.Country, g.Region, g.City, g.Latitude, g.Longitude,
 		g.ContactEmail,
-	}, nil
+	}), nil
 }
 
 // FlushBatch upserts the rows in one transaction. Rows are sorted by primary
