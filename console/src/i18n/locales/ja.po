@@ -11674,7 +11674,7 @@ msgstr "マジックコードを送信"
 
 #: src/components/broadcasts/SendOrScheduleModal.tsx:308
 msgid "Send Now"
-msgstr "今すぐ送信"
+msgstr "今すぐ"
 
 #: src/pages/BroadcastsPage.tsx:681
 msgid "Send or Schedule"
@@ -16090,3 +16090,132 @@ msgstr "メッセージのアクティビティ"
 
 msgid "Pages and goals"
 msgstr "ページとゴール"
+
+msgid "Channel Group"
+msgstr "チャネルグループ"
+
+msgid "Referrer"
+msgstr "参照元"
+
+msgid "Referrer Domain"
+msgstr "参照元ドメイン"
+
+msgid "Referrer Path"
+msgstr "参照元パス"
+
+msgid "Is Direct"
+msgstr "直接アクセス"
+
+msgid "Landing Page"
+msgstr "ランディングページ"
+
+msgid "Landing Domain"
+msgstr "流入先ドメイン"
+
+msgid "Landing Path"
+msgstr "流入先パス"
+
+msgid "Exit Path"
+msgstr "離脱パス"
+
+msgid "Page Path"
+msgstr "ページパス"
+
+msgid "Page Number"
+msgstr "ページ番号"
+
+msgid "Is Landing Page"
+msgstr "最初のページか"
+
+msgid "Is Exit Page"
+msgstr "最後のページか"
+
+msgid "Entry Type"
+msgstr "流入タイプ"
+
+msgid "Browser Type"
+msgstr "ブラウザーの種類"
+
+msgid "Operating System"
+msgstr "OS"
+
+msgid "Connection Type"
+msgstr "接続タイプ"
+
+msgid "Screen Width"
+msgstr "画面幅"
+
+msgid "Screen Height"
+msgstr "画面の高さ"
+
+msgid "Viewport Width"
+msgstr "表示領域の幅"
+
+msgid "Viewport Height"
+msgstr "表示領域の高さ"
+
+msgid "Geographic region"
+msgstr "地域"
+
+msgid "Hour of Day"
+msgstr "時間帯"
+
+msgid "Day of Week"
+msgstr "曜日"
+
+msgid "Is Weekend"
+msgstr "週末"
+
+msgid "Year"
+msgstr "年"
+
+msgid "Month"
+msgstr "月"
+
+msgid "Day"
+msgstr "日"
+
+msgid "Week Number"
+msgstr "週番号"
+
+msgid "Traffic Type"
+msgstr "トラフィックの種類"
+
+msgid "Pageview Count"
+msgstr "ページビュー数"
+
+msgid "Duration (ms)"
+msgstr "時間（ミリ秒）"
+
+msgid "SDK Version"
+msgstr "SDKバージョン"
+
+msgid "Goal Name"
+msgstr "ゴール名"
+
+msgid "Goal Type"
+msgstr "ゴールの種類"
+
+msgid "Goal Path"
+msgstr "ゴールパス"
+
+msgid "Goal Value"
+msgstr "ゴール値"
+
+msgid "UTM ID"
+msgstr "UTM ID"
+
+msgid "UTM ID From"
+msgstr "UTM IDの取得元"
+
+msgid "Current Path"
+msgstr "現在のパス"
+
+msgid "User Agent"
+msgstr "ユーザーエージェント"
+
+msgid "Webhook source"
+msgstr "送信元"
+
+msgid "Last success"
+msgstr "最終成功日時"

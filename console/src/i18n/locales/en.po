@@ -16090,3 +16090,132 @@ msgstr "Message activity"
 
 msgid "Pages and goals"
 msgstr "Pages and goals"
+
+msgid "Channel Group"
+msgstr "Channel Group"
+
+msgid "Referrer"
+msgstr "Referrer"
+
+msgid "Referrer Domain"
+msgstr "Referrer Domain"
+
+msgid "Referrer Path"
+msgstr "Referrer Path"
+
+msgid "Is Direct"
+msgstr "Is Direct"
+
+msgid "Landing Page"
+msgstr "Landing Page"
+
+msgid "Landing Domain"
+msgstr "Landing Domain"
+
+msgid "Landing Path"
+msgstr "Landing Path"
+
+msgid "Exit Path"
+msgstr "Exit Path"
+
+msgid "Page Path"
+msgstr "Page Path"
+
+msgid "Page Number"
+msgstr "Page Number"
+
+msgid "Is Landing Page"
+msgstr "Is Landing Page"
+
+msgid "Is Exit Page"
+msgstr "Is Exit Page"
+
+msgid "Entry Type"
+msgstr "Entry Type"
+
+msgid "Browser Type"
+msgstr "Browser Type"
+
+msgid "Operating System"
+msgstr "Operating System"
+
+msgid "Connection Type"
+msgstr "Connection Type"
+
+msgid "Screen Width"
+msgstr "Screen Width"
+
+msgid "Screen Height"
+msgstr "Screen Height"
+
+msgid "Viewport Width"
+msgstr "Viewport Width"
+
+msgid "Viewport Height"
+msgstr "Viewport Height"
+
+msgid "Geographic region"
+msgstr "Geographic region"
+
+msgid "Hour of Day"
+msgstr "Hour of Day"
+
+msgid "Day of Week"
+msgstr "Day of Week"
+
+msgid "Is Weekend"
+msgstr "Is Weekend"
+
+msgid "Year"
+msgstr "Year"
+
+msgid "Month"
+msgstr "Month"
+
+msgid "Day"
+msgstr "Day"
+
+msgid "Week Number"
+msgstr "Week Number"
+
+msgid "Traffic Type"
+msgstr "Traffic Type"
+
+msgid "Pageview Count"
+msgstr "Pageview Count"
+
+msgid "Duration (ms)"
+msgstr "Duration (ms)"
+
+msgid "SDK Version"
+msgstr "SDK Version"
+
+msgid "Goal Name"
+msgstr "Goal Name"
+
+msgid "Goal Type"
+msgstr "Goal Type"
+
+msgid "Goal Path"
+msgstr "Goal Path"
+
+msgid "Goal Value"
+msgstr "Goal Value"
+
+msgid "UTM ID"
+msgstr "UTM ID"
+
+msgid "UTM ID From"
+msgstr "UTM ID From"
+
+msgid "Current Path"
+msgstr "Current Path"
+
+msgid "User Agent"
+msgstr "User Agent"
+
+msgid "Webhook source"
+msgstr "Webhook source"
+
+msgid "Last success"
+msgstr "Last success"

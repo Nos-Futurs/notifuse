@@ -1,3 +1,4 @@
+import { analyticsLabel } from './analyticsLabel'
 import { weekdayLabel } from './dictionaries'
 import { WebDimensionFilter, WebSchema } from './types'
 
@@ -51,7 +52,15 @@ function define(
   type: DimensionType,
   schemas: WebSchema[]
 ): DimensionInfo {
-  return { name, label, category, type, schemas }
+  return {
+    name,
+    get label() {
+      return analyticsLabel(label)
+    },
+    category,
+    type,
+    schemas
+  }
 }
 
 /**
@@ -138,10 +147,7 @@ export function dimensionsForSchema(schema: WebSchema): DimensionInfo[] {
  * Display label for a dimension. Custom slots take the workspace's own label
  * when one is configured, so a dashboard reads "Plan" rather than "Custom 3".
  */
-export function getDimensionLabel(
-  name: string,
-  customLabels?: Record<string, string>
-): string {
+export function getDimensionLabel(name: string, customLabels?: Record<string, string>): string {
   const custom = customLabels?.[name]
   if (custom) return custom
   const known = DIMENSIONS[name]

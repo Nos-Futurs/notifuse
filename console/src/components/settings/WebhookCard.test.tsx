@@ -31,9 +31,7 @@ const onDelete = vi.fn()
 const onToggle = vi.fn()
 const onRefresh = vi.fn()
 
-const makeWebhook = (
-  overrides: Partial<WebhookSubscription> = {}
-): WebhookSubscription => ({
+const makeWebhook = (overrides: Partial<WebhookSubscription> = {}): WebhookSubscription => ({
   id: 'wh1',
   name: 'My Webhook',
   url: 'https://example.com/hook',
@@ -63,7 +61,9 @@ const renderCard = async (overrides: Partial<WebhookSubscription> = {}) => {
     </I18nProvider>
   )
   await waitFor(() => expect(analyticsService.query).toHaveBeenCalled())
-  return utils
+  fireEvent.click(screen.getByRole('button', { name: 'My Webhook' }))
+  await screen.findByText('Secret:')
+  return { ...utils, container: document.body }
 }
 
 const iconButton = (container: HTMLElement, icon: string): HTMLButtonElement => {

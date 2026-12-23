@@ -106,7 +106,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
     () => [
       {
         key: 'source',
-        label: t`Provider`,
+        label: t`Webhook source`,
         options: [
           'ses',
           'mailgun',
@@ -370,7 +370,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
   // Define table columns
   const columns = [
     {
-      title: t`Provider`,
+      title: t`Webhook source`,
       dataIndex: 'source',
       key: 'source',
       width: 80,

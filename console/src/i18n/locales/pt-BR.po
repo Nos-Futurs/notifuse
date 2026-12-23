@@ -16090,3 +16090,132 @@ msgstr "Atividade das mensagens"
 
 msgid "Pages and goals"
 msgstr "Páginas e metas"
+
+msgid "Channel Group"
+msgstr "Grupo de canais"
+
+msgid "Referrer"
+msgstr "Referência"
+
+msgid "Referrer Domain"
+msgstr "Domínio de referência"
+
+msgid "Referrer Path"
+msgstr "Caminho de referência"
+
+msgid "Is Direct"
+msgstr "Acesso direto"
+
+msgid "Landing Page"
+msgstr "Página de entrada"
+
+msgid "Landing Domain"
+msgstr "Domínio de entrada"
+
+msgid "Landing Path"
+msgstr "Caminho de entrada"
+
+msgid "Exit Path"
+msgstr "Caminho de saída"
+
+msgid "Page Path"
+msgstr "Caminho da página"
+
+msgid "Page Number"
+msgstr "Número da página"
+
+msgid "Is Landing Page"
+msgstr "É página de entrada"
+
+msgid "Is Exit Page"
+msgstr "É página de saída"
+
+msgid "Entry Type"
+msgstr "Tipo de entrada"
+
+msgid "Browser Type"
+msgstr "Tipo de navegador"
+
+msgid "Operating System"
+msgstr "Sistema operacional"
+
+msgid "Connection Type"
+msgstr "Tipo de conexão"
+
+msgid "Screen Width"
+msgstr "Largura da tela"
+
+msgid "Screen Height"
+msgstr "Altura da tela"
+
+msgid "Viewport Width"
+msgstr "Largura visível"
+
+msgid "Viewport Height"
+msgstr "Altura visível"
+
+msgid "Geographic region"
+msgstr "Região"
+
+msgid "Hour of Day"
+msgstr "Hora do dia"
+
+msgid "Day of Week"
+msgstr "Dia da semana"
+
+msgid "Is Weekend"
+msgstr "Fim de semana"
+
+msgid "Year"
+msgstr "Ano"
+
+msgid "Month"
+msgstr "Mês"
+
+msgid "Day"
+msgstr "Dia"
+
+msgid "Week Number"
+msgstr "Número da semana"
+
+msgid "Traffic Type"
+msgstr "Tipo de tráfego"
+
+msgid "Pageview Count"
+msgstr "Visualizações de página"
+
+msgid "Duration (ms)"
+msgstr "Duração (ms)"
+
+msgid "SDK Version"
+msgstr "Versão do SDK"
+
+msgid "Goal Name"
+msgstr "Nome da meta"
+
+msgid "Goal Type"
+msgstr "Tipo de meta"
+
+msgid "Goal Path"
+msgstr "Caminho da meta"
+
+msgid "Goal Value"
+msgstr "Valor da meta"
+
+msgid "UTM ID"
+msgstr "ID de UTM"
+
+msgid "UTM ID From"
+msgstr "Origem do ID de UTM"
+
+msgid "Current Path"
+msgstr "Caminho atual"
+
+msgid "User Agent"
+msgstr "Agente do usuário"
+
+msgid "Webhook source"
+msgstr "Origem do webhook"
+
+msgid "Last success"
+msgstr "Último sucesso"

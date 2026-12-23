@@ -16090,3 +16090,132 @@ msgstr "Activité des messages"
 
 msgid "Pages and goals"
 msgstr "Pages et objectifs"
+
+msgid "Channel Group"
+msgstr "Groupe de canaux"
+
+msgid "Referrer"
+msgstr "Site référent"
+
+msgid "Referrer Domain"
+msgstr "Domaine référent"
+
+msgid "Referrer Path"
+msgstr "Chemin référent"
+
+msgid "Is Direct"
+msgstr "Accès direct"
+
+msgid "Landing Page"
+msgstr "Page d’entrée"
+
+msgid "Landing Domain"
+msgstr "Domaine d’entrée"
+
+msgid "Landing Path"
+msgstr "Chemin d’entrée"
+
+msgid "Exit Path"
+msgstr "Chemin de sortie"
+
+msgid "Page Path"
+msgstr "Chemin de la page"
+
+msgid "Page Number"
+msgstr "Numéro de page"
+
+msgid "Is Landing Page"
+msgstr "Est la page d’entrée"
+
+msgid "Is Exit Page"
+msgstr "Est la page de sortie"
+
+msgid "Entry Type"
+msgstr "Type d’entrée"
+
+msgid "Browser Type"
+msgstr "Type de navigateur"
+
+msgid "Operating System"
+msgstr "Système d’exploitation"
+
+msgid "Connection Type"
+msgstr "Type de connexion"
+
+msgid "Screen Width"
+msgstr "Largeur de l’écran"
+
+msgid "Screen Height"
+msgstr "Hauteur de l’écran"
+
+msgid "Viewport Width"
+msgstr "Largeur de la zone visible"
+
+msgid "Viewport Height"
+msgstr "Hauteur de la zone visible"
+
+msgid "Geographic region"
+msgstr "Région"
+
+msgid "Hour of Day"
+msgstr "Heure de la journée"
+
+msgid "Day of Week"
+msgstr "Jour de la semaine"
+
+msgid "Is Weekend"
+msgstr "Week-end"
+
+msgid "Year"
+msgstr "Année"
+
+msgid "Month"
+msgstr "Mois"
+
+msgid "Day"
+msgstr "Jour"
+
+msgid "Week Number"
+msgstr "Numéro de semaine"
+
+msgid "Traffic Type"
+msgstr "Type de trafic"
+
+msgid "Pageview Count"
+msgstr "Nombre de pages vues"
+
+msgid "Duration (ms)"
+msgstr "Durée (ms)"
+
+msgid "SDK Version"
+msgstr "Version du SDK"
+
+msgid "Goal Name"
+msgstr "Nom de l’objectif"
+
+msgid "Goal Type"
+msgstr "Type d’objectif"
+
+msgid "Goal Path"
+msgstr "Chemin de l’objectif"
+
+msgid "Goal Value"
+msgstr "Valeur de l’objectif"
+
+msgid "UTM ID"
+msgstr "Identifiant UTM"
+
+msgid "UTM ID From"
+msgstr "Origine de l’identifiant UTM"
+
+msgid "Current Path"
+msgstr "Chemin actuel"
+
+msgid "User Agent"
+msgstr "Agent utilisateur"
+
+msgid "Webhook source"
+msgstr "Source du webhook"
+
+msgid "Last success"
+msgstr "Dernière réussite"

@@ -1,3 +1,4 @@
+import { i18n } from '@lingui/core'
 // ISO 3166-1 lookup tables for the country dimension.
 //
 // GeoIP records countries as alpha-2 codes, ECharts matches map features by
@@ -108,9 +109,20 @@ export const ISO3_TO_NAME: Record<string, string> = {
  * alpha-3 (what the map hands back), and returns the code unchanged when it is
  * not a country we know, so an unexpected value still renders as something.
  */
-export function countryName(isoCode: string): string {
+let regions: Intl.DisplayNames | undefined
+let language = ''
+export function countryName(isoCode: string, locale = i18n.locale): string {
   const code = isoCode?.trim().toUpperCase() ?? ''
   if (!code) return ''
+  const iso2 = code.length === 2 ? code : ISO3_TO_ISO2[code]
+  if (locale && iso2 && ISO2_TO_ISO3[iso2] && typeof Intl.DisplayNames === 'function') {
+    if (!regions || language !== locale) {
+      regions = new Intl.DisplayNames(locale, {type:'region',fallback:'none'})
+      language = locale
+    }
+    const translated = regions.of(iso2)
+    if (translated) return translated
+  }
   if (ISO3_TO_NAME[code]) return ISO3_TO_NAME[code]
   const iso3 = ISO2_TO_ISO3[code]
   return (iso3 && ISO3_TO_NAME[iso3]) || isoCode

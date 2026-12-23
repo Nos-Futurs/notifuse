@@ -16090,3 +16090,132 @@ msgstr "Activitat dels missatges"
 
 msgid "Pages and goals"
 msgstr "Pàgines i objectius"
+
+msgid "Channel Group"
+msgstr "Grup de canals"
+
+msgid "Referrer"
+msgstr "Referent"
+
+msgid "Referrer Domain"
+msgstr "Domini de referència"
+
+msgid "Referrer Path"
+msgstr "Camí de referència"
+
+msgid "Is Direct"
+msgstr "Accés directe"
+
+msgid "Landing Page"
+msgstr "Pàgina d’entrada"
+
+msgid "Landing Domain"
+msgstr "Domini d’entrada"
+
+msgid "Landing Path"
+msgstr "Camí d’entrada"
+
+msgid "Exit Path"
+msgstr "Camí de sortida"
+
+msgid "Page Path"
+msgstr "Camí de la pàgina"
+
+msgid "Page Number"
+msgstr "Número de pàgina"
+
+msgid "Is Landing Page"
+msgstr "És pàgina d’entrada"
+
+msgid "Is Exit Page"
+msgstr "És pàgina de sortida"
+
+msgid "Entry Type"
+msgstr "Tipus d’entrada"
+
+msgid "Browser Type"
+msgstr "Tipus de navegador"
+
+msgid "Operating System"
+msgstr "Sistema operatiu"
+
+msgid "Connection Type"
+msgstr "Tipus de connexió"
+
+msgid "Screen Width"
+msgstr "Amplada de la pantalla"
+
+msgid "Screen Height"
+msgstr "Alçada de la pantalla"
+
+msgid "Viewport Width"
+msgstr "Amplada visible"
+
+msgid "Viewport Height"
+msgstr "Alçada visible"
+
+msgid "Geographic region"
+msgstr "Regió"
+
+msgid "Hour of Day"
+msgstr "Hora del dia"
+
+msgid "Day of Week"
+msgstr "Dia de la setmana"
+
+msgid "Is Weekend"
+msgstr "Cap de setmana"
+
+msgid "Year"
+msgstr "Any"
+
+msgid "Month"
+msgstr "Mes"
+
+msgid "Day"
+msgstr "Dia"
+
+msgid "Week Number"
+msgstr "Número de setmana"
+
+msgid "Traffic Type"
+msgstr "Tipus de trànsit"
+
+msgid "Pageview Count"
+msgstr "Pàgines vistes"
+
+msgid "Duration (ms)"
+msgstr "Durada (ms)"
+
+msgid "SDK Version"
+msgstr "Versió de l’SDK"
+
+msgid "Goal Name"
+msgstr "Nom de l’objectiu"
+
+msgid "Goal Type"
+msgstr "Tipus d’objectiu"
+
+msgid "Goal Path"
+msgstr "Camí de l’objectiu"
+
+msgid "Goal Value"
+msgstr "Valor de l’objectiu"
+
+msgid "UTM ID"
+msgstr "ID d’UTM"
+
+msgid "UTM ID From"
+msgstr "Origen de l’ID d’UTM"
+
+msgid "Current Path"
+msgstr "Camí actual"
+
+msgid "User Agent"
+msgstr "Agent d’usuari"
+
+msgid "Webhook source"
+msgstr "Origen del webhook"
+
+msgid "Last success"
+msgstr "Últim èxit"

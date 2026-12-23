@@ -7,8 +7,8 @@ import { WebFilterCondition, WebFilterOperator } from '../../../services/api/web
 import {
   isValuelessOperator,
   OPERATORS,
-  SOURCE_FIELD_OPTIONS,
-  useFilterVocabulary,
+  sourceFieldOptions,
+  useFilterVocabulary
 } from '../lib/filterCatalog'
 
 interface ConditionRowProps {
@@ -44,7 +44,7 @@ function ConditionRow(props: ConditionRowProps) {
         }, 0)
       }
     },
-    [autoFocus, onFocused],
+    [autoFocus, onFocused]
   )
 
   const showValueInput = !isValuelessOperator(props.value.operator)
@@ -57,7 +57,7 @@ function ConditionRow(props: ConditionRowProps) {
           ref={handleSelectRef}
           value={props.value.field}
           onChange={(field) => props.onChange({ ...props.value, field })}
-          options={SOURCE_FIELD_OPTIONS}
+          options={sourceFieldOptions()}
           placeholder={t`Select field`}
           className="w-full md:!w-[180px] md:shrink-0"
           showSearch
@@ -77,7 +77,7 @@ function ConditionRow(props: ConditionRowProps) {
         }}
         options={OPERATORS.map((operator) => ({
           value: operator,
-          label: vocabulary.operators[operator],
+          label: vocabulary.operators[operator]
         }))}
         className="w-full md:!w-[160px] md:shrink-0"
       />

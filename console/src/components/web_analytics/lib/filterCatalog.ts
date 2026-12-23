@@ -1,3 +1,4 @@
+import { analyticsLabel } from './analyticsLabel'
 import { useLingui } from '@lingui/react/macro'
 import {
   WEB_FILTER_SOURCE_FIELDS,
@@ -15,13 +16,7 @@ import { getDimensionLabel } from './dimensions'
  */
 
 export type FilterFieldCategory =
-  | 'Channel'
-  | 'UTM'
-  | 'Traffic'
-  | 'Pages'
-  | 'Device'
-  | 'Geo'
-  | 'Custom'
+  'Channel' | 'UTM' | 'Traffic' | 'Pages' | 'Device' | 'Geo' | 'Custom'
 
 /** Order the categories are rendered in, in every rule picker. */
 const CATEGORY_ORDER: FilterFieldCategory[] = [
@@ -106,12 +101,21 @@ const WRITABLE_DIMENSION_META: Record<WritableDimensionName, FieldMeta> = {
 /** Fields a rule condition may read. */
 export const SOURCE_FIELDS: FilterFieldInfo[] = WEB_FILTER_SOURCE_FIELDS.map((value) => ({
   value,
-  ...SOURCE_FIELD_META[value]
+  category: SOURCE_FIELD_META[value].category,
+  get label() {
+    return analyticsLabel(SOURCE_FIELD_META[value].label)
+  }
 }))
 
 /** Dimensions a rule operation may write. */
 export const WRITABLE_DIMENSIONS: FilterFieldInfo[] = WEB_FILTER_WRITABLE_DIMENSIONS.map(
-  (value) => ({ value, ...WRITABLE_DIMENSION_META[value] })
+  (value) => ({
+    value,
+    category: WRITABLE_DIMENSION_META[value].category,
+    get label() {
+      return analyticsLabel(WRITABLE_DIMENSION_META[value].label)
+    }
+  })
 )
 
 export const OPERATORS: readonly WebFilterOperator[] = [
@@ -169,28 +173,34 @@ function groupFields(
 ): FilterFieldOptionGroup[] {
   const groups = new Map<FilterFieldCategory, FilterFieldOption[]>()
   for (const field of fields) {
-    const option: FilterFieldOption = { value: field.value, label: labelFor(field) }
+    const option: FilterFieldOption = {
+      value: field.value,
+      label: labelFor(field)
+    }
     const bucket = groups.get(field.category)
     if (bucket) bucket.push(option)
     else groups.set(field.category, [option])
   }
   return CATEGORY_ORDER.filter((category) => groups.has(category)).map((category) => ({
-    label: category,
+    label: analyticsLabel(category),
     options: groups.get(category) as FilterFieldOption[]
   }))
 }
 
-export const SOURCE_FIELD_OPTIONS: FilterFieldOptionGroup[] = groupFields(
-  SOURCE_FIELDS,
-  (field) => field.label
-)
+export const sourceFieldOptions = (): FilterFieldOptionGroup[] =>
+  groupFields(SOURCE_FIELDS, (field) => field.label)
 
 const SOURCE_FIELD_LABELS: Record<string, string> = Object.fromEntries(
-  SOURCE_FIELDS.map((field) => [field.value, field.label])
+  SOURCE_FIELDS.map((field) => [
+    field.value,
+    SOURCE_FIELD_META[field.value as SourceFieldName].label
+  ])
 )
 
 export function getSourceFieldLabel(field: string): string {
-  return SOURCE_FIELD_LABELS[field] ?? field
+  return Object.prototype.hasOwnProperty.call(SOURCE_FIELD_LABELS, field)
+    ? analyticsLabel(SOURCE_FIELD_LABELS[field])
+    : field
 }
 
 /** Custom slots are renamed per workspace, so the options depend on settings. */

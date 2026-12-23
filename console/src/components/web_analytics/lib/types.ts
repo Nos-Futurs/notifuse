@@ -1,3 +1,4 @@
+import { analyticsLabel } from './analyticsLabel'
 // Shared types for the web analytics console. Field names mirror
 // internal/domain/web_analytics_schemas.go so a dimension or measure id can be
 // pasted straight into an analytics query.
@@ -145,22 +146,40 @@ export const NEGATIVE_COLOR = '#f97316'
  * Labels are English here and translated at render time.
  */
 export const SESSION_METRICS: MetricConfig[] = [
-  { key: 'sessions', label: 'Sessions', format: 'number', color: PRIMARY_COLOR },
+  {
+    key: 'sessions',
+    get label() {
+      return analyticsLabel('Sessions')
+    },
+    format: 'number',
+    color: PRIMARY_COLOR
+  },
   {
     key: 'median_duration',
-    label: 'Median TimeScore',
+    get label() {
+      return analyticsLabel('Median TimeScore')
+    },
     format: 'duration',
     color: POSITIVE_COLOR,
     tooltip: 'TimeScore is the median engaged time across all sessions'
   },
   {
     key: 'bounce_rate',
-    label: 'Bounce Rate',
+    get label() {
+      return analyticsLabel('Bounce Rate')
+    },
     format: 'percentage',
     color: '#f59e0b',
     invertTrend: true
   },
-  { key: 'median_scroll', label: 'Median Scroll Depth', format: 'percentage', color: '#3b82f6' }
+  {
+    key: 'median_scroll',
+    get label() {
+      return analyticsLabel('Median Scroll Depth')
+    },
+    format: 'percentage',
+    color: '#3b82f6'
+  }
 ]
 
 export const SESSION_METRIC_KEYS = SESSION_METRICS.map((metric) => metric.key)

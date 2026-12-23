@@ -16090,3 +16090,132 @@ msgstr "Nachrichtenaktivität"
 
 msgid "Pages and goals"
 msgstr "Seiten und Ziele"
+
+msgid "Channel Group"
+msgstr "Kanalgruppe"
+
+msgid "Referrer"
+msgstr "Verweisquelle"
+
+msgid "Referrer Domain"
+msgstr "Verweisdomain"
+
+msgid "Referrer Path"
+msgstr "Verweispfad"
+
+msgid "Is Direct"
+msgstr "Direktzugriff"
+
+msgid "Landing Page"
+msgstr "Einstiegsseite"
+
+msgid "Landing Domain"
+msgstr "Einstiegsdomain"
+
+msgid "Landing Path"
+msgstr "Einstiegspfad"
+
+msgid "Exit Path"
+msgstr "Ausstiegspfad"
+
+msgid "Page Path"
+msgstr "Seitenpfad"
+
+msgid "Page Number"
+msgstr "Seitennummer"
+
+msgid "Is Landing Page"
+msgstr "Ist Einstiegsseite"
+
+msgid "Is Exit Page"
+msgstr "Ist Ausstiegsseite"
+
+msgid "Entry Type"
+msgstr "Einstiegstyp"
+
+msgid "Browser Type"
+msgstr "Browsertyp"
+
+msgid "Operating System"
+msgstr "Betriebssystem"
+
+msgid "Connection Type"
+msgstr "Verbindungstyp"
+
+msgid "Screen Width"
+msgstr "Bildschirmbreite"
+
+msgid "Screen Height"
+msgstr "Bildschirmhöhe"
+
+msgid "Viewport Width"
+msgstr "Breite des Sichtbereichs"
+
+msgid "Viewport Height"
+msgstr "Höhe des Sichtbereichs"
+
+msgid "Geographic region"
+msgstr "Region"
+
+msgid "Hour of Day"
+msgstr "Tagesstunde"
+
+msgid "Day of Week"
+msgstr "Wochentag"
+
+msgid "Is Weekend"
+msgstr "Wochenende"
+
+msgid "Year"
+msgstr "Jahr"
+
+msgid "Month"
+msgstr "Monat"
+
+msgid "Day"
+msgstr "Tag"
+
+msgid "Week Number"
+msgstr "Kalenderwoche"
+
+msgid "Traffic Type"
+msgstr "Traffic-Typ"
+
+msgid "Pageview Count"
+msgstr "Seitenaufrufe"
+
+msgid "Duration (ms)"
+msgstr "Dauer (ms)"
+
+msgid "SDK Version"
+msgstr "SDK-Version"
+
+msgid "Goal Name"
+msgstr "Zielname"
+
+msgid "Goal Type"
+msgstr "Zieltyp"
+
+msgid "Goal Path"
+msgstr "Zielpfad"
+
+msgid "Goal Value"
+msgstr "Zielwert"
+
+msgid "UTM ID"
+msgstr "UTM-ID"
+
+msgid "UTM ID From"
+msgstr "Quelle der UTM-ID"
+
+msgid "Current Path"
+msgstr "Aktueller Pfad"
+
+msgid "User Agent"
+msgstr "User-Agent"
+
+msgid "Webhook source"
+msgstr "Webhook-Quelle"
+
+msgid "Last success"
+msgstr "Letzter Erfolg"
