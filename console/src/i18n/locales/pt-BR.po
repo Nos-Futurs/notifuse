@@ -15715,3 +15715,15 @@ msgstr "Altura da linha"
 
 msgid "Bottom margin"
 msgstr "Margem inferior"
+
+msgid "Template gallery"
+msgstr "Galeria de modelos"
+
+msgid "Replace current content?"
+msgstr "Substituir o conteúdo atual?"
+
+msgid "Start from an existing template"
+msgstr "Usar um modelo existente"
+
+msgid "Could not load templates"
+msgstr "Não foi possível carregar os modelos"

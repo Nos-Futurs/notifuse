@@ -15715,3 +15715,15 @@ msgstr "Line height"
 
 msgid "Bottom margin"
 msgstr "Bottom margin"
+
+msgid "Template gallery"
+msgstr "Template gallery"
+
+msgid "Replace current content?"
+msgstr "Replace current content?"
+
+msgid "Start from an existing template"
+msgstr "Start from an existing template"
+
+msgid "Could not load templates"
+msgstr "Could not load templates"

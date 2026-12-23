@@ -1,0 +1,698 @@
+{
+  "en": [
+    [
+      "Simple",
+      "Write your message here.",
+      ""
+    ],
+    [
+      "Your verification code",
+      "Enter this code to finish signing in. Never share it.",
+      ""
+    ],
+    [
+      "Choose a new password",
+      "Use this private link to change your password. If you did not ask for it, ignore this email.",
+      "Reset password"
+    ],
+    [
+      "Confirm your subscription",
+      "Would you like to receive our messages? Confirm your email to join the list.",
+      "Confirm subscription"
+    ],
+    [
+      "You’re invited",
+      "Your team has a place for you. Open the invitation to join them.",
+      "Accept invitation"
+    ],
+    [
+      "Payment received",
+      "Thank you. Keep this receipt for your records.",
+      "View receipt"
+    ],
+    [
+      "We received your order",
+      "We’re getting it ready and will let you know when it ships.",
+      "View order"
+    ],
+    [
+      "Your order is on its way",
+      "Follow your parcel from dispatch to delivery.",
+      "Track delivery"
+    ],
+    [
+      "Still deciding?",
+      "Your selection is saved. Pick up where you left off.",
+      "Return to cart"
+    ],
+    [
+      "A special offer",
+      "Use the code below at checkout for your discount.",
+      "See the offer"
+    ],
+    [
+      "This month’s news",
+      "Here are the stories and upcoming dates we picked for you.",
+      "Read the newsletter"
+    ],
+    [
+      "What’s new",
+      "Take a first look at what just changed and how to get started.",
+      "Explore"
+    ],
+    [
+      "Save the date",
+      "Join us for a conversation and bring your questions.",
+      "Reserve a seat"
+    ],
+    [
+      "Welcome",
+      "Thanks for joining us. Here is a good place to start.",
+      "Get started"
+    ],
+    [
+      "It’s been a while",
+      "Catch up on the highlights you might have missed.",
+      "See what’s new"
+    ],
+    [
+      "You’ve unsubscribed",
+      "You’ll no longer receive messages from this list.",
+      "Manage subscriptions"
+    ],
+    [
+      "Unsubscribe",
+      "Preferences",
+      ""
+    ]
+  ],
+  "fr": [
+    [
+      "Simple",
+      "Écrivez votre message ici.",
+      ""
+    ],
+    [
+      "Votre code de vérification",
+      "Saisissez ce code pour terminer votre connexion. Ne le communiquez à personne.",
+      ""
+    ],
+    [
+      "Choisissez un nouveau mot de passe",
+      "Ce lien personnel permet de changer de mot de passe. Si vous n’avez rien demandé, ignorez ce message.",
+      "Changer de mot de passe"
+    ],
+    [
+      "Confirmez votre inscription",
+      "Vous souhaitez recevoir nos messages ? Confirmez votre adresse pour rejoindre la liste.",
+      "Confirmer mon inscription"
+    ],
+    [
+      "Vous êtes invité·e",
+      "Votre équipe vous attend. Ouvrez l’invitation pour la rejoindre.",
+      "Accepter l’invitation"
+    ],
+    [
+      "Paiement reçu",
+      "Merci pour votre paiement. Conservez ce reçu comme justificatif.",
+      "Voir le reçu"
+    ],
+    [
+      "Commande confirmée",
+      "Nous préparons votre commande et vous préviendrons dès son expédition.",
+      "Voir ma commande"
+    ],
+    [
+      "Votre commande est en route",
+      "Suivez votre colis jusqu’à sa livraison.",
+      "Suivre mon colis"
+    ],
+    [
+      "Vous hésitez encore ?",
+      "Votre sélection est enregistrée. Retrouvez-la dans votre panier.",
+      "Revoir mon panier"
+    ],
+    [
+      "Une offre pour vous",
+      "Utilisez ce code au moment du paiement pour profiter de votre remise.",
+      "Voir l’offre"
+    ],
+    [
+      "Les nouvelles du mois",
+      "Retrouvez notre sélection d’articles et les prochaines dates à retenir.",
+      "Lire la lettre"
+    ],
+    [
+      "Les nouveautés",
+      "Découvrez les dernières évolutions et comment en profiter.",
+      "Découvrir"
+    ],
+    [
+      "À vos agendas",
+      "Retrouvons-nous pour échanger et répondre à vos questions.",
+      "Réserver ma place"
+    ],
+    [
+      "Bienvenue",
+      "Merci de nous avoir rejoints. Voici de quoi faire vos premiers pas.",
+      "Commencer"
+    ],
+    [
+      "Cela fait un moment",
+      "Retrouvez les temps forts que vous avez peut-être manqués.",
+      "Voir les nouveautés"
+    ],
+    [
+      "Désinscription confirmée",
+      "Vous ne recevrez plus de messages de cette liste.",
+      "Gérer mes abonnements"
+    ],
+    [
+      "Se désinscrire",
+      "Préférences",
+      ""
+    ]
+  ],
+  "es": [
+    [
+      "Simple",
+      "Escribe tu mensaje aquí.",
+      ""
+    ],
+    [
+      "Código de verificación",
+      "Introduce este código para iniciar sesión. No lo compartas.",
+      ""
+    ],
+    [
+      "Nueva contraseña",
+      "Usa este enlace privado para cambiar la contraseña. Si no lo pediste, ignora el mensaje.",
+      "Cambiar contraseña"
+    ],
+    [
+      "Confirma tu suscripción",
+      "Confirma tu correo para recibir nuestros mensajes.",
+      "Confirmar suscripción"
+    ],
+    [
+      "Te han invitado",
+      "Tu equipo te espera. Abre la invitación para unirte.",
+      "Aceptar invitación"
+    ],
+    [
+      "Pago recibido",
+      "Gracias por tu pago. Guarda este recibo.",
+      "Ver recibo"
+    ],
+    [
+      "Pedido confirmado",
+      "Te avisaremos cuando enviemos tu pedido.",
+      "Ver pedido"
+    ],
+    [
+      "Tu pedido está en camino",
+      "Sigue el paquete hasta la entrega.",
+      "Seguir envío"
+    ],
+    [
+      "¿Todavía tienes dudas?",
+      "Hemos guardado tu selección en el carrito.",
+      "Volver al carrito"
+    ],
+    [
+      "Una oferta para ti",
+      "Usa este código al pagar para obtener tu descuento.",
+      "Ver oferta"
+    ],
+    [
+      "Noticias del mes",
+      "Descubre nuestros artículos y las próximas citas.",
+      "Leer el boletín"
+    ],
+    [
+      "Novedades",
+      "Descubre los cambios y cómo aprovecharlos.",
+      "Explorar"
+    ],
+    [
+      "Reserva la fecha",
+      "Ven a conversar y trae tus preguntas.",
+      "Reservar plaza"
+    ],
+    [
+      "Te damos la bienvenida",
+      "Gracias por unirte. Empieza por aquí.",
+      "Empezar"
+    ],
+    [
+      "¡Cuánto tiempo!",
+      "Ponte al día con lo más destacado.",
+      "Ver novedades"
+    ],
+    [
+      "Suscripción cancelada",
+      "Ya no recibirás mensajes de esta lista.",
+      "Gestionar suscripciones"
+    ],
+    [
+      "Cancelar suscripción",
+      "Preferencias",
+      ""
+    ]
+  ],
+  "ca": [
+    [
+      "Simple",
+      "Escriu aquí el missatge.",
+      ""
+    ],
+    [
+      "Codi de verificació",
+      "Introdueix aquest codi per iniciar la sessió. No el comparteixis.",
+      ""
+    ],
+    [
+      "Contrasenya nova",
+      "Fes servir aquest enllaç privat per canviar la contrasenya. Si no l’has demanat, ignora el missatge.",
+      "Canvia la contrasenya"
+    ],
+    [
+      "Confirma la subscripció",
+      "Confirma el correu per rebre els nostres missatges.",
+      "Confirma la subscripció"
+    ],
+    [
+      "T’han convidat",
+      "El teu equip t’espera. Obre la invitació per unir-t’hi.",
+      "Accepta la invitació"
+    ],
+    [
+      "Pagament rebut",
+      "Gràcies pel pagament. Desa aquest rebut.",
+      "Mostra el rebut"
+    ],
+    [
+      "Comanda confirmada",
+      "T’avisarem quan enviem la comanda.",
+      "Mostra la comanda"
+    ],
+    [
+      "La comanda està en camí",
+      "Segueix el paquet fins al lliurament.",
+      "Segueix l’enviament"
+    ],
+    [
+      "Encara tens dubtes?",
+      "Hem desat la teva selecció a la cistella.",
+      "Torna a la cistella"
+    ],
+    [
+      "Una oferta per a tu",
+      "Fes servir aquest codi en pagar per obtenir el descompte.",
+      "Mostra l’oferta"
+    ],
+    [
+      "Notícies del mes",
+      "Descobreix els articles i les properes cites.",
+      "Llegeix el butlletí"
+    ],
+    [
+      "Novetats",
+      "Descobreix els canvis i com aprofitar-los.",
+      "Explora"
+    ],
+    [
+      "Reserva la data",
+      "Vine a conversar i porta les teves preguntes.",
+      "Reserva plaça"
+    ],
+    [
+      "Et donem la benvinguda",
+      "Gràcies per unir-te a nosaltres. Comença per aquí.",
+      "Comença"
+    ],
+    [
+      "Quant de temps!",
+      "Posa’t al dia amb el més destacat.",
+      "Mostra les novetats"
+    ],
+    [
+      "Subscripció cancel·lada",
+      "Ja no rebràs missatges d’aquesta llista.",
+      "Gestiona les subscripcions"
+    ],
+    [
+      "Cancel·la la subscripció",
+      "Preferències",
+      ""
+    ]
+  ],
+  "de": [
+    [
+      "Einfach",
+      "Hier ist Platz für Ihre Nachricht.",
+      ""
+    ],
+    [
+      "Ihr Bestätigungscode",
+      "Geben Sie diesen Code zur Anmeldung ein. Teilen Sie ihn mit niemandem.",
+      ""
+    ],
+    [
+      "Neues Passwort wählen",
+      "Ändern Sie Ihr Passwort über diesen persönlichen Link. Falls Sie ihn nicht angefordert haben, ignorieren Sie diese Nachricht.",
+      "Passwort ändern"
+    ],
+    [
+      "Anmeldung bestätigen",
+      "Bestätigen Sie Ihre Adresse, um unsere Nachrichten zu erhalten.",
+      "Anmeldung bestätigen"
+    ],
+    [
+      "Sie sind eingeladen",
+      "Ihr Team wartet auf Sie. Öffnen Sie die Einladung, um beizutreten.",
+      "Einladung annehmen"
+    ],
+    [
+      "Zahlung erhalten",
+      "Vielen Dank für Ihre Zahlung. Bewahren Sie diesen Beleg auf.",
+      "Beleg anzeigen"
+    ],
+    [
+      "Bestellung bestätigt",
+      "Wir melden uns, sobald Ihre Bestellung versandt wurde.",
+      "Bestellung ansehen"
+    ],
+    [
+      "Ihre Bestellung ist unterwegs",
+      "Verfolgen Sie das Paket bis zur Zustellung.",
+      "Sendung verfolgen"
+    ],
+    [
+      "Noch unentschlossen?",
+      "Ihre Auswahl liegt noch im Warenkorb.",
+      "Zum Warenkorb"
+    ],
+    [
+      "Ein Angebot für Sie",
+      "Mit diesem Code erhalten Sie an der Kasse einen Rabatt.",
+      "Zum Angebot"
+    ],
+    [
+      "Neues aus diesem Monat",
+      "Entdecken Sie unsere Beiträge und die nächsten Termine.",
+      "Newsletter lesen"
+    ],
+    [
+      "Neuigkeiten",
+      "Sehen Sie, was sich geändert hat und wie Sie loslegen.",
+      "Entdecken"
+    ],
+    [
+      "Termin vormerken",
+      "Kommen Sie mit uns ins Gespräch und bringen Sie Ihre Fragen mit.",
+      "Platz reservieren"
+    ],
+    [
+      "Willkommen",
+      "Schön, dass Sie dabei sind. Hier geht es los.",
+      "Jetzt starten"
+    ],
+    [
+      "Lange nichts gehört",
+      "Holen Sie die wichtigsten Neuigkeiten nach.",
+      "Neues entdecken"
+    ],
+    [
+      "Abmeldung bestätigt",
+      "Sie erhalten keine weiteren Nachrichten von dieser Liste.",
+      "Abos verwalten"
+    ],
+    [
+      "Abmelden",
+      "Einstellungen",
+      ""
+    ]
+  ],
+  "pt": [
+    [
+      "Simples",
+      "Escreva sua mensagem aqui.",
+      ""
+    ],
+    [
+      "Código de verificação",
+      "Digite o código para entrar. Nunca compartilhe esse código.",
+      ""
+    ],
+    [
+      "Escolha uma nova senha",
+      "Use o link pessoal para alterar a senha. Se não pediu a alteração, ignore a mensagem.",
+      "Alterar senha"
+    ],
+    [
+      "Confirme a inscrição",
+      "Confirme seu e-mail para receber nossas mensagens.",
+      "Confirmar inscrição"
+    ],
+    [
+      "Você recebeu um convite",
+      "Sua equipe espera por você. Abra o convite para entrar.",
+      "Aceitar convite"
+    ],
+    [
+      "Pagamento recebido",
+      "Agradecemos pelo pagamento. Guarde este recibo.",
+      "Ver recibo"
+    ],
+    [
+      "Pedido confirmado",
+      "Avisaremos quando seu pedido for enviado.",
+      "Ver pedido"
+    ],
+    [
+      "Seu pedido está a caminho",
+      "Acompanhe o pacote até a entrega.",
+      "Rastrear pedido"
+    ],
+    [
+      "Ainda pensando?",
+      "Sua seleção está salva no carrinho.",
+      "Voltar ao carrinho"
+    ],
+    [
+      "Uma oferta para você",
+      "Use este código no pagamento para receber o desconto.",
+      "Ver oferta"
+    ],
+    [
+      "Notícias do mês",
+      "Confira os artigos e os próximos eventos.",
+      "Ler o boletim"
+    ],
+    [
+      "Novidades",
+      "Confira o que mudou e como começar.",
+      "Explorar"
+    ],
+    [
+      "Reserve a data",
+      "Venha conversar e traga suas dúvidas.",
+      "Reservar vaga"
+    ],
+    [
+      "Boas-vindas",
+      "Agradecemos pela inscrição. Comece por aqui.",
+      "Começar"
+    ],
+    [
+      "Quanto tempo!",
+      "Veja os destaques que você pode ter perdido.",
+      "Ver novidades"
+    ],
+    [
+      "Inscrição cancelada",
+      "Você não receberá mais mensagens desta lista.",
+      "Gerenciar inscrições"
+    ],
+    [
+      "Cancelar inscrição",
+      "Preferências",
+      ""
+    ]
+  ],
+  "it": [
+    [
+      "Semplice",
+      "Scrivi qui il tuo messaggio.",
+      ""
+    ],
+    [
+      "Codice di verifica",
+      "Inserisci il codice per accedere. Non condividerlo.",
+      ""
+    ],
+    [
+      "Scegli una nuova password",
+      "Usa il link personale per cambiare la password. Se non lo hai richiesto, ignora il messaggio.",
+      "Cambia password"
+    ],
+    [
+      "Conferma l’iscrizione",
+      "Conferma il tuo indirizzo per ricevere i nostri messaggi.",
+      "Conferma iscrizione"
+    ],
+    [
+      "Hai un invito",
+      "Il gruppo ti aspetta. Apri l’invito per partecipare.",
+      "Accetta l’invito"
+    ],
+    [
+      "Pagamento ricevuto",
+      "Grazie per il pagamento. Conserva questa ricevuta.",
+      "Vedi ricevuta"
+    ],
+    [
+      "Ordine confermato",
+      "Ti avviseremo quando spediremo il tuo ordine.",
+      "Vedi ordine"
+    ],
+    [
+      "Ordine in arrivo",
+      "Segui il pacco fino alla consegna.",
+      "Segui la spedizione"
+    ],
+    [
+      "Ci stai ancora pensando?",
+      "Abbiamo salvato la selezione nel carrello.",
+      "Torna al carrello"
+    ],
+    [
+      "Un’offerta per te",
+      "Usa il codice al pagamento per ottenere lo sconto.",
+      "Vedi offerta"
+    ],
+    [
+      "Novità del mese",
+      "Scopri gli articoli e i prossimi appuntamenti.",
+      "Leggi la newsletter"
+    ],
+    [
+      "Le ultime novità",
+      "Scopri cosa è cambiato e come iniziare.",
+      "Esplora"
+    ],
+    [
+      "Segna la data",
+      "Ti aspettiamo per parlare e rispondere alle tue domande.",
+      "Prenota un posto"
+    ],
+    [
+      "Ti diamo il benvenuto",
+      "Grazie per l’iscrizione. Inizia da qui.",
+      "Inizia"
+    ],
+    [
+      "Quanto tempo!",
+      "Scopri cosa ti sei perso nel frattempo.",
+      "Vedi le novità"
+    ],
+    [
+      "Iscrizione annullata",
+      "Non riceverai più messaggi da questa lista.",
+      "Gestisci iscrizioni"
+    ],
+    [
+      "Annulla iscrizione",
+      "Preferenze",
+      ""
+    ]
+  ],
+  "ja": [
+    [
+      "シンプル",
+      "ここにメッセージを入力してください。",
+      ""
+    ],
+    [
+      "認証コードのお知らせ",
+      "ログインするにはこのコードを入力してください。コードを他の人に教えないでください。",
+      ""
+    ],
+    [
+      "新しいパスワードの設定",
+      "専用リンクからパスワードを変更してください。心当たりがない場合はこのメールを無視してください。",
+      "パスワードを変更"
+    ],
+    [
+      "登録の確認",
+      "配信を希望する場合は、メールアドレスを確認してください。",
+      "登録を確認"
+    ],
+    [
+      "チームへの招待",
+      "招待を開いてチームに参加してください。",
+      "招待を承諾"
+    ],
+    [
+      "お支払いを確認しました",
+      "お支払いありがとうございます。領収書を保管してください。",
+      "領収書を表示"
+    ],
+    [
+      "ご注文を承りました",
+      "商品の発送時に改めてお知らせします。",
+      "注文を確認"
+    ],
+    [
+      "商品を発送しました",
+      "お届けまでの配送状況をご確認いただけます。",
+      "配送状況を確認"
+    ],
+    [
+      "ご検討中ですか？",
+      "選択した商品はカートに保存されています。",
+      "カートに戻る"
+    ],
+    [
+      "特別なご案内",
+      "お支払い時に以下のコードを入力すると割引が適用されます。",
+      "詳細を見る"
+    ],
+    [
+      "今月のお知らせ",
+      "おすすめの記事と今後の予定をご紹介します。",
+      "ニュースレターを読む"
+    ],
+    [
+      "新着情報",
+      "変更点と使い方をご紹介します。",
+      "詳しく見る"
+    ],
+    [
+      "イベントのご案内",
+      "ぜひご参加ください。ご質問もお待ちしています。",
+      "参加を予約"
+    ],
+    [
+      "ようこそ",
+      "ご登録ありがとうございます。こちらから始めましょう。",
+      "始める"
+    ],
+    [
+      "お久しぶりです",
+      "最近の注目情報をまとめました。",
+      "最新情報を見る"
+    ],
+    [
+      "配信を停止しました",
+      "このリストからのメール配信を停止しました。",
+      "配信設定を管理"
+    ],
+    [
+      "配信停止",
+      "配信設定",
+      ""
+    ]
+  ]
+}

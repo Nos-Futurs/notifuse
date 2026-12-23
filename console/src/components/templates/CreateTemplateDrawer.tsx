@@ -28,6 +28,7 @@ import type { EmailBlock } from '../email_builder/types'
 import type { PreviewRef } from '../email_builder/panels/Preview'
 import { kebabCase } from 'lodash'
 import IphoneEmailPreview from './PhonePreview'
+import { StarterGallery } from './StarterGallery'
 import defaultTemplateData from './email-template.json'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faQuestion } from '@fortawesome/free-solid-svg-icons'
@@ -530,6 +531,8 @@ export function CreateTemplateDrawer({
   const handleClose = () => {
     setIsOpen(false)
     setText(undefined)
+    dirtyRef.current = false
+    setVisualEditorTree(createDefaultBlocks())
     form.resetFields()
     setTab('settings')
     setEditorMode('visual')
@@ -810,6 +813,34 @@ export function CreateTemplateDrawer({
             <div className="relative">
               <div style={{ display: tab === 'settings' ? 'block' : 'none' }}>
                 <div className="p-4 md:p-8">
+                  {!template && !fromTemplate && (
+                    <StarterGallery workspace={workspace} category={forceCategory} dirty={() => dirtyRef.current}
+                      onChoose={(choice) => {
+                        const starter = 'create' in choice
+                        const source = starter ? undefined : choice.email
+                        const title = starter ? choice.title : choice.name
+                        const tree = starter ? choice.create() : source?.visual_editor_tree
+                        setVisualEditorTree(tree ? structuredClone(tree) : createDefaultBlocks())
+                        setText(source?.text)
+                        setEditorMode(source?.editor_mode === 'code' ? 'code' : 'visual')
+                        setMjmlSource(source?.mjml_source || STARTER_TEMPLATE)
+                        setTranslationsState({})
+                        if (!starter && choice.translations) loadTranslations(choice.translations)
+                        form.resetFields()
+                        form.setFieldsValue({
+                          name: title,
+                          id: (starter ? choice.id : (choice.id.slice(0,27) + '-copy')),
+                          category: forceCategory || choice.category,
+                          email: {
+                            subject: source?.subject ?? title, subject_preview: source?.subject_preview,
+                            sender_id: source?.sender_id, reply_to: source?.reply_to
+                          },
+                          test_data: starter ? {...defaultTestData,...choice.testData} : (choice.test_data || defaultTestData)
+                        })
+                        dirtyRef.current = true
+                      }}
+                    />
+                  )}
                   <Row gutter={24}>
                     <Col xs={24} md={12} xl={6}>
                       <Form.Item name="name" label={t`Template name`} rules={[{ required: true }]}>

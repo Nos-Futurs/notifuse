@@ -15715,3 +15715,15 @@ msgstr "Interlineado"
 
 msgid "Bottom margin"
 msgstr "Margen inferior"
+
+msgid "Template gallery"
+msgstr "Galería de plantillas"
+
+msgid "Replace current content?"
+msgstr "¿Reemplazar el contenido actual?"
+
+msgid "Start from an existing template"
+msgstr "Usar una plantilla existente"
+
+msgid "Could not load templates"
+msgstr "No se pudieron cargar las plantillas"

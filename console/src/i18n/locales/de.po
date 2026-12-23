@@ -15715,3 +15715,15 @@ msgstr "Zeilenhöhe"
 
 msgid "Bottom margin"
 msgstr "Unterer Abstand"
+
+msgid "Template gallery"
+msgstr "Vorlagengalerie"
+
+msgid "Replace current content?"
+msgstr "Aktuellen Inhalt ersetzen?"
+
+msgid "Start from an existing template"
+msgstr "Bestehende Vorlage verwenden"
+
+msgid "Could not load templates"
+msgstr "Vorlagen konnten nicht geladen werden"

@@ -15715,3 +15715,15 @@ msgstr "Interlinea"
 
 msgid "Bottom margin"
 msgstr "Margine inferiore"
+
+msgid "Template gallery"
+msgstr "Galleria dei modelli"
+
+msgid "Replace current content?"
+msgstr "Sostituire il contenuto attuale?"
+
+msgid "Start from an existing template"
+msgstr "Usa un modello esistente"
+
+msgid "Could not load templates"
+msgstr "Impossibile caricare i modelli"

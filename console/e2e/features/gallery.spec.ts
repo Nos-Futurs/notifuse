@@ -1,0 +1,17 @@
+import { test, expect } from '../fixtures/auth'
+test('start a new visual email from the gallery', async ({ authenticatedPage: page }, info) => {
+  await page.goto('/console/workspace/test-workspace/templates')
+  await page.getByRole('button', { name: 'Create Template', exact: true }).click()
+  await page.getByRole('button', { name: 'Template gallery' }).click()
+  const gallery = page.getByRole('dialog', { name: 'Template gallery' })
+  await expect(gallery.locator('.starter-option')).toHaveCount(16)
+  await expect(gallery).toBeVisible()
+  await expect.poll(() => gallery.evaluate(el => el.getBoundingClientRect().width)).toBeGreaterThan(300)
+  await expect(gallery).toHaveCSS('transform', 'none')
+  await gallery.getByRole('button',{name:'Your verification code'}).hover()
+  await page.screenshot({ path: info.outputPath('gallery.png'), animations: 'disabled' })
+  await gallery.getByRole('button', { name: 'Your verification code' }).click()
+  await expect(page.getByPlaceholder('i.e: Welcome Email')).toHaveValue('Your verification code')
+  await page.getByRole('tab', { name: /2. Template/ }).click()
+  await expect(page.getByText('{{ code }}', { exact: true }).first()).toBeVisible()
+})

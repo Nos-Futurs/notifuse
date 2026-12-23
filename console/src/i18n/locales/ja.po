@@ -15715,3 +15715,15 @@ msgstr "行の高さ"
 
 msgid "Bottom margin"
 msgstr "下余白"
+
+msgid "Template gallery"
+msgstr "テンプレート一覧"
+
+msgid "Replace current content?"
+msgstr "現在の内容を置き換えますか？"
+
+msgid "Start from an existing template"
+msgstr "既存のテンプレートを使う"
+
+msgid "Could not load templates"
+msgstr "テンプレートを読み込めませんでした"
