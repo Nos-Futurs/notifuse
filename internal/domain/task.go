@@ -127,8 +127,8 @@ type BuildSegmentState struct {
 	TotalContacts  int    `json:"total_contacts"`
 	ProcessedCount int    `json:"processed_count"`
 	MatchedCount   int    `json:"matched_count"`
-	ContactOffset  int64  `json:"contact_offset"` // For resumable processing
-	BatchSize      int    `json:"batch_size"`     // Process 1000 at a time
+	AfterEmail     string `json:"after_email,omitempty"`
+	BatchSize      int    `json:"batch_size"` // Process 1000 at a time
 	StartedAt      string `json:"started_at"`
 }
 

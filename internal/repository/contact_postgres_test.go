@@ -2360,13 +2360,13 @@ func TestContactRepository_GetBatchForSegment(t *testing.T) {
 			GetConnection(ctx, workspaceID).
 			Return(db, nil)
 
-		mock.ExpectQuery(`SELECT email FROM contacts ORDER BY email ASC LIMIT \$1 OFFSET \$2`).
-			WithArgs(10, int64(0)).
+		mock.ExpectQuery(`SELECT email FROM contacts WHERE email > \$2 ORDER BY email ASC LIMIT \$1`).
+			WithArgs(10, "").
 			WillReturnRows(sqlmock.NewRows([]string{"email"}).
 				AddRow("test1@example.com").
 				AddRow("test2@example.com"))
 
-		emails, err := repo.GetBatchForSegment(ctx, workspaceID, 0, 10)
+		emails, err := repo.GetBatchForSegment(ctx, workspaceID, "", 10)
 		assert.NoError(t, err)
 		assert.Len(t, emails, 2)
 		assert.Equal(t, "test1@example.com", emails[0])
@@ -2379,11 +2379,11 @@ func TestContactRepository_GetBatchForSegment(t *testing.T) {
 			GetConnection(ctx, workspaceID).
 			Return(db, nil)
 
-		mock.ExpectQuery(`SELECT email FROM contacts ORDER BY email ASC LIMIT \$1 OFFSET \$2`).
-			WithArgs(10, int64(100)).
+		mock.ExpectQuery(`SELECT email FROM contacts WHERE email > \$2 ORDER BY email ASC LIMIT \$1`).
+			WithArgs(10, "z@example.org").
 			WillReturnRows(sqlmock.NewRows([]string{"email"}))
 
-		emails, err := repo.GetBatchForSegment(ctx, workspaceID, 100, 10)
+		emails, err := repo.GetBatchForSegment(ctx, workspaceID, "z@example.org", 10)
 		assert.NoError(t, err)
 		assert.Empty(t, emails)
 		assert.NoError(t, mock.ExpectationsWereMet())
@@ -2394,7 +2394,7 @@ func TestContactRepository_GetBatchForSegment(t *testing.T) {
 			GetConnection(ctx, workspaceID).
 			Return(nil, errors.New("connection error"))
 
-		emails, err := repo.GetBatchForSegment(ctx, workspaceID, 0, 10)
+		emails, err := repo.GetBatchForSegment(ctx, workspaceID, "", 10)
 		assert.Error(t, err)
 		assert.Nil(t, emails)
 		assert.Contains(t, err.Error(), "failed to get workspace connection")
@@ -2405,11 +2405,11 @@ func TestContactRepository_GetBatchForSegment(t *testing.T) {
 			GetConnection(ctx, workspaceID).
 			Return(db, nil)
 
-		mock.ExpectQuery(`SELECT email FROM contacts ORDER BY email ASC LIMIT \$1 OFFSET \$2`).
-			WithArgs(10, int64(0)).
+		mock.ExpectQuery(`SELECT email FROM contacts WHERE email > \$2 ORDER BY email ASC LIMIT \$1`).
+			WithArgs(10, "").
 			WillReturnError(errors.New("query error"))
 
-		emails, err := repo.GetBatchForSegment(ctx, workspaceID, 0, 10)
+		emails, err := repo.GetBatchForSegment(ctx, workspaceID, "", 10)
 		assert.Error(t, err)
 		assert.Nil(t, emails)
 		assert.Contains(t, err.Error(), "failed to query emails")

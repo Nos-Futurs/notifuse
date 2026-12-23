@@ -396,10 +396,10 @@ func TestSegmentBuildProcessor_Process_NoContacts(t *testing.T) {
 		Return(0, nil)
 
 	mockContactRepo.EXPECT().
-		GetBatchForSegment(ctx, "workspace1", int64(0), 100).
+		GetBatchForSegment(ctx, "workspace1", "", 100).
 		Return([]string{}, nil)
 
-	// RemoveOldMemberships should NOT be called when there are 0 matches
+	mockSegmentRepo.EXPECT().RemoveOldMemberships(ctx, "workspace1", "segment1", int64(1)).Return(nil)
 
 	completed, err := processor.Process(ctx, task, timeoutAt)
 	assert.True(t, completed)
@@ -455,7 +455,7 @@ func TestSegmentBuildProcessor_Process_GetBatchError(t *testing.T) {
 		Return(100, nil)
 
 	mockContactRepo.EXPECT().
-		GetBatchForSegment(ctx, "workspace1", int64(0), 100).
+		GetBatchForSegment(ctx, "workspace1", "", 100).
 		Return(nil, errors.New("db error"))
 
 	completed, err := processor.Process(ctx, task, timeoutAt)
@@ -513,10 +513,10 @@ func TestSegmentBuildProcessor_Process_StateInitialization(t *testing.T) {
 		Return(0, nil)
 
 	mockContactRepo.EXPECT().
-		GetBatchForSegment(ctx, "workspace1", int64(0), 100).
+		GetBatchForSegment(ctx, "workspace1", "", 100).
 		Return([]string{}, nil)
 
-	// RemoveOldMemberships should NOT be called when there are 0 matches
+	mockSegmentRepo.EXPECT().RemoveOldMemberships(ctx, "workspace1", "segment1", int64(5)).Return(nil)
 
 	completed, err := processor.Process(ctx, task, timeoutAt)
 	assert.True(t, completed)
@@ -577,10 +577,10 @@ func TestSegmentBuildProcessor_Process_ZeroMatchedContacts(t *testing.T) {
 		Return(100, nil)
 
 	mockContactRepo.EXPECT().
-		GetBatchForSegment(ctx, "workspace1", int64(0), 100).
+		GetBatchForSegment(ctx, "workspace1", "", 100).
 		Return([]string{}, nil)
 
-	// RemoveOldMemberships should NOT be called when there are 0 matches
+	mockSegmentRepo.EXPECT().RemoveOldMemberships(ctx, "workspace1", "segment1", int64(1)).Return(nil)
 
 	completed, err := processor.Process(ctx, task, timeoutAt)
 	assert.True(t, completed)
@@ -630,8 +630,7 @@ func TestSegmentBuildProcessor_Process_RemoveMembershipsError(t *testing.T) {
 	defer func() { _ = db.Close() }()
 
 	// Setup mock to return one matching contact
-	rows := sqlmock.NewRows([]string{"email"}).AddRow("test@test.com")
-	mock.ExpectQuery("SELECT email FROM contacts").WillReturnRows(rows)
+	mock.ExpectExec("WITH target AS MATERIALIZED").WillReturnResult(sqlmock.NewResult(0, 1))
 
 	mockSegmentRepo.EXPECT().
 		GetSegmentByID(ctx, "workspace1", "segment1").
@@ -648,20 +647,16 @@ func TestSegmentBuildProcessor_Process_RemoveMembershipsError(t *testing.T) {
 		Return(1, nil)
 
 	mockContactRepo.EXPECT().
-		GetBatchForSegment(ctx, "workspace1", int64(0), 100).
+		GetBatchForSegment(ctx, "workspace1", "", 100).
 		Return([]string{"test@test.com"}, nil)
 
 	mockContactRepo.EXPECT().
-		GetBatchForSegment(ctx, "workspace1", int64(1), 100).
+		GetBatchForSegment(ctx, "workspace1", "test@test.com", 100).
 		Return([]string{}, nil)
 
 	mockWorkspaceRepo.EXPECT().
 		GetConnection(ctx, "workspace1").
 		Return(db, nil)
-
-	mockSegmentRepo.EXPECT().
-		AddContactToSegment(ctx, "workspace1", "test@test.com", "segment1", int64(1)).
-		Return(nil)
 
 	mockTaskRepo.EXPECT().
 		SaveState(ctx, "workspace1", "task1", gomock.Any(), gomock.Any()).
@@ -721,8 +716,7 @@ func TestSegmentBuildProcessor_Process_FinalStatusUpdateError(t *testing.T) {
 	defer func() { _ = db.Close() }()
 
 	// Setup mock to return one matching contact
-	rows := sqlmock.NewRows([]string{"email"}).AddRow("test@test.com")
-	mock.ExpectQuery("SELECT email FROM contacts").WillReturnRows(rows)
+	mock.ExpectExec("WITH target AS MATERIALIZED").WillReturnResult(sqlmock.NewResult(0, 1))
 
 	mockSegmentRepo.EXPECT().
 		GetSegmentByID(ctx, "workspace1", "segment1").
@@ -734,20 +728,16 @@ func TestSegmentBuildProcessor_Process_FinalStatusUpdateError(t *testing.T) {
 		Return(1, nil)
 
 	mockContactRepo.EXPECT().
-		GetBatchForSegment(ctx, "workspace1", int64(0), 100).
+		GetBatchForSegment(ctx, "workspace1", "", 100).
 		Return([]string{"test@test.com"}, nil)
 
 	mockContactRepo.EXPECT().
-		GetBatchForSegment(ctx, "workspace1", int64(1), 100).
+		GetBatchForSegment(ctx, "workspace1", "test@test.com", 100).
 		Return([]string{}, nil)
 
 	mockWorkspaceRepo.EXPECT().
 		GetConnection(ctx, "workspace1").
 		Return(db, nil)
-
-	mockSegmentRepo.EXPECT().
-		AddContactToSegment(ctx, "workspace1", "test@test.com", "segment1", int64(1)).
-		Return(nil)
 
 	mockTaskRepo.EXPECT().
 		SaveState(ctx, "workspace1", "task1", gomock.Any(), gomock.Any()).
@@ -858,14 +848,11 @@ func TestSegmentBuildProcessor_ExecuteSegmentQuery(t *testing.T) {
 			GetConnection(ctx, "workspace1").
 			Return(nil, errors.New("connection failed"))
 
-		rows, err := processor.executeSegmentQuery(ctx, "workspace1", "SELECT * FROM contacts", []interface{}{})
-		assert.Nil(t, rows)
+		err := processor.processBatch(ctx, "workspace1", "SELECT email FROM contacts", nil, nil, &domain.BuildSegmentState{})
 		assert.Error(t, err)
-		assert.Contains(t, err.Error(), "failed to get workspace database connection")
+		assert.Contains(t, err.Error(), "get segment workspace")
 	})
 
-	// Note: We can't easily test the successful case without a real database connection
-	// The method is now implemented and will be tested via integration tests
 }
 
 func TestSegmentBuildProcessor_Process_VersionChanged(t *testing.T) {
@@ -1090,8 +1077,7 @@ func TestSegmentBuildProcessor_Process_SuccessfulCompletion(t *testing.T) {
 	defer func() { _ = db.Close() }()
 
 	// Setup mock to return one matching contact
-	rows := sqlmock.NewRows([]string{"email"}).AddRow("test@test.com")
-	mock.ExpectQuery("SELECT email FROM contacts").WillReturnRows(rows)
+	mock.ExpectExec("WITH target AS MATERIALIZED").WillReturnResult(sqlmock.NewResult(0, 1))
 
 	mockSegmentRepo.EXPECT().
 		GetSegmentByID(ctx, "workspace1", "segment1").
@@ -1109,21 +1095,17 @@ func TestSegmentBuildProcessor_Process_SuccessfulCompletion(t *testing.T) {
 
 	// First batch returns one email
 	mockContactRepo.EXPECT().
-		GetBatchForSegment(ctx, "workspace1", int64(0), 100).
+		GetBatchForSegment(ctx, "workspace1", "", 100).
 		Return([]string{"test@test.com"}, nil)
 
 	// Second batch returns empty (done)
 	mockContactRepo.EXPECT().
-		GetBatchForSegment(ctx, "workspace1", int64(1), 100).
+		GetBatchForSegment(ctx, "workspace1", "test@test.com", 100).
 		Return([]string{}, nil)
 
 	mockWorkspaceRepo.EXPECT().
 		GetConnection(ctx, "workspace1").
 		Return(db, nil)
-
-	mockSegmentRepo.EXPECT().
-		AddContactToSegment(ctx, "workspace1", "test@test.com", "segment1", int64(1)).
-		Return(nil)
 
 	mockTaskRepo.EXPECT().
 		SaveState(ctx, "workspace1", "task1", gomock.Any(), gomock.Any()).
@@ -1165,7 +1147,7 @@ func TestSegmentBuildProcessor_ProcessBatch_QueryError(t *testing.T) {
 	assert.NoError(t, err)
 	defer func() { _ = db.Close() }()
 
-	mock.ExpectQuery("SELECT email FROM contacts").WillReturnError(errors.New("query failed"))
+	mock.ExpectExec("WITH target AS MATERIALIZED").WillReturnError(errors.New("query failed"))
 
 	mockWorkspaceRepo.EXPECT().
 		GetConnection(ctx, "workspace1").

@@ -713,7 +713,7 @@ type ContactRepository interface {
 	Count(ctx context.Context, workspaceID string) (int, error)
 
 	// GetBatchForSegment retrieves a batch of email addresses for segment processing
-	GetBatchForSegment(ctx context.Context, workspaceID string, offset int64, limit int) ([]string, error)
+	GetBatchForSegment(ctx context.Context, workspaceID string, after string, limit int) ([]string, error)
 
 	// MarkEmailsAsBounced flips contact_lists.status to 'bounced' for every list
 	// each given email is on, except where the row is already 'bounced' or

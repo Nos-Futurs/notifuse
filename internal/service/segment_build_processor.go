@@ -65,6 +65,11 @@ func (p *SegmentBuildProcessor) Process(ctx context.Context, task *domain.Task, 
 		return false, fmt.Errorf("build state missing segment_id")
 	}
 
+	// Older tasks only saved a positional offset. Replay their idempotent writes.
+	if state.AfterEmail == "" && state.ProcessedCount > 0 {
+		state.ProcessedCount = 0
+		state.MatchedCount = 0
+	}
 	if state.BatchSize == 0 {
 		state.BatchSize = p.batchSize
 	}
@@ -89,7 +94,7 @@ func (p *SegmentBuildProcessor) Process(ctx context.Context, task *domain.Task, 
 		p.logger.WithFields(map[string]interface{}{
 			"task_version":    state.Version,
 			"current_version": segment.Version,
-			"segment_id":     state.SegmentID,
+			"segment_id":      state.SegmentID,
 		}).Info("Segment was updated before task started, aborting outdated task")
 
 		return true, nil
@@ -169,7 +174,7 @@ func (p *SegmentBuildProcessor) Process(ctx context.Context, task *domain.Task, 
 		}
 
 		// Get next batch of emails (optimized - only fetches email addresses)
-		emails, err := p.contactRepo.GetBatchForSegment(ctx, task.WorkspaceID, state.ContactOffset, p.batchSize)
+		emails, err := p.contactRepo.GetBatchForSegment(ctx, task.WorkspaceID, state.AfterEmail, p.batchSize)
 		if err != nil {
 			return false, fmt.Errorf("failed to fetch email batch: %w", err)
 		}
@@ -184,36 +189,19 @@ func (p *SegmentBuildProcessor) Process(ctx context.Context, task *domain.Task, 
 			return false, fmt.Errorf("failed to process batch: %w", err)
 		}
 
-		// Update offset for next batch
-		state.ContactOffset += int64(len(emails))
+		// Only advance the cursor once all writes have succeeded.
+		state.AfterEmail = emails[len(emails)-1]
 		state.ProcessedCount += len(emails)
 
 		// Update progress
 		if state.TotalContacts > 0 {
-			task.Progress = float64(state.ProcessedCount) / float64(state.TotalContacts)
+			task.Progress = min(1.0, float64(state.ProcessedCount)/float64(state.TotalContacts))
 		}
 
 		// Save progress periodically
 		if err := p.saveProgress(ctx, task, state); err != nil {
 			p.logger.WithField("error", err.Error()).Warn("Failed to save progress (non-fatal)")
 		}
-	}
-
-	// If no contacts matched, skip the segment building
-	if state.MatchedCount == 0 {
-		p.logger.WithFields(map[string]interface{}{
-			"segment_id":     state.SegmentID,
-			"version":        state.Version,
-			"total_contacts": state.TotalContacts,
-		}).Info("Segment build skipped: no contacts matched the criteria")
-
-		// Update segment status to "active" but with no members
-		segment.Status = string(domain.SegmentStatusActive)
-		if err := p.segmentRepo.UpdateSegment(ctx, task.WorkspaceID, segment); err != nil {
-			return false, fmt.Errorf("failed to update segment status to active: %w", err)
-		}
-
-		return true, nil
 	}
 
 	// Remove old memberships from previous versions
@@ -270,62 +258,40 @@ func (p *SegmentBuildProcessor) processBatch(
 	emails []string,
 	state *domain.BuildSegmentState,
 ) error {
-	// Execute the segment query with email filter
-	// We need to modify the query to only check contacts in this batch
-	batchQuery := sqlQuery + " AND email = ANY($" + fmt.Sprintf("%d", len(args)+1) + ")"
-	batchArgs := append(args, pq.Array(emails))
+	db, err := p.workspaceRepo.GetConnection(ctx, workspaceID)
+	if err != nil {
+		return fmt.Errorf("get segment workspace: %w", err)
+	}
+	return ApplySegmentBatch(ctx, db, sqlQuery, args, emails, state)
+}
 
-	// Execute query to find matching contacts
-	rows, err := p.executeSegmentQuery(ctx, workspaceID, batchQuery, batchArgs)
+// ApplySegmentBatch reconciles a page atomically, including contacts that age
+// out of a rolling window without a change to the segment definition.
+func ApplySegmentBatch(ctx context.Context, db *sql.DB, compiled string, args []any, emails []string, state *domain.BuildSegmentState) error {
+	n := len(args)
+	query := fmt.Sprintf(`WITH target AS MATERIALIZED (
+ SELECT id,version FROM segments WHERE id=$%[1]d AND version=$%[2]d FOR SHARE
+ ), matches AS MATERIALIZED (
+ SELECT email FROM (%[3]s) eligible WHERE email=ANY($%[4]d::varchar[])
+ ), expired AS (
+ DELETE FROM contact_segments m USING target t
+ WHERE m.segment_id=t.id AND m.version<=t.version AND m.email=ANY($%[4]d::varchar[])
+ AND NOT EXISTS (SELECT FROM matches WHERE matches.email=m.email)
+ )
+ INSERT INTO contact_segments(email,segment_id,version,matched_at,computed_at)
+ SELECT m.email,t.id,t.version,now(),now() FROM matches m CROSS JOIN target t ORDER BY m.email
+ ON CONFLICT(email,segment_id) DO UPDATE SET version=excluded.version,computed_at=excluded.computed_at
+ WHERE contact_segments.version<=excluded.version`, n+1, n+2, compiled, n+3)
+	result, err := db.ExecContext(ctx, query, append(args[:n:n], state.SegmentID, state.Version, pq.Array(emails))...)
 	if err != nil {
 		return fmt.Errorf("failed to execute segment query: %w", err)
 	}
-	defer func() { _ = rows.Close() }()
-
-	// Track matched emails
-	matchedEmails := make(map[string]bool)
-	for rows.Next() {
-		var email string
-		if err := rows.Scan(&email); err != nil {
-			return fmt.Errorf("failed to scan email: %w", err)
-		}
-		matchedEmails[email] = true
+	count, err := result.RowsAffected()
+	if err != nil {
+		return err
 	}
-
-	if err := rows.Err(); err != nil {
-		return fmt.Errorf("error iterating rows: %w", err)
-	}
-
-	// Add matched contacts to segment
-	for email := range matchedEmails {
-		if err := p.segmentRepo.AddContactToSegment(ctx, workspaceID, email, state.SegmentID, state.Version); err != nil {
-			p.logger.WithFields(map[string]interface{}{
-				"error": err.Error(),
-				"email": email,
-			}).Warn("Failed to add contact to segment")
-			continue
-		}
-		state.MatchedCount++
-	}
-
+	state.MatchedCount += int(count)
 	return nil
-}
-
-// executeSegmentQuery executes the segment query against the contacts table
-func (p *SegmentBuildProcessor) executeSegmentQuery(ctx context.Context, workspaceID string, query string, args []interface{}) (*sql.Rows, error) {
-	// Get the workspace database connection
-	workspaceDB, err := p.workspaceRepo.GetConnection(ctx, workspaceID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get workspace database connection: %w", err)
-	}
-
-	// Execute the query
-	rows, err := workspaceDB.QueryContext(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("failed to execute segment query: %w", err)
-	}
-
-	return rows, nil
 }
 
 // saveProgress saves the current progress of the segment build

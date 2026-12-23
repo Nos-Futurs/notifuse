@@ -1600,20 +1600,21 @@ func (r *contactRepository) Count(ctx context.Context, workspaceID string) (int,
 
 // GetBatchForSegment retrieves a batch of email addresses for segment processing
 // Optimized to only fetch emails instead of full contact objects
-func (r *contactRepository) GetBatchForSegment(ctx context.Context, workspaceID string, offset int64, limit int) ([]string, error) {
+func (r *contactRepository) GetBatchForSegment(ctx context.Context, workspaceID string, after string, limit int) ([]string, error) {
 	db, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get workspace connection: %w", err)
 	}
 
 	query := `
-		SELECT email 
-		FROM contacts 
-		ORDER BY email ASC 
-		LIMIT $1 OFFSET $2
+		SELECT email
+		FROM contacts
+		WHERE email > $2
+		ORDER BY email ASC
+		LIMIT $1
 	`
 
-	rows, err := db.QueryContext(ctx, query, limit, offset)
+	rows, err := db.QueryContext(ctx, query, limit, after)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query emails: %w", err)
 	}
