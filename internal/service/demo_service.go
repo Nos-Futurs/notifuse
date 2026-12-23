@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand"
+	"sort"
 	"strings"
 	"time"
 
@@ -884,7 +885,7 @@ func (s *DemoService) createSampleBroadcasts(ctx context.Context, workspaceID st
 		broadcast.UpdatedAt = completedTime
 
 		// The last broadcast is the A/B test; record its final variation as the selected
-		// winner (all of its messages were sent with that variation) so the Variations
+		// winner after sending the initial sample so the Variations
 		// table highlights it. Derive the template id from the variation rather than
 		// hardcoding it, and set the test/winner phase timestamps so the record matches a
 		// genuine winner selection. WinningTemplate/*SentAt are top-level columns
@@ -989,6 +990,7 @@ func (s *DemoService) generateSampleMessageHistory(ctx context.Context, workspac
 
 // messageEngagement holds engagement timestamps for a message
 type messageEngagement struct {
+	feedback      domain.EmailEventType
 	shouldDeliver bool
 	shouldOpen    bool
 	shouldClick   bool
@@ -1018,16 +1020,28 @@ func (s *DemoService) generateMessagesPerContact(ctx context.Context, workspaceI
 		{templateID: "password-reset", templateVersion: 1, broadcastID: nil, messageType: "password-reset", daysAgo: 8},
 	}
 
-	// Add newsletter campaigns using real broadcast IDs
-	if len(broadcastIDs) >= 4 {
-		campaigns = append(campaigns,
-			campaignTemplate{templateID: "newsletter-weekly", templateVersion: 1, broadcastID: &broadcastIDs[0], messageType: "newsletter", daysAgo: 1},
-			campaignTemplate{templateID: "newsletter-weekly-v2", templateVersion: 1, broadcastID: &broadcastIDs[1], messageType: "newsletter", daysAgo: 4},
-			campaignTemplate{templateID: "newsletter-weekly", templateVersion: 1, broadcastID: &broadcastIDs[2], messageType: "newsletter", daysAgo: 7},
-			campaignTemplate{templateID: "newsletter-weekly-v2", templateVersion: 1, broadcastID: &broadcastIDs[3], messageType: "newsletter", daysAgo: 10},
-		)
+	// Use the recorded send window for each campaign, including the winner phase.
+	starts := map[string]time.Time{}
+	for i, id := range broadcastIDs {
+		if i >= len(demoBroadcastCampaigns) {
+			break
+		}
+		templates := demoBroadcastCampaigns[i].Templates
+		start := time.Now().AddDate(0, 0, -10+2*i)
+		if s.broadcastRepo != nil {
+			b, e := s.broadcastRepo.GetBroadcast(ctx, workspaceID, id)
+			if e != nil {
+				return 0, e
+			}
+			if b.StartedAt != nil {
+				start = *b.StartedAt
+			}
+		}
+		starts[id] = start
+		campaigns = append(campaigns, campaignTemplate{templateID: templates[len(templates)-1], templateVersion: 1, broadcastID: &broadcastIDs[i], messageType: "newsletter", daysAgo: 10 - 2*i})
 	}
-
+	sampleIndex := 0
+	var generated []string
 	totalMessages := 0
 	batchSize := 50
 
@@ -1041,7 +1055,7 @@ func (s *DemoService) generateMessagesPerContact(ctx context.Context, workspaceI
 		// Collect engagement data for sequential processing
 		var messagesWithEngagement []messageEngagementData
 
-		for _, contact := range batch {
+		for offset, contact := range batch {
 			// Each contact gets 2-4 emails
 			numEmails := 2 + rand.Intn(3) // 2, 3, or 4 emails
 
@@ -1052,15 +1066,33 @@ func (s *DemoService) generateMessagesPerContact(ctx context.Context, workspaceI
 				selectedCampaigns[j] = campaigns[idx]
 			}
 
-			// Create message history for each selected campaign
+			sort.Slice(selectedCampaigns, func(i, j int) bool { return selectedCampaigns[i].daysAgo > selectedCampaigns[j].daysAgo })
+			// A refusal ends the recipient's simulated history.
 			for _, campaign := range selectedCampaigns {
 				campaignTime := time.Now().AddDate(0, 0, -campaign.daysAgo)
 
 				var message *domain.MessageHistory
 				var engagement messageEngagement
 				if campaign.broadcastID != nil {
-					// Newsletter/broadcast message
+					campaignTime = starts[*campaign.broadcastID]
+					if len(broadcastIDs) == 4 && *campaign.broadcastID == broadcastIDs[3] {
+						campaign.templateID, campaignTime = demoVariation(sampleIndex, campaignTime)
+						sampleIndex++
+					}
 					message, engagement = s.generateMessageHistoryForContact(contact, campaign.templateID, campaign.templateVersion, *campaign.broadcastID, campaignTime)
+					list := "newsletter"
+					message.ListID = &list
+					switch (i + offset) % 100 {
+					case 17:
+						engagement.feedback = domain.EmailEventBounce
+						engagement.shouldDeliver = false
+						engagement.shouldClick = false
+						engagement.shouldOpen = false
+					case 63:
+						engagement.feedback = domain.EmailEventComplaint
+						engagement.shouldClick = false
+						engagement.shouldOpen = false
+					}
 				} else {
 					// Transactional message
 					message, engagement = s.generateTransactionalMessageHistoryForContact(contact, campaign.templateID, campaign.templateVersion, campaign.messageType, campaignTime)
@@ -1077,13 +1109,17 @@ func (s *DemoService) generateMessagesPerContact(ctx context.Context, workspaceI
 				})
 
 				totalMessages++
+				generated = append(generated, message.ID)
+				if engagement.feedback != "" {
+					break
+				}
 			}
 		}
 
 		// Apply engagement events sequentially to simulate realistic event flow
 		// 1. First, generate inbound webhook events for delivered messages
 		if err := s.generateDeliveredInboundWebhookEventsForBatch(ctx, workspaceID, messagesWithEngagement); err != nil {
-			s.logger.WithField("error", err.Error()).Debug("Failed to generate delivered inbound webhook events")
+			return totalMessages, err
 		}
 
 		// 2. Then, update message_history for opened messages (triggers timeline entries)
@@ -1097,7 +1133,15 @@ func (s *DemoService) generateMessagesPerContact(ctx context.Context, workspaceI
 		}
 	}
 
-	s.logger.WithField("workspace_id", workspaceID).WithField("total_messages", totalMessages).Info("Messages per contact generation completed")
+	if s.workspaceRepo != nil && len(generated) > 0 {
+		db, e := s.workspaceRepo.GetConnection(ctx, workspaceID)
+		if e != nil {
+			return totalMessages, e
+		}
+		if e = FinishDemoSends(ctx, db, generated); e != nil {
+			return totalMessages, e
+		}
+	}
 	return totalMessages, nil
 }
 
@@ -1127,30 +1171,27 @@ func (s *DemoService) generateDeliveredInboundWebhookEventsForBatch(ctx context.
 		return nil
 	}
 
-	// Collect inbound webhook events for delivered messages
 	var inboundWebhookEvents []*domain.InboundWebhookEvent
+	var updates []domain.MessageEventUpdate
 	for _, data := range messagesData {
-		if !data.engagement.shouldDeliver {
-			continue
+		provider := integrationID
+		if data.message.BroadcastID != nil && workspace.Settings.MarketingEmailProviderID != "" {
+			provider = workspace.Settings.MarketingEmailProviderID
 		}
-
-		inboundWebhookEventID := uuid.New().String()
-		rawPayload := fmt.Sprintf(`{"event":"delivered","message_id":"%s","recipient":"%s","timestamp":"%s"}`,
-			data.message.ID, data.message.ContactEmail, data.engagement.deliveredTime.Format(time.RFC3339))
-
-		inboundWebhookEvent := &domain.InboundWebhookEvent{
-			ID:             inboundWebhookEventID,
-			Type:           domain.EmailEventDelivered,
-			Source:         domain.WebhookSourceSMTP,
-			IntegrationID:  integrationID,
-			RecipientEmail: data.message.ContactEmail,
-			MessageID:      &data.message.ID,
-			Timestamp:      data.engagement.deliveredTime,
-			RawPayload:     rawPayload,
-			CreatedAt:      data.engagement.deliveredTime,
+		for _, event := range demoReceipts(data, provider) {
+			inboundWebhookEvents = append(inboundWebhookEvents, event)
+			status := domain.MessageEventDelivered
+			switch event.Type {
+			case domain.EmailEventBounce:
+				status = domain.MessageEventBounced
+			case domain.EmailEventComplaint:
+				status = domain.MessageEventComplained
+			}
+			updates = append(updates, domain.MessageEventUpdate{ID: data.message.ID, Event: status, Timestamp: event.Timestamp})
 		}
-
-		inboundWebhookEvents = append(inboundWebhookEvents, inboundWebhookEvent)
+	}
+	if err := s.messageHistoryRepo.SetStatusesIfNotSet(ctx, workspaceID, updates); err != nil {
+		return err
 	}
 
 	// Store inbound webhook events

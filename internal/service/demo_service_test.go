@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -1150,4 +1151,47 @@ func TestCreateDemoWebhookSubscription_IsSwitchedOff(t *testing.T) {
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "disable the demo webhook subscription")
 	})
+}
+
+func TestDemoReceiptsAndVariationWindows(t *testing.T) {
+	start := time.Now().UTC()
+	sample := map[string]int{}
+	winners := 0
+	for i := range 100 {
+		template, at := demoVariation(i, start)
+		if at.Equal(start) {
+			sample[template]++
+		} else {
+			require.Equal(t, "newsletter-weekly-v2", template)
+			require.Equal(t, start.Add(time.Hour), at)
+			winners++
+		}
+	}
+	require.Equal(t, map[string]int{"newsletter-weekly": 5, "newsletter-weekly-v2": 5}, sample)
+	require.Equal(t, 90, winners)
+	for _, kind := range []domain.EmailEventType{domain.EmailEventBounce, domain.EmailEventComplaint} {
+		msg := &domain.MessageHistory{ID: "demo", ContactEmail: "sample@example.org", SentAt: start}
+		receipts := demoReceipts(messageEngagementData{msg, messageEngagement{feedback: kind, shouldDeliver: kind == domain.EmailEventComplaint, deliveredTime: start.Add(time.Minute)}}, "ses")
+		if kind == domain.EmailEventComplaint {
+			require.Len(t, receipts, 2)
+			require.Equal(t, domain.EmailEventDelivered, receipts[0].Type)
+		} else {
+			require.Len(t, receipts, 1)
+		}
+		require.Equal(t, kind, receipts[len(receipts)-1].Type)
+		for _, event := range receipts {
+			require.Equal(t, domain.WebhookSourceSES, event.Source)
+			var payload struct {
+				NotificationType string
+				Mail             struct {
+					MessageID   string
+					Destination []string
+				}
+			}
+			require.NoError(t, json.Unmarshal([]byte(event.RawPayload), &payload))
+			require.NotEmpty(t, payload.NotificationType)
+			require.Equal(t, msg.ID, payload.Mail.MessageID)
+			require.Equal(t, []string{msg.ContactEmail}, payload.Mail.Destination)
+		}
+	}
 }
