@@ -17,7 +17,7 @@ func (*SigningMigration) HasWorkspaceUpdate() bool  { return true }
 func (*SigningMigration) HasSystemUpdate() bool     { return true }
 func (*SigningMigration) ShouldRestartServer() bool { return false }
 func (*SigningMigration) UpdateSystem(ctx context.Context, _ *config.Config, db DBExecutor) error {
-	if _, err := db.ExecContext(ctx, schema.FactorDDL+";"+schema.RoutingHostDDL); err != nil {
+	if _, err := db.ExecContext(ctx, schema.AuditSubjectDDL+";"+schema.FactorDDL+";"+schema.RoutingHostDDL); err != nil {
 		return err
 	}
 	return BackfillRoutingHosts(ctx, db)

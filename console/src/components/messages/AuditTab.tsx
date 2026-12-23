@@ -13,7 +13,7 @@ import {
   Table,
   Tag,
   Typography,
-  message
+  message,
 } from 'antd'
 import { useLingui } from '@lingui/react/macro'
 import { api, downloadCSV } from '../../services/api/client'
@@ -21,6 +21,7 @@ import { api, downloadCSV } from '../../services/api/client'
 interface Entry {
   id: string
   occurred_at: string
+  subject?: string
   actor_name: string
   actor_type: string
   actor_id: string
@@ -36,6 +37,31 @@ interface Page {
 
 export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWrite: boolean }) {
   const { t } = useLingui()
+  const describe = (entry: Entry) => {
+    const [entity, verb] = entry.action.split('.')
+    const words = (s: string) => s.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase()
+    const resource = words(entity)
+    const operation = words(verb || entity) + ' · ' + resource
+    if (entry.status_code >= 400) return t`Failed to run ${operation}`
+    const member = entry.subject
+    if (entry.action === 'workspaces.inviteMember' && member) return t`Invited ${member}`
+    switch (verb) {
+      case 'get':
+      case 'list':
+      case 'count':
+      case 'query':
+        return t`Viewed ${resource}`
+      case 'create':
+        return t`Created ${resource}`
+      case 'delete':
+        return t`Deleted ${resource}`
+      case 'update':
+      case 'upsert':
+        return t`Updated ${resource}`
+      default:
+        return t`Ran ${operation}`
+    }
+  }
   const [pages, setPages] = useState([''])
   const mobile = !Grid.useBreakpoint().md
   const navigate = useNavigate()
@@ -58,7 +84,9 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
   const actions = useQuery({
     queryKey: ['audit-actions', workspaceId],
     queryFn: () =>
-      api.get<{ actions: { action: string; category: string }[] }>('/api/auditLogs.actions?' + base)
+      api.get<{ actions: { action: string; category: string }[] }>(
+        '/api/auditLogs.actions?' + base,
+      ),
   })
   const { data, isFetching, error, refetch } = useQuery({
     queryKey: ['audit-log', workspaceId, filters, cursor],
@@ -68,7 +96,7 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
       Object.entries(filters).forEach(([key, v]) => params.set(key, v))
       if (cursor) params.set('cursor', cursor)
       return api.get<Page>('/api/auditLogs.list?' + params)
-    }
+    },
   })
   const exportCSV = async () => {
     setBusy(true)
@@ -81,7 +109,7 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
         outcome,
         from,
         to,
-        actions: action ? [action] : []
+        actions: action ? [action] : [],
       })
       const link = document.createElement('a')
       link.href = URL.createObjectURL(blob)
@@ -99,7 +127,7 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
     try {
       await api.post('/api/workspaces.setAuditLogSettings', {
         workspace_id: workspaceId,
-        settings: { retention_days: editing }
+        settings: { retention_days: editing },
       })
       setEditing(null)
       await refetch()
@@ -119,7 +147,7 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
             onChange={(v) =>
               change({
                 from: v?.[0]?.startOf('day').toISOString(),
-                to: v?.[1]?.endOf('day').toISOString()
+                to: v?.[1]?.endOf('day').toISOString(),
               })
             }
           />
@@ -138,7 +166,7 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
             style={{ width: 175 }}
             value={resource}
             options={Array.from(new Set(actions.data?.actions.map((a) => a.category))).map(
-              (value) => ({ value, label: value })
+              (value) => ({ value, label: value }),
             )}
             onChange={(v) => change({ resource: v, action: undefined })}
           />
@@ -150,7 +178,7 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
             value={outcome}
             options={[
               { value: 'success', label: t`Success` },
-              { value: 'failure', label: t`Failed` }
+              { value: 'failure', label: t`Failed` },
             ]}
             onChange={(v) => change({ outcome: v })}
           />
@@ -194,6 +222,7 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
         expandable={{
           expandedRowRender: (e) => (
             <Space orientation="vertical">
+              <code>{e.action}</code>
               <Typography.Text copyable={{ text: e.request_id }}>
                 {t`Request ID`} · {e.request_id}
               </Typography.Text>
@@ -201,7 +230,7 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
                 {t`Actor ID`} · {e.actor_id}
               </Typography.Text>
             </Space>
-          )
+          ),
         }}
         columns={
           mobile
@@ -211,20 +240,20 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
                   render: (_, e) => (
                     <div style={{ overflowWrap: 'anywhere' }}>
                       <Tag color={e.status_code < 400 ? 'green' : 'red'}>{e.status_code}</Tag>
-                      {e.action}
+                      {describe(e)}
                       <div>{e.actor_name || e.actor_id}</div>
                       <Typography.Text type="secondary">
                         {new Date(e.occurred_at).toLocaleString()}
                       </Typography.Text>
                     </div>
-                  )
-                }
+                  ),
+                },
               ]
             : [
                 {
                   title: t`Time`,
                   dataIndex: 'occurred_at',
-                  render: (v) => new Date(v).toLocaleString()
+                  render: (v) => new Date(v).toLocaleString(),
                 },
                 {
                   title: t`Actor`,
@@ -232,14 +261,14 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
                     <span>
                       {e.actor_name || e.actor_id} {e.actor_type === 'api_key' && <Tag>API</Tag>}
                     </span>
-                  )
+                  ),
                 },
-                { title: t`Action`, dataIndex: 'action' },
+                { title: t`Action`, render: (_, entry) => describe(entry) },
                 {
                   title: t`Status`,
                   dataIndex: 'status_code',
-                  render: (code) => <Tag color={code < 400 ? 'green' : 'red'}>{code}</Tag>
-                }
+                  render: (code) => <Tag color={code < 400 ? 'green' : 'red'}>{code}</Tag>,
+                },
               ]
         }
       />

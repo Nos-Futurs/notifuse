@@ -87,6 +87,8 @@ export function FileManagerPage() {
 
   const fileManagerProps: FileManagerProps = {
     currentPath: '',
+    previewKey:search.file,
+    onPreview:(file)=>navigate({to:workspaceFileManagerRoute.to,params:{workspaceId},search:{path:search.path,file},replace:!file}),
     controlledPath: search.path || '',
     onPathChange: handlePathChange,
     onError: handleError,

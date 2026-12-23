@@ -30,6 +30,8 @@ export interface FileManagerProps {
   canConfigure?: boolean
   readOnly?: boolean
   // Controlled path mode for router sync
+  previewKey?:string
+  onPreview?:(key?:string)=>void
   controlledPath?: string
   onPathChange?: (path: string) => void
 }

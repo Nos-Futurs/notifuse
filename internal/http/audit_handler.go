@@ -37,6 +37,7 @@ type auditFilter struct {
 }
 
 type auditEntry struct {
+	Subject   string    `json:"subject,omitempty"`
 	ID        string    `json:"id"`
 	At        time.Time `json:"occurred_at"`
 	Workspace string    `json:"workspace_id"`
@@ -204,7 +205,7 @@ func (h AuditHandler) handle(w http.ResponseWriter, r *http.Request, op string) 
 	} else if f.Format != "csv" && f.Format != "ndjson" {
 		return fail(400, "Use csv or ndjson")
 	}
-	rows, err := h.DB.QueryContext(ctx, "SELECT a.id,a.recorded_at,a.workspace_id,a.actor_id,a.actor_type,a.actor_name,a.action,a.status,a.request_id"+where, args...)
+	rows, err := h.DB.QueryContext(ctx, "SELECT a.id,a.recorded_at,a.workspace_id,a.actor_id,a.actor_type,a.actor_name,a.action,a.status,a.request_id,a.subject"+where, args...)
 	if err != nil {
 		return err
 	}
@@ -218,7 +219,7 @@ func (h AuditHandler) handle(w http.ResponseWriter, r *http.Request, op string) 
 			w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 			writer = csv.NewWriter(w)
 			defer writer.Flush()
-			if writer.Write([]string{"id", "occurred_at", "workspace_id", "actor_id", "actor_type", "actor_name", "action", "status_code", "request_id"}) != nil {
+			if writer.Write([]string{"id", "occurred_at", "workspace_id", "actor_id", "actor_type", "actor_name", "action", "status_code", "request_id", "subject"}) != nil {
 				return nil
 			}
 		}
@@ -227,7 +228,7 @@ func (h AuditHandler) handle(w http.ResponseWriter, r *http.Request, op string) 
 	cursor := ""
 	for rows.Next() {
 		var e auditEntry
-		if err := rows.Scan(&e.ID, &e.At, &e.Workspace, &e.ActorID, &e.Type, &e.Name, &e.Action, &e.Status, &e.Request); err != nil {
+		if err := rows.Scan(&e.ID, &e.At, &e.Workspace, &e.ActorID, &e.Type, &e.Name, &e.Action, &e.Status, &e.Request, &e.Subject); err != nil {
 			return err
 		}
 		e.Category = strings.SplitN(e.Action, ".", 2)[0]
@@ -236,7 +237,7 @@ func (h AuditHandler) handle(w http.ResponseWriter, r *http.Request, op string) 
 			e.Outcome = "failure"
 		}
 		if writer != nil {
-			fields := []string{e.ID, e.At.UTC().Format(time.RFC3339Nano), e.Workspace, e.ActorID, e.Type, e.Name, e.Action, strconv.Itoa(e.Status), e.Request}
+			fields := []string{e.ID, e.At.UTC().Format(time.RFC3339Nano), e.Workspace, e.ActorID, e.Type, e.Name, e.Action, strconv.Itoa(e.Status), e.Request, e.Subject}
 			for i, s := range fields {
 				if strings.IndexAny(strings.TrimSpace(s), "=+-@") == 0 {
 					fields[i] = "'" + s

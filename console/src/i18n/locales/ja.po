@@ -15937,3 +15937,51 @@ msgstr "使用先"
 
 msgid "Search by name or subject"
 msgstr "名前または件名で検索"
+
+msgid "Last sent"
+msgstr "最終送信"
+
+msgid "Sends per day"
+msgstr "日別送信数"
+
+msgid "Latest sends"
+msgstr "最近の送信"
+
+msgid "Invited {member}"
+msgstr "{member} を招待しました"
+
+msgid "Viewed {resource}"
+msgstr "{resource} を表示しました"
+
+msgid "Created {resource}"
+msgstr "{resource} を作成しました"
+
+msgid "Deleted {resource}"
+msgstr "{resource} を削除しました"
+
+msgid "Updated {resource}"
+msgstr "{resource} を更新しました"
+
+msgid "Ran {operation}"
+msgstr "{operation} を実行しました"
+
+msgid "Failed to run {operation}"
+msgstr "{operation} に失敗しました"
+
+msgid "Search files"
+msgstr "ファイルを検索"
+
+msgid "Grid"
+msgstr "グリッド"
+
+msgid "Table"
+msgstr "表"
+
+msgid "Folders"
+msgstr "フォルダー"
+
+msgid "Files"
+msgstr "ファイル"
+
+msgid "Deselect"
+msgstr "選択を解除"

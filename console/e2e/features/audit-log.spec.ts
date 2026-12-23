@@ -32,6 +32,7 @@ test('audit filters persist and apply to the export', async ({
     })
   })
   await page.goto('/console/workspace/test-workspace/logs?tab=audit&resource=lists')
+  await expect(page.getByText('Viewed lists')).toBeVisible()
   await expect(page.getByText('Pat', { exact: true })).toBeVisible()
   await page.getByPlaceholder('Actor ID').fill('u1')
   await page.getByPlaceholder('Actor ID').press('Enter')

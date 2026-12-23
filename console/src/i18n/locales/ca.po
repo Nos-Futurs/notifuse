@@ -15937,3 +15937,51 @@ msgstr "Utilitzat per"
 
 msgid "Search by name or subject"
 msgstr "Cerca per nom o assumpte"
+
+msgid "Last sent"
+msgstr "Últim enviament"
+
+msgid "Sends per day"
+msgstr "Enviaments per dia"
+
+msgid "Latest sends"
+msgstr "Últims enviaments"
+
+msgid "Invited {member}"
+msgstr "Invitació enviada a {member}"
+
+msgid "Viewed {resource}"
+msgstr "Consulta de {resource}"
+
+msgid "Created {resource}"
+msgstr "Creació de {resource}"
+
+msgid "Deleted {resource}"
+msgstr "Supressió de {resource}"
+
+msgid "Updated {resource}"
+msgstr "Actualització de {resource}"
+
+msgid "Ran {operation}"
+msgstr "Execució de {operation}"
+
+msgid "Failed to run {operation}"
+msgstr "Error en executar {operation}"
+
+msgid "Search files"
+msgstr "Cerca fitxers"
+
+msgid "Grid"
+msgstr "Graella"
+
+msgid "Table"
+msgstr "Taula"
+
+msgid "Folders"
+msgstr "Carpetes"
+
+msgid "Files"
+msgstr "Fitxers"
+
+msgid "Deselect"
+msgstr "Desselecciona"

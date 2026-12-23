@@ -52,6 +52,7 @@ export interface BlogSearch {
 }
 
 export interface FileManagerSearch {
+ file?:string
   path?: string
 }
 
@@ -173,7 +174,7 @@ export const workspaceFileManagerRoute = createRoute({
   path: '/file-manager',
   component: lazyRouteComponent(() => import('./pages/FileManagerPage'), 'FileManagerPage'),
   validateSearch: (search: Record<string, unknown>): FileManagerSearch => ({
-    path: search.path as string | undefined
+    file:typeof search.file==="string"?search.file:undefined,path: typeof search.path==="string"?search.path:undefined
   })
 })
 

@@ -278,6 +278,8 @@ test.describe('Transactional Notifications Feature', () => {
       await page.goto(`/console/workspace/${WORKSPACE_ID}/`)
       await waitForLoading(page)
 
+      const menu=page.getByRole('button',{name:'Menu',exact:true}).first()
+      if(await menu.isVisible())await menu.click()
       // Click transactional link in sidebar
       const transactionalLink = page
         .locator('a[href*="transactional"], [data-menu-id*="transactional"]')
@@ -318,7 +320,7 @@ test.describe('Transactional Notifications Feature', () => {
 
       // testTransactionalData.id contains dashes, which the API identifier rejects;
       // the value the form derives from the name is what actually gets submitted.
-      const expectedId = 'e2e_test_transactional_notification'
+      const expectedId = 'e2e_test_transactional_notificat' // API identifiers are limited to 32 characters
       await expect(drawer.getByLabel('API Identifier')).toHaveValue(expectedId)
 
       await drawer.getByLabel('Description').fill(testTransactionalData.description!)

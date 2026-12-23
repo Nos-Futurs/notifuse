@@ -21,6 +21,7 @@ type scope struct {
 	id           identity
 	ambiguous    bool
 	resubscribed bool
+	member       string
 }
 
 // Bind is called only after the service has verified workspace membership.
@@ -47,6 +48,15 @@ func Resubscribed(ctx context.Context) {
 	}
 }
 
+// Invited records only the address accepted by the membership service.
+func Invited(ctx context.Context, email string) {
+	if s, _ := ctx.Value(key{}).(*scope); s != nil {
+		s.Lock()
+		s.member = email
+		s.Unlock()
+	}
+}
+
 func Record(db *sql.DB, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if db == nil || !strings.HasPrefix(r.URL.Path, "/api/") || r.Method == http.MethodOptions {
@@ -57,20 +67,24 @@ func Record(db *sql.DB, next http.Handler) http.Handler {
 		request := r.WithContext(context.WithValue(r.Context(), key{}, s))
 		metrics := httpsnoop.CaptureMetrics(next, w, request)
 		s.Lock()
+		subject := s.member
 		id, ambiguous, restored := s.id, s.ambiguous, s.resubscribed
 		s.Unlock()
 		if ambiguous || id.workspace == "" || request.Pattern == "" {
 			return
 		}
 		action := strings.TrimPrefix(request.Pattern, "/api/")
+		if metrics.Code >= 400 || action != "workspaces.inviteMember" {
+			subject = ""
+		}
 		if restored {
 			action = strings.SplitN(action, ".", 2)[0] + ".resubscribe"
 		}
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 2*time.Second)
 		defer cancel()
 		reqID := w.Header().Get("X-Request-ID")
-		_, err := db.ExecContext(ctx, `INSERT INTO audit_logs(workspace_id,workspace_created_at,actor_id,actor_type,actor_name,action,status,request_id)
- SELECT id,created_at,$2,$3,$4,$5,$6,$7 FROM workspaces WHERE id=$1`, id.workspace, id.actor, id.kind, id.name, action, metrics.Code, reqID)
+		_, err := db.ExecContext(ctx, `INSERT INTO audit_logs(workspace_id,workspace_created_at,actor_id,actor_type,actor_name,action,status,request_id,subject)
+ SELECT id,created_at,$2,$3,$4,$5,$6,$7,$8 FROM workspaces WHERE id=$1`, id.workspace, id.actor, id.kind, id.name, action, metrics.Code, reqID, subject)
 		if err != nil {
 			log.Printf("audit insert failed for request %q: %v", reqID, err)
 		}

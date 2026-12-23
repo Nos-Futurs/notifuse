@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/Notifuse/notifuse/internal/audit"
 	"io"
 	"net/http"
 
@@ -362,6 +363,7 @@ func (h *WorkspaceHandler) handleInviteMember(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	audit.Invited(r.Context(), req.Email)
 	// If invitation is nil, it means the user was directly added to the workspace
 	if invitation == nil {
 		writeJSON(w, http.StatusOK, map[string]string{

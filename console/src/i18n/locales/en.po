@@ -15937,3 +15937,51 @@ msgstr "Used by"
 
 msgid "Search by name or subject"
 msgstr "Search by name or subject"
+
+msgid "Last sent"
+msgstr "Last sent"
+
+msgid "Sends per day"
+msgstr "Sends per day"
+
+msgid "Latest sends"
+msgstr "Latest sends"
+
+msgid "Invited {member}"
+msgstr "Invited {member}"
+
+msgid "Viewed {resource}"
+msgstr "Viewed {resource}"
+
+msgid "Created {resource}"
+msgstr "Created {resource}"
+
+msgid "Deleted {resource}"
+msgstr "Deleted {resource}"
+
+msgid "Updated {resource}"
+msgstr "Updated {resource}"
+
+msgid "Ran {operation}"
+msgstr "Ran {operation}"
+
+msgid "Failed to run {operation}"
+msgstr "Failed to run {operation}"
+
+msgid "Search files"
+msgstr "Search files"
+
+msgid "Grid"
+msgstr "Grid"
+
+msgid "Table"
+msgstr "Table"
+
+msgid "Folders"
+msgstr "Folders"
+
+msgid "Files"
+msgstr "Files"
+
+msgid "Deselect"
+msgstr "Deselect"

@@ -2,7 +2,10 @@ package integration
 
 import (
 	"encoding/json"
+	"github.com/Notifuse/notifuse/internal/audit"
 	"io"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/Notifuse/notifuse/config"
@@ -54,6 +57,19 @@ func TestWorkspaceAudit(t *testing.T) {
 	res.Body.Close()
 	require.NotEmpty(t, page.Logs)
 	require.Equal(t, id, page.Logs[0].Request)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/api/workspaces.inviteMember", func(w http.ResponseWriter, r *http.Request) {
+		audit.Bind(r.Context(), u.ID, "user", "Owner", ws.ID)
+		audit.Invited(r.Context(), "member@example.org")
+		w.WriteHeader(http.StatusOK)
+	})
+	audit.Record(db, mux).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/api/workspaces.inviteMember", nil))
+	res, err = client.Get("/api/auditLogs.list", map[string]string{"workspace_id": ws.ID, "action": "workspaces.inviteMember"})
+	require.NoError(t, err)
+	body, err := io.ReadAll(res.Body)
+	res.Body.Close()
+	require.NoError(t, err)
+	require.Contains(t, string(body), `"subject":"member@example.org"`)
 	res, err = client.Get("/api/auditLogs.list", map[string]string{"workspace_id": ws.ID, "from": "2025-01-02T00:00:00Z", "to": "2025-01-01T00:00:00Z"})
 	require.NoError(t, err)
 	res.Body.Close()

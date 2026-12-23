@@ -1,5 +1,7 @@
 package schema
 
+const AuditSubjectDDL = `ALTER TABLE IF EXISTS audit_logs ADD COLUMN IF NOT EXISTS subject text NOT NULL DEFAULT ''`
+
 var AuditSchema = []string{
 	`CREATE TABLE IF NOT EXISTS audit_logs(
  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -13,6 +15,7 @@ var AuditSchema = []string{
  status smallint NOT NULL,
  request_id text NOT NULL
  )`,
+	AuditSubjectDDL,
 	`CREATE INDEX IF NOT EXISTS audit_by_workspace ON audit_logs(workspace_id,workspace_created_at,id DESC)`,
 	`CREATE TABLE IF NOT EXISTS audit_retention(
  workspace_id text NOT NULL,workspace_created_at timestamp NOT NULL, days integer NOT NULL CHECK(days BETWEEN 1 AND 36500),

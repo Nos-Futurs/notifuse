@@ -6,19 +6,21 @@ import {
   Form,
   Grid,
   Input,
+  Tree,
+  Segmented,
+  Pagination,
   Modal,
   Popconfirm,
-  Popover,
   Space,
   Table,
   Tooltip,
-  Typography
+  Typography,
 } from 'antd'
 import {
   ClockCircleOutlined,
   LoadingOutlined,
   CheckCircleOutlined,
-  CloseCircleOutlined
+  CloseCircleOutlined,
 } from '@ant-design/icons'
 import type { FileManagerProps, StorageObject } from './interfaces'
 import { useLingui } from '@lingui/react/macro'
@@ -32,7 +34,7 @@ import {
   Settings,
   RefreshCw,
   Plus,
-  Download
+  Download,
 } from 'lucide-react'
 import { filesize } from 'filesize'
 import { zipSync } from 'fflate'
@@ -87,11 +89,11 @@ interface UploadFileStatus {
 const styles = {
   folderRow: {
     fontWeight: 'bold' as const,
-    cursor: 'pointer'
+    cursor: 'pointer',
   },
   filesContainer: {
     position: 'relative' as const,
-    overflow: 'auto' as const
+    overflow: 'auto' as const,
   },
   marginBottomSmall: { marginBottom: 16 },
   marginBottomLarge: { marginBottom: 24 },
@@ -99,12 +101,17 @@ const styles = {
   pullRight: { float: 'right' as const },
   paddingRightSmall: { paddingRight: 8 },
   textRight: { textAlign: 'right' as const },
-  primary: { color: '#1890ff' } // Default antd primary color - replace with actual color if different
+  primary: { color: '#1890ff' }, // Default antd primary color - replace with actual color if different
 }
 
 export const FileManager = (props: FileManagerProps) => {
   const { t } = useLingui()
   const { message } = App.useApp()
+  const [query, search] = useState('')
+  const [grid, setGrid] = useState(false)
+  const [page, setPage] = useState(1)
+  const [localPreview, inspect] = useState<string>()
+  const show = props.onPreview || inspect
   const [internalPath, setInternalPath] = useState(props.currentPath || '')
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([])
   const [items, setItems] = useState<StorageObject[] | undefined>(undefined)
@@ -140,7 +147,9 @@ export const FileManager = (props: FileManagerProps) => {
 
   const goToPath = useCallback(
     (path: string) => {
-      // reset selection on path change
+      search('')
+      inspect(undefined)
+      setPage(1)
       setSelectedRowKeys([])
       props.onSelect([])
 
@@ -150,7 +159,7 @@ export const FileManager = (props: FileManagerProps) => {
         setInternalPath(path)
       }
     },
-    [isControlledMode, props]
+    [isControlledMode, props],
   )
 
   const fetchObjects = useCallback(() => {
@@ -208,7 +217,7 @@ export const FileManager = (props: FileManagerProps) => {
             name: name,
             path: itemPath,
             is_folder: isFolder,
-            last_modified: new Date(x.last_modified)
+            last_modified: new Date(x.last_modified),
           } as StorageObject
 
           if (!isFolder) {
@@ -222,7 +231,7 @@ export const FileManager = (props: FileManagerProps) => {
               size: x.size as number,
               size_human: filesize(x.size || 0, { round: 0 }),
               content_type: GetContentType(key),
-              url: baseUrl ? `${baseUrl}/${encodedKey}` : encodedKey
+              url: baseUrl ? `${baseUrl}/${encodedKey}` : encodedKey,
             }
           }
 
@@ -271,10 +280,6 @@ export const FileManager = (props: FileManagerProps) => {
       })
   }
 
-  const selectItem = (items: StorageObject[]) => {
-    console.log('selected items', items)
-  }
-
   const toggleSelectionForItem = (item: StorageObject) => {
     // ignore items not accepted
     if (!props.acceptItem(item)) return
@@ -306,7 +311,7 @@ export const FileManager = (props: FileManagerProps) => {
     try {
       const { status } = await api.post<{ status: string }>('/api/files.createFolder', {
         workspace_id: workspaceId,
-        key: currentPath + values.name + '/'
+        key: currentPath + values.name + '/',
       })
       if (status === 'exists') {
         message.error(t`Folder already exists.`)
@@ -323,10 +328,17 @@ export const FileManager = (props: FileManagerProps) => {
     }
   }
 
+  const active = items?.find(
+    (i) => !i.is_folder && i.key === (props.onPreview ? props.previewKey : localPreview),
+  )
+  const folders = useMemo(() => folderIndex(items ?? []), [items])
+  const needle = query.trim().toLowerCase()
   const itemsAtPath = useMemo(() => {
     if (!items) return []
     return items
-      .filter((x) => x.path === currentPath)
+      .filter((x) =>
+        needle ? !x.is_folder && x.key.toLowerCase().includes(needle) : x.path === currentPath,
+      )
       .sort((a, b) => {
         // by folders first, then by last_modified
         if (a.is_folder && !b.is_folder) return -1
@@ -335,7 +347,59 @@ export const FileManager = (props: FileManagerProps) => {
         if (a.last_modified < b.last_modified) return 1
         return 0
       })
-  }, [items, currentPath])
+  }, [items, currentPath, needle])
+  const limit = 48
+  const current = Math.min(page, Math.max(1, Math.ceil(itemsAtPath.length / limit)))
+  const visible = itemsAtPath.slice((current - 1) * limit, current * limit)
+  const preview = active && (
+    <aside
+      aria-label={t`Preview`}
+      style={{
+        padding: 12,
+        border: '1px solid #e6e8ed',
+        borderRadius: 8,
+        overflowWrap: 'anywhere',
+      }}
+    >
+      <Button
+        size="small"
+        type="text"
+        style={{ float: 'right' }}
+        onClick={() => show(undefined)}
+        aria-label={t`Close`}
+      >
+        ×
+      </Button>
+      <strong>{active.name}</strong>
+      <Thumbnail key={active.key} item={active} height={180} />
+      <div>{active.file_info.size_human}</div>
+      <div className="text-xs text-gray-500 mb-3">{active.path}</div>
+      <Space wrap>
+        <Button
+          size="small"
+          href={active.file_info.url}
+          target="_blank"
+          rel="noreferrer"
+        >{t`Open in a window`}</Button>
+        {props.withSelection && props.acceptItem(active) && (
+          <Button size="small" type="primary" onClick={() => toggleSelectionForItem(active)}>
+            {props.multiple && selectedRowKeys.includes(active.key) ? t`Deselect` : t`Select`}
+          </Button>
+        )}
+      </Space>
+    </aside>
+  )
+  const tree = (
+    <Tree
+      virtual
+      height={350}
+      blockNode
+      selectedKeys={[currentPath]}
+      treeData={[{ key: '', title: t`Files` + ' · ' + folders.total, children: folders.nodes }]}
+      defaultExpandedKeys={['']}
+      onSelect={(_, info) => goToPath(String(info.node.key))}
+    />
+  )
 
   const startUpload = async (files: File[]) => {
     if (files.length === 0 || isReadOnly) return
@@ -343,7 +407,7 @@ export const FileManager = (props: FileManagerProps) => {
     // Initialize status list with all files as pending
     const initialStatuses: UploadFileStatus[] = files.map((file) => ({
       file,
-      status: 'pending'
+      status: 'pending',
     }))
     setUploadFileStatuses(initialStatuses)
     setIsUploading(true)
@@ -358,7 +422,7 @@ export const FileManager = (props: FileManagerProps) => {
 
       // Update current file to 'uploading'
       setUploadFileStatuses((prev) =>
-        prev.map((item, idx) => (idx === i ? { ...item, status: 'uploading' } : item))
+        prev.map((item, idx) => (idx === i ? { ...item, status: 'uploading' } : item)),
       )
 
       try {
@@ -366,12 +430,12 @@ export const FileManager = (props: FileManagerProps) => {
           workspaceId,
           currentPath + sanitizeFilename(file.name),
           file,
-          abortControllerRef.current?.signal
+          abortControllerRef.current?.signal,
         )
 
         // Mark as done
         setUploadFileStatuses((prev) =>
-          prev.map((item, idx) => (idx === i ? { ...item, status: 'done' } : item))
+          prev.map((item, idx) => (idx === i ? { ...item, status: 'done' } : item)),
         )
       } catch (error) {
         if ((error as Error).name === 'AbortError') {
@@ -380,8 +444,8 @@ export const FileManager = (props: FileManagerProps) => {
         // Mark as failed
         setUploadFileStatuses((prev) =>
           prev.map((item, idx) =>
-            idx === i ? { ...item, status: 'failed', error: String(error) } : item
-          )
+            idx === i ? { ...item, status: 'failed', error: String(error) } : item,
+          ),
         )
       }
     }
@@ -576,7 +640,7 @@ export const FileManager = (props: FileManagerProps) => {
                       okText={t`Delete folder`}
                       cancelText={t`Cancel`}
                       okButtonProps={{
-                        danger: true
+                        danger: true,
                       }}
                     >
                       <Button
@@ -711,234 +775,323 @@ export const FileManager = (props: FileManagerProps) => {
             </Space>
           </div>
 
-          {/* Table container with drag and drop */}
-          <div
-            style={{ position: 'relative', flex: 1 }}
-            onDragEnter={handleDragEnter}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-          >
-            <Table
-              dataSource={itemsAtPath}
-              loading={isLoading}
-              pagination={false}
-              size={narrow ? 'small' : 'middle'}
-              rowKey="key"
-              locale={{ emptyText: t`Folder is empty` }}
-              scroll={{ y: props.height ? props.height - 100 : undefined }}
-              rowClassName={(record: StorageObject) => {
-                return record.is_folder ? 'folder-row' : ''
+          <div className="flex flex-wrap gap-2 my-3">
+            <Input
+              allowClear
+              style={{ maxWidth: 300 }}
+              placeholder={t`Search files`}
+              value={query}
+              onChange={(e) => {
+                search(e.target.value)
+                setPage(1)
+                setSelectedRowKeys([])
+                props.onSelect([])
               }}
-              onRow={(record: StorageObject) => {
-                return {
-                  onClick: () => {
-                    if (record.is_folder) {
-                      goToPath(record.key)
-                    }
-                  },
-                  style: record.is_folder ? styles.folderRow : undefined
-                }
-              }}
-              rowSelection={
-                props.withSelection
-                  ? {
-                      type: props.multiple ? 'checkbox' : 'radio',
-                      selectedRowKeys: selectedRowKeys,
-                      onChange: (selectedRowKeys: React.Key[], selectedRows: StorageObject[]) => {
-                        setSelectedRowKeys(selectedRowKeys)
-                        selectItem(selectedRows)
-                      },
-                      getCheckboxProps: (record: StorageObject) => ({
-                        disabled: record.is_folder || !props.acceptItem(record as StorageObject)
-                      })
-                    }
-                  : undefined
-              }
-              columns={[
-                {
-                  title: '',
-                  key: 'preview',
-                  responsive: ['md'],
-                  render: (item: StorageObject) => {
-                    if (item.is_folder) {
-                      return (
-                        <div>
-                          <Folder size={16} style={styles.primary} />
-                        </div>
-                      )
-                    }
-                    return (
-                      <div>
-                        {item.file_info.content_type.includes('image') && (
-                          <Popover
-                            placement="right"
-                            content={
-                              <img src={item.file_info.url} alt="" style={{ maxHeight: '400px' }} />
-                            }
-                          >
-                            <img
-                              src={item.file_info.url}
-                              alt=""
-                              height="30"
-                              style={{ maxWidth: '100px', maxHeight: '100px' }}
-                            />
-                          </Popover>
-                        )}
-                      </div>
-                    )
-                  }
-                },
-                {
-                  title: t`Name`,
-                  key: 'name',
-                  render: (item: StorageObject) => {
-                    return (
-                      <div style={{ overflowWrap: 'anywhere' }}>
-                        {narrow && item.is_folder && <Folder size={14} className="inline mr-1" />}
-                        {item.name}
-                      </div>
-                    )
-                  }
-                },
-                {
-                  title: t`Size`,
-                  key: 'size',
-                  responsive: ['md'],
-                  render: (item: StorageObject) => {
-                    return <div>{item.is_folder ? '-' : item.file_info.size_human}</div>
-                  }
-                },
-                {
-                  title: t`Last modified`,
-                  key: 'lastModified',
-                  responsive: ['md'],
-                  render: (item: StorageObject) => {
-                    return (
-                      <Tooltip title={dayjs(item.last_modified).format('llll')}>
-                        <div>{dayjs(item.last_modified).format('ll')}</div>
-                      </Tooltip>
-                    )
-                  }
-                },
-                {
-                  title: '',
-                  key: 'actions',
-                  align: 'right',
-                  width: narrow ? 150 : 300,
-                  render: (item: StorageObject) => {
-                    if (item.is_folder) return
-                    return (
-                      <Space wrap size={narrow ? 2 : 8}>
-                        <Tooltip title={t`Copy URL`}>
-                          <Button
-                            type="text"
-                            size="small"
-                            onClick={() => {
-                              navigator.clipboard.writeText(item.file_info.url)
-                              message.success(t`URL copied to clipboard.`)
-                            }}
-                          >
-                            <Copy size={16} />
-                          </Button>
-                        </Tooltip>
-                        <Tooltip title={t`Open in a window`}>
-                          <a href={item.file_info.url} target="_blank" rel="noreferrer">
-                            <Button type="text" size="small">
-                              <ExternalLink size={16} />
-                            </Button>
-                          </a>
-                        </Tooltip>
-                        <Tooltip title={t`Download file`}>
-                          <Button
-                            type="text"
-                            size="small"
-                            onClick={async (e) => {
-                              e.stopPropagation()
-                              try {
-                                const response = await fetch(item.file_info.url)
-                                const blob = await response.blob()
-                                const url = URL.createObjectURL(blob)
-                                const link = document.createElement('a')
-                                link.href = url
-                                link.download = item.name
-                                document.body.appendChild(link)
-                                link.click()
-                                document.body.removeChild(link)
-                                URL.revokeObjectURL(url)
-                              } catch (error) {
-                                console.error('Download failed:', error)
-                                message.error(t`Failed to download file`)
-                              }
-                            }}
-                          >
-                            <Download size={16} />
-                          </Button>
-                        </Tooltip>
-                        {!isReadOnly && (
-                          <Popconfirm
-                            title={t`Do you want to permanently delete this file from your storage?`}
-                            onConfirm={() => deleteObject(item.key, false)}
-                            placement="topRight"
-                            okText={t`Delete`}
-                            cancelText={t`Cancel`}
-                            okButtonProps={{
-                              danger: true
-                            }}
-                          >
-                            <Button aria-label={t`Delete`} type="text" size="small">
-                              <Trash2 size={16} />
-                            </Button>
-                          </Popconfirm>
-                        )}
-                        {isReadOnly && (
-                          <Tooltip title={t`Delete file (Read-only mode)`}>
-                            <Button type="text" size="small" disabled>
-                              <Trash2 size={16} />
-                            </Button>
-                          </Tooltip>
-                        )}
-                        {props.withSelection && !props.multiple && props.acceptItem(item) && (
-                          <Button
-                            type="primary"
-                            size="small"
-                            style={{ marginRight: narrow ? 0 : 16 }}
-                            onClick={() => toggleSelectionForItem(item)}
-                          >
-                            {t`Select`}
-                          </Button>
-                        )}
-                      </Space>
-                    )
-                  }
-                }
-              ]}
             />
-
-            {/* Drag visual feedback overlay */}
-            {isDragging && (
+            <Segmented
+              value={grid ? 'grid' : 'table'}
+              options={[
+                { label: t`Table`, value: 'table' },
+                { label: t`Grid`, value: 'grid' },
+              ]}
+              onChange={(v) => setGrid(v === 'grid')}
+            />
+          </div>
+          {narrow && (
+            <details className="mb-2">
+              <summary>{t`Folders`}</summary>
+              {tree}
+            </details>
+          )}
+          {narrow && preview}
+          <div
+            style={{
+              display: 'grid',
+              gap: 12,
+              gridTemplateColumns: narrow
+                ? 'minmax(0,1fr)'
+                : 'minmax(125px,18%) minmax(0,1fr)' + (active ? ' minmax(165px,23%)' : ''),
+            }}
+          >
+            {!narrow && <div style={{ overflow: 'auto' }}>{tree}</div>}
+            <div style={{ minWidth: 0 }}>
+              {itemsAtPath.length > limit && (
+                <Pagination
+                  simple
+                  current={current}
+                  total={itemsAtPath.length}
+                  pageSize={limit}
+                  showSizeChanger={false}
+                  onChange={setPage}
+                />
+              )}
+              {/* Table container with drag and drop */}
               <div
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  backgroundColor: 'rgba(24, 144, 255, 0.1)',
-                  border: '2px dashed #1890ff',
-                  borderRadius: 8,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  zIndex: 999,
-                  pointerEvents: 'none'
-                }}
+                style={{ position: 'relative', flex: 1 }}
+                onDragEnter={handleDragEnter}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
               >
-                <Typography.Text style={{ fontSize: 18, color: '#1890ff' }}>
-                  {t`Drop files here to upload`}
-                </Typography.Text>
+                {grid && visible.length ? (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill,minmax(124px,1fr))',
+                      gap: 8,
+                    }}
+                  >
+                    {visible.map((item) => (
+                      <button
+                        type="button"
+                        className="rounded-lg border border-gray-200 text-left p-2 hover:bg-gray-50"
+                        style={{ overflowWrap: 'anywhere' }}
+                        key={item.key}
+                        onClick={() => (item.is_folder ? goToPath(item.key) : show(item.key))}
+                      >
+                        {item.is_folder ? (
+                          <Folder size={28} />
+                        ) : (
+                          <Thumbnail item={item} height={92} />
+                        )}
+                        <div className="font-medium">{item.name}</div>
+                        <small>
+                          {item.is_folder
+                            ? folders.counts.get(item.key)
+                            : item.file_info.size_human}
+                        </small>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <Table
+                    dataSource={visible}
+                    loading={isLoading}
+                    pagination={false}
+                    size={narrow ? 'small' : 'middle'}
+                    rowKey="key"
+                    locale={{ emptyText: t`Folder is empty` }}
+                    scroll={{
+                      x: narrow ? undefined : 690,
+                      y: props.height ? props.height - 100 : undefined,
+                    }}
+                    rowClassName={(record: StorageObject) => {
+                      return record.is_folder ? 'folder-row' : ''
+                    }}
+                    onRow={(record: StorageObject) => {
+                      return {
+                        onClick: () => {
+                          if (record.is_folder) {
+                            goToPath(record.key)
+                          }
+                        },
+                        style: record.is_folder ? styles.folderRow : undefined,
+                      }
+                    }}
+                    rowSelection={
+                      props.withSelection
+                        ? {
+                            preserveSelectedRowKeys: true,
+                            type: props.multiple ? 'checkbox' : 'radio',
+                            selectedRowKeys: selectedRowKeys,
+                            onChange: (
+                              selectedRowKeys: React.Key[],
+                              selectedRows: StorageObject[],
+                            ) => {
+                              setSelectedRowKeys(selectedRowKeys)
+                              if (selectedRows.length)
+                                show(selectedRows[selectedRows.length - 1].key)
+                              if (props.multiple) props.onSelect(selectedRows)
+                            },
+                            getCheckboxProps: (record: StorageObject) => ({
+                              disabled:
+                                record.is_folder || !props.acceptItem(record as StorageObject),
+                            }),
+                          }
+                        : undefined
+                    }
+                    columns={[
+                      {
+                        title: '',
+                        key: 'preview',
+                        responsive: ['md'],
+                        render: (item: StorageObject) => {
+                          if (item.is_folder) {
+                            return (
+                              <div>
+                                <Folder size={16} style={styles.primary} />
+                              </div>
+                            )
+                          }
+                          return <Thumbnail item={item} height={44} />
+                        },
+                      },
+                      {
+                        title: t`Name`,
+                        key: 'name',
+                        render: (item: StorageObject) => {
+                          return (
+                            <div style={{ overflowWrap: 'anywhere' }}>
+                              {narrow && item.is_folder && (
+                                <Folder size={14} className="inline mr-1" />
+                              )}
+                              <button
+                                type="button"
+                                className="text-left hover:underline"
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  item.is_folder ? goToPath(item.key) : show(item.key)
+                                }}
+                              >
+                                {item.name}
+                              </button>
+                              {needle && <div className="text-xs text-gray-500">{item.path}</div>}
+                            </div>
+                          )
+                        },
+                      },
+                      {
+                        title: t`Size`,
+                        key: 'size',
+                        responsive: ['md'],
+                        render: (item: StorageObject) => {
+                          return <div>{item.is_folder ? '-' : item.file_info.size_human}</div>
+                        },
+                      },
+                      {
+                        title: t`Last modified`,
+                        key: 'lastModified',
+                        responsive: ['md'],
+                        render: (item: StorageObject) => {
+                          return (
+                            <Tooltip title={dayjs(item.last_modified).format('llll')}>
+                              <div>{dayjs(item.last_modified).format('ll')}</div>
+                            </Tooltip>
+                          )
+                        },
+                      },
+                      {
+                        title: '',
+                        key: 'actions',
+                        align: 'right',
+                        width: narrow ? 128 : 190,
+                        render: (item: StorageObject) => {
+                          if (item.is_folder) return
+                          return (
+                            <Space wrap size={narrow ? 2 : 8}>
+                              <Tooltip title={t`Copy URL`}>
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(item.file_info.url)
+                                    message.success(t`URL copied to clipboard.`)
+                                  }}
+                                >
+                                  <Copy size={16} />
+                                </Button>
+                              </Tooltip>
+                              <Tooltip title={t`Open in a window`}>
+                                <a href={item.file_info.url} target="_blank" rel="noreferrer">
+                                  <Button type="text" size="small">
+                                    <ExternalLink size={16} />
+                                  </Button>
+                                </a>
+                              </Tooltip>
+                              <Tooltip title={t`Download file`}>
+                                <Button
+                                  type="text"
+                                  size="small"
+                                  onClick={async (e) => {
+                                    e.stopPropagation()
+                                    try {
+                                      const response = await fetch(item.file_info.url)
+                                      const blob = await response.blob()
+                                      const url = URL.createObjectURL(blob)
+                                      const link = document.createElement('a')
+                                      link.href = url
+                                      link.download = item.name
+                                      document.body.appendChild(link)
+                                      link.click()
+                                      document.body.removeChild(link)
+                                      URL.revokeObjectURL(url)
+                                    } catch (error) {
+                                      console.error('Download failed:', error)
+                                      message.error(t`Failed to download file`)
+                                    }
+                                  }}
+                                >
+                                  <Download size={16} />
+                                </Button>
+                              </Tooltip>
+                              {!isReadOnly && (
+                                <Popconfirm
+                                  title={t`Do you want to permanently delete this file from your storage?`}
+                                  onConfirm={() => deleteObject(item.key, false)}
+                                  placement="topRight"
+                                  okText={t`Delete`}
+                                  cancelText={t`Cancel`}
+                                  okButtonProps={{
+                                    danger: true,
+                                  }}
+                                >
+                                  <Button aria-label={t`Delete`} type="text" size="small">
+                                    <Trash2 size={16} />
+                                  </Button>
+                                </Popconfirm>
+                              )}
+                              {isReadOnly && (
+                                <Tooltip title={t`Delete file (Read-only mode)`}>
+                                  <Button type="text" size="small" disabled>
+                                    <Trash2 size={16} />
+                                  </Button>
+                                </Tooltip>
+                              )}
+                              {props.withSelection && !props.multiple && props.acceptItem(item) && (
+                                <Button
+                                  type="primary"
+                                  size="small"
+                                  style={{ marginRight: narrow ? 0 : 16 }}
+                                  onClick={() => toggleSelectionForItem(item)}
+                                >
+                                  {t`Select`}
+                                </Button>
+                              )}
+                            </Space>
+                          )
+                        },
+                      },
+                    ]}
+                  />
+                )}
+
+                {/* Drag visual feedback overlay */}
+                {isDragging && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      backgroundColor: 'rgba(24, 144, 255, 0.1)',
+                      border: '2px dashed #1890ff',
+                      borderRadius: 8,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      zIndex: 999,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    <Typography.Text style={{ fontSize: 18, color: '#1890ff' }}>
+                      {t`Drop files here to upload`}
+                    </Typography.Text>
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+            {!narrow && preview}
           </div>
         </>
       )}
@@ -959,7 +1112,7 @@ export const FileManager = (props: FileManagerProps) => {
               disabled={isReadOnly}
             >
               {t`Create`}
-            </Button>
+            </Button>,
           ]}
         >
           <Form form={form}>
@@ -975,13 +1128,13 @@ export const FileManager = (props: FileManagerProps) => {
                     // alphanumeric, lowercase, underscore, dash
                     if (!/^[a-z0-9_-]+$/.test(value)) {
                       callback(
-                        t`Only lowercase alphanumeric characters, underscore, and dash are allowed.`
+                        t`Only lowercase alphanumeric characters, underscore, and dash are allowed.`,
                       )
                       return
                     }
                     callback()
-                  }
-                }
+                  },
+                },
               ]}
             >
               <Input
@@ -1011,7 +1164,7 @@ export const FileManager = (props: FileManagerProps) => {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            zIndex: 1000
+            zIndex: 1000,
           }}
         >
           <Typography.Title level={4} style={{ marginBottom: 16 }}>
@@ -1023,7 +1176,7 @@ export const FileManager = (props: FileManagerProps) => {
               maxHeight: 300,
               overflowY: 'auto',
               width: '80%',
-              maxWidth: 400
+              maxWidth: 400,
             }}
           >
             {uploadFileStatuses.map((item, index) => (
@@ -1033,7 +1186,7 @@ export const FileManager = (props: FileManagerProps) => {
                   display: 'flex',
                   alignItems: 'center',
                   padding: '8px 0',
-                  borderBottom: '1px solid #f0f0f0'
+                  borderBottom: '1px solid #f0f0f0',
                 }}
               >
                 {item.status === 'pending' && <ClockCircleOutlined style={{ color: '#999' }} />}
@@ -1046,7 +1199,7 @@ export const FileManager = (props: FileManagerProps) => {
                     flex: 1,
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   {item.file.name}
@@ -1065,4 +1218,51 @@ export const FileManager = (props: FileManagerProps) => {
       )}
     </div>
   )
+}
+
+function Thumbnail({ item, height }: { item: StorageObject; height: number }) {
+  const [dimensions, set] = useState('')
+  if (!item.file_info.content_type.startsWith('image/'))
+    return <small>{item.file_info.content_type}</small>
+  return (
+    <div>
+      <img
+        loading="lazy"
+        alt=""
+        style={{ height, width: '100%', objectFit: 'contain' }}
+        src={item.file_info.url}
+        onLoad={(e) => set(e.currentTarget.naturalWidth + ' × ' + e.currentTarget.naturalHeight)}
+      />
+      <small>{dimensions}</small>
+    </div>
+  )
+}
+
+type FolderNode = { key: string; title: string; children: FolderNode[] }
+function folderIndex(items: StorageObject[]) {
+  const counts = new Map<string, number>()
+  const byKey = new Map<string, FolderNode>()
+  const nodes: FolderNode[] = []
+  let total = 0
+  for (const item of items) {
+    if (item.is_folder) {
+      byKey.set(item.key, { key: item.key, title: item.name, children: [] })
+      continue
+    }
+    total++
+    let end = item.key.indexOf('/')
+    while (end > 0) {
+      const prefix = item.key.slice(0, end + 1)
+      counts.set(prefix, (counts.get(prefix) ?? 0) + 1)
+      end = item.key.indexOf('/', end + 1)
+    }
+  }
+  for (const item of items) {
+    if (!item.is_folder) continue
+    const node = byKey.get(item.key)!
+    node.title += ' · ' + (counts.get(item.key) ?? 0)
+    const siblings = byKey.get(item.path)?.children ?? nodes
+    siblings.push(node)
+  }
+  return { nodes, counts, total }
 }
