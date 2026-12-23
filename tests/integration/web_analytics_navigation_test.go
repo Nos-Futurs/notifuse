@@ -123,6 +123,20 @@ func TestWebAnalyticsNavigationTimeline(t *testing.T) {
 		return n
 	}
 
+	t.Run("a late arrival in another tab corrects the entry on both pages", func(t *testing.T) {
+		const email = "late-tab@example.org"
+		sessionID := waUUIDv7At(now.Add(-9*time.Minute), 0xFA)
+		beat(t, workspace.ID, sessionID, email, 2, 1, []map[string]interface{}{pageview("/second", 1, 5*time.Minute, 4*time.Minute, 15)})
+		beat(t, workspace.ID, sessionID, email, 1, 1, []map[string]interface{}{pageview("/first", 1, 8*time.Minute, 6*time.Minute, 30)})
+		var entries string
+		require.NoError(t, wsDB.QueryRow("SELECT string_agg(changes->'entry_type'->>'new', ',' ORDER BY created_at) FROM contact_timeline WHERE email=$1 AND kind='web.pageview'", email).Scan(&entries))
+		require.Equal(t, "landing,navigation", entries)
+		_, err := wsDB.Exec("UPDATE web_pages SET entry_type='landing' WHERE session_id=$1", sessionID)
+		require.NoError(t, err)
+		expr := domain.WebAnalyticsSchemas(nil, "UTC")["web_pages"].Dimensions["page_entry_type"].SQL
+		require.NoError(t, wsDB.QueryRow("SELECT string_agg(("+expr+"), ',' ORDER BY entered_at) FROM web_pages WHERE session_id=$1", sessionID).Scan(&entries))
+		require.Equal(t, "landing,navigation", entries)
+	})
 	t.Run("an identified visit lands one row per pageview and one per session", func(t *testing.T) {
 		const email = "reader@example.com"
 		sessionID := waUUIDv7At(now.Add(-9*time.Minute), 0xB1)

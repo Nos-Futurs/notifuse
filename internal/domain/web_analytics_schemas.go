@@ -194,7 +194,7 @@ func WebAnalyticsSchemas(settings *WebAnalyticsSettings, timezone string) map[st
 				"page_number":     {Type: "number", Title: "Page Number", SQL: "page_number"},
 				"is_landing_page": {Type: "string", Title: "Is Landing Page", SQL: "(is_landing::text)"},
 				"is_exit_page":    {Type: "string", Title: "Is Exit Page", SQL: "(is_exit::text)"},
-				"page_entry_type": {Type: "string", Title: "Entry Type", SQL: "entry_type"},
+				"page_entry_type": {Type: "string", Title: "Entry Type", SQL: "CASE WHEN is_landing THEN 'landing' ELSE 'navigation' END"},
 				"contact_email":   {Type: "string", Title: "Contact Email", SQL: "COALESCE(contact_email, '')"},
 			},
 		},

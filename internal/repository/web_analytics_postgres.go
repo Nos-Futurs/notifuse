@@ -279,6 +279,8 @@ WHERE s.session_date = $1 AND s.id = agg.session_id`
 const webPageEntryExitRollup = `
 UPDATE web_pages p SET
 	is_landing = (p.tab_id = agg.first_tab AND p.page_number = agg.first_page),
+ entry_type = CASE WHEN (p.tab_id, p.page_number) = (agg.first_tab, agg.first_page)
+                    THEN 'landing' ELSE 'navigation' END,
 	is_exit = (p.tab_id = agg.last_tab AND p.page_number = agg.last_page)
 FROM (
 	SELECT session_id,

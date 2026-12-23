@@ -230,7 +230,7 @@ export const DIMENSION_EXAMPLES: Record<string, string[]> = {
   landing_path: ['/pricing', '/blog/getting-started'],
   exit_path: ['/checkout', '/pricing'],
   page_path: ['/pricing', '/docs/install'],
-  page_entry_type: ['navigation', 'spa'],
+  page_entry_type: ['landing', 'navigation'],
   device: ['desktop', 'mobile'],
   browser: ['Chrome', 'Safari'],
   browser_type: ['browser', 'in-app'],
