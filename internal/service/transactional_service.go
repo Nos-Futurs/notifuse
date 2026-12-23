@@ -17,7 +17,12 @@ import (
 )
 
 // TransactionalNotificationService provides operations for managing and sending transactional notifications
+func (s *TransactionalNotificationService) SetTestLists(lists domain.ListRepository) {
+	s.testLists = lists
+}
+
 type TransactionalNotificationService struct {
+	testLists          domain.ListRepository
 	transactionalRepo  domain.TransactionalNotificationRepository
 	messageHistoryRepo domain.MessageHistoryRepository
 	templateService    domain.TemplateService
@@ -210,18 +215,18 @@ func (s *TransactionalNotificationService) UpdateNotification(
 	if isIntegrationManaged {
 		// Prevent updating name and channels for integration-managed notifications
 		if params.Name != "" && params.Name != notification.Name {
-			err := domain.Conflict(fmt.Sprintf("cannot update name of integration-managed notification: notification is managed by integration %s", *notification.IntegrationID))
+			err := domain.ManagedResource(fmt.Sprintf("cannot update name of integration-managed notification: notification is managed by integration %s", *notification.IntegrationID))
 			tracing.MarkSpanError(ctx, err)
 			return nil, err
 		}
 		if params.Channels != nil {
-			err := domain.Conflict(fmt.Sprintf("cannot update channels of integration-managed notification: notification is managed by integration %s", *notification.IntegrationID))
+			err := domain.ManagedResource(fmt.Sprintf("cannot update channels of integration-managed notification: notification is managed by integration %s", *notification.IntegrationID))
 			tracing.MarkSpanError(ctx, err)
 			return nil, err
 		}
 
 		// Allow updates to description and tracking_settings
-		if params.Description != "" {
+		if params.DescriptionSpecified() {
 			notification.Description = params.Description
 		}
 	} else {
@@ -229,7 +234,7 @@ func (s *TransactionalNotificationService) UpdateNotification(
 		if params.Name != "" {
 			notification.Name = params.Name
 		}
-		if params.Description != "" {
+		if params.DescriptionSpecified() {
 			notification.Description = params.Description
 		}
 		// Validate the updated templates exist
@@ -477,7 +482,7 @@ func (s *TransactionalNotificationService) DeleteNotification(
 
 	// Prevent deletion of integration-managed notifications
 	if notification.IntegrationID != nil && *notification.IntegrationID != "" {
-		err := domain.Conflict(fmt.Sprintf("cannot delete integration-managed notification: notification is managed by integration %s", *notification.IntegrationID))
+		err := domain.ManagedResource(fmt.Sprintf("cannot delete integration-managed notification: notification is managed by integration %s", *notification.IntegrationID))
 		tracing.MarkSpanError(ctx, err)
 		return err
 	}
@@ -579,6 +584,15 @@ func (s *TransactionalNotificationService) SendNotification(
 		return "", fmt.Errorf("failed to get workspace: %w", err)
 	}
 
+	if params.EmailOptions.SenderID != "" {
+		provider, providerErr := workspace.GetEmailProvider(false)
+		if providerErr != nil {
+			return "", domain.ErrSenderUnavailable
+		}
+		if _, e := provider.SenderFor(params.EmailOptions.SenderID, ""); e != nil {
+			return "", e
+		}
+	}
 	// Get the notification
 	notification, err := s.transactionalRepo.Get(ctx, workspaceID, params.ID)
 	if err != nil {
@@ -886,7 +900,10 @@ func (s *TransactionalNotificationService) TestTemplate(ctx context.Context, wor
 	}
 
 	// Find the emailSender
-	emailSender := emailProvider.GetSender(senderID)
+	emailSender, choiceErr := emailProvider.SenderFor(senderID, "")
+	if choiceErr != nil {
+		return choiceErr
+	}
 
 	if emailSender == nil {
 		return fmt.Errorf("sender not found: %s", senderID)
@@ -894,8 +911,31 @@ func (s *TransactionalNotificationService) TestTemplate(ctx context.Context, wor
 
 	// upsert the contact — system-scoped for the same reason as SendNotification, so
 	// transactional:write alone is enough to send a test
+	var listID *string
+	var listName string
+	recipientEmail = strings.ToLower(strings.TrimSpace(recipientEmail))
+	if emailOptions.TestListID != "" {
+		if !userWorkspace.HasPermission(domain.PermissionResourceLists, domain.PermissionTypeRead) {
+			return domain.NewPermissionError(domain.PermissionResourceLists, domain.PermissionTypeRead, "Reading a list is required to send a test with that list")
+		}
+		if s.testLists == nil {
+			return errors.New("list repository unavailable")
+		}
+		list, readErr := s.testLists.GetListByID(ctx, workspaceID, emailOptions.TestListID)
+		var missing *domain.ErrListNotFound
+		if errors.As(readErr, &missing) {
+			return domain.MissingResource("List not found")
+		}
+		if readErr != nil {
+			return readErr
+		}
+		if list == nil || list.DeletedAt != nil {
+			return domain.MissingResource("List not found")
+		}
+		listID = &list.ID
+		listName = list.Name
+	}
 	contactCtx := context.WithValue(ctx, domain.SystemCallKey, true)
-
 	contactOperation := s.contactService.UpsertContact(contactCtx, workspaceID, &domain.Contact{
 		Email: recipientEmail,
 	})
@@ -915,8 +955,8 @@ func (s *TransactionalNotificationService) TestTemplate(ctx context.Context, wor
 
 	contactWithList := domain.ContactWithList{
 		Contact:  contact,
-		ListID:   "foo",
-		ListName: "bar",
+		ListID:   emailOptions.TestListID,
+		ListName: listName,
 	}
 
 	// Use fixed messageID for testing
@@ -995,6 +1035,10 @@ func (s *TransactionalNotificationService) TestTemplate(ctx context.Context, wor
 		processedSubject = overrideSubject
 	}
 
+	emailOptions.ListUnsubscribeURL = ""
+	if listID != nil && !emailOptions.OmitListHeader {
+		emailOptions.ListUnsubscribeURL, _ = messageData["oneclick_unsubscribe_url"].(string)
+	}
 	// Fall back to the template's reply-to; an explicit one still wins
 	if emailOptions.ReplyTo == "" && emailContent.ReplyTo != "" {
 		emailOptions.ReplyTo = emailContent.ReplyTo
@@ -1032,6 +1076,8 @@ func (s *TransactionalNotificationService) TestTemplate(ctx context.Context, wor
 		ID:              messageID,
 		ExternalID:      nil, // No external ID for test messages
 		ContactEmail:    recipientEmail,
+		ListID:          listID,
+		Tracking:        domain.Coverage(compileReq.TrackingSettings),
 		TemplateID:      templateID,
 		TemplateVersion: template.Version,
 		Channel:         "email",

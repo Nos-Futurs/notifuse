@@ -26,6 +26,12 @@ import {
 const { Sider, Content } = Layout
 
 export function WorkspaceSettingsPage() {
+  const { workspaceId } = useParams({ from: '/console/workspace/$workspaceId/settings/$section' })
+  const { user } = useAuth()
+  return <WorkspaceSettings key={JSON.stringify([workspaceId,user?.id])} />
+}
+
+function WorkspaceSettings() {
   const { t } = useLingui()
   const compact = Grid.useBreakpoint().md === false
   const { workspaceId, section } = useParams({

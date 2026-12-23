@@ -35,6 +35,7 @@ export interface Attachment {
 }
 
 export interface EmailOptions {
+  sender_id?: string
   from_name?: string
   subject?: string
   subject_preview?: string
@@ -182,7 +183,9 @@ export const transactionalNotificationsApi = {
     senderId: string,
     recipientEmail: string,
     language?: string,
-    email_options?: EmailOptions
+    email_options?: EmailOptions,
+    listId?: string,
+    omitHeader?: boolean
   ): Promise<TestTemplateResponse> => {
     const request: TestTemplateRequest = {
       workspace_id: workspaceId,
@@ -190,6 +193,8 @@ export const transactionalNotificationsApi = {
       integration_id: integrationId,
       sender_id: senderId,
       recipient_email: recipientEmail,
+      list_id: listId || undefined,
+      omit_list_unsubscribe_header: listId && omitHeader ? true : undefined,
       language: language || undefined,
       email_options: email_options
     }

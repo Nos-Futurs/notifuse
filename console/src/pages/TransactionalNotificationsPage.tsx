@@ -124,6 +124,7 @@ const TransactionalNotificationCard: React.FC<{
   const integration = workspace.integrations?.find((i) => i.id === notification.integration_id)
   const canDelete = permissions?.transactional?.write && !notification.integration_id
   const canWrite = permissions?.transactional?.write
+  const canEdit = canWrite && (permissions?.templates?.read || !!notification.integration_id)
 
   return (
     <Card
@@ -154,24 +155,24 @@ const TransactionalNotificationCard: React.FC<{
             </Popconfirm>
           )}
           {canWrite && (
-            <Tooltip title={t`Edit`}>
+            <Tooltip title={canEdit?t`Edit`:t`Templates read required`}>
               <span>
                 <UpsertTransactionalNotificationDrawer
                   workspace={workspace}
                   notification={notification}
                   buttonContent={<FontAwesomeIcon icon={faPenToSquare} style={{ opacity: 0.7 }} />}
-                  buttonProps={{ type: 'text', size: 'small' }}
+                  buttonProps={{ type: 'text', size: 'small', disabled: !canEdit }}
                 />
               </span>
             </Tooltip>
           )}
-          {notification.channels?.email?.template_id && (
+          {permissions?.templates?.read && notification.channels?.email?.template_id && (
             <TemplatePreview
               templateId={notification.channels.email.template_id}
               workspace={workspace}
             />
           )}
-          {canWrite && (
+          {canWrite && permissions?.templates?.read && (
             <Tooltip title={t`Test`}>
               <Button type="text" size="small" onClick={() => onTest(notification)}>
                 <FontAwesomeIcon icon={faPaperPlane} style={{ opacity: 0.7 }} />
@@ -398,6 +399,7 @@ export function TransactionalNotificationsPage() {
               title={
                 !permissions?.transactional?.write
                   ? t`You don't have write permission for transactional notifications`
+                  : !permissions?.templates?.read ? t`Templates read required`
                   : undefined
               }
             >
@@ -407,7 +409,7 @@ export function TransactionalNotificationsPage() {
                   buttonContent={t`Create Notification`}
                   buttonProps={{
                     type: 'primary',
-                    disabled: !permissions?.transactional?.write
+                    disabled: !permissions?.transactional?.write || !permissions?.templates?.read
                   }}
                 />
               </div>
@@ -450,6 +452,7 @@ export function TransactionalNotificationsPage() {
                 title={
                   !permissions?.transactional?.write
                     ? t`You don't have write permission for transactional notifications`
+                  : !permissions?.templates?.read ? t`Templates read required`
                     : undefined
                 }
               >
@@ -459,7 +462,7 @@ export function TransactionalNotificationsPage() {
                     buttonContent={t`Create Notification`}
                     buttonProps={{
                       type: 'primary',
-                      disabled: !permissions?.transactional?.write
+                      disabled: !permissions?.transactional?.write || !permissions?.templates?.read
                     }}
                   />
                 </div>
@@ -492,7 +495,8 @@ export function TransactionalNotificationsPage() {
             updated_at: ''
           }}
           workspace={currentWorkspace || null}
-          withCCAndBCC={true}
+          canReadLists={permissions?.lists?.read}
+          withCCAndBCC={permissions?.contacts?.read}
         />
       )}
     </div>

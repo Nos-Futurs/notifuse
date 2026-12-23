@@ -362,6 +362,18 @@ export const PERMISSION_DESCRIPTORS: Record<
     read: {
       endpoints: [
         {
+          endpoint: "/api/transactional.testTemplate",
+          action: msg`Requires Templates read and Transactional write`,
+        },
+        {
+          endpoint: "/api/transactional.create",
+          action: msg`Requires Templates read and Transactional write`,
+        },
+        {
+          endpoint: "/api/transactional.update",
+          action: msg`Requires Templates read and Transactional write`,
+        },
+        {
           endpoint: "/api/templates.list",
           action: msg`List templates with their full MJML bodies`,
         },

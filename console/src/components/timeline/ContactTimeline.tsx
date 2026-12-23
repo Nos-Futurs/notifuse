@@ -298,6 +298,12 @@ export function ContactTimeline({
       <Text code>{listId}</Text>
     )
 
+    if (entry.kind === 'list.removed' || entry.operation === 'delete') {
+      return <div>
+        {renderEventHeader(entry, t`Subscription`, t`removed`)}
+        <div className="text-sm">{t`Removed from`} {listDisplay}</div>
+      </div>
+    }
     // Map operations to action labels
     const subscriptionActionMap: Record<string, string> = {
       insert: t`subscribed`,
@@ -342,15 +348,6 @@ export function ContactTimeline({
                 </Tag>
               </>
             )}
-          </div>
-        </div>
-      )
-    } else if (entry.operation === 'delete') {
-      return (
-        <div>
-          {renderEventHeader(entry, t`Subscription`, actionLabel)}
-          <div className="text-sm">
-            <Text type="secondary">{t`List:`}</Text> {listDisplay}
           </div>
         </div>
       )

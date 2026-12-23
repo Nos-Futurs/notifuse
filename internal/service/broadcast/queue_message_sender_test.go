@@ -195,12 +195,22 @@ func TestQueueMessageSender_SendToRecipient(t *testing.T) {
 			},
 		}
 
-		// Expect enqueue call
+		chosen := domain.NewEmailSender("other@example.org", "Override")
+		chosen.IsDefault = false
+		emailProvider.Senders = append(emailProvider.Senders, chosen)
+		broadcast.TestSettings.Variations = []domain.BroadcastVariation{{TemplateID: template.ID, SenderID: chosen.ID}}
+		// The address is frozen at queue time.
 		mockQueueRepo.EXPECT().Enqueue(
 			gomock.Any(),
 			"workspace-1",
 			gomock.Any(),
-		).Return(nil)
+		).Do(func(_ context.Context, _ string, entries []*domain.EmailQueueEntry) {
+			require.Len(t, entries, 1)
+			entry := entries[0]
+			assert.Equal(t, chosen.Email, entry.Payload.FromAddress)
+			assert.Equal(t, chosen.Name, entry.Payload.FromName)
+			assert.Equal(t, chosen.ID, entry.Payload.EmailOptions.SenderID)
+		}).Return(nil)
 
 		sender := NewQueueMessageSender(
 			mockQueueRepo,

@@ -366,6 +366,9 @@ export function UpsertTransactionalNotificationDrawer({
                   >
                     <Input placeholder={t`e.g. cta_button`} />
                   </Form.Item>
+                  <Form.Item name={['tracking_settings','utm_term']} label="utm_term">
+                    <Input />
+                  </Form.Item>
                 </Col>
               </Row>
             </div>

@@ -103,6 +103,11 @@ func writeServiceError(w http.ResponseWriter, err error, fallback string) bool {
 	if writePermissionError(w, err) {
 		return true
 	}
+	var managed domain.ManagedResource
+	if errors.As(err, &managed) {
+		WriteJSONError(w, managed.Error(), 400)
+		return true
+	}
 	var render domain.RenderFailure
 	if errors.As(err, &render) {
 		WriteJSONError(w, render.Error(), 422)
@@ -114,6 +119,8 @@ func writeServiceError(w http.ResponseWriter, err error, fallback string) bool {
 	var broadcast *domain.ErrBroadcastNotFound
 	var db interface{ SQLState() string }
 	switch {
+	case errors.Is(err, domain.ErrSenderUnavailable):
+		WriteJSONError(w, domain.ErrSenderUnavailable.Error(), 400)
 	case errors.As(err, &missing):
 		WriteJSONError(w, missing.Error(), 404)
 	case errors.As(err, &broadcast):

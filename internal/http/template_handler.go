@@ -202,6 +202,9 @@ func (h *TemplateHandler) handleDelete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.service.DeleteTemplate(r.Context(), workspaceID, id); err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		if _, ok := err.(*domain.ErrTemplateNotFound); ok {
 			WriteJSONError(w, "Template not found", http.StatusNotFound)
 			return

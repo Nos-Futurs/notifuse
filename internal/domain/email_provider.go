@@ -342,6 +342,9 @@ func (e *EmailProvider) DecryptSecretKeys(passphrase string) error {
 }
 
 type EmailOptions struct {
+	TestListID         string       `json:"-"`
+	OmitListHeader     bool         `json:"-"`
+	SenderID           string       `json:"sender_id,omitempty"`
 	FromName           *string      `json:"from_name,omitempty"`       // Override default sender from name
 	Subject            *string      `json:"subject,omitempty"`         // Override template subject
 	SubjectPreview     *string      `json:"subject_preview,omitempty"` // Override template preheader
@@ -354,7 +357,7 @@ type EmailOptions struct {
 
 // IsEmpty returns true if no email options are set
 func (eo EmailOptions) IsEmpty() bool {
-	return eo.FromName == nil &&
+	return eo.SenderID == "" && eo.FromName == nil &&
 		eo.Subject == nil &&
 		eo.SubjectPreview == nil &&
 		len(eo.CC) == 0 &&

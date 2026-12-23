@@ -14,7 +14,7 @@ import {
   faAngleLeft,
   faAngleRight
 } from '@fortawesome/free-solid-svg-icons'
-import { useAuth } from '../contexts/AuthContext'
+import { useAuth, useWorkspacePermissions } from '../contexts/AuthContext'
 import {AccountSecurity} from '../components/AccountSecurity'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { Workspace, UserPermissions } from '../services/api/types'
@@ -23,7 +23,6 @@ import { lazy, Suspense, useState, useEffect } from 'react'
 import { FileManagerProvider } from '../components/file_manager/context'
 import { FileManagerSettings } from '../components/file_manager/interfaces'
 import { workspaceService } from '../services/api/workspace'
-import { createEmptyPermissions, createFullPermissions } from '../services/api/permissions'
 import { isRootUser } from '../services/api/auth'
 import {
   AppstoreOutlined,
@@ -75,9 +74,7 @@ export function WorkspaceLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [compact, setCollapsed] = useState(false)
   const collapsed = !mobile && compact
-  const [ownerOf,setOwnerOf]=useState('')
-  const [userPermissions, setUserPermissions] = useState<UserPermissions | null>(null)
-  const [loadingPermissions, setLoadingPermissions] = useState(true)
+  const { permissions: userPermissions, loading: loadingPermissions, isOwner } = useWorkspacePermissions(workspaceId)
 
   // Use useMatches to determine the current route path
   const matches = useMatches()
@@ -105,49 +102,6 @@ export function WorkspaceLayout() {
     if (collapsed) return
     setOpenKeys(activeGroup ? [activeGroup] : [])
   }, [activeGroup, collapsed])
-
-  // Fetch user permissions for the current workspace
-  useEffect(() => {
-    const fetchUserPermissions = async () => {
-      if (!user || !workspaceId) {
-        setLoadingPermissions(false)
-        return
-      }
-
-      // If user is root, they have full permissions
-      if (isRootUser(user.email)) {
-        setUserPermissions(createFullPermissions())
-        setLoadingPermissions(false)
-        return
-      }
-
-      try {
-        const response = await workspaceService.getMembers(workspaceId)
-        const currentUserMember = response.members.find((member) => member.user_id === user.id)
-
-        setOwnerOf(currentUserMember?.role==='owner'?workspaceId:'')
-        if (currentUserMember) {
-          // The stored map may be partial or null; a resource it does not mention is denied,
-          // which is what the empty base spells out.
-          setUserPermissions(currentUserMember.role === "owner" ? createFullPermissions() : {
-            ...createEmptyPermissions(),
-            ...currentUserMember.permissions
-          })
-        } else {
-          // User is not a member of this workspace, set empty permissions
-          setUserPermissions(createEmptyPermissions())
-        }
-      } catch (error) {
-        console.error('Failed to fetch user permissions', error)
-        // On error, assume no permissions
-        setUserPermissions(createEmptyPermissions())
-      } finally {
-        setLoadingPermissions(false)
-      }
-    }
-
-    fetchUserPermissions()
-  }, [workspaceId, user])
 
   // Helper function to check if user has access to a resource
   const hasAccess = (resource: keyof UserPermissions): boolean => {
@@ -782,7 +736,7 @@ export function WorkspaceLayout() {
                 key={`fm-${workspaceId}-${!userPermissions?.templates?.write}`}
                 settings={workspaces.find((w) => w.id === workspaceId)?.settings.file_manager}
                 onUpdateSettings={handleUpdateWorkspaceSettings}
-                canConfigure={ownerOf===workspaceId}
+                canConfigure={isOwner}
                 readOnly={!userPermissions?.templates?.write && !userPermissions?.blog?.write}
               >
                 <Outlet />

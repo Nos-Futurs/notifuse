@@ -54,6 +54,7 @@ export interface Template {
 }
 
 export interface BroadcastVariation {
+  sender_id?: string
   variation_name: string
   template_id: string
   metrics?: VariationMetrics

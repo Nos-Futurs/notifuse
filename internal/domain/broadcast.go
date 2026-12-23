@@ -104,6 +104,7 @@ func (b *BroadcastTestSettings) Scan(value interface{}) error {
 
 // BroadcastVariation represents a single variation in an A/B test
 type BroadcastVariation struct {
+	SenderID      string            `json:"sender_id,omitempty"`
 	VariationName string            `json:"variation_name"`
 	TemplateID    string            `json:"template_id"`
 	Metrics       *VariationMetrics `json:"metrics,omitempty"`

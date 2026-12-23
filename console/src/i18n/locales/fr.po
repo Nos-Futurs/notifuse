@@ -15727,3 +15727,30 @@ msgstr "Partir d’un modèle existant"
 
 msgid "Could not load templates"
 msgstr "Impossible de charger les modèles"
+
+msgid "Change sender"
+msgstr "Changer d’expéditeur"
+
+msgid "Sender unavailable"
+msgstr "Expéditeur indisponible"
+
+msgid "Use template sender"
+msgstr "Utiliser l’expéditeur du modèle"
+
+msgid "Queued messages keep their sender."
+msgstr "Les messages déjà en attente conservent leur expéditeur."
+
+msgid "Templates read required"
+msgstr "Lecture des modèles requise"
+
+msgid "Requires Templates read and Transactional write"
+msgstr "Lecture des modèles et écriture des notifications transactionnelles requises"
+
+msgid "Mailing list"
+msgstr "Liste de diffusion"
+
+msgid "This test can change the recipient’s subscription."
+msgstr "Ce test peut modifier l’abonnement du destinataire."
+
+msgid "Removed from"
+msgstr "Retiré de"

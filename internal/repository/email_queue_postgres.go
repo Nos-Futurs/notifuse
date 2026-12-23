@@ -594,8 +594,9 @@ func (r *EmailQueueRepository) EnqueueBroadcast(ctx context.Context, workspaceID
 	id := entries[0].SourceID
 	var status domain.BroadcastStatus
 	var winner string
-	var ab bool
-	err = tx.QueryRowContext(ctx, `SELECT status,coalesce(winning_template,''),coalesce(test_settings->>'enabled','false')='true' FROM broadcasts WHERE id=$1 AND workspace_id=$2 FOR UPDATE`, id, workspaceID).Scan(&status, &winner, &ab)
+	var current domain.Broadcast
+	err = tx.QueryRowContext(ctx, `SELECT status,coalesce(winning_template,''),test_settings FROM broadcasts WHERE id=$1 AND workspace_id=$2 FOR UPDATE`, id, workspaceID).Scan(&status, &winner, &current.TestSettings)
+	ab := current.TestSettings.Enabled
 	if err == sql.ErrNoRows {
 		return domain.ErrBatchChanged
 	}
@@ -611,6 +612,9 @@ func (r *EmailQueueRepository) EnqueueBroadcast(ctx context.Context, workspaceID
 	for i, e := range entries {
 		if e.SourceID != id || e.SourceType != domain.EmailQueueSourceBroadcast || e.ContactEmail == "" {
 			return fmt.Errorf("invalid campaign batch")
+		}
+		if current.SenderChoice(e.TemplateID) != e.Payload.EmailOptions.SenderID {
+			return domain.ErrBatchChanged
 		}
 		if winner != "" && winner != e.TemplateID {
 			return domain.ErrBatchChanged

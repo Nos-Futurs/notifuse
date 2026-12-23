@@ -15727,3 +15727,30 @@ msgstr "Usar una plantilla existente"
 
 msgid "Could not load templates"
 msgstr "No se pudieron cargar las plantillas"
+
+msgid "Change sender"
+msgstr "Cambiar remitente"
+
+msgid "Sender unavailable"
+msgstr "Remitente no disponible"
+
+msgid "Use template sender"
+msgstr "Usar el remitente de la plantilla"
+
+msgid "Queued messages keep their sender."
+msgstr "Los mensajes en cola mantienen su remitente."
+
+msgid "Templates read required"
+msgstr "Se requiere lectura de plantillas"
+
+msgid "Requires Templates read and Transactional write"
+msgstr "Se requiere leer plantillas y escribir notificaciones transaccionales"
+
+msgid "Mailing list"
+msgstr "Lista de correo"
+
+msgid "This test can change the recipient’s subscription."
+msgstr "Esta prueba puede cambiar la suscripción del destinatario."
+
+msgid "Removed from"
+msgstr "Eliminado de"

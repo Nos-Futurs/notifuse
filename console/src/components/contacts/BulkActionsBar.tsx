@@ -105,7 +105,7 @@ export function BulkActionsBar({
           ? t`These contacts will be marked as unsubscribed from the selected list. They stay in the list with status "unsubscribed".`
           : ''
 
-  const addDisabled = disabled || !canWriteContacts || !canWriteLists
+  const listDisabled = disabled || !canWriteContacts || !canWriteLists
   const writeDisabled = disabled || !canWriteContacts
   const runningTooltip = disabled ? t`A bulk action is already running` : undefined
 
@@ -128,35 +128,35 @@ export function BulkActionsBar({
                 ghost
                 size="small"
                 icon={<UserAddOutlined />}
-                disabled={addDisabled}
+                disabled={listDisabled}
                 onClick={() => openListPicker('add')}
               >
                 {t`Add to list`}
               </Button>
             </span>
           </Tooltip>
-          <Tooltip title={runningTooltip || contactsWriteTooltip}>
+          <Tooltip title={runningTooltip || listsWriteTooltip || contactsWriteTooltip}>
             <span>
               <Button
                 type="primary"
                 ghost
                 size="small"
                 icon={<UserDeleteOutlined />}
-                disabled={writeDisabled}
+                disabled={listDisabled}
                 onClick={() => openListPicker('remove')}
               >
                 {t`Remove from list`}
               </Button>
             </span>
           </Tooltip>
-          <Tooltip title={runningTooltip || contactsWriteTooltip}>
+          <Tooltip title={runningTooltip || listsWriteTooltip || contactsWriteTooltip}>
             <span>
               <Button
                 type="primary"
                 ghost
                 size="small"
                 icon={<StopOutlined />}
-                disabled={writeDisabled}
+                disabled={listDisabled}
                 onClick={() => openListPicker('unsubscribe')}
               >
                 {t`Unsubscribe from list`}

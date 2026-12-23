@@ -19,6 +19,7 @@ vi.mock('../../services/api/template', () => ({
 
 // Provide the current workspace so the component renders past its loading guard
 vi.mock('../../contexts/AuthContext', () => ({
+  useWorkspacePermissions: () => ({ permissions: { templates: { read: true } } }),
   useAuth: () => ({
     workspaces: [{ id: 'ws1', name: 'WS', integrations: [] }]
   })

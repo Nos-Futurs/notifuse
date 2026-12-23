@@ -15727,3 +15727,30 @@ msgstr "Usa un modello esistente"
 
 msgid "Could not load templates"
 msgstr "Impossibile caricare i modelli"
+
+msgid "Change sender"
+msgstr "Cambia mittente"
+
+msgid "Sender unavailable"
+msgstr "Mittente non disponibile"
+
+msgid "Use template sender"
+msgstr "Usa il mittente del modello"
+
+msgid "Queued messages keep their sender."
+msgstr "I messaggi in coda mantengono il mittente."
+
+msgid "Templates read required"
+msgstr "Serve il permesso di leggere i modelli"
+
+msgid "Requires Templates read and Transactional write"
+msgstr "Serve il permesso di leggere i modelli e scrivere notifiche transazionali"
+
+msgid "Mailing list"
+msgstr "Lista di distribuzione"
+
+msgid "This test can change the recipient’s subscription."
+msgstr "Il test può modificare l’iscrizione del destinatario."
+
+msgid "Removed from"
+msgstr "Rimosso da"

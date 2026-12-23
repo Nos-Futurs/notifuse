@@ -309,6 +309,8 @@ func (h *TransactionalNotificationHandler) handleTestTemplate(w http.ResponseWri
 		return
 	}
 
+	req.EmailOptions.TestListID = req.ListID
+	req.EmailOptions.OmitListHeader = req.OmitListHeader
 	err = h.service.TestTemplate(r.Context(), req.WorkspaceID, req.TemplateID, req.IntegrationID, req.SenderID, req.RecipientEmail, req.Language, req.EmailOptions)
 
 	// Create response

@@ -121,7 +121,7 @@ func (h *ContactTimelineHandler) handleList(w http.ResponseWriter, r *http.Reque
 
 	// Return JSON response
 	response := domain.TimelineListResponse{
-		Timeline:   entries,
+		Timeline:   append([]*domain.ContactTimelineEntry{}, entries...),
 		NextCursor: nextCursor,
 	}
 	writeJSON(w, http.StatusOK, response)

@@ -26,6 +26,7 @@ import {
   UpdateBroadcastRequest
 } from '../../services/api/broadcast'
 import type { Workspace } from '../../services/api/types'
+import { SenderChoice } from './SenderChoice'
 import TemplateSelectorInput from '../templates/TemplateSelectorInput'
 import { DeleteOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import React from 'react'
@@ -775,6 +776,9 @@ export function UpsertBroadcastDrawer({
                                                 category="marketing"
                                               />
                                             </Form.Item>
+                                            <Form.Item name={[field.name, 'sender_id']} label={t`Sender`}>
+                                              <SenderChoice workspace={workspace} />
+                                            </Form.Item>
                                           </Col>
                                           {fields.length > 1 && (
                                             <Col
@@ -837,6 +841,9 @@ export function UpsertBroadcastDrawer({
                                 placeholder={t`Select template`}
                                 category="marketing"
                               />
+                            </Form.Item>
+                            <Form.Item name={['test_settings', 'variations', 0, 'sender_id']} label={t`Sender`}>
+                              <SenderChoice workspace={workspace} />
                             </Form.Item>
                           </div>
                         )

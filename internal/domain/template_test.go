@@ -2523,9 +2523,22 @@ func TestTemplate_ResolveEmailContent(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			result := template.ResolveEmailContent(tc.contactLang, tc.defaultLang)
 			assert.Equal(t, tc.expectedSubject, result.Subject)
+			if tc.contactLang == "fr" {
+				assert.Equal(t, "fr-sender", result.SenderID)
+			}
 		})
 	}
 
+	t.Run("missing translation addresses inherit without mutating", func(t *testing.T) {
+		base := &EmailTemplate{SenderID: "a", ReplyTo: "help@example.com"}
+		localized := &EmailTemplate{Subject: "Bonjour"}
+		tmpl := &Template{Email: base, Translations: map[string]TemplateTranslation{"fr": {Email: localized}}}
+		r := tmpl.ResolveEmailContent("fr", "en")
+		assert.Equal(t, "a", r.SenderID)
+		assert.Equal(t, base.ReplyTo, r.ReplyTo)
+		assert.Empty(t, localized.SenderID)
+		assert.Empty(t, localized.ReplyTo)
+	})
 	t.Run("nil email returns nil", func(t *testing.T) {
 		tmpl := &Template{Email: nil}
 		result := tmpl.ResolveEmailContent("fr", "en")

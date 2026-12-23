@@ -57,6 +57,9 @@ TransactionalNotificationSendParams:
       type: object
       description: Email-specific options
       properties:
+        sender_id:
+          type: string
+          description: Select a sender from the configured transactional provider for this message.
         from_name:
           type: string
           nullable: true

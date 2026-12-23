@@ -57,6 +57,7 @@ import {
 } from '@fortawesome/free-solid-svg-icons'
 import React, { useState, useEffect, useRef } from 'react'
 import dayjs from '../lib/dayjs'
+import { ChangeSender } from '../components/broadcasts/SenderChoice'
 import { UpsertBroadcastDrawer } from '../components/broadcasts/UpsertBroadcastDrawer'
 import { SendOrScheduleModal } from '../components/broadcasts/SendOrScheduleModal'
 import { useAuth, useWorkspacePermissions } from '../contexts/AuthContext'
@@ -614,6 +615,9 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
               </Popconfirm>
             </Tooltip>
           )}
+          {broadcast.status === 'paused' && currentWorkspace && permissions?.broadcasts?.write && (
+            <ChangeSender workspace={currentWorkspace} broadcast={broadcast}/>
+          )}
           {broadcast.status === 'paused' && (
             <Tooltip
               title={
@@ -779,13 +783,13 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                   const emailProvider = currentWorkspace?.integrations?.find(
                     (i: Integration) =>
                       i.id ===
-                      (variation.template?.category === 'marketing'
+                      (variation.sender_id || variation.template?.category === 'marketing'
                         ? currentWorkspace.settings?.marketing_email_provider_id
                         : currentWorkspace.settings?.transactional_email_provider_id)
                   )?.email_provider
 
                   const templateSender = emailProvider?.senders.find(
-                    (s: Sender) => s.id === variation.template?.email?.sender_id
+                    (s: Sender) => s.id === (variation.sender_id || variation.template?.email?.sender_id)
                   )
 
                   const variationResult = testResults?.variation_results?.[variation.template_id]
@@ -800,11 +804,11 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                     key: variation.template_id || index,
                     index: index + 1,
                     isWinner,
-                    templateName: variation.template?.name || t`Untitled`,
+                    templateName: variation.template?.name || variation.template_id || t`Untitled`,
                     template: variation.template,
                     sender: templateSender
                       ? `${templateSender.name} <${templateSender.email}>`
-                      : t`Default sender`,
+                      : variation.sender_id ? t`Sender unavailable` : t`Default sender`,
                     subject: variation.template?.email?.subject || t`N/A`,
                     subjectPreview: variation.template?.email?.subject_preview,
                     replyTo: variation.template?.email?.reply_to || '-',
@@ -992,8 +996,8 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                           {record.template && (
                             <Tooltip
                               title={
-                                !(permissions?.templates?.read && permissions?.contacts?.write)
-                                  ? t`You need read template and write contact permissions to send test emails`
+                                !(permissions?.templates?.read && permissions?.transactional?.write)
+                                  ? t`Requires Templates read and Transactional write`
                                   : t`Send Test Email`
                               }
                             >
@@ -1003,12 +1007,13 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                                 icon={
                                   <FontAwesomeIcon icon={faPaperPlane} className="opacity-70" />
                                 }
+                                aria-label={t`Send Test Email`}
                                 onClick={() =>
                                   record.template &&
                                   handleTestTemplate(toTemplateApiType(record.template))
                                 }
                                 disabled={
-                                  !(permissions?.templates?.read && permissions?.contacts?.write)
+                                  !(permissions?.templates?.read && permissions?.transactional?.write)
                                 }
                               />
                             </Tooltip>
@@ -1282,6 +1287,11 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
       {/* Test Template Modal */}
       {currentWorkspace && (
         <SendTemplateModal
+          canReadLists={permissions?.lists?.read}
+          withCCAndBCC={permissions?.contacts?.read}
+          listId={broadcast.audience?.list}
+          omitHeader={broadcast.audience?.exclude_unsubscribed===false}
+          preferredSender={broadcast.test_settings?.variations?.find(v=>v.template_id===templateToTest?.id)?.sender_id}
           isOpen={testModalOpen}
           onClose={() => setTestModalOpen(false)}
           template={templateToTest}
@@ -1343,11 +1353,11 @@ export function BroadcastsPage() {
   const currentWorkspace = workspaces.find((workspace) => workspace.id === workspaceId)
 
   const { data, isLoading } = useQuery({
-    queryKey: ['broadcasts', workspaceId, currentPage, pageSize, statusGroup, searchTerm],
+    queryKey: ['broadcasts', workspaceId, currentPage, pageSize, statusGroup, searchTerm, !!permissions?.templates?.read],
     queryFn: () => {
       return broadcastApi.list({
         workspace_id: workspaceId,
-        with_templates: true,
+        with_templates: !!permissions?.templates?.read,
         limit: pageSize,
         offset: (currentPage - 1) * pageSize,
         statuses: getStatusesForGroup(statusGroup),
@@ -1454,9 +1464,9 @@ export function BroadcastsPage() {
 
   // Fetch lists for the current workspace
   const { data: listsData } = useQuery({
-    queryKey: ['lists', workspaceId],
+    queryKey: ['lists', workspaceId, !!permissions?.templates?.read],
     queryFn: () => {
-      return listsApi.list({ workspace_id: workspaceId, with_templates: true })
+      return listsApi.list({ workspace_id: workspaceId, with_templates: !!permissions?.templates?.read })
     }
   })
 

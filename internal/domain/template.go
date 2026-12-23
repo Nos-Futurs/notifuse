@@ -146,7 +146,14 @@ func (t *Template) ResolveEmailContent(contactLanguage string, workspaceDefaultL
 		return t.Email
 	}
 	if translation, ok := t.Translations[contactLanguage]; ok && translation.Email != nil {
-		return translation.Email
+		localized := *translation.Email
+		if localized.SenderID == "" {
+			localized.SenderID = t.Email.SenderID
+		}
+		if localized.ReplyTo == "" {
+			localized.ReplyTo = t.Email.ReplyTo
+		}
+		return &localized
 	}
 	return t.Email
 }

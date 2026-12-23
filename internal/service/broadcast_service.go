@@ -102,6 +102,9 @@ func (s *BroadcastService) CreateBroadcast(ctx context.Context, request *domain.
 	}
 
 	// Generate a unique ID for the broadcast if not provided
+	if e := s.checkSenderChoices(ctx, broadcast, false); e != nil {
+		return nil, e
+	}
 	if broadcast.ID == "" {
 		// Create a random ID
 		id := make([]byte, 16)
@@ -193,6 +196,9 @@ func (s *BroadcastService) UpdateBroadcast(ctx context.Context, request *domain.
 	}
 
 	// Set the updated time
+	if e := s.checkSenderChoices(ctx, updatedBroadcast, updatedBroadcast.Status == domain.BroadcastStatusPaused); e != nil {
+		return nil, e
+	}
 	updatedBroadcast.UpdatedAt = time.Now().UTC()
 
 	// Persist the changes
@@ -333,6 +339,9 @@ func (s *BroadcastService) ScheduleBroadcast(ctx context.Context, request *domai
 			return err
 		}
 
+		if e := bcast.CheckSenders(emailProvider, false); e != nil {
+			return e
+		}
 		// Fetch global feed if configured
 		if bcast.DataFeed != nil && bcast.DataFeed.GlobalFeed != nil && bcast.DataFeed.GlobalFeed.Enabled {
 			// Get list information for the payload
@@ -650,6 +659,9 @@ func (s *BroadcastService) ResumeBroadcast(ctx context.Context, request *domain.
 		now := time.Now().UTC()
 		broadcast.UpdatedAt = now
 
+		if e := s.checkSenderChoices(ctx, broadcast, true); e != nil {
+			return e
+		}
 		// Determine the new status based on pause phase and scheduling.
 		startNow := false
 
@@ -1044,7 +1056,10 @@ func (s *BroadcastService) SendToIndividual(ctx context.Context, request *domain
 		return fmt.Errorf("email content not available after language resolution")
 	}
 
-	emailSender := emailProvider.GetSender(emailContent.SenderID)
+	emailSender, choiceErr := emailProvider.SenderFor(variation.SenderID, emailContent.SenderID)
+	if choiceErr != nil {
+		return choiceErr
+	}
 
 	if emailSender == nil {
 		s.logger.Error("Failed to get sender for broadcast")
@@ -1658,4 +1673,19 @@ func (s *BroadcastService) UnscheduleBroadcast(ctx context.Context, req *domain.
 		return err
 	}
 	return s.repo.UnscheduleBroadcast(ctx, req.WorkspaceID, req.ID)
+}
+
+func (s *BroadcastService) checkSenderChoices(ctx context.Context, b *domain.Broadcast, remaining bool) error {
+	if !b.HasSenderChoices() || (remaining && b.CompletedAt != nil) {
+		return nil
+	}
+	workspace, err := s.workspaceRepo.GetByID(ctx, b.WorkspaceID)
+	if err != nil {
+		return err
+	}
+	provider, err := workspace.GetEmailProvider(true)
+	if err != nil {
+		return domain.ErrSenderUnavailable
+	}
+	return b.CheckSenders(provider, remaining)
 }

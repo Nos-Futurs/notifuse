@@ -189,6 +189,8 @@ export interface TestEmailProviderResponse {
 
 // Test template types
 export interface TestTemplateRequest {
+  list_id?: string
+  omit_list_unsubscribe_header?: boolean
   workspace_id: string
   template_id: string
   integration_id: string

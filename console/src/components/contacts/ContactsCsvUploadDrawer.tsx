@@ -26,7 +26,7 @@ import type { ParseResult } from 'papaparse'
 import { Contact } from '../../services/api/contacts'
 import { contactsApi } from '../../services/api/contacts'
 import { List } from '../../services/api/types'
-import { useAuth } from '../../contexts/AuthContext'
+import { useAuth, useWorkspacePermissions } from '../../contexts/AuthContext'
 import { getCustomFieldLabel } from '../../hooks/useCustomFieldLabel'
 
 const { Text } = Typography
@@ -82,6 +82,8 @@ export function ContactsCsvUploadDrawer({
   const { t } = useLingui()
   // Get workspace for custom field labels
   const { workspaces } = useAuth()
+  const { permissions } = useWorkspacePermissions(workspaceId)
+  const canWriteLists = !!permissions?.lists?.write
   const currentWorkspace = workspaces.find((workspace) => workspace.id === workspaceId)
 
   // Define contact fields for mapping with custom labels
@@ -330,6 +332,7 @@ export function ContactsCsvUploadDrawer({
     // Parse CSV file first
     Papa.parse<string[]>(file, {
       header: false,
+      skipEmptyLines: true,
       complete: (results: ParseResult<string[]>) => {
         if (results.data && results.data.length > 0) {
           const headers = results.data[0]
@@ -595,7 +598,7 @@ export function ContactsCsvUploadDrawer({
             workspace_id: workspaceId,
             contacts: validContacts,
             subscribe_to_lists:
-              selectedListIds && selectedListIds.length > 0 ? selectedListIds : undefined
+              canWriteLists && selectedListIds.length > 0 ? selectedListIds : undefined
           })
 
           // Process results from batch operation
@@ -977,7 +980,7 @@ export function ContactsCsvUploadDrawer({
             </div>
           )}
 
-          {lists && lists.length > 0 && (
+          {canWriteLists && lists && lists.length > 0 && (
             <div
               style={{
                 background: '#f8f8f8',

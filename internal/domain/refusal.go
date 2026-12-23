@@ -23,3 +23,7 @@ func (e InvalidInput) Unwrap() error { return e.Cause }
 type RenderFailure string
 
 func (e RenderFailure) Error() string { return string(e) }
+
+type ManagedResource string
+
+func (e ManagedResource) Error() string { return string(e) }

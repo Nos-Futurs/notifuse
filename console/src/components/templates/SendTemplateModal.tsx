@@ -8,6 +8,8 @@ import {
   Attachment
 } from '../../services/api/transactional_notifications'
 import { emailProviders } from '../integrations/EmailProviders'
+import { useQuery } from '@tanstack/react-query'
+import { listsApi } from '../../services/api/list'
 import { SUPPORTED_LANGUAGES } from '../../lib/languages'
 
 const { Text } = Typography
@@ -19,6 +21,10 @@ interface SendTemplateModalProps {
   template: Template | null
   workspace: Workspace | null
   loading?: boolean
+  listId?: string
+  canReadLists?: boolean
+  omitHeader?: boolean
+  preferredSender?: string
   withCCAndBCC?: boolean
 }
 
@@ -28,9 +34,17 @@ export default function SendTemplateModal({
   template,
   workspace,
   loading = false,
+  listId, canReadLists, omitHeader, preferredSender,
   withCCAndBCC = false
 }: SendTemplateModalProps) {
   const { t } = useLingui()
+  const [list,setList]=useState<string>()
+  const lists=useQuery({
+    queryKey:['test-email-lists',workspace?.id],
+    enabled:!!(workspace && isOpen && canReadLists),
+    queryFn:()=>listsApi.list({workspace_id:workspace!.id})
+  })
+  useEffect(()=>{setList(isOpen && canReadLists ? listId : undefined)},[listId,isOpen,canReadLists])
   const [email, setEmail] = useState('')
   const [selectedIntegrationId, setSelectedIntegrationId] = useState<string>('')
   const [selectedSenderId, setSelectedSenderId] = useState<string>('')
@@ -92,11 +106,18 @@ export default function SendTemplateModal({
           : emailIntegrations[0]?.id || ''
       )
 
-      // set first sender from email integration
-      setSelectedSenderId(emailIntegrations[0]?.email_provider?.senders[0]?.id || '')
+    } else if (!isOpen) {
+      setSelectedIntegrationId('')
+      setSelectedSenderId('')
     }
   }, [isOpen, template, workspace, emailIntegrations, selectedIntegrationId])
 
+  useEffect(()=>{
+    if (!isOpen || !selectedIntegrationId) return
+    const senders=emailIntegrations.find(i=>i.id===selectedIntegrationId)?.email_provider?.senders || []
+    const choice=preferredSender || template?.email?.sender_id
+    setSelectedSenderId(senders.find(s=>s.id===choice)?.id || (preferredSender?'':senders.find(s=>s.is_default)?.id || senders[0]?.id || ''))
+  },[isOpen,selectedIntegrationId,emailIntegrations,preferredSender,template?.email?.sender_id])
   // Reset form when modal opens
   useEffect(() => {
     if (isOpen) {
@@ -126,11 +147,11 @@ export default function SendTemplateModal({
         selectedLanguage || undefined,
         {
           from_name: fromName || undefined,
-          cc: ccEmails,
-          bcc: bccEmails,
+          cc: withCCAndBCC ? ccEmails : [],
+          bcc: withCCAndBCC ? bccEmails : [],
           reply_to: replyTo,
           attachments: attachments.length > 0 ? attachments : undefined
-        }
+        },canReadLists ? list : undefined, !!(omitHeader && list && list===listId)
       )
 
       if (response.success) {
@@ -271,7 +292,7 @@ export default function SendTemplateModal({
           key="send"
           type="primary"
           onClick={handleSend}
-          disabled={!email || !selectedIntegrationId || loading || sendLoading}
+          disabled={!email || !selectedSenderId || !selectedIntegrationId || loading || sendLoading}
           loading={loading || sendLoading}
         >
           {t`Send Test Email`}
@@ -322,6 +343,12 @@ export default function SendTemplateModal({
             />
           </Form.Item>
 
+          {canReadLists && (
+            <Form.Item label={t`Mailing list`} extra={list ? t`This test can change the recipient’s subscription.` : undefined}>
+              <Select allowClear showSearch optionFilterProp="label" placeholder={t`None`} loading={lists.isLoading} value={list} onChange={setList}
+                options={lists.data?.lists.map(item=>({value:item.id,label:item.name}))} />
+            </Form.Item>
+          )}
           {languageOptions.length > 0 && (
             <Form.Item label={t`Language`}>
               <Select
@@ -335,7 +362,7 @@ export default function SendTemplateModal({
 
           {!showAdvancedOptions && (
             <Button type="link" onClick={() => setShowAdvancedOptions(true)} className="!p-0">
-              {t`+ add from name, CC, BCC, reply-to, attachments`}
+              {withCCAndBCC?t`+ add from name, CC, BCC, reply-to, attachments`:t`More options`}
             </Button>
           )}
 
@@ -353,6 +380,7 @@ export default function SendTemplateModal({
                 </Text>
               </Form.Item>
 
+              {withCCAndBCC && <>
               <Form.Item label={t`CC Recipients`}>
                 <Select
                   mode="tags"
@@ -375,6 +403,7 @@ export default function SendTemplateModal({
                 />
               </Form.Item>
 
+              </>}
               <Form.Item label={t`Reply-To`}>
                 <Input
                   placeholder={t`Enter Reply-To email address`}

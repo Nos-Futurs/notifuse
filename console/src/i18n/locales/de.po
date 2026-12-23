@@ -15727,3 +15727,30 @@ msgstr "Bestehende Vorlage verwenden"
 
 msgid "Could not load templates"
 msgstr "Vorlagen konnten nicht geladen werden"
+
+msgid "Change sender"
+msgstr "Absender ändern"
+
+msgid "Sender unavailable"
+msgstr "Absender nicht verfügbar"
+
+msgid "Use template sender"
+msgstr "Absender der Vorlage verwenden"
+
+msgid "Queued messages keep their sender."
+msgstr "Nachrichten in der Warteschlange behalten ihren Absender."
+
+msgid "Templates read required"
+msgstr "Leserecht für Vorlagen erforderlich"
+
+msgid "Requires Templates read and Transactional write"
+msgstr "Vorlagen lesen und Transaktionsnachrichten schreiben erforderlich"
+
+msgid "Mailing list"
+msgstr "Verteiler"
+
+msgid "This test can change the recipient’s subscription."
+msgstr "Dieser Test kann das Abonnement des Empfängers ändern."
+
+msgid "Removed from"
+msgstr "Entfernt aus"

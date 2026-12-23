@@ -28,6 +28,7 @@ vi.mock('@tanstack/react-router', async () => {
 })
 
 vi.mock('../../contexts/AuthContext', () => ({
+  useWorkspacePermissions: () => ({ permissions: { templates: { read: true } } }),
   useAuth: () => ({
     workspaces: [{ id: 'ws1', settings: { timezone: 'UTC', custom_field_labels: {} } }]
   })

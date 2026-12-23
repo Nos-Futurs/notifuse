@@ -31,6 +31,43 @@ func TestBroadcastTransitions(t *testing.T) {
 	db, err := suite.DBManager.GetWorkspaceDB(ws.ID)
 	require.NoError(t, err)
 	system := suite.DBManager.GetDB()
+	t.Run("sender must still exist before scheduling or resuming", func(t *testing.T) {
+		integration, e := f.SetupWorkspaceWithSMTPProvider(ws.ID)
+		require.NoError(t, e)
+		require.NotEmpty(t, integration.EmailProvider.Senders)
+		id := integration.EmailProvider.Senders[0].ID
+		require.NotEmpty(t, id)
+		draft, e := f.CreateBroadcast(ws.ID, func(b *domain.Broadcast) { b.Audience.List = "newsletter"; b.ChannelType = "email" })
+		require.NoError(t, e)
+		call := func(op string, body map[string]any, expected int) {
+			t.Helper()
+			body["id"] = draft.ID
+			body["workspace_id"] = ws.ID
+			res, e := client.Post("/api/broadcasts."+op, body)
+			require.NoError(t, e)
+			defer res.Body.Close()
+			require.Equal(t, expected, res.StatusCode, op)
+		}
+		update := func(sender string, code int) {
+			t.Helper()
+			call("update", map[string]any{"name": draft.Name, "test_settings": map[string]any{"variations": []map[string]string{{"template_id": "forest", "variation_name": "A", "sender_id": sender}}}}, code)
+		}
+		update("unknown", 400)
+		update(id, 200)
+		var saved string
+		require.NoError(t, db.QueryRow("SELECT test_settings#>>'{variations,0,sender_id}' FROM broadcasts WHERE id=$1", draft.ID).Scan(&saved))
+		require.Equal(t, id, saved)
+		_, e = db.Exec(`UPDATE broadcasts SET test_settings=jsonb_set(test_settings,'{variations,0,sender_id}','"removed"') WHERE id=$1`, draft.ID)
+		require.NoError(t, e)
+		call("schedule", map[string]any{"scheduled_date": "2099-01-08", "scheduled_time": "10:00", "timezone": "UTC"}, 400)
+		_, e = db.Exec("UPDATE broadcasts SET status='paused',paused_at=now() WHERE id=$1", draft.ID)
+		require.NoError(t, e)
+		call("resume", map[string]any{}, 400)
+		update(id, 200)
+		var state string
+		require.NoError(t, db.QueryRow("SELECT status FROM broadcasts WHERE id=$1", draft.ID).Scan(&state))
+		require.Equal(t, "paused", state)
+	})
 	bc, err := f.CreateBroadcast(ws.ID, func(b *domain.Broadcast) {
 		b.TrackingMode = "no_tracking"
 		b.Status = domain.BroadcastStatusScheduled
@@ -237,6 +274,10 @@ func TestBatchClaims(t *testing.T) {
 		e.TemplateID = template
 		return q.EnqueueBroadcast(ctx, ws.ID, []*domain.EmailQueueEntry{e})
 	}
+	changed := testutil.CreateTestEmailQueueEntry("fake-provider", "stale@example.org", bc.ID, domain.EmailQueueSourceBroadcast)
+	changed.TemplateID = "green"
+	changed.Payload.EmailOptions.SenderID = "previous"
+	require.ErrorIs(t, q.EnqueueBroadcast(ctx, ws.ID, []*domain.EmailQueueEntry{changed}), domain.ErrBatchChanged)
 	results := make(chan error, 8)
 	for range 8 {
 		go func() { results <- add("one@example.org", "red") }()

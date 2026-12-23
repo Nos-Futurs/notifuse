@@ -371,16 +371,17 @@ export function TemplatesPage() {
           </Tooltip>
           <Tooltip
             title={
-              !(permissions?.templates?.read && permissions?.contacts?.write)
-                ? t`You need read template and write contact permissions to send test emails`
+              !(permissions?.templates?.read && permissions?.transactional?.write)
+                ? t`Requires Templates read and Transactional write`
                 : t`Send Test Email`
             }
           >
             <Button
               type="text"
               icon={<FontAwesomeIcon icon={faPaperPlane} style={{ opacity: 0.7 }} />}
+              aria-label={t`Send Test Email`}
               onClick={() => handleTestTemplate(record)}
-              disabled={!(permissions?.templates?.read && permissions?.contacts?.write)}
+              disabled={!(permissions?.templates?.read && permissions?.transactional?.write)}
             />
           </Tooltip>
           <Tooltip title={t`Preview Template`}>
@@ -503,6 +504,8 @@ export function TemplatesPage() {
 
       {/* Use the new SendTemplateModal component */}
       <SendTemplateModal
+          canReadLists={permissions?.lists?.read}
+          withCCAndBCC={permissions?.contacts?.read}
         isOpen={testModalOpen}
         onClose={() => setTestModalOpen(false)}
         template={templateToTest}

@@ -775,6 +775,8 @@ func (a *App) InitServices() error {
 		a.config.APIEndpoint,
 	)
 
+	a.transactionalNotificationService.SetTestLists(a.listRepo)
+
 	a.inboundWebhookEventService = service.NewInboundWebhookEventService(
 		a.inboundWebhookEventRepo,
 		a.authService,

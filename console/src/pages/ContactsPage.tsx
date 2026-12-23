@@ -1021,7 +1021,7 @@ export function ContactsPage() {
                   label: t`Import`,
                   icon: <UploadOutlined />,
                   disabled: !permissions?.contacts?.write,
-                  onClick: () => openImportDrawer(workspaceId, listsData?.lists || [], true)
+                  onClick: () => openImportDrawer(workspaceId, permissions?.lists?.write ? listsData?.lists || [] : [], true)
                 },
                 {
                   key: 'export',
@@ -1043,6 +1043,7 @@ export function ContactsPage() {
           >
             <span>
               <BulkUpdateDrawer
+                canWriteLists={!!permissions?.lists?.write}
                 workspaceId={workspaceId}
                 lists={listsData?.lists || []}
                 buttonProps={{

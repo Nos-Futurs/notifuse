@@ -15727,3 +15727,30 @@ msgstr "Fes servir una plantilla existent"
 
 msgid "Could not load templates"
 msgstr "No s’han pogut carregar les plantilles"
+
+msgid "Change sender"
+msgstr "Canvia el remitent"
+
+msgid "Sender unavailable"
+msgstr "Remitent no disponible"
+
+msgid "Use template sender"
+msgstr "Fes servir el remitent de la plantilla"
+
+msgid "Queued messages keep their sender."
+msgstr "Els missatges en cua mantenen el remitent."
+
+msgid "Templates read required"
+msgstr "Cal poder llegir les plantilles"
+
+msgid "Requires Templates read and Transactional write"
+msgstr "Cal llegir plantilles i escriure notificacions transaccionals"
+
+msgid "Mailing list"
+msgstr "Llista de correu"
+
+msgid "This test can change the recipient’s subscription."
+msgstr "Aquesta prova pot canviar la subscripció del destinatari."
+
+msgid "Removed from"
+msgstr "Eliminat de"

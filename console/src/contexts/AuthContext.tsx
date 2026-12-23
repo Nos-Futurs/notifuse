@@ -139,50 +139,25 @@ const NO_PERMISSIONS: UserPermissions = createEmptyPermissions()
 // Custom hook to get user permissions for a specific workspace
 // eslint-disable-next-line react-refresh/only-export-components -- Hook co-located with context
 export function useWorkspacePermissions(workspaceId: string) {
-  const [ownerOf,setOwnerOf]=useState('')
   const { user } = useAuth()
-  const [permissions, setPermissions] = useState<UserPermissions | null>(null)
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    const fetchPermissions = async () => {
-      if (!user || !workspaceId) {
-        setLoading(false)
-        return
-      }
-
-      // If user is root, they have full permissions
-      if (isRootUser(user.email)) {
-        setOwnerOf(workspaceId)
-        setPermissions(ROOT_USER_PERMISSIONS)
-        setLoading(false)
-        return
-      }
-
-      try {
-        const response = await workspaceService.getMembers(workspaceId)
-        const currentUserMember = response.members.find((member) => member.user_id === user.id)
-
-        setOwnerOf(currentUserMember?.role==='owner'?workspaceId:'')
-        if (currentUserMember) {
-          // The stored map may be partial or null; a resource it does not mention is denied,
-          // which is what the empty base spells out.
-          setPermissions(currentUserMember.role === "owner" ? createFullPermissions() : { ...createEmptyPermissions(), ...currentUserMember.permissions })
-        } else {
-          // User is not a member of this workspace, set empty permissions
-          setPermissions(NO_PERMISSIONS)
-        }
-      } catch (error) {
-        console.error('Failed to fetch user permissions', error)
-        // On error, assume no permissions
-        setPermissions(NO_PERMISSIONS)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchPermissions()
-  }, [workspaceId, user])
-
-  return { permissions, loading, isOwner: !!workspaceId && ownerOf===workspaceId }
+  const key = JSON.stringify([user?.id,user?.email,workspaceId])
+  const [grant,store] = useState<{key:string;permissions:UserPermissions;owner:boolean}>()
+  useEffect(()=>{
+    if(!user || !workspaceId || isRootUser(user.email))return
+    let active=true
+    workspaceService.getMembers(workspaceId).then(response=>{
+      if(!active)return
+      const member=response.members.find(m=>m.user_id===user.id)
+      const owner=member?.role==='owner'
+      const permissions=owner ? createFullPermissions() : {...createEmptyPermissions(), ...member?.permissions}
+      store({key,permissions,owner})
+    }).catch(()=>{
+      if(active)store({key,permissions:NO_PERMISSIONS,owner:false})
+    })
+    return ()=>{active=false}
+  },[key,user,workspaceId])
+  if(!user || !workspaceId)return {permissions:NO_PERMISSIONS,loading:false,isOwner:false}
+  if(isRootUser(user.email))return {permissions:ROOT_USER_PERMISSIONS,loading:false,isOwner:true}
+  if(grant?.key!==key)return {permissions:null,loading:true,isOwner:false}
+  return {permissions:grant.permissions,loading:false,isOwner:grant.owner}
 }

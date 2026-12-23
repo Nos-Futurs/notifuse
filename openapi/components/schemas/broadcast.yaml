@@ -152,6 +152,9 @@ BroadcastVariation:
   required:
     - template_id
   properties:
+    sender_id:
+      type: string
+      description: Optional marketing sender for this variation. The sender must exist on the active integration.
     variation_name:
       type: string
       description: Name of this variation

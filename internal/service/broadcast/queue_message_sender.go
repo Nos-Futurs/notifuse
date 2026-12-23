@@ -123,6 +123,9 @@ func (s *queueMessageSender) SendBatch(
 	if broadcast.WinningTemplate != nil && templates[*broadcast.WinningTemplate] == nil {
 		return 0, 0, domain.ErrBatchChanged
 	}
+	if e := broadcast.CheckSenders(emailProvider, true); e != nil {
+		return 0, 0, e
+	}
 	// Build queue entries
 	var entries []*domain.EmailQueueEntry
 	var buildErrors int
@@ -348,7 +351,10 @@ func (s *queueMessageSender) buildQueueEntry(
 	}
 
 	// Get sender (use template's sender ID if specified, otherwise default)
-	sender := emailProvider.GetSender(emailContent.SenderID)
+	sender, choiceErr := emailProvider.SenderFor(broadcast.SenderChoice(template.ID), emailContent.SenderID)
+	if choiceErr != nil {
+		return nil, choiceErr
+	}
 	if sender == nil {
 		return nil, fmt.Errorf("no sender configured for email provider")
 	}
@@ -420,7 +426,8 @@ func (s *queueMessageSender) buildQueueEntry(
 			TextContent:        compiledTemplate.Text,
 			RateLimitPerMinute: emailProvider.RateLimitPerMinute,
 			EmailOptions: domain.EmailOptions{
-				ReplyTo: emailContent.ReplyTo,
+				SenderID: broadcast.SenderChoice(template.ID),
+				ReplyTo:  emailContent.ReplyTo,
 			},
 			TemplateVersion: int(template.Version),
 			ListID:          broadcast.Audience.List,

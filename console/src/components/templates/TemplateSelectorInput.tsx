@@ -7,7 +7,7 @@ import { templatesApi } from '../../services/api/template'
 import type { Template, Workspace } from '../../services/api/types'
 import TemplatePreviewPopover from './TemplatePreviewDrawer'
 import { CreateTemplateDrawer } from './CreateTemplateDrawer'
-import { useAuth } from '../../contexts/AuthContext'
+import { useAuth, useWorkspacePermissions } from '../../contexts/AuthContext'
 
 interface TemplateSelectorInputProps {
   value?: string | null
@@ -44,6 +44,8 @@ const TemplateSelectorInput: React.FC<TemplateSelectorInputProps> = ({
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null)
   const [searchQuery, setSearchQuery] = useState<string>('')
   const { workspaces } = useAuth()
+  const { permissions } = useWorkspacePermissions(workspaceId)
+  const readable=!!permissions?.templates?.read
 
   // Find the current workspace from the workspaces array
   const currentWorkspace = workspaces.find((workspace) => workspace.id === workspaceId)
@@ -64,7 +66,7 @@ const TemplateSelectorInput: React.FC<TemplateSelectorInputProps> = ({
       })
       return response
     },
-    enabled: !!workspaceId
+    enabled: readable && !!workspaceId
   })
 
   // Keep the displayed template in sync with the controlled `value` prop.
@@ -79,7 +81,7 @@ const TemplateSelectorInput: React.FC<TemplateSelectorInputProps> = ({
     }
     // Already showing the right template
     if (selectedTemplate?.id === value) return
-    if (!workspaceId) return
+    if (!readable || !workspaceId) return
 
     // Guard against out-of-order responses when `value` changes rapidly
     let cancelled = false
@@ -96,7 +98,7 @@ const TemplateSelectorInput: React.FC<TemplateSelectorInputProps> = ({
     return () => {
       cancelled = true
     }
-  }, [value, workspaceId, selectedTemplate])
+  }, [value, workspaceId, selectedTemplate, readable])
 
   // Get templates array from response
   const templates = templatesResponse?.templates || []
@@ -141,6 +143,7 @@ const TemplateSelectorInput: React.FC<TemplateSelectorInputProps> = ({
     }, 500)
   }
 
+  if (!readable) return <Input prefix="🔒" value={value || ''} title={t`Templates read required`} readOnly disabled />
   if (!currentWorkspace) {
     return <div>{t`Loading...`}</div>
   }

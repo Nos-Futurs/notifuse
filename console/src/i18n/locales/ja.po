@@ -15727,3 +15727,30 @@ msgstr "既存のテンプレートを使う"
 
 msgid "Could not load templates"
 msgstr "テンプレートを読み込めませんでした"
+
+msgid "Change sender"
+msgstr "送信者を変更"
+
+msgid "Sender unavailable"
+msgstr "送信者が利用できません"
+
+msgid "Use template sender"
+msgstr "テンプレートの送信者を使う"
+
+msgid "Queued messages keep their sender."
+msgstr "待機中のメールの送信者は変わりません。"
+
+msgid "Templates read required"
+msgstr "テンプレートの読み取り権限が必要です"
+
+msgid "Requires Templates read and Transactional write"
+msgstr "テンプレートの読み取り権限とトランザクション通知の書き込み権限が必要です"
+
+msgid "Mailing list"
+msgstr "メーリングリスト"
+
+msgid "This test can change the recipient’s subscription."
+msgstr "このテストは受信者の登録状態を変更する場合があります。"
+
+msgid "Removed from"
+msgstr "削除元"

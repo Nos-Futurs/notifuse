@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/Notifuse/notifuse/internal/domain"
@@ -2579,6 +2580,9 @@ func TestTransactionalNotificationService_TestTemplate_TrackingFollowsWorkspaceF
 				authService:        mockAuthService,
 			}
 
+			lists := mocks.NewMockListRepository(ctrl)
+			service.SetTestLists(lists)
+			lists.EXPECT().GetListByID(gomock.Any(), workspaceID, "oak").Return(&domain.List{ID: "oak", Name: "Oaks"}, nil)
 			mockAuthService.EXPECT().
 				AuthenticateUserForWorkspace(gomock.Any(), workspaceID).
 				Return(ctx, &domain.User{ID: "user-123"}, &domain.UserWorkspace{
@@ -2586,7 +2590,7 @@ func TestTransactionalNotificationService_TestTemplate_TrackingFollowsWorkspaceF
 					WorkspaceID: workspaceID,
 					Role:        "member",
 					Permissions: domain.UserPermissions{
-						domain.PermissionResourceTransactional: {Read: true, Write: true},
+						domain.PermissionResourceTransactional: {Read: true, Write: true}, domain.PermissionResourceLists: {Read: true},
 					},
 				}, nil)
 
@@ -2614,6 +2618,8 @@ func TestTransactionalNotificationService_TestTemplate_TrackingFollowsWorkspaceF
 				CompileTemplate(gomock.Any(), gomock.Any()).
 				DoAndReturn(func(_ context.Context, req domain.CompileTemplateRequest) (*domain.CompileTemplateResponse, error) {
 					assert.Equal(t, trackingEnabled, req.TrackingSettings.EnableTracking)
+					assert.Contains(t, req.TemplateData["unsubscribe_url"], "lid=oak")
+					assert.Contains(t, req.TemplateData["confirm_subscription_url"], "lid=oak")
 					return &domain.CompileTemplateResponse{
 						Success: true,
 						HTML:    &htmlResult,
@@ -2621,14 +2627,25 @@ func TestTransactionalNotificationService_TestTemplate_TrackingFollowsWorkspaceF
 				})
 
 			mockEmailService.EXPECT().
-				SendEmail(gomock.Any(), gomock.Any(), gomock.Any()).
+				SendEmail(gomock.Any(), gomock.Any(), gomock.Any()).Do(func(_ context.Context, m domain.SendEmailProviderRequest, _ bool) {
+				if trackingEnabled {
+					assert.Contains(t, m.EmailOptions.ListUnsubscribeURL, "lids=oak")
+				} else {
+					assert.Empty(t, m.EmailOptions.ListUnsubscribeURL)
+				}
+				assert.Equal(t, recipientEmail, m.To)
+			}).
 				Return(nil)
 
 			mockMsgHistoryRepo.EXPECT().
-				Create(gomock.Any(), workspaceID, gomock.Any(), gomock.Any()).
+				Create(gomock.Any(), workspaceID, gomock.Any(), gomock.Any()).Do(func(_ context.Context, _ string, _ string, h *domain.MessageHistory) {
+				require.NotNil(t, h.ListID)
+				assert.Equal(t, "oak", *h.ListID)
+				assert.Equal(t, recipientEmail, h.ContactEmail)
+			}).
 				Return(nil)
 
-			err := service.TestTemplate(ctx, workspaceID, templateID, integrationID, senderID, recipientEmail, "", domain.EmailOptions{})
+			err := service.TestTemplate(ctx, workspaceID, templateID, integrationID, senderID, strings.ToUpper(recipientEmail), "", domain.EmailOptions{TestListID: "oak", OmitListHeader: !trackingEnabled})
 
 			require.NoError(t, err)
 		})
@@ -3209,7 +3226,7 @@ func TestTransactionalNotificationService_TestTemplate_ErrorCases(t *testing.T) 
 
 		err := service.TestTemplate(ctx, workspaceID, templateID, integrationID, "nonexistent-sender", recipientEmail, "", domain.EmailOptions{})
 		require.Error(t, err)
-		assert.Contains(t, err.Error(), "sender not found")
+		assert.ErrorIs(t, err, domain.ErrSenderUnavailable)
 	})
 
 	t.Run("Error_ContactUpsertFailed", func(t *testing.T) {

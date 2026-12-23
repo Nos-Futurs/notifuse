@@ -407,7 +407,10 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 	emailContent := template.ResolveEmailContent(contactLang, workspace.Settings.DefaultLanguage)
 
 	// Find the emailSender
-	emailSender := request.EmailProvider.GetSender(emailContent.SenderID)
+	emailSender, choiceErr := request.EmailProvider.SenderFor(request.EmailOptions.SenderID, emailContent.SenderID)
+	if choiceErr != nil {
+		return choiceErr
+	}
 
 	if emailSender == nil {
 		return fmt.Errorf("sender not found: %s", emailContent.SenderID)
@@ -659,7 +662,7 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 	tracing.AddAttribute(ctx, "email.sending", true)
 
 	// optional override for reply to
-	if emailContent.ReplyTo != "" {
+	if request.EmailOptions.ReplyTo == "" && emailContent.ReplyTo != "" {
 		request.EmailOptions.ReplyTo = emailContent.ReplyTo
 	}
 

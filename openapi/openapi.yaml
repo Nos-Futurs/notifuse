@@ -65,6 +65,8 @@ paths:
     $ref: './paths/annotations.yaml#/~1api~1annotations.update'
   /api/annotations.delete:
     $ref: './paths/annotations.yaml#/~1api~1annotations.delete'
+  /api/transactional.testTemplate:
+    $ref: './paths/transactional.yaml#/~1api~1transactional.testTemplate'
   /api/transactional.send:
     $ref: './paths/transactional.yaml#/~1api~1transactional.send'
   /api/contacts.list:

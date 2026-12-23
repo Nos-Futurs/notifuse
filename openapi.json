@@ -2451,6 +2451,79 @@
         }
       }
     },
+    "/api/transactional.testTemplate": {
+      "post": {
+        "operationId": "testEmailTemplate",
+        "summary": "Send a test message using the selected sender",
+        "description": "Requires Templates read and Transactional write. With a list, confirmation, unsubscribe and delivery feedback affect real subscriptions.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "workspace_id",
+                  "template_id",
+                  "sender_id",
+                  "integration_id",
+                  "recipient_email"
+                ],
+                "properties": {
+                  "workspace_id": {
+                    "type": "string"
+                  },
+                  "template_id": {
+                    "type": "string"
+                  },
+                  "integration_id": {
+                    "type": "string"
+                  },
+                  "sender_id": {
+                    "type": "string"
+                  },
+                  "recipient_email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "language": {
+                    "type": "string"
+                  },
+                  "list_id": {
+                    "type": "string",
+                    "description": "Mailing list used to generate working links. Requires Lists read."
+                  },
+                  "omit_list_unsubscribe_header": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "email_options": {
+                    "type": "object",
+                    "description": "CC and BCC require Contacts read."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Test result"
+          },
+          "400": {
+            "description": "Invalid request or unavailable sender"
+          },
+          "403": {
+            "description": "Insufficient permissions"
+          }
+        }
+      }
+    },
     "/api/transactional.send": {
       "post": {
         "summary": "Send a transactional notification",
@@ -8355,6 +8428,10 @@
             "type": "object",
             "description": "Email-specific options",
             "properties": {
+              "sender_id": {
+                "type": "string",
+                "description": "Select a sender from the configured transactional provider for this message."
+              },
               "from_name": {
                 "type": "string",
                 "nullable": true,
@@ -9779,6 +9856,10 @@
           "template_id"
         ],
         "properties": {
+          "sender_id": {
+            "type": "string",
+            "description": "Optional marketing sender for this variation. The sender must exist on the active integration."
+          },
           "variation_name": {
             "type": "string",
             "description": "Name of this variation",

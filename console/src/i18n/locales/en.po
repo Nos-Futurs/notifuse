@@ -15727,3 +15727,30 @@ msgstr "Start from an existing template"
 
 msgid "Could not load templates"
 msgstr "Could not load templates"
+
+msgid "Change sender"
+msgstr "Change sender"
+
+msgid "Sender unavailable"
+msgstr "Sender unavailable"
+
+msgid "Use template sender"
+msgstr "Use template sender"
+
+msgid "Queued messages keep their sender."
+msgstr "Queued messages keep their sender."
+
+msgid "Templates read required"
+msgstr "Templates read required"
+
+msgid "Requires Templates read and Transactional write"
+msgstr "Requires Templates read and Transactional write"
+
+msgid "Mailing list"
+msgstr "Mailing list"
+
+msgid "This test can change the recipient’s subscription."
+msgstr "This test can change the recipient’s subscription."
+
+msgid "Removed from"
+msgstr "Removed from"

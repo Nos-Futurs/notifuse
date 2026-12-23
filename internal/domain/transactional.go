@@ -108,6 +108,7 @@ type TransactionalNotificationUpdateParams struct {
 	Metadata         MapOfAny                       `json:"metadata,omitempty"`
 
 	trackingSettingsOmitted bool
+	descriptionSet          bool
 }
 
 // UnmarshalJSON decodes update parameters and records whether the body named
@@ -137,8 +138,13 @@ func (p *TransactionalNotificationUpdateParams) UnmarshalJSON(data []byte) error
 	}
 
 	*p = TransactionalNotificationUpdateParams(decoded)
+	p.descriptionSet = !jsonKeyOmitted(keys, "description")
 	p.trackingSettingsOmitted = jsonKeyOmitted(keys, "tracking_settings")
 	return nil
+}
+
+func (p TransactionalNotificationUpdateParams) DescriptionSpecified() bool {
+	return p.descriptionSet || p.Description != ""
 }
 
 // TrackingSettingsSpecified reports whether these parameters carry an opinion about
@@ -161,6 +167,8 @@ type TransactionalNotificationSendParams struct {
 
 // TestTemplateRequest represents a request to test a template
 type TestTemplateRequest struct {
+	ListID         string       `json:"list_id,omitempty"`
+	OmitListHeader bool         `json:"omit_list_unsubscribe_header,omitempty"`
 	WorkspaceID    string       `json:"workspace_id"`
 	TemplateID     string       `json:"template_id"`
 	IntegrationID  string       `json:"integration_id"`
@@ -402,7 +410,7 @@ func (req *UpdateTransactionalRequest) Validate() error {
 	// than on content: a body that sends them emptied is asking for a change, and
 	// rejecting it as an empty update is the same blind spot as ignoring it.
 	if req.Updates.Name == "" &&
-		req.Updates.Description == "" &&
+		!req.Updates.DescriptionSpecified() &&
 		req.Updates.Channels == nil &&
 		req.Updates.Metadata == nil &&
 		!req.Updates.TrackingSettingsSpecified() {

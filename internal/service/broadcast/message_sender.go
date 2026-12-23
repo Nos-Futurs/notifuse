@@ -360,7 +360,10 @@ func (s *messageSender) SendToRecipient(ctx context.Context, workspaceID string,
 		return NewBroadcastError(ErrCodeTemplateCompile, errMsg, true, nil)
 	}
 
-	emailSender := emailProvider.GetSender(emailContent.SenderID)
+	emailSender, choiceErr := emailProvider.SenderFor(broadcast.SenderChoice(template.ID), emailContent.SenderID)
+	if choiceErr != nil {
+		return choiceErr
+	}
 
 	if emailSender == nil {
 		s.logger.WithFields(map[string]interface{}{

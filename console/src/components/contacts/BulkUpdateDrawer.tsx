@@ -49,6 +49,7 @@ const getProgressStorageKey = (
 
 interface BulkUpdateDrawerProps {
   workspaceId: string
+  canWriteLists?: boolean
   lists: List[]
   buttonProps?: ButtonProps
 }
@@ -86,7 +87,7 @@ interface SavedProgress {
   timestamp: number
 }
 
-export function BulkUpdateDrawer({ workspaceId, lists, buttonProps }: BulkUpdateDrawerProps) {
+export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteLists=false }: BulkUpdateDrawerProps) {
   const { t } = useLingui()
   const [open, setOpen] = useState(false)
   const [csvData, setCsvData] = useState<CSVData | null>(null)
@@ -384,7 +385,7 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps }: BulkUpdate
       return
     }
 
-    if (operation === 'unsubscribe' && !selectedListId) {
+    if (operation === 'unsubscribe' && (!canWriteLists || !selectedListId)) {
       messageApi.error(t`Please select a list for unsubscribe operation`)
       return
     }
@@ -592,7 +593,7 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps }: BulkUpdate
               onChange={(e) => setOperation(e.target.value)}
               disabled={progress.isRunning || uploadComplete}
             >
-              <Radio.Button value="unsubscribe">{t`Unsubscribe from list`}</Radio.Button>
+              {canWriteLists && <Radio.Button value="unsubscribe">{t`Unsubscribe from list`}</Radio.Button>}
               <Radio.Button value="delete">{t`Delete contacts`}</Radio.Button>
             </Radio.Group>
           </Form.Item>

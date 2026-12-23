@@ -1163,6 +1163,18 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 			break
 		}
 
+		// A workspace integration can change between batches of a long send.
+		if broadcast.HasSenderChoices() {
+			fresh, readErr := o.workspaceRepo.GetByID(ctx, task.WorkspaceID)
+			if readErr != nil {
+				return false, readErr
+			}
+			current, key, providerErr := fresh.GetEmailProviderWithIntegrationID(true)
+			if providerErr != nil || current == nil || broadcast.CheckSenders(current, true) != nil {
+				return false, o.pauseForSender(ctx, task.WorkspaceID, broadcast.ID)
+			}
+			workspace, emailProvider, integrationID = fresh, current, key
+		}
 		// Resolve the tracking/base endpoint: custom endpoint if set, else the API endpoint.
 		endpoint := workspace.Settings.ResolveEndpoint(o.apiEndpoint)
 
@@ -1185,6 +1197,9 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 		)
 
 		// Handle errors during sending
+		if errors.Is(sendErr, domain.ErrSenderUnavailable) {
+			return false, o.pauseForSender(ctx, task.WorkspaceID, broadcast.ID)
+		}
 		if errors.Is(sendErr, domain.ErrBatchChanged) {
 			// Nothing committed. Keep the saved cursor and reload the campaign next run.
 			return false, nil
@@ -1628,4 +1643,42 @@ func (o *BroadcastOrchestrator) evaluateWinner(ctx context.Context, broadcast *d
 	}).Info("Auto winner evaluation completed successfully")
 
 	return nil
+}
+
+func (o *BroadcastOrchestrator) pauseForSender(ctx context.Context, workspace, id string) error {
+	paused := false
+	err := o.broadcastRepo.WithTransaction(ctx, workspace, func(tx *sql.Tx) error {
+		b, err := o.broadcastRepo.GetBroadcastTx(ctx, tx, workspace, id)
+		if err != nil {
+			return err
+		}
+		switch b.Status {
+		case domain.BroadcastStatusProcessing, domain.BroadcastStatusScheduled, domain.BroadcastStatusTesting, domain.BroadcastStatusWinnerSelected:
+		default:
+			return nil
+		}
+		now := time.Now().UTC()
+		reason := "Sender unavailable. Choose a marketing sender before resuming."
+		b.Status = domain.BroadcastStatusPaused
+		b.PausedAt = &now
+		b.UpdatedAt = now
+		b.PauseReason = &reason
+		if err = o.broadcastRepo.UpdateBroadcastStatusTx(ctx, tx, b); err != nil {
+			return err
+		}
+		if o.emailQueueRepo != nil {
+			if _, err = o.emailQueueRepo.PauseBySourceTx(ctx, tx, domain.EmailQueueSourceBroadcast, id); err != nil {
+				return err
+			}
+		}
+		paused = true
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if paused && o.eventBus != nil {
+		o.eventBus.Publish(ctx, domain.EventPayload{Type: domain.EventBroadcastPaused, WorkspaceID: workspace, EntityID: id, Data: map[string]interface{}{"broadcast_id": id, "reason": "sender_unavailable"}})
+	}
+	return fmt.Errorf("%w: %w", ErrBroadcastShouldPause, domain.ErrSenderUnavailable)
 }
