@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React, { useMemo, useEffect } from 'react'
 import {
   ReactFlow,
@@ -75,7 +77,6 @@ function automationToViewerFlow(
     position: node.position,
     data: {
       nodeType: node.type,
-      label: node.type === 'trigger' ? 'Trigger' : undefined,
       stats: nodeStats?.[node.id],
       config: node.config
     }
@@ -127,7 +128,7 @@ function automationToViewerFlow(
           sourceHandle: 'yes',
           target: config.continue_node_id,
           type: 'smoothstep',
-          label: 'Yes',
+          label: i18n._(msg`Yes`),
           style: { stroke: '#22c55e', strokeWidth: 2 }
         })
       }
@@ -138,7 +139,7 @@ function automationToViewerFlow(
           sourceHandle: 'no',
           target: config.exit_node_id,
           type: 'smoothstep',
-          label: 'No',
+          label: i18n._(msg`No`),
           style: { stroke: '#ef4444', strokeWidth: 2 }
         })
       }
@@ -174,7 +175,7 @@ function automationToViewerFlow(
           sourceHandle: 'not_in_list',
           target: config.not_in_list_node_id,
           type: 'smoothstep',
-          label: 'Not in List',
+          label: i18n._(msg`Not in List`),
           style: { stroke: '#9ca3af', strokeWidth: 2 }
         })
       }
@@ -185,7 +186,7 @@ function automationToViewerFlow(
           sourceHandle: 'active',
           target: config.active_node_id,
           type: 'smoothstep',
-          label: 'Active',
+          label: i18n._(msg`Active`),
           style: { stroke: '#22c55e', strokeWidth: 2 }
         })
       }
@@ -196,7 +197,7 @@ function automationToViewerFlow(
           sourceHandle: 'non_active',
           target: config.non_active_node_id,
           type: 'smoothstep',
-          label: 'Non-Active',
+          label: i18n._(msg`Non-Active`),
           style: { stroke: '#f97316', strokeWidth: 2 }
         })
       }
@@ -218,7 +219,7 @@ const AutomationFlowViewerInner: React.FC<AutomationFlowViewerProps> = ({
   const { t } = useLingui()
   const { nodes, edges } = useMemo(
     () => automationToViewerFlow(automation, nodeStats),
-    [automation, nodeStats]
+    [automation, nodeStats, t]
   )
 
   // Calculate and report height based on node positions

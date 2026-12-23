@@ -57,6 +57,7 @@ export interface FileManagerSearch {
 }
 
 export interface BroadcastsSearch {
+  id?: string
   status?: string
   q?: string
 }
@@ -153,7 +154,7 @@ const workspaceBroadcastsRoute = createRoute({
       const trimmed = single.trim()
       return trimmed === '' ? undefined : trimmed
     }
-    return { status: normalize(search.status), q: normalize(search.q) }
+    return { id: normalize(search.id), status: normalize(search.status), q: normalize(search.q) }
   }
 })
 

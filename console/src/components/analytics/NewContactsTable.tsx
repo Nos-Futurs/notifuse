@@ -209,6 +209,7 @@ export const NewContactsTable: React.FC<NewContactsTableProps> = ({ workspace })
         </div>
       ) : (
         <Table
+          locale={{ emptyText: t`Add or import contacts to see them here.` }}
           dataSource={contacts}
           columns={columns}
           rowKey="email"

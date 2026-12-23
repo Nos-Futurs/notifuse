@@ -35,7 +35,7 @@ export const FailedMessagesTable: React.FC<FailedMessagesTableProps> = ({ worksp
 
       const params = buildParams()
       const response = await listMessages(workspace.id, params)
-      setMessages(response.messages)
+      setMessages(response.messages ?? [])
     } catch (err) {
       console.error('Failed to fetch failed messages data:', err)
       setError(err instanceof Error ? err.message : t`Failed to fetch failed messages data`)
@@ -69,6 +69,8 @@ export const FailedMessagesTable: React.FC<FailedMessagesTableProps> = ({ worksp
         <div className="text-red-500 p-4">
           <p>{t`Error`}: {error}</p>
         </div>
+      ) : !loading && messages.length === 0 ? (
+        <p className="text-gray-500">{t`Failed deliveries will appear here.`}</p>
       ) : (
         <MessageHistoryTable canReadTemplates={!!permissions?.templates?.read}
           messages={messages}

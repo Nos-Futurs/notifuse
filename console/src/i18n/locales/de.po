@@ -16219,3 +16219,57 @@ msgstr "Webhook-Quelle"
 
 msgid "Last success"
 msgstr "Letzter Erfolg"
+
+msgid "Could not load broadcast"
+msgstr "Kampagne konnte nicht geladen werden"
+
+msgid "Add or import contacts to see them here."
+msgstr "Fügen Sie Kontakte hinzu oder importieren Sie sie."
+
+msgid "Failed deliveries will appear here."
+msgstr "Fehlgeschlagene Zustellungen erscheinen hier."
+
+msgid "Site visits will appear here."
+msgstr "Websitebesuche erscheinen hier."
+
+msgid "Some connections reference non-existent nodes"
+msgstr "Einige Verbindungen verweisen auf fehlende Schritte"
+
+msgid "Automation must have a trigger node"
+msgstr "Fügen Sie einen Auslöser hinzu"
+
+msgid "Trigger must have at least one event kind selected"
+msgstr "Wählen Sie ein auslösendes Ereignis"
+
+msgid "A list must be selected when email nodes are present"
+msgstr "Wählen Sie eine Liste für den E-Mail-Versand"
+
+msgid "Email node must have a template selected"
+msgstr "Wählen Sie eine E-Mail-Vorlage"
+
+msgid "Delay node must have a duration greater than 0"
+msgstr "Die Wartezeit muss größer als null sein"
+
+msgid "A/B test requires at least 2 variants"
+msgstr "Ein A/B-Test benötigt mindestens zwei Varianten"
+
+msgid "Variant weights must sum to 100"
+msgstr "Die Gewichtungen müssen zusammen 100 ergeben"
+
+msgid "Connect these variants"
+msgstr "Verbinden Sie diese Varianten"
+
+msgid "Add to List node must have a list selected"
+msgstr "Wählen Sie die Zielliste"
+
+msgid "Add to List node must have a status selected"
+msgstr "Wählen Sie den Status beim Hinzufügen zur Liste"
+
+msgid "Remove from List node must have a list selected"
+msgstr "Wählen Sie die Liste für die Entfernung"
+
+msgid "Filter node must have at least one condition"
+msgstr "Fügen Sie dem Filter eine Bedingung hinzu"
+
+msgid "List Status node must have a list selected"
+msgstr "Wählen Sie die zu prüfende Liste"

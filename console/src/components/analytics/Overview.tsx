@@ -7,6 +7,7 @@ import { broadcastApi } from '../../services/api/broadcast'
 import type { Workspace } from '../../services/api/types'
 
 type Props = {
+  children?: React.ReactNode
   workspace: Workspace
   zone: string
   range: [string, string]
@@ -33,6 +34,7 @@ function rate(row: Metrics | undefined, metric: string, base: string) {
 
 export function Overview({
   workspace: { id },
+  children,
   zone,
   range,
   canWeb,
@@ -162,6 +164,8 @@ export function Overview({
               <Spin />
             ) : visits.isError ? (
               '—'
+            ) : first && !Number(visits.data?.data?.[0]?.sessions) ? (
+              t`Site visits will appear here.`
             ) : (
               Number(visits.data?.data?.[0]?.sessions ?? 0).toLocaleString(i18n.locale)
             )}
@@ -269,7 +273,7 @@ export function Overview({
           ) : queue.length ? (
             queue.map((b) => (
               <div key={b.id} className="flex flex-wrap justify-between">
-                <strong>{b.name}</strong>
+                <a href={`/console/workspace/${encodeURIComponent(id)}/broadcasts?id=${encodeURIComponent(b.id)}`}>{b.name}</a>
                 <time>
                   {dateOf(b)} {b.schedule?.timezone}
                 </time>
@@ -280,6 +284,7 @@ export function Overview({
           )}
         </Card>
       )}
+      {!first && !now.isLoading && !ever.isLoading && children}
     </section>
   )
 }

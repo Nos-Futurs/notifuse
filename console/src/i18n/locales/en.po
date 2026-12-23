@@ -16219,3 +16219,57 @@ msgstr "Webhook source"
 
 msgid "Last success"
 msgstr "Last success"
+
+msgid "Could not load broadcast"
+msgstr "Could not load broadcast"
+
+msgid "Add or import contacts to see them here."
+msgstr "Add or import contacts to see them here."
+
+msgid "Failed deliveries will appear here."
+msgstr "Failed deliveries will appear here."
+
+msgid "Site visits will appear here."
+msgstr "Site visits will appear here."
+
+msgid "Some connections reference non-existent nodes"
+msgstr "Some connections reference non-existent nodes"
+
+msgid "Automation must have a trigger node"
+msgstr "Automation must have a trigger node"
+
+msgid "Trigger must have at least one event kind selected"
+msgstr "Trigger must have at least one event kind selected"
+
+msgid "A list must be selected when email nodes are present"
+msgstr "A list must be selected when email nodes are present"
+
+msgid "Email node must have a template selected"
+msgstr "Email node must have a template selected"
+
+msgid "Delay node must have a duration greater than 0"
+msgstr "Delay node must have a duration greater than 0"
+
+msgid "A/B test requires at least 2 variants"
+msgstr "A/B test requires at least 2 variants"
+
+msgid "Variant weights must sum to 100"
+msgstr "Variant weights must sum to 100"
+
+msgid "Connect these variants"
+msgstr "Connect these variants"
+
+msgid "Add to List node must have a list selected"
+msgstr "Add to List node must have a list selected"
+
+msgid "Add to List node must have a status selected"
+msgstr "Add to List node must have a status selected"
+
+msgid "Remove from List node must have a list selected"
+msgstr "Remove from List node must have a list selected"
+
+msgid "Filter node must have at least one condition"
+msgstr "Filter node must have at least one condition"
+
+msgid "List Status node must have a list selected"
+msgstr "List Status node must have a list selected"

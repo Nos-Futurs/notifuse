@@ -11,15 +11,16 @@ import type { DelayNodeConfig } from '../../../services/api/automation'
 type DelayNodeProps = NodeProps<AutomationFlowNode>
 
 export const DelayNode: React.FC<DelayNodeProps> = ({ data, selected }) => {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const config = data.config as Structural<DelayNodeConfig>
   const duration = config?.duration || 0
   const unit = config?.unit || 'minutes'
 
   const formatDuration = () => {
     if (duration === 0) return t`Configure`
-    const unitLabel = duration === 1 ? unit.slice(0, -1) : unit
-    return `${duration} ${unitLabel}`
+    return new Intl.NumberFormat(i18n.locale, {
+      style: 'unit', unit: unit.slice(0, -1), unitDisplay: 'long'
+    }).format(duration)
   }
 
   const connection = useConnection()

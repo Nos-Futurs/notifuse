@@ -16219,3 +16219,57 @@ msgstr "Origen del webhook"
 
 msgid "Last success"
 msgstr "Últim èxit"
+
+msgid "Could not load broadcast"
+msgstr "No s’ha pogut carregar la campanya"
+
+msgid "Add or import contacts to see them here."
+msgstr "Afegeix o importa contactes per veure’ls aquí."
+
+msgid "Failed deliveries will appear here."
+msgstr "Els lliuraments fallits apareixeran aquí."
+
+msgid "Site visits will appear here."
+msgstr "Les visites al lloc apareixeran aquí."
+
+msgid "Some connections reference non-existent nodes"
+msgstr "Algunes connexions apunten a passos inexistents"
+
+msgid "Automation must have a trigger node"
+msgstr "Afegeix un activador"
+
+msgid "Trigger must have at least one event kind selected"
+msgstr "Tria un esdeveniment activador"
+
+msgid "A list must be selected when email nodes are present"
+msgstr "Tria una llista per enviar correus"
+
+msgid "Email node must have a template selected"
+msgstr "Tria una plantilla per al correu"
+
+msgid "Delay node must have a duration greater than 0"
+msgstr "L’espera ha de ser superior a zero"
+
+msgid "A/B test requires at least 2 variants"
+msgstr "La prova A/B requereix almenys dues variants"
+
+msgid "Variant weights must sum to 100"
+msgstr "Els pesos han de sumar 100"
+
+msgid "Connect these variants"
+msgstr "Connecta aquestes variants"
+
+msgid "Add to List node must have a list selected"
+msgstr "Tria la llista de destinació"
+
+msgid "Add to List node must have a status selected"
+msgstr "Tria l’estat en afegir a la llista"
+
+msgid "Remove from List node must have a list selected"
+msgstr "Tria de quina llista vols eliminar el contacte"
+
+msgid "Filter node must have at least one condition"
+msgstr "Afegeix una condició al filtre"
+
+msgid "List Status node must have a list selected"
+msgstr "Tria la llista que cal comprovar"

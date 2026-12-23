@@ -24,8 +24,29 @@ export const TriggerNode: React.FC<TriggerNodeProps> = ({ data, selected }) => {
   // Format event kind for display (e.g., "list.subscribed" -> "List Subscribed")
   const formatEventKind = (eventKind: string): string => {
     if (eventKind === 'custom_event') return t`Custom Event`
-    const parts = eventKind.split('.')
-    return parts.map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+    const labels: Record<string,string> = {
+      'contact.created': t`Created`,
+      'contact.updated': t`Updated`,
+      'contact.deleted': t`Deleted`,
+      'list.subscribed': t`Subscribed`,
+      'list.unsubscribed': t`Unsubscribed`,
+      'list.confirmed': t`Confirmed`,
+      'list.resubscribed': t`Resubscribed`,
+      'list.bounced': t`Bounced`,
+      'list.complained': t`Complained`,
+      'list.pending': t`Pending`,
+      'list.removed': t`Removed`,
+      'segment.joined': t`Joined`,
+      'segment.left': t`Left`,
+      'email.opened': t`Opened`,
+      'email.clicked': t`Clicked`,
+      'email.link_clicked': t`Clicked a link`,
+      'email.bounced': t`Bounced`,
+      'email.complained': t`Complained`,
+      'email.unsubscribed': t`Unsubscribed`,
+    }
+    const group: Record<string,string> = { contact: t`Contact`, email: t`Email`, list: t`List`, segment: t`Segment` }
+    return labels[eventKind] ? [group[eventKind.split('.')[0]], labels[eventKind]].join(' · ') : eventKind
   }
 
   // Look up list/segment names

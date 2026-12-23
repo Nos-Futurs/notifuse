@@ -1,3 +1,4 @@
+import { mockBroadcasts } from '../fixtures/mock-data'
 import { test, expect } from '../fixtures/auth'
 
 test('broadcast controls require confirmation and target the selected draft or schedule', async ({
@@ -103,13 +104,50 @@ test('reads recipient events directly below the broadcast metrics', async ({
   await expect(card.getByText('clicked_atfirst@example.org')).toHaveCount(0)
 })
 
-test('live A/B broadcast can pause or cancel', async ({authenticatedPageWithData:page})=>{
-  const {mockBroadcasts} = await import('../fixtures/mock-data')
-  const campaign = {...mockBroadcasts[0],status:'testing',test_settings:{...mockBroadcasts[0].test_settings,enabled:true}}
-  await page.route('**/api/broadcasts.list*',route=>route.fulfill({json:{broadcasts:[campaign],total_count:1}}))
+test('live A/B broadcast can pause or cancel', async ({ authenticatedPageWithData: page }) => {
+  const { mockBroadcasts } = await import('../fixtures/mock-data')
+  const campaign = {
+    ...mockBroadcasts[0],
+    status: 'testing',
+    test_settings: { ...mockBroadcasts[0].test_settings, enabled: true }
+  }
+  await page.route('**/api/broadcasts.list*', (route) =>
+    route.fulfill({ json: { broadcasts: [campaign], total_count: 1 } })
+  )
   await page.goto('/console/workspace/test-workspace/broadcasts')
-  await page.getByRole('button',{name:'Pause Broadcast',exact:true}).click()
-  await page.getByRole('button',{name:'Cancel',exact:true}).click()
-  await page.getByRole('button',{name:'Cancel Broadcast',exact:true}).click()
-  await expect(page.getByText('Cancel broadcast?',{exact:true})).toBeVisible()
+  await page.getByRole('button', { name: 'Pause Broadcast', exact: true }).click()
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('button', { name: 'Cancel Broadcast', exact: true }).click()
+  await expect(page.getByText('Cancel broadcast?', { exact: true })).toBeVisible()
 })
+
+for (const status of ['cancelled', 'failed']) {
+  test(
+    'opens and deletes a ' + status + ' broadcast from its own link',
+    async ({ authenticatedPageWithData: page }, info) => {
+      const record = { ...mockBroadcasts[0], status, name: 'Late spring' }
+      await page.route('**/api/broadcasts.list*', (r) =>
+        r.fulfill({ json: { broadcasts: [record], total_count: 1 } })
+      )
+      await page.route('**/api/broadcasts.get*', (r) => r.fulfill({ json: { broadcast: record } }))
+      let deletion
+      await page.route('**/api/broadcasts.delete', (r) => {
+        deletion = r.request().postDataJSON()
+        return r.fulfill({ json: { success: true } })
+      })
+      await page.goto('/console/workspace/test-workspace/broadcasts')
+      await page.getByRole('link', { name: record.name }).click()
+      await expect(page).toHaveURL(/id=bc-1/)
+      await page.reload()
+      await page.getByRole('button', { name: 'Delete Broadcast' }).click()
+      const confirm = page.locator('.ant-popconfirm:visible')
+      await expect(confirm.getByText(/logs will be kept/)).toBeVisible()
+      await expect(confirm).toHaveCSS('opacity', '1')
+      if (status === 'failed')
+        await page.screenshot({ path: info.outputPath('terminal.png'), animations: 'disabled' })
+      await confirm.getByRole('button', { name: 'Delete' }).click()
+      await expect(page).not.toHaveURL(/id=bc-1/)
+      expect(deletion).toEqual({ workspace_id: 'test-workspace', id: record.id })
+    }
+  )
+}

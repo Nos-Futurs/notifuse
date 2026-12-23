@@ -3,8 +3,8 @@ import { Row, Col, Statistic, Button, Spin } from 'antd'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react/macro'
-import {useWorkspacePermissions} from '../../contexts/AuthContext'
-import {Overview} from './Overview'
+import { useWorkspacePermissions } from '../../contexts/AuthContext'
+import { Overview } from './Overview'
 import { EmailMetricsChart } from './EmailMetricsChart'
 // import { NewContactsTable } from './NewContactsTable'
 import { Workspace, Integration } from '../../services/api/types'
@@ -24,9 +24,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   timeRange,
   timezone
 }) => {
-  const { t,i18n } = useLingui()
-  const {permissions,isOwner}=useWorkspacePermissions(workspace.id)
-  const contacts=!!permissions?.contacts?.read
+  const { t, i18n } = useLingui()
+  const { permissions, isOwner } = useWorkspacePermissions(workspace.id)
+  const contacts = !!permissions?.contacts?.read
   const navigate = useNavigate()
 
   // Use timeRange and timezone as refresh key to update components when they change
@@ -38,7 +38,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     queryFn: async () => {
       return analyticsService.query(
         {
-          schema: 'contacts',timezone,
+          schema: 'contacts',
+          timezone,
           measures: ['count'],
           dimensions: [],
           filters: []
@@ -46,16 +47,18 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         workspace.id
       )
     },
-    enabled:contacts,refetchInterval: 60000 // Refetch every minute
+    enabled: contacts,
+    refetchInterval: 60000 // Refetch every minute
   })
 
   // Query for new contacts in the given date range
   const { data: newContactsData, isLoading: newContactsLoading } = useQuery({
-    queryKey: ['analytics', 'new-contacts', workspace.id,timezone, timeRange[0], timeRange[1]],
+    queryKey: ['analytics', 'new-contacts', workspace.id, timezone, timeRange[0], timeRange[1]],
     queryFn: async () => {
       return analyticsService.query(
         {
-          schema: 'contacts',timezone,
+          schema: 'contacts',
+          timezone,
           measures: ['count'],
           dimensions: [],
           filters: [
@@ -69,7 +72,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         workspace.id
       )
     },
-    enabled:contacts,refetchInterval: 60000 // Refetch every minute
+    enabled: contacts,
+    refetchInterval: 60000 // Refetch every minute
   })
 
   // Get provider information
@@ -107,10 +111,16 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   const newContactsCount = newContactsData?.data?.[0]?.['count'] || 0
 
   // Formatter function for statistics that handles loading state
+  const emptyContacts = totalContactsData && Number(totalContacts) === 0
   const formatStat = (value: number | string, isLoading: boolean) => {
     if (isLoading) {
       return <Spin size="small" />
     }
+    if (!totalContactsData) return '—'
+    if (emptyContacts)
+      return (
+        <span className="text-sm font-normal">{t`Add or import contacts to see them here.`}</span>
+      )
     return Number(value).toLocaleString(i18n.locale)
   }
 
@@ -125,91 +135,108 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     <div>
       {/* Statistics Row - 4 columns */}
       <Row gutter={[16, 16]} className="mb-8">
-        {contacts&&<>
-        <Col xs={24} sm={12} md={6}>
-          <div className="p-4 rounded-lg bg-gray-100" style={{ height: '110px' }}>
-            <Statistic
-              title={t`Total Contacts`}
-              value={totalContacts as number}
-              styles={{ content: { fontSize: '24px', fontWeight: 'bold' } }}
-              formatter={(value) => formatStat(value as number, totalContactsLoading)}
-            />
-          </div>
-        </Col>
+        {contacts && (
+          <>
+            <Col xs={24} sm={emptyContacts ? 24 : 12} md={emptyContacts ? 12 : 6}>
+              <div className="p-4 rounded-lg bg-gray-100" style={{ height: '110px' }}>
+                <Statistic
+                  title={t`Total Contacts`}
+                  value={totalContacts as number}
+                  styles={{ content: { fontSize: '24px', fontWeight: 'bold' } }}
+                  formatter={(value) => formatStat(value as number, totalContactsLoading)}
+                />
+              </div>
+            </Col>
 
-        {/* New Contacts */}
-        <Col xs={24} sm={12} md={6}>
-          <div className="bg-gray-100 p-4 rounded-lg" style={{ height: '110px' }}>
-            <Statistic
-              title={t`New Contacts`}
-              value={newContactsCount as number}
-              styles={{ content: { fontSize: '24px', fontWeight: 'bold' } }}
-              formatter={(value) => formatStat(value as number, newContactsLoading)}
-            />
-          </div>
-        </Col>
-
-        </>}{isOwner&&<>
-        <Col xs={24} sm={12} md={6}>
-          <div className="bg-gray-100 p-4 rounded-lg" style={{ height: '110px' }}>
-            <div className="text-gray-500 text-sm mb-2">{t`Transactional Provider`}</div>
-            {transactionalProvider ? (
-              <div>
-                <div className="mb-1">
-                  <span className="font-medium">{transactionalProviderInfo?.name}</span>
+            {/* New Contacts */}
+            {!emptyContacts && (
+              <Col xs={24} sm={12} md={6}>
+                <div className="bg-gray-100 p-4 rounded-lg" style={{ height: '110px' }}>
+                  <Statistic
+                    title={t`New Contacts`}
+                    value={newContactsCount as number}
+                    styles={{ content: { fontSize: '24px', fontWeight: 'bold' } }}
+                    formatter={(value) => formatStat(value as number, newContactsLoading)}
+                  />
                 </div>
-                {transactionalSender && (
-                  <div className="text-sm text-gray-600">{transactionalSender.email}</div>
+              </Col>
+            )}
+          </>
+        )}
+        {isOwner && (
+          <>
+            <Col xs={24} sm={12} md={6}>
+              <div className="bg-gray-100 p-4 rounded-lg" style={{ height: '110px' }}>
+                <div className="text-gray-500 text-sm mb-2">{t`Transactional Provider`}</div>
+                {transactionalProvider ? (
+                  <div>
+                    <div className="mb-1">
+                      <span className="font-medium">{transactionalProviderInfo?.name}</span>
+                    </div>
+                    {transactionalSender && (
+                      <div className="text-sm text-gray-600">{transactionalSender.email}</div>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <div className="text-gray-400 mb-2">{t`Not configured`}</div>
+                    <Button size="small" type="primary" onClick={handleNavigateToSettings}>
+                      {t`Configure`}
+                    </Button>
+                  </div>
                 )}
               </div>
-            ) : (
-              <div>
-                <div className="text-gray-400 mb-2">{t`Not configured`}</div>
-                <Button size="small" type="primary" onClick={handleNavigateToSettings}>
-                  {t`Configure`}
-                </Button>
-              </div>
-            )}
-          </div>
-        </Col>
+            </Col>
 
-        {/* Marketing Email Provider */}
-        <Col xs={24} sm={12} md={6}>
-          <div className="bg-gray-100 p-4 rounded-lg" style={{ height: '110px' }}>
-            <div className="text-gray-500 text-sm mb-2">{t`Marketing Provider`}</div>
-            {marketingProvider ? (
-              <div>
-                <div className="mb-1">
-                  <span className="font-medium">{marketingProviderInfo?.name}</span>
-                </div>
-                {marketingSender && (
-                  <div className="text-sm text-gray-600">{marketingSender.email}</div>
+            {/* Marketing Email Provider */}
+            <Col xs={24} sm={12} md={6}>
+              <div className="bg-gray-100 p-4 rounded-lg" style={{ height: '110px' }}>
+                <div className="text-gray-500 text-sm mb-2">{t`Marketing Provider`}</div>
+                {marketingProvider ? (
+                  <div>
+                    <div className="mb-1">
+                      <span className="font-medium">{marketingProviderInfo?.name}</span>
+                    </div>
+                    {marketingSender && (
+                      <div className="text-sm text-gray-600">{marketingSender.email}</div>
+                    )}
+                  </div>
+                ) : (
+                  <div>
+                    <div className="text-gray-400 mb-2">{t`Not configured`}</div>
+                    <Button size="small" type="primary" onClick={handleNavigateToSettings}>
+                      {t`Configure`}
+                    </Button>
+                  </div>
                 )}
               </div>
-            ) : (
-              <div>
-                <div className="text-gray-400 mb-2">{t`Not configured`}</div>
-                <Button size="small" type="primary" onClick={handleNavigateToSettings}>
-                  {t`Configure`}
-                </Button>
-              </div>
-            )}
-          </div>
-        </Col>
-      </>}</Row>
-      <Overview workspace={workspace} zone={timezone||'UTC'} range={timeRange} canWeb={!!permissions?.web_analytics?.read} canBroadcast={!!permissions?.broadcasts?.read} owner={!!isOwner} provider={!!(marketingProvider||transactionalProvider)} sender={!!(marketingSender||transactionalSender)} />
-
-      {/* Email Metrics Chart - Full Width */}
-      <EmailMetricsChart
-        key={`email-metrics-${refreshKey}`}
+            </Col>
+          </>
+        )}
+      </Row>
+      <Overview
         workspace={workspace}
-        timeRange={timeRange}
-        timezone={timezone}
-      />
-
-      {contacts&&<div className="mt-8">
-        <NewContactsTable key={`new-contacts-${refreshKey}`} workspace={workspace} />
-      </div>}
+        zone={timezone || 'UTC'}
+        range={timeRange}
+        canWeb={!!permissions?.web_analytics?.read}
+        canBroadcast={!!permissions?.broadcasts?.read}
+        owner={!!isOwner}
+        provider={!!(marketingProvider || transactionalProvider)}
+        sender={!!(marketingSender || transactionalSender)}
+      >
+        {/* Email Metrics Chart - Full Width */}
+        <EmailMetricsChart
+          key={`email-metrics-${refreshKey}`}
+          workspace={workspace}
+          timeRange={timeRange}
+          timezone={timezone}
+        />
+      </Overview>
+      {contacts && !emptyContacts && (
+        <div className="mt-8">
+          <NewContactsTable key={`new-contacts-${refreshKey}`} workspace={workspace} />
+        </div>
+      )}
 
       <div className="mt-8">
         <FailedMessagesTable key={`failed-messages-${refreshKey}`} workspace={workspace} />

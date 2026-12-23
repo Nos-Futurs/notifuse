@@ -13981,12 +13981,12 @@ msgstr "未設定"
 
 #: src/components/lists/ListStats.tsx:110
 msgid "Unsub"
-msgstr "解除"
+msgstr "購読解除"
 
 #: src/components/analytics/EmailMetricsChart.tsx:483
 #: src/components/broadcasts/BroadcastStats.tsx:341
 msgid "Unsub."
-msgstr "解除"
+msgstr "購読解除"
 
 #: src/pages/TemplatesPage.tsx:129
 msgid "Unsubscribe"
@@ -16219,3 +16219,57 @@ msgstr "送信元"
 
 msgid "Last success"
 msgstr "最終成功日時"
+
+msgid "Could not load broadcast"
+msgstr "一斉配信を読み込めませんでした"
+
+msgid "Add or import contacts to see them here."
+msgstr "コンタクトを追加またはインポートするとここに表示されます。"
+
+msgid "Failed deliveries will appear here."
+msgstr "配信に失敗したメールがここに表示されます。"
+
+msgid "Site visits will appear here."
+msgstr "サイトへの訪問がここに表示されます。"
+
+msgid "Some connections reference non-existent nodes"
+msgstr "存在しないステップへの接続があります"
+
+msgid "Automation must have a trigger node"
+msgstr "トリガーを追加してください"
+
+msgid "Trigger must have at least one event kind selected"
+msgstr "トリガーのイベントを選択してください"
+
+msgid "A list must be selected when email nodes are present"
+msgstr "メール送信用のリストを選択してください"
+
+msgid "Email node must have a template selected"
+msgstr "メールテンプレートを選択してください"
+
+msgid "Delay node must have a duration greater than 0"
+msgstr "待機時間を0より大きくしてください"
+
+msgid "A/B test requires at least 2 variants"
+msgstr "A/Bテストには2つ以上のパターンが必要です"
+
+msgid "Variant weights must sum to 100"
+msgstr "比率の合計を100にしてください"
+
+msgid "Connect these variants"
+msgstr "次のパターンを接続してください"
+
+msgid "Add to List node must have a list selected"
+msgstr "追加先のリストを選択してください"
+
+msgid "Add to List node must have a status selected"
+msgstr "リストに追加する際のステータスを選択してください"
+
+msgid "Remove from List node must have a list selected"
+msgstr "削除元のリストを選択してください"
+
+msgid "Filter node must have at least one condition"
+msgstr "フィルターに条件を追加してください"
+
+msgid "List Status node must have a list selected"
+msgstr "ステータスを確認するリストを選択してください"

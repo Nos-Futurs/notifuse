@@ -20,7 +20,7 @@ import {
   Table,
   Segmented
 } from 'antd'
-import { useParams, useSearch, useNavigate } from '@tanstack/react-router'
+import { Link, useParams, useSearch, useNavigate } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react/macro'
 import {
   broadcastApi,
@@ -514,7 +514,10 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
       }}
       title={
         <Space size="large">
-          <div>{broadcast.name}</div>
+          <Link to="/console/workspace/$workspaceId/broadcasts"
+            params={{ workspaceId }}
+            search={(previous) => ({ ...previous, id: broadcast.id })}
+            className="text-inherit hover:underline">{broadcast.name}</Link>
           <div className="text-xs font-normal">
             {task ? (
               <Popover
@@ -1319,6 +1322,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
 
 // URL search params for the broadcasts list (status group + name search query)
 interface BroadcastsSearch {
+  id?: string
   status?: string
   q?: string
 }
@@ -1339,6 +1343,7 @@ export function BroadcastsPage() {
   }) as BroadcastsSearch
 
   // Active status group + search term derived from the URL
+  const selected = routeSearch.id
   const statusGroup =
     routeSearch.status && STATUS_GROUP_VALUES.includes(routeSearch.status)
       ? routeSearch.status
@@ -1367,9 +1372,18 @@ export function BroadcastsPage() {
   // Find the current workspace from the workspaces array
   const currentWorkspace = workspaces.find((workspace) => workspace.id === workspaceId)
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['broadcasts', workspaceId, currentPage, pageSize, statusGroup, searchTerm, !!permissions?.templates?.read],
-    queryFn: () => {
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['broadcasts', workspaceId, currentPage, pageSize, statusGroup, searchTerm, !!permissions?.templates?.read, selected],
+    queryFn: async () => {
+      if (selected) {
+        const { broadcast } = await broadcastApi.get({
+          workspace_id: workspaceId,
+          id: selected,
+          with_templates: !!permissions?.templates?.read
+        })
+        if (!broadcast || broadcast.id !== selected) throw new Error('Missing broadcast')
+        return { broadcasts: [broadcast], total_count: 1 }
+      }
       return broadcastApi.list({
         workspace_id: workspaceId,
         with_templates: !!permissions?.templates?.read,
@@ -1381,7 +1395,9 @@ export function BroadcastsPage() {
     },
     // Keep the previous page's results visible while a new filter/search/page
     // fetches, so the filter bar and list don't flash empty on every change.
-    placeholderData: keepPreviousData
+    placeholderData: selected ? undefined : (previous, query) =>
+      query?.queryKey[7] || query?.queryKey[1] !== workspaceId || query?.queryKey[6] !== !!permissions?.templates?.read
+        ? undefined : keepPreviousData(previous)
   })
 
   // Mirror the URL query into the search box ONLY for external changes
@@ -1504,6 +1520,7 @@ export function BroadcastsPage() {
         id: broadcastToDelete.id
       })
 
+      if (selected) navigate({ replace: true, search: (prev) => ({ ...prev, id: undefined }) })
       message.success(t`Broadcast "${broadcastToDelete.name}" deleted successfully`)
       queryClient.invalidateQueries({
         queryKey: ['broadcasts', workspaceId, currentPage, pageSize]
@@ -1622,8 +1639,11 @@ export function BroadcastsPage() {
   return (
     <div className="p-0 md:p-6">
       <div className="flex flex-wrap gap-3 justify-between items-center mb-6">
-        <div className="text-2xl font-medium">{t`Broadcasts`}</div>
-        {currentWorkspace && (hasBroadcasts || hasActiveFilter) && (
+        <div className="text-2xl font-medium">{selected ? (
+          <Link to="/console/workspace/$workspaceId/broadcasts" params={{ workspaceId }}
+            search={(prev) => ({ ...prev, id: undefined })}>← {t`Broadcasts`}</Link>
+        ) : t`Broadcasts`}</div>
+        {currentWorkspace && !selected && (hasBroadcasts || hasActiveFilter) && (
           <Space>
             <Tooltip
               title={
@@ -1648,7 +1668,7 @@ export function BroadcastsPage() {
         )}
       </div>
 
-      {(hasBroadcasts || hasActiveFilter) && (
+      {!selected && (hasBroadcasts || hasActiveFilter) && (
         <div className="flex flex-wrap justify-between items-center mb-6 gap-4">
           <Segmented
             style={{ maxWidth: '100%', overflowX: 'auto' }}
@@ -1680,7 +1700,7 @@ export function BroadcastsPage() {
         </div>
       )}
 
-      {!hasMarketingEmailProvider && (
+      {!selected && !hasMarketingEmailProvider && (
         <Alert
           title={t`Email Provider Required`}
           description={t`You don't have a marketing email provider configured. Please set up an email provider in your workspace settings to send broadcasts.`}
@@ -1707,6 +1727,8 @@ export function BroadcastsPage() {
             </Col>
           ))}
         </Row>
+      ) : isError ? (
+        <Alert type="error" showIcon title={t`Could not load broadcast`} />
       ) : hasBroadcasts ? (
         <div>
           {data.broadcasts.map((broadcast: Broadcast, index) => (
