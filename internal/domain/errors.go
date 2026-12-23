@@ -138,3 +138,9 @@ var ErrInsufficientPermissions = NewPermissionError(
 	PermissionTypeRead,
 	"Insufficient permissions",
 )
+
+type ListDependencies []string
+
+func (d ListDependencies) Error() string {
+	return fmt.Sprintf("Pause the live automations using this list before deleting it (%d)", len(d))
+}

@@ -195,6 +195,9 @@ func (r *listRepository) DeleteList(ctx context.Context, workspaceID string, id 
 		return &domain.ErrListNotFound{Message: "list not found or already deleted"}
 	}
 
+	if err := checkListUsage(ctx, tx, workspaceID, id); err != nil {
+		return err
+	}
 	// Then soft delete all related contact_list entries
 	contactListQuery := `UPDATE contact_lists SET deleted_at = $1 WHERE list_id = $2 AND deleted_at IS NULL`
 	_, err = tx.ExecContext(ctx, contactListQuery, now, id)

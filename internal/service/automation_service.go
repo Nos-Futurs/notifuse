@@ -214,6 +214,9 @@ func (s *AutomationService) Update(ctx context.Context, workspaceID string, auto
 	// read, and the console sends it on every save. Erroring would fail those saves for a
 	// field the caller never meant to change.
 	automation.Status = existing.Status
+	if writer, ok := s.repo.(liveWriter); ok && existing.Status == domain.AutomationStatusLive {
+		return writer.StoreLive(ctx, workspaceID, automation, existing.Status, existing.UpdatedAt, triggerInputsChanged(existing, automation))
+	}
 
 	// Through the status predicate, so the status read a moment ago cannot be written back
 	// over a transition that has landed since. Without it, a Pause completing between the
@@ -361,6 +364,9 @@ func (s *AutomationService) Activate(ctx context.Context, workspaceID, automatio
 	// has since paused would arm what they just disarmed.
 	previousStatus := automation.Status
 	automation.Status = domain.AutomationStatusLive
+	if writer, ok := s.repo.(liveWriter); ok {
+		return writer.StoreLive(ctx, workspaceID, automation, previousStatus, automation.UpdatedAt, true)
+	}
 	updated, err := s.repo.UpdateIfStatus(ctx, workspaceID, automation, previousStatus)
 	if err != nil {
 		return fmt.Errorf("failed to update automation status: %w", err)
@@ -527,4 +533,8 @@ func automationForReader(a *domain.Automation) *domain.Automation {
 		return view
 	}
 	return a
+}
+
+type liveWriter interface {
+	StoreLive(context.Context, string, *domain.Automation, domain.AutomationStatus, time.Time, bool) error
 }

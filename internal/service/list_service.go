@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/Notifuse/notifuse/internal/audit"
@@ -181,6 +182,14 @@ func (s *ListService) DeleteList(ctx context.Context, workspaceID string, id str
 	}
 
 	if err := s.repo.DeleteList(ctx, workspaceID, id); err != nil {
+		var blocked domain.ListDependencies
+		if errors.As(err, &blocked) {
+			message := blocked.Error()
+			if userWorkspace.HasPermission(domain.PermissionResourceAutomations, domain.PermissionTypeRead) {
+				message += " " + strings.Join(blocked, ", ")
+			}
+			return domain.Conflict(message)
+		}
 		s.logger.WithField("list_id", id).Error(fmt.Sprintf("Failed to delete list: %v", err))
 		return fmt.Errorf("failed to delete list: %w", err)
 	}

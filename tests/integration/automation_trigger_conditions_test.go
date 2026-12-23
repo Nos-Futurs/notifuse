@@ -227,6 +227,27 @@ func TestAutomationTriggerConditions(t *testing.T) {
 	// Every leaf source the condition compiler supports must survive the round trip through
 	// PostgreSQL: the compiled expression belongs in the function body, and the WHEN clause
 	// must stay free of the subqueries that made activation impossible.
+	t.Run("LiveListDependency", func(t *testing.T) {
+		temp, err := factory.CreateList(workspaceID)
+		require.NoError(t, err)
+		a := newAutomation("Keep my list", "contact.created", nil)
+		a["list_id"] = temp.ID
+		id := activateLive(t, a)
+		remove := func(want int) string {
+			resp, err := client.Post("/api/lists.delete", map[string]string{"workspace_id": workspaceID, "id": temp.ID})
+			require.NoError(t, err)
+			body := readBody(t, resp)
+			require.Equal(t, want, resp.StatusCode, body)
+			return body
+		}
+		require.Contains(t, remove(409), "Keep my list")
+		resp, err := client.Post("/api/automations.pause", map[string]string{"workspace_id": workspaceID, "automation_id": id})
+		require.NoError(t, err)
+		require.Equal(t, 200, resp.StatusCode, readBody(t, resp))
+		remove(200)
+		code, body := activate(t, id)
+		require.Equal(t, 409, code, body)
+	})
 	t.Run("LeafSourcesInstallInTheFunctionBody", func(t *testing.T) {
 		sources := []struct {
 			name          string

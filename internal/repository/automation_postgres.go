@@ -6,6 +6,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
+	"strings"
 	"time"
 
 	sq "github.com/Masterminds/squirrel"
@@ -598,45 +601,9 @@ func (r *AutomationRepository) CreateAutomationTrigger(ctx context.Context, work
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	// DROP/CREATE TRIGGER take ACCESS EXCLUSIVE on contact_timeline, and one
-	// transaction now holds it across the whole sequence instead of four short locks.
-	// Bound the wait rather than blocking event ingestion behind it.
-	if _, err := tx.ExecContext(ctx, "SET LOCAL lock_timeout = '5s'"); err != nil {
-		return fmt.Errorf("failed to set lock_timeout: %w", err)
+	if err := installTrigger(ctx, tx, triggerSQL); err != nil {
+		return err
 	}
-
-	// Execute in order: drop existing trigger, drop existing function, create function, create trigger
-	statements := []struct {
-		sql    string
-		errMsg string
-	}{
-		{triggerSQL.DropTrigger, "failed to drop existing trigger"},
-		{triggerSQL.DropFunction, "failed to drop existing function"},
-		{triggerSQL.FunctionBody, "failed to create trigger function"},
-		{triggerSQL.TriggerDDL, "failed to create trigger"},
-	}
-
-	for _, stmt := range statements {
-		if _, err := tx.ExecContext(ctx, stmt.sql); err != nil {
-			return fmt.Errorf("%s: %w", stmt.errMsg, err)
-		}
-	}
-
-	// Resolve the condition's column references. CREATE FUNCTION only syntax-checks a
-	// plpgsql body — it does not resolve names — so an unresolvable column would install
-	// cleanly and then abort every write to contact_timeline, which is fed by triggers on
-	// contacts, lists, message_history, custom_events, segments and inbound webhooks.
-	//
-	// This runs after the DDL rather than before it, even though the point is to install
-	// nothing invalid: the transaction rolls back either way, and probing first would take
-	// ACCESS SHARE on contact_timeline and then upgrade to the ACCESS EXCLUSIVE the DROPs
-	// need — two concurrent activations in the same workspace would deadlock on that.
-	if triggerSQL.ValidationQuery != "" {
-		if err := probeTriggerConditions(ctx, tx, triggerSQL.ValidationQuery); err != nil {
-			return err
-		}
-	}
-
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("failed to commit trigger installation: %w", err)
 	}
@@ -1355,5 +1322,156 @@ func (r *AutomationRepository) IncrementAutomationStat(ctx context.Context, work
 		return fmt.Errorf("%w: %s", domain.MissingResource("automation not found"), automationID)
 	}
 
+	return nil
+}
+
+func installTrigger(ctx context.Context, tx *sql.Tx, triggerSQL *service.TriggerSQL) error {
+	// DROP/CREATE TRIGGER take ACCESS EXCLUSIVE on contact_timeline, and one
+	// transaction now holds it across the whole sequence instead of four short locks.
+	// Bound the wait rather than blocking event ingestion behind it.
+	if _, err := tx.ExecContext(ctx, "SET LOCAL lock_timeout = '5s'"); err != nil {
+		return fmt.Errorf("failed to set lock_timeout: %w", err)
+	}
+
+	// Execute in order: drop existing trigger, drop existing function, create function, create trigger
+	statements := []struct {
+		sql    string
+		errMsg string
+	}{
+		{triggerSQL.DropTrigger, "failed to drop existing trigger"},
+		{triggerSQL.DropFunction, "failed to drop existing function"},
+		{triggerSQL.FunctionBody, "failed to create trigger function"},
+		{triggerSQL.TriggerDDL, "failed to create trigger"},
+	}
+
+	for _, stmt := range statements {
+		if _, err := tx.ExecContext(ctx, stmt.sql); err != nil {
+			return fmt.Errorf("%s: %w", stmt.errMsg, err)
+		}
+	}
+
+	// Resolve the condition's column references. CREATE FUNCTION only syntax-checks a
+	// plpgsql body — it does not resolve names — so an unresolvable column would install
+	// cleanly and then abort every write to contact_timeline, which is fed by triggers on
+	// contacts, lists, message_history, custom_events, segments and inbound webhooks.
+	//
+	// This runs after the DDL rather than before it, even though the point is to install
+	// nothing invalid: the transaction rolls back either way, and probing first would take
+	// ACCESS SHARE on contact_timeline and then upgrade to the ACCESS EXCLUSIVE the DROPs
+	// need — two concurrent activations in the same workspace would deadlock on that.
+	if triggerSQL.ValidationQuery != "" {
+		if err := probeTriggerConditions(ctx, tx, triggerSQL.ValidationQuery); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func requiredLists(a *domain.Automation) []string {
+	ids := map[string]bool{}
+	if t := a.Trigger; t != nil && strings.HasPrefix(t.EventKind, "list.") && t.ListID != nil {
+		ids[*t.ListID] = true
+	}
+	for _, node := range a.Nodes {
+		if node == nil {
+			continue
+		}
+		switch node.Type {
+		case domain.NodeTypeEmail:
+			ids[a.ListID] = true
+		case domain.NodeTypeAddToList:
+			id, _ := node.Config["list_id"].(string)
+			ids[id] = true
+		}
+	}
+	return slices.Sorted(maps.Keys(ids))
+}
+
+// Lock referenced lists in a stable order until both the workflow and trigger commit.
+func (r *AutomationRepository) StoreLive(ctx context.Context, workspaceID string, a *domain.Automation, expected domain.AutomationStatus, version time.Time, install bool) error {
+	db, err := r.getDB(ctx, workspaceID)
+	if err != nil {
+		return err
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, id := range requiredLists(a) {
+		var found string
+		err = tx.QueryRowContext(ctx, "SELECT id FROM lists WHERE id=$1 AND deleted_at IS NULL FOR SHARE", id).Scan(&found)
+		if errors.Is(err, sql.ErrNoRows) {
+			return domain.Conflict(fmt.Sprintf("Required list %q is unavailable", id))
+		}
+		if err != nil {
+			return err
+		}
+	}
+	builder, err := automationUpdateBuilder(workspaceID, a)
+	if err != nil {
+		return err
+	}
+	query, args, err := builder.Where(sq.Eq{"status": expected, "deleted_at": nil, "updated_at": version}).ToSql()
+	if err != nil {
+		return err
+	}
+	result, err := tx.ExecContext(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	n, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return domain.NewAutomationConflictError(a.ID, expected)
+	}
+	if install {
+		trigger, err := r.triggerGenerator.Generate(a)
+		if err != nil {
+			return domain.NewTriggerConditionError(err.Error())
+		}
+		if err = installTrigger(ctx, tx, trigger); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func checkListUsage(ctx context.Context, tx *sql.Tx, workspaceID, id string) error {
+	rows, err := tx.QueryContext(ctx, `SELECT name,coalesce(list_id,''),trigger_config,nodes FROM automations WHERE workspace_id=$1 AND status='live' AND deleted_at IS NULL ORDER BY name,id`, workspaceID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var blocked domain.ListDependencies
+	for rows.Next() {
+		var a domain.Automation
+		var trigger, nodes []byte
+		if err = rows.Scan(&a.Name, &a.ListID, &trigger, &nodes); err != nil {
+			return err
+		}
+		if len(trigger) > 0 {
+			if err = json.Unmarshal(trigger, &a.Trigger); err != nil {
+				return err
+			}
+		}
+		if len(nodes) > 0 {
+			if err = json.Unmarshal(nodes, &a.Nodes); err != nil {
+				return err
+			}
+		}
+		if slices.Contains(requiredLists(&a), id) {
+			blocked = append(blocked, a.Name)
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	if len(blocked) > 0 {
+		return blocked
+	}
 	return nil
 }

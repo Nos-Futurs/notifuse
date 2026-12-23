@@ -272,6 +272,7 @@ func TestListRepository(t *testing.T) {
 				WithArgs(sqlmock.AnyArg(), testList.ID).
 				WillReturnResult(sqlmock.NewResult(0, 1))
 
+			sqlMock.ExpectQuery("SELECT name").WillReturnRows(sqlmock.NewRows([]string{"name", "list_id", "trigger_config", "nodes"}))
 			// Expect contact_list update
 			sqlMock.ExpectExec(regexp.QuoteMeta(`UPDATE contact_lists SET deleted_at = $1 WHERE list_id = $2 AND deleted_at IS NULL`)).
 				WithArgs(sqlmock.AnyArg(), testList.ID).
