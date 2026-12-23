@@ -142,11 +142,6 @@ func adapt(ctx context.Context, name, id string) error {
 ALTER TABLE message_history RENAME COLUMN opens_tracked TO tracked_opens;
 ALTER TABLE message_history RENAME COLUMN clicks_tracked TO tracked_clicks;
 ALTER TABLE message_history ALTER COLUMN tracked_opens SET DEFAULT true, ALTER COLUMN tracked_clicks SET DEFAULT true;
-ALTER TABLE message_history DISABLE TRIGGER USER;
-UPDATE message_history SET tracked_opens=coalesce(tracked_opens,true),tracked_clicks=coalesce(tracked_clicks,true)
- WHERE tracked_opens IS NULL OR tracked_clicks IS NULL;
-ALTER TABLE message_history ENABLE TRIGGER USER;
-ALTER TABLE message_history ALTER COLUMN tracked_opens SET NOT NULL,ALTER COLUMN tracked_clicks SET NOT NULL;
 UPDATE broadcasts SET audience=jsonb_set(audience,'{tracking_mode}',to_jsonb(tracking_mode)) WHERE tracking_mode='no_tracking';
 DROP TRIGGER IF EXISTS contact_before_changes_opt_out_restore_trigger ON contacts;
 ALTER FUNCTION automation_enroll_contact(varchar,varchar,varchar,varchar,jsonb) RENAME TO archived_enroll_45;

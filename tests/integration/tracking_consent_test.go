@@ -37,6 +37,10 @@ func TestTrackingConsent(t *testing.T) {
 		m.BroadcastID = &campaign
 		m.Tracking = coverage
 		require.NoError(t, history.Create(ctx, ws.ID, ws.Settings.SecretKey, &m))
+		if coverage == nil {
+			_, err = db.Exec("ALTER TABLE message_history ALTER COLUMN tracked_opens DROP NOT NULL,ALTER COLUMN tracked_clicks DROP NOT NULL;UPDATE message_history SET tracked_opens=NULL, tracked_clicks=NULL WHERE id='legacy'")
+			require.NoError(t, err)
+		}
 		require.NoError(t, history.SetClicked(ctx, ws.ID, m.ID, time.Now(), "https://example.org"))
 	}
 	totals, err := history.GetBroadcastStats(ctx, ws.ID, campaign)

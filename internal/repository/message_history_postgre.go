@@ -822,8 +822,8 @@ func (r *MessageHistoryRepository) GetBroadcastStats(ctx context.Context, worksp
 			SUM(CASE WHEN bounced_at IS NOT NULL THEN 1 ELSE 0 END) as total_bounced,
 			SUM(CASE WHEN complained_at IS NOT NULL THEN 1 ELSE 0 END) as total_complained,
 			SUM(CASE WHEN unsubscribed_at IS NOT NULL THEN 1 ELSE 0 END) as total_unsubscribed,
- COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND tracked_opens),
- COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND tracked_clicks)
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND COALESCE(tracked_opens,true)),
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND COALESCE(tracked_clicks,true))
 		FROM message_history
 		WHERE broadcast_id = $1
 	`
@@ -914,8 +914,8 @@ func (r *MessageHistoryRepository) GetBroadcastVariationStats(ctx context.Contex
 			SUM(CASE WHEN bounced_at IS NOT NULL THEN 1 ELSE 0 END) as total_bounced,
 			SUM(CASE WHEN complained_at IS NOT NULL THEN 1 ELSE 0 END) as total_complained,
 			SUM(CASE WHEN unsubscribed_at IS NOT NULL THEN 1 ELSE 0 END) as total_unsubscribed,
- COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND tracked_opens),
- COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND tracked_clicks)
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND COALESCE(tracked_opens,true)),
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND COALESCE(tracked_clicks,true))
 		FROM message_history
 		WHERE broadcast_id = $1 AND template_id = $2
 	`

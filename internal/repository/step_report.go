@@ -146,6 +146,6 @@ const stepMailSQL = `WITH sends AS (
  FROM sends s LEFT JOIN message_history h ON h.id=s.mid AND h.automation_id=$1)
  SELECT node_id,count(*),count(*) FILTER(WHERE pending),count(*) FILTER(WHERE id IS NULL AND NOT pending),
  count(id) FILTER(WHERE failed_at IS NULL),count(delivered_at),count(opened_at),
- count(*) FILTER(WHERE tracked_opens AND failed_at IS NULL),count(clicked_at),
- count(*) FILTER(WHERE tracked_clicks AND failed_at IS NULL),count(failed_at),count(bounced_at),count(complained_at),count(unsubscribed_at)
+ count(*) FILTER(WHERE COALESCE(tracked_opens,true) AND failed_at IS NULL),count(clicked_at),
+ count(*) FILTER(WHERE COALESCE(tracked_clicks,true) AND failed_at IS NULL),count(failed_at),count(bounced_at),count(complained_at),count(unsubscribed_at)
  FROM outcomes GROUP BY node_id`
