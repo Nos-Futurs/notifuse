@@ -1,11 +1,11 @@
 import { useQuery, useQueryClient, useMutation, keepPreviousData } from '@tanstack/react-query'
-import { Table, Tag, Button, Space, Tooltip, message, Dropdown } from 'antd'
+import { Drawer, Table, Tag, Button, Space, Tooltip, message, Dropdown } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { MenuProps } from 'antd'
 import { Link, useParams, useSearch, useNavigate } from '@tanstack/react-router'
 import { contactsApi, type Contact } from '../services/api/contacts'
 import { listsApi } from '../services/api/list'
-import { listSegments } from '../services/api/segment'
+import { rebuildSegment, listSegments } from '../services/api/segment'
 import React from 'react'
 import { workspaceContactsRoute } from '../router'
 import { Filter } from '../components/filters/Filter'
@@ -22,7 +22,7 @@ import {
   faBan,
   faTriangleExclamation,
   faRefresh,
-  faEllipsisV
+  faEllipsisV,
 } from '@fortawesome/free-solid-svg-icons'
 import { ContactDetailsDrawer } from '../components/contacts/ContactDetailsDrawer'
 import { DeleteContactModal } from '../components/contacts/DeleteContactModal'
@@ -32,7 +32,7 @@ import { BulkActionProgressModal } from '../components/contacts/BulkActionProgre
 import {
   useBulkContactAction,
   SkippedAction,
-  type BulkActionResult
+  type BulkActionResult,
 } from '../hooks/useBulkContactAction'
 import { contactListApi } from '../services/api/contact_list'
 import dayjs from '../lib/dayjs'
@@ -43,6 +43,10 @@ import { ExportContactsModal } from '../components/contacts/ExportContactsModal'
 import { useContactsCsvUpload } from '../components/contacts/ContactsCsvUploadProvider'
 import { getCustomFieldLabel } from '../hooks/useCustomFieldLabel'
 import { useLingui } from '@lingui/react/macro'
+
+import { describeAudience } from '../components/contacts/Audience'
+import ButtonUpsertSegment from '../components/segment/button_upsert'
+const ListManager = React.lazy(() => import('./ListsPage').then((m) => ({ default: m.ListsPage })))
 
 const STORAGE_KEY = 'contact_columns_visibility'
 
@@ -78,7 +82,7 @@ const DEFAULT_VISIBLE_COLUMNS = {
   custom_json_2: false,
   custom_json_3: false,
   custom_json_4: false,
-  custom_json_5: false
+  custom_json_5: false,
 }
 
 export function ContactsPage() {
@@ -127,7 +131,7 @@ export function ContactsPage() {
   // - Guarded by bulkRunningRef so an in-flight bulk op can't be orphaned.
   const filtersKey = React.useMemo(() => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stripping `limit` from the key
-    const { limit, contact, ...filters } = search
+    const { limit, contact, manage, ...filters } = search
     return JSON.stringify(filters)
   }, [search])
   React.useEffect(() => {
@@ -148,27 +152,29 @@ export function ContactsPage() {
 
   // Fetch lists for the current workspace
   const { data: listsData } = useQuery({
+    enabled: !!permissions?.lists?.read,
     queryKey: ['lists', workspaceId],
-    queryFn: () => listsApi.list({ workspace_id: workspaceId })
+    queryFn: () => listsApi.list({ workspace_id: workspaceId }),
   })
 
   // Fetch segments for the current workspace with contact counts
   const { data: segmentsData } = useQuery({
+    enabled: !!permissions?.segments?.read,
     queryKey: ['segments', workspaceId],
     queryFn: () => listSegments({ workspace_id: workspaceId, with_count: true }),
     refetchInterval: (query) => {
       // Check if any segment is building
       const hasBuilding = query.state.data?.segments?.some(
-        (segment: { status?: string }) => segment.status === 'building'
+        (segment: { status?: string }) => segment.status === 'building',
       )
       return hasBuilding ? 15000 : false // 15 seconds if building, otherwise no interval
-    }
+    },
   })
 
   // Fetch total contacts count
   const { data: totalContactsData } = useQuery({
     queryKey: ['total-contacts', workspaceId],
-    queryFn: () => contactsApi.getTotalContacts({ workspace_id: workspaceId })
+    queryFn: () => contactsApi.getTotalContacts({ workspace_id: workspaceId }),
   })
 
   // Delete contact mutation with optimistic update
@@ -177,11 +183,13 @@ export function ContactsPage() {
       contactsApi.delete({
         ...(forget ? { forget_opt_outs: true } : {}),
         workspace_id: workspaceId,
-        email: email
+        email: email,
       }),
-    onMutate: async ({email: deletedEmail}) => {
+    onMutate: async ({ email: deletedEmail }) => {
       // Cancel in-flight queries so they don't overwrite our optimistic update
-      await queryClient.cancelQueries({ queryKey: ['contacts', workspaceId, filtersKey, search.limit] })
+      await queryClient.cancelQueries({
+        queryKey: ['contacts', workspaceId, filtersKey, search.limit],
+      })
       // Snapshot current cache for rollback
       const previous = queryClient.getQueryData(['contacts', workspaceId, search])
       // Optimistic update: immediately remove the contact from the table
@@ -190,11 +198,11 @@ export function ContactsPage() {
         (old: { contacts: Contact[]; next_cursor?: string } | undefined) => {
           if (!old) return old
           return { ...old, contacts: old.contacts.filter((c) => c.email !== deletedEmail) }
-        }
+        },
       )
       return { previous }
     },
-    onSuccess: (_data, {email: deletedEmail}) => {
+    onSuccess: (_data, { email: deletedEmail }) => {
       message.success(t`Contact deleted successfully`)
       // Drop the deleted contact from the bulk selection so the selection bar
       // count stays accurate and follow-up bulk actions (e.g. add-to-list,
@@ -215,7 +223,7 @@ export function ContactsPage() {
       // Refetch for consistency regardless of success/failure
       queryClient.invalidateQueries({ queryKey: ['contacts', workspaceId] })
       queryClient.invalidateQueries({ queryKey: ['total-contacts', workspaceId] })
-    }
+    },
   })
 
   // Delete modal handlers
@@ -231,7 +239,7 @@ export function ContactsPage() {
 
   const handleDeleteConfirm = (forget: boolean) => {
     if (contactToDelete) {
-      deleteContactMutation.mutate({email: contactToDelete, forget})
+      deleteContactMutation.mutate({ email: contactToDelete, forget })
     }
   }
 
@@ -279,7 +287,7 @@ export function ContactsPage() {
       const response = await contactsApi.batchImport({
         workspace_id: workspaceId,
         contacts: emails.map((email) => ({ email })),
-        subscribe_to_lists: [listId]
+        subscribe_to_lists: [listId],
       })
       if (response.error) {
         return emails.map((email) => ({ email, success: false, error: response.error }))
@@ -290,7 +298,7 @@ export function ContactsPage() {
         resultMap.set(op.email, {
           email: op.email,
           success: op.action === 'create' || op.action === 'update',
-          error: op.action === 'error' ? op.error : undefined
+          error: op.action === 'error' ? op.error : undefined,
         })
       }
       // If the server omits an email from operations[], treat it as a failure
@@ -301,8 +309,8 @@ export function ContactsPage() {
           resultMap.get(email) || {
             email,
             success: false,
-            error: 'Not acknowledged by server'
-          }
+            error: 'Not acknowledged by server',
+          },
       )
     })
     queryClient.invalidateQueries({ queryKey: ['contacts', workspaceId] })
@@ -319,7 +327,7 @@ export function ContactsPage() {
         await contactListApi.removeContact({
           workspace_id: workspaceId,
           email,
-          list_id: listId
+          list_id: listId,
         })
       } catch (err) {
         const msg = err instanceof Error ? err.message : ''
@@ -341,7 +349,7 @@ export function ContactsPage() {
         workspace_id: workspaceId,
         email,
         list_id: listId,
-        status: 'unsubscribed'
+        status: 'unsubscribed',
       })
       // Backend silently no-ops when the contact is not in the list. Surface
       // this to the user as "Skipped" rather than misleading "Success".
@@ -366,40 +374,59 @@ export function ContactsPage() {
     bulk.reset()
   }
 
-  const filterFields: FilterField[] = React.useMemo(() => [
-    { key: 'email', label: t`Email`, type: 'string' as const },
-    { key: 'external_id', label: t`External ID`, type: 'string' as const },
-    { key: 'tracking_opens_consent', label: t`Track opens`, type: 'string' as const, options: ['granted', 'denied', 'unknown'].map(value => ({ value, label: value })) },
-    { key: 'tracking_clicks_consent', label: t`Track clicks`, type: 'string' as const, options: ['granted', 'denied', 'unknown'].map(value => ({ value, label: value })) },
-    { key: 'first_name', label: t`First Name`, type: 'string' as const },
-    { key: 'last_name', label: t`Last Name`, type: 'string' as const },
-    { key: 'full_name', label: t`Full Name`, type: 'string' as const },
-    { key: 'phone', label: t`Phone`, type: 'string' as const },
-    { key: 'language', label: t`Language`, type: 'string' as const, options: Languages },
-    { key: 'country', label: t`Country`, type: 'string' as const, options: CountriesFormOptions },
-    {
-      key: 'list_id',
-      label: t`List`,
-      type: 'string' as const,
-      options:
-        listsData?.lists?.map((list: { id: string; name: string }) => ({
-          value: list.id,
-          label: list.name
-        })) || []
-    },
-    {
-      key: 'contact_list_status',
-      label: t`List Status`,
-      type: 'string' as const,
-      options: [
-        { value: 'active', label: t`Active` },
-        { value: 'pending', label: t`Pending` },
-        { value: 'unsubscribed', label: t`Unsubscribed` },
-        { value: 'bounced', label: t`Bounced` },
-        { value: 'complained', label: t`Complained` }
-      ]
-    }
-  ], [listsData?.lists, t])
+  const filterFields: FilterField[] = React.useMemo(
+    () => [
+      { key: 'email', label: t`Email`, type: 'string' as const },
+      { key: 'external_id', label: t`External ID`, type: 'string' as const },
+      {
+        key: 'tracking_opens_consent',
+        label: t`Track opens`,
+        type: 'string' as const,
+        options: ['granted', 'denied', 'unknown'].map((value) => ({
+          value,
+          label: value === 'granted' ? t`Granted` : value === 'denied' ? t`Denied` : t`Unknown`,
+        })),
+      },
+      {
+        key: 'tracking_clicks_consent',
+        label: t`Track clicks`,
+        type: 'string' as const,
+        options: ['granted', 'denied', 'unknown'].map((value) => ({
+          value,
+          label: value === 'granted' ? t`Granted` : value === 'denied' ? t`Denied` : t`Unknown`,
+        })),
+      },
+      { key: 'first_name', label: t`First Name`, type: 'string' as const },
+      { key: 'last_name', label: t`Last Name`, type: 'string' as const },
+      { key: 'full_name', label: t`Full Name`, type: 'string' as const },
+      { key: 'phone', label: t`Phone`, type: 'string' as const },
+      { key: 'language', label: t`Language`, type: 'string' as const, options: Languages },
+      { key: 'country', label: t`Country`, type: 'string' as const, options: CountriesFormOptions },
+      {
+        key: 'list_id',
+        label: t`List`,
+        type: 'string' as const,
+        options:
+          listsData?.lists?.map((list: { id: string; name: string }) => ({
+            value: list.id,
+            label: list.name,
+          })) || [],
+      },
+      {
+        key: 'contact_list_status',
+        label: t`List Status`,
+        type: 'string' as const,
+        options: [
+          { value: 'active', label: t`Active` },
+          { value: 'pending', label: t`Pending` },
+          { value: 'unsubscribed', label: t`Unsubscribed` },
+          { value: 'bounced', label: t`Bounced` },
+          { value: 'complained', label: t`Complained` },
+        ],
+      },
+    ],
+    [listsData?.lists, t],
+  )
 
   // Load saved state from localStorage on mount
   React.useEffect(() => {
@@ -409,7 +436,7 @@ export function ContactsPage() {
       // Merge with defaults to ensure all fields exist
       setVisibleColumns({
         ...DEFAULT_VISIBLE_COLUMNS,
-        ...parsedState
+        ...parsedState,
       })
     }
   }, [])
@@ -455,7 +482,7 @@ export function ContactsPage() {
     { key: 'custom_json_2', title: getCustomFieldLabel('custom_json_2', currentWorkspace) },
     { key: 'custom_json_3', title: getCustomFieldLabel('custom_json_3', currentWorkspace) },
     { key: 'custom_json_4', title: getCustomFieldLabel('custom_json_4', currentWorkspace) },
-    { key: 'custom_json_5', title: getCustomFieldLabel('custom_json_5', currentWorkspace) }
+    { key: 'custom_json_5', title: getCustomFieldLabel('custom_json_5', currentWorkspace) },
   ]
 
   const activeFilters = React.useMemo(() => {
@@ -466,14 +493,14 @@ export function ContactsPage() {
           key !== 'limit' && // Exclude limit as it's a pagination param
           filterFields.some((field) => field.key === key) &&
           value !== undefined &&
-          value !== ''
+          value !== '',
       )
       .map(([key, value]) => {
         const field = filterFields.find((f) => f.key === key)
         return {
           field: key,
           value: value as string | number | boolean | Date,
-          label: field?.label || key
+          label: field?.label || key,
         }
       })
   }, [search, filterFields])
@@ -511,7 +538,7 @@ export function ContactsPage() {
           list_id: search.list_id,
           contact_list_status: search.contact_list_status,
           segments: search.segments,
-          with_contact_lists: true
+          with_contact_lists: true,
         })
         allContacts.push(...(response.contacts || []))
         cursor = response.next_cursor
@@ -523,7 +550,7 @@ export function ContactsPage() {
     staleTime: 5000,
     refetchOnMount: true,
     refetchOnWindowFocus: false,
-    placeholderData: keepPreviousData
+    placeholderData: keepPreviousData,
   })
 
   const handleRefresh = () => {
@@ -533,24 +560,41 @@ export function ContactsPage() {
   }
 
   const active = search.contact
-  const index = data?.contacts.findIndex(row=>row.email===active) ?? -1
-  const previous = index>0 ? data?.contacts[index-1].email : undefined
-  const next = index>=0 ? data?.contacts[index+1]?.email : undefined
-  const openContact = React.useCallback((contact?:string)=>{
-    void navigate({to:workspaceContactsRoute.to, params:{workspaceId}, search:{...search,contact},replace:!!active})
-  },[active,navigate,workspaceId,search])
-  React.useEffect(()=>{
-    if(!active)return
-    function move(e: KeyboardEvent){
-      if(e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat)return
-      if(document.querySelector('.ant-modal-wrap:not([style*="display: none"])'))return
-      if(e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest('input,textarea,select,[role=combobox]')))return
-      const email=e.key.toLowerCase()==='j'?next:e.key.toLowerCase()==='k'?previous:undefined
-      if(email){e.preventDefault();openContact(email)}
+  const index = data?.contacts.findIndex((row) => row.email === active) ?? -1
+  const previous = index > 0 ? data?.contacts[index - 1].email : undefined
+  const next = index >= 0 ? data?.contacts[index + 1]?.email : undefined
+  const openContact = React.useCallback(
+    (contact?: string) => {
+      void navigate({
+        to: workspaceContactsRoute.to,
+        params: { workspaceId },
+        search: { ...search, contact },
+        replace: !!active,
+      })
+    },
+    [active, navigate, workspaceId, search],
+  )
+  React.useEffect(() => {
+    if (!active) return
+    function move(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat)
+        return
+      if (document.querySelector('.ant-modal-wrap:not([style*="display: none"])')) return
+      if (
+        e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.closest('input,textarea,select,[role=combobox]'))
+      )
+        return
+      const email =
+        e.key.toLowerCase() === 'j' ? next : e.key.toLowerCase() === 'k' ? previous : undefined
+      if (email) {
+        e.preventDefault()
+        openContact(email)
+      }
     }
-    window.addEventListener('keydown',move)
-    return ()=>window.removeEventListener('keydown',move)
-  },[active,previous,next,openContact])
+    window.addEventListener('keydown', move)
+    return () => window.removeEventListener('keydown', move)
+  }, [active, previous, next, openContact])
 
   if (!currentWorkspace) {
     return <div>{t`Loading...`}</div>
@@ -561,18 +605,28 @@ export function ContactsPage() {
       title: t`Email`,
       dataIndex: 'email',
       key: 'email',
-      render: (email: string) => <Link to={workspaceContactsRoute.to} params={{workspaceId}} search={{...search,contact:email}} onClick={e=>e.stopPropagation()}>{email}</Link>,
+      render: (email: string) => (
+        <Link
+          to={workspaceContactsRoute.to}
+          params={{ workspaceId }}
+          search={{ ...search, contact: email }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {email}
+        </Link>
+      ),
       fixed: 'left' as const,
       onHeaderCell: () => ({ className: 'contacts-fixed-col' }),
-      onCell: () => ({ className: 'contacts-fixed-col' })
+      onCell: () => ({ className: 'contacts-fixed-col' }),
     },
     {
       title: t`Lists`,
       key: 'lists',
       render: (_: unknown, record: Contact) => (
         <Space size={2}>
-          {record.contact_lists?.slice(0,2).map(
-            (list: { list_id: string; status?: string; created_at?: string }) => {
+          {record.contact_lists
+            ?.slice(0, 2)
+            .map((list: { list_id: string; status?: string; created_at?: string }) => {
               let color = 'blue'
               let icon = null
               let statusText = ''
@@ -626,9 +680,13 @@ export function ContactsPage() {
                   <div>
                     <strong>{statusText}</strong>
                   </div>
-                  <div>{t`Subscribed on:`} {creationDate}</div>
                   <div>
-                    <small>{t`Timezone:`} {workspaceTimezone}</small>
+                    {t`Subscribed on:`} {creationDate}
+                  </div>
+                  <div>
+                    <small>
+                      {t`Timezone:`} {workspaceTimezone}
+                    </small>
                   </div>
                 </>
               )
@@ -641,106 +699,140 @@ export function ContactsPage() {
                   </Tag>
                 </Tooltip>
               )
-            }
+            })}
+          {(record.contact_lists?.length ?? 0) > 2 && (
+            <Tooltip
+              title={record.contact_lists
+                ?.slice(2)
+                .map(
+                  (item) =>
+                    listsData?.lists?.find((row) => row.id === item.list_id)?.name ?? item.list_id,
+                )
+                .join(', ')}
+            >
+              <Tag>+{record.contact_lists?.slice(2).length}</Tag>
+            </Tooltip>
           )}
-          {(record.contact_lists?.length ?? 0)>2 && <Tooltip title={record.contact_lists?.slice(2).map(item=>listsData?.lists?.find(row=>row.id===item.list_id)?.name ?? item.list_id).join(', ')}><Tag>+{record.contact_lists?.slice(2).length}</Tag></Tooltip>}
         </Space>
       ),
-      hidden: !visibleColumns.lists
+      hidden: !visibleColumns.lists,
     },
     {
       title: t`Segments`,
       key: 'segments',
       render: (_: unknown, record: Contact) => (
         <Space size={2}>
-          {record.contact_segments?.slice(0,1).map(
-            (segment: {
-              segment_id: string
-              version?: number
-              matched_at?: string
-              computed_at?: string
-            }) => {
-              // Find segment data from segmentsData to get the name and color
-              const segmentData = segmentsData?.segments?.find((s) => s.id === segment.segment_id)
-              const segmentName = segmentData?.name || segment.segment_id
-              const segmentColor = segmentData?.color || '#1890ff'
+          {record.contact_segments
+            ?.slice(0, 1)
+            .map(
+              (segment: {
+                segment_id: string
+                version?: number
+                matched_at?: string
+                computed_at?: string
+              }) => {
+                // Find segment data from segmentsData to get the name and color
+                const segmentData = segmentsData?.segments?.find((s) => s.id === segment.segment_id)
+                const segmentName = segmentData?.name || segment.segment_id
+                const segmentColor = segmentData?.color || '#1890ff'
 
-              // Format matched date if available using workspace timezone
-              const matchedDate = segment.matched_at
-                ? dayjs(segment.matched_at).tz(workspaceTimezone).format('LL - HH:mm')
-                : t`Unknown date`
+                // Format matched date if available using workspace timezone
+                const matchedDate = segment.matched_at
+                  ? dayjs(segment.matched_at).tz(workspaceTimezone).format('LL - HH:mm')
+                  : t`Unknown date`
 
-              const tooltipTitle = (
-                <>
-                  <div>
-                    <strong>{segmentName}</strong>
-                  </div>
-                  <div>{t`Matched on:`} {matchedDate}</div>
-                  {segment.version && <div>{t`Version:`} {segment.version}</div>}
-                  <div>
-                    <small>{t`Timezone:`} {workspaceTimezone}</small>
-                  </div>
-                </>
-              )
+                const tooltipTitle = (
+                  <>
+                    <div>
+                      <strong>{segmentName}</strong>
+                    </div>
+                    <div>
+                      {t`Matched on:`} {matchedDate}
+                    </div>
+                    {segment.version && (
+                      <div>
+                        {t`Version:`} {segment.version}
+                      </div>
+                    )}
+                    <div>
+                      <small>
+                        {t`Timezone:`} {workspaceTimezone}
+                      </small>
+                    </div>
+                  </>
+                )
 
-              return (
-                <Tooltip key={segment.segment_id} title={tooltipTitle}>
-                  <Tag variant="filled" color={segmentColor} style={{ marginBottom: '2px' }}>
-                    {segmentName}
-                  </Tag>
-                </Tooltip>
-              )
-            }
-          ) || []}
-          {(record.contact_segments?.length ?? 0)>1 && <Tooltip title={record.contact_segments?.slice(1).map(item=>segmentsData?.segments?.find(row=>row.id===item.segment_id)?.name ?? item.segment_id).join(', ')}><Tag>+{record.contact_segments?.slice(1).length}</Tag></Tooltip>}
+                return (
+                  <Tooltip key={segment.segment_id} title={tooltipTitle}>
+                    <Tag variant="filled" color={segmentColor} style={{ marginBottom: '2px' }}>
+                      {segmentName}
+                    </Tag>
+                  </Tooltip>
+                )
+              },
+            ) || []}
+          {(record.contact_segments?.length ?? 0) > 1 && (
+            <Tooltip
+              title={record.contact_segments
+                ?.slice(1)
+                .map(
+                  (item) =>
+                    segmentsData?.segments?.find((row) => row.id === item.segment_id)?.name ??
+                    item.segment_id,
+                )
+                .join(', ')}
+            >
+              <Tag>+{record.contact_segments?.slice(1).length}</Tag>
+            </Tooltip>
+          )}
         </Space>
       ),
-      hidden: !visibleColumns.segments
+      hidden: !visibleColumns.segments,
     },
     {
       title: t`First Name`,
       dataIndex: 'first_name',
       key: 'first_name',
       render: (_: unknown, record: Contact) => record.first_name || '-',
-      hidden: !visibleColumns.first_name
+      hidden: !visibleColumns.first_name,
     },
     {
       title: t`Last Name`,
       dataIndex: 'last_name',
       key: 'last_name',
       render: (_: unknown, record: Contact) => record.last_name || '-',
-      hidden: !visibleColumns.last_name
+      hidden: !visibleColumns.last_name,
     },
     {
       title: t`Full Name`,
       dataIndex: 'full_name',
       key: 'full_name',
       render: (_: unknown, record: Contact) => record.full_name || '-',
-      hidden: !visibleColumns.full_name
+      hidden: !visibleColumns.full_name,
     },
     {
       title: t`Phone`,
       dataIndex: 'phone',
       key: 'phone',
-      hidden: !visibleColumns.phone
+      hidden: !visibleColumns.phone,
     },
     {
       title: t`Country`,
       dataIndex: 'country',
       key: 'country',
-      hidden: !visibleColumns.country
+      hidden: !visibleColumns.country,
     },
     {
       title: t`Language`,
       dataIndex: 'language',
       key: 'language',
-      hidden: !visibleColumns.language
+      hidden: !visibleColumns.language,
     },
     {
       title: t`Timezone`,
       dataIndex: 'timezone',
       key: 'timezone',
-      hidden: !visibleColumns.timezone
+      hidden: !visibleColumns.timezone,
     },
     {
       title: t`Address`,
@@ -750,17 +842,17 @@ export function ContactsPage() {
           record.address_line_1,
           record.address_line_2,
           record.state,
-          record.postcode
+          record.postcode,
         ].filter(Boolean)
         return parts.join(', ')
       },
-      hidden: !visibleColumns.address
+      hidden: !visibleColumns.address,
     },
     {
       title: t`Job Title`,
       dataIndex: 'job_title',
       key: 'job_title',
-      hidden: !visibleColumns.job_title
+      hidden: !visibleColumns.job_title,
     },
     {
       title: t`Created At`,
@@ -770,67 +862,67 @@ export function ContactsPage() {
         record.created_at
           ? dayjs(record.created_at).tz(workspaceTimezone).format('LL - HH:mm')
           : '-',
-      hidden: !visibleColumns.created_at
+      hidden: !visibleColumns.created_at,
     },
     {
       title: getCustomFieldLabel('custom_string_1', currentWorkspace),
       dataIndex: 'custom_string_1',
       key: 'custom_string_1',
-      hidden: !visibleColumns.custom_string_1
+      hidden: !visibleColumns.custom_string_1,
     },
     {
       title: getCustomFieldLabel('custom_string_2', currentWorkspace),
       dataIndex: 'custom_string_2',
       key: 'custom_string_2',
-      hidden: !visibleColumns.custom_string_2
+      hidden: !visibleColumns.custom_string_2,
     },
     {
       title: getCustomFieldLabel('custom_string_3', currentWorkspace),
       dataIndex: 'custom_string_3',
       key: 'custom_string_3',
-      hidden: !visibleColumns.custom_string_3
+      hidden: !visibleColumns.custom_string_3,
     },
     {
       title: getCustomFieldLabel('custom_string_4', currentWorkspace),
       dataIndex: 'custom_string_4',
       key: 'custom_string_4',
-      hidden: !visibleColumns.custom_string_4
+      hidden: !visibleColumns.custom_string_4,
     },
     {
       title: getCustomFieldLabel('custom_string_5', currentWorkspace),
       dataIndex: 'custom_string_5',
       key: 'custom_string_5',
-      hidden: !visibleColumns.custom_string_5
+      hidden: !visibleColumns.custom_string_5,
     },
     {
       title: getCustomFieldLabel('custom_number_1', currentWorkspace),
       dataIndex: 'custom_number_1',
       key: 'custom_number_1',
-      hidden: !visibleColumns.custom_number_1
+      hidden: !visibleColumns.custom_number_1,
     },
     {
       title: getCustomFieldLabel('custom_number_2', currentWorkspace),
       dataIndex: 'custom_number_2',
       key: 'custom_number_2',
-      hidden: !visibleColumns.custom_number_2
+      hidden: !visibleColumns.custom_number_2,
     },
     {
       title: getCustomFieldLabel('custom_number_3', currentWorkspace),
       dataIndex: 'custom_number_3',
       key: 'custom_number_3',
-      hidden: !visibleColumns.custom_number_3
+      hidden: !visibleColumns.custom_number_3,
     },
     {
       title: getCustomFieldLabel('custom_number_4', currentWorkspace),
       dataIndex: 'custom_number_4',
       key: 'custom_number_4',
-      hidden: !visibleColumns.custom_number_4
+      hidden: !visibleColumns.custom_number_4,
     },
     {
       title: getCustomFieldLabel('custom_number_5', currentWorkspace),
       dataIndex: 'custom_number_5',
       key: 'custom_number_5',
-      hidden: !visibleColumns.custom_number_5
+      hidden: !visibleColumns.custom_number_5,
     },
     {
       title: getCustomFieldLabel('custom_datetime_1', currentWorkspace),
@@ -838,7 +930,7 @@ export function ContactsPage() {
       key: 'custom_datetime_1',
       render: (_: unknown, record: Contact) =>
         record.custom_datetime_1 ? new Date(record.custom_datetime_1).toLocaleDateString() : '-',
-      hidden: !visibleColumns.custom_datetime_1
+      hidden: !visibleColumns.custom_datetime_1,
     },
     {
       title: getCustomFieldLabel('custom_datetime_2', currentWorkspace),
@@ -846,7 +938,7 @@ export function ContactsPage() {
       key: 'custom_datetime_2',
       render: (_: unknown, record: Contact) =>
         record.custom_datetime_2 ? new Date(record.custom_datetime_2).toLocaleDateString() : '-',
-      hidden: !visibleColumns.custom_datetime_2
+      hidden: !visibleColumns.custom_datetime_2,
     },
     {
       title: getCustomFieldLabel('custom_datetime_3', currentWorkspace),
@@ -854,7 +946,7 @@ export function ContactsPage() {
       key: 'custom_datetime_3',
       render: (_: unknown, record: Contact) =>
         record.custom_datetime_3 ? new Date(record.custom_datetime_3).toLocaleDateString() : '-',
-      hidden: !visibleColumns.custom_datetime_3
+      hidden: !visibleColumns.custom_datetime_3,
     },
     {
       title: getCustomFieldLabel('custom_datetime_4', currentWorkspace),
@@ -862,7 +954,7 @@ export function ContactsPage() {
       key: 'custom_datetime_4',
       render: (_: unknown, record: Contact) =>
         record.custom_datetime_4 ? new Date(record.custom_datetime_4).toLocaleDateString() : '-',
-      hidden: !visibleColumns.custom_datetime_4
+      hidden: !visibleColumns.custom_datetime_4,
     },
     {
       title: getCustomFieldLabel('custom_datetime_5', currentWorkspace),
@@ -870,7 +962,7 @@ export function ContactsPage() {
       key: 'custom_datetime_5',
       render: (_: unknown, record: Contact) =>
         record.custom_datetime_5 ? new Date(record.custom_datetime_5).toLocaleDateString() : '-',
-      hidden: !visibleColumns.custom_datetime_5
+      hidden: !visibleColumns.custom_datetime_5,
     },
     {
       title: getCustomFieldLabel('custom_json_1', currentWorkspace),
@@ -882,7 +974,7 @@ export function ContactsPage() {
           title={getCustomFieldLabel('custom_json_1', currentWorkspace)}
         />
       ),
-      hidden: !visibleColumns.custom_json_1
+      hidden: !visibleColumns.custom_json_1,
     },
     {
       title: getCustomFieldLabel('custom_json_2', currentWorkspace),
@@ -894,7 +986,7 @@ export function ContactsPage() {
           title={getCustomFieldLabel('custom_json_2', currentWorkspace)}
         />
       ),
-      hidden: !visibleColumns.custom_json_2
+      hidden: !visibleColumns.custom_json_2,
     },
     {
       title: getCustomFieldLabel('custom_json_3', currentWorkspace),
@@ -906,7 +998,7 @@ export function ContactsPage() {
           title={getCustomFieldLabel('custom_json_3', currentWorkspace)}
         />
       ),
-      hidden: !visibleColumns.custom_json_3
+      hidden: !visibleColumns.custom_json_3,
     },
     {
       title: getCustomFieldLabel('custom_json_4', currentWorkspace),
@@ -918,7 +1010,7 @@ export function ContactsPage() {
           title={getCustomFieldLabel('custom_json_4', currentWorkspace)}
         />
       ),
-      hidden: !visibleColumns.custom_json_4
+      hidden: !visibleColumns.custom_json_4,
     },
     {
       title: getCustomFieldLabel('custom_json_5', currentWorkspace),
@@ -930,7 +1022,7 @@ export function ContactsPage() {
           title={getCustomFieldLabel('custom_json_5', currentWorkspace)}
         />
       ),
-      hidden: !visibleColumns.custom_json_5
+      hidden: !visibleColumns.custom_json_5,
     },
     {
       title: (
@@ -947,7 +1039,7 @@ export function ContactsPage() {
           <ContactColumnsSelector
             columns={allColumns.map((col) => ({
               ...col,
-              visible: visibleColumns[col.key]
+              visible: visibleColumns[col.key],
             }))}
             onColumnVisibilityChange={handleColumnVisibilityChange}
           />
@@ -967,26 +1059,35 @@ export function ContactsPage() {
             key: 'edit',
             label: t`Edit`,
             disabled: !permissions?.contacts?.write,
-            onClick: () => handleEditClick(record)
+            onClick: () => handleEditClick(record),
           },
           {
             key: 'delete',
             label: t`Delete`,
             disabled: !permissions?.contacts?.write,
-            onClick: () => handleDeleteClick(record.email)
-          }
+            onClick: () => handleDeleteClick(record.email),
+          },
         ]
 
         return (
           <Space size="small">
             <Dropdown menu={{ items: menuItems }} trigger={['click']}>
-              <Button type="text" aria-label={t`Actions`} icon={<FontAwesomeIcon icon={faEllipsisV} />} />
+              <Button
+                type="text"
+                aria-label={t`Actions`}
+                icon={<FontAwesomeIcon icon={faEllipsisV} />}
+              />
             </Dropdown>
-            <Button type="text" aria-label={record.email} icon={<FontAwesomeIcon icon={faEye}/>} onClick={()=>openContact(record.email)} />
+            <Button
+              type="text"
+              aria-label={record.email}
+              icon={<FontAwesomeIcon icon={faEye} />}
+              onClick={() => openContact(record.email)}
+            />
           </Space>
         )
-      }
-    }
+      },
+    },
   ].filter((col) => !col.hidden)
 
   const handleLoadMore = () => {
@@ -996,8 +1097,8 @@ export function ContactsPage() {
         params: { workspaceId },
         search: {
           ...search,
-          limit: (search.limit || pageSize) + pageSize
-        }
+          limit: (search.limit || pageSize) + pageSize,
+        },
       })
     }
   }
@@ -1009,197 +1110,321 @@ export function ContactsPage() {
 
   return (
     <div className="p-6">
-      {/* Header with title and actions */}
-      <div className="flex justify-between items-center mb-6">
-        <div className="flex items-center gap-3">
-          <div className="text-2xl font-medium">{t`Contacts`}</div>
-          {totalContactsData?.total_contacts !== undefined && (
-            <Tag variant="filled" color="blue">
-              {numbro(totalContactsData.total_contacts).format({
-                thousandSeparated: true,
-                mantissa: 0
-              })}
-            </Tag>
-          )}
-        </div>
-        <Space>
-          <Dropdown
-            menu={{
-              items: [
-                {
-                  key: 'import',
-                  label: t`Import`,
-                  icon: <UploadOutlined />,
-                  disabled: !permissions?.contacts?.write,
-                  onClick: () => openImportDrawer(workspaceId, permissions?.lists?.write ? listsData?.lists || [] : [], true)
-                },
-                {
-                  key: 'export',
-                  label: t`Export`,
-                  icon: <DownloadOutlined />,
-                  onClick: () => setExportModalVisible(true)
+      <div className="audience-grid">
+        <aside className="audience-nav">
+          <Link
+            to={workspaceContactsRoute.to}
+            params={{ workspaceId }}
+            search={{}}
+            data-view={!search.list_id && !search.segments?.length ? 'current' : undefined}
+          >{t`All contacts`}</Link>
+          {permissions?.lists?.read && (
+            <>
+              <h3>{t`Lists`}</h3>
+              {listsData?.lists?.map((list) => (
+                <Link
+                  key={list.id}
+                  title={list.name}
+                  to={workspaceContactsRoute.to}
+                  params={{ workspaceId }}
+                  search={{ list_id: list.id }}
+                  data-view={search.list_id === list.id ? 'current' : undefined}
+                >
+                  {list.name}
+                </Link>
+              ))}
+              <Button
+                size="small"
+                onClick={() =>
+                  navigate({
+                    to: workspaceContactsRoute.to,
+                    params: { workspaceId },
+                    search: { ...search, manage: 'lists' },
+                  })
                 }
-              ]
-            }}
-          >
-            <Button type="text">CSV</Button>
-          </Dropdown>
-          <Tooltip
-            title={
-              !permissions?.contacts?.write
-                ? t`You don't have write permission for contacts`
-                : undefined
-            }
-          >
-            <span>
-              <BulkUpdateDrawer
-                canWriteLists={!!permissions?.lists?.write}
-                workspaceId={workspaceId}
-                lists={listsData?.lists || []}
-                buttonProps={{
-                  type: 'text',
-                  children: t`Bulk Update`,
-                  disabled: !permissions?.contacts?.write
-                }}
-              />
-            </span>
-          </Tooltip>
-          <Tooltip
-            title={
-              !permissions?.contacts?.write
-                ? t`You don't have write permission for contacts`
-                : undefined
-            }
-          >
-            <div>
-              <ContactUpsertDrawer
-                workspace={currentWorkspace}
-                onSuccess={handleContactCreate}
-                buttonProps={{
-                  buttonContent: (
-                    <>
-                      <PlusOutlined /> {t`Add`}
-                    </>
-                  ),
-                  disabled: !permissions?.contacts?.write
-                }}
-              />
+              >{t`Manage lists`}</Button>
+            </>
+          )}
+          {/* Segments */}
+          {permissions?.segments?.read && (
+            <SegmentsFilter
+              writable={!!permissions.segments.write}
+              workspaceId={workspaceId}
+              segments={segmentsData?.segments || []}
+              selectedSegmentIds={search.segments}
+              totalContacts={totalContactsData?.total_contacts}
+              onSegmentToggle={(segmentId: string) => {
+                const currentSegments = search.segments || []
+                const newSegments = currentSegments.includes(segmentId)
+                  ? currentSegments.filter((id) => id !== segmentId)
+                  : [...currentSegments, segmentId]
+
+                navigate({
+                  to: workspaceContactsRoute.to,
+                  params: { workspaceId },
+                  search: {
+                    ...search,
+                    segments: newSegments.length > 0 ? newSegments : undefined,
+                    limit: undefined, // Reset pagination when filters change
+                  },
+                })
+              }}
+            />
+          )}
+        </aside>
+        <section className="audience-main">
+          {/* Header with title and actions */}
+          <div className="audience-tools">
+            <div className="flex items-center gap-3">
+              <div className="text-2xl font-medium">{t`Contacts`}</div>
+              {totalContactsData?.total_contacts !== undefined && (
+                <Tag variant="filled" color="blue">
+                  {numbro(totalContactsData.total_contacts).format({
+                    thousandSeparated: true,
+                    mantissa: 0,
+                  })}
+                </Tag>
+              )}
             </div>
-          </Tooltip>
-        </Space>
+            {!selectedEmails.length && (
+              <Space>
+                <Dropdown
+                  menu={{
+                    items: [
+                      {
+                        key: 'import',
+                        label: t`Import`,
+                        icon: <UploadOutlined />,
+                        disabled: !permissions?.contacts?.write,
+                        onClick: () =>
+                          openImportDrawer(
+                            workspaceId,
+                            permissions?.lists?.write ? listsData?.lists || [] : [],
+                            true,
+                          ),
+                      },
+                      {
+                        key: 'export',
+                        label: t`Export`,
+                        icon: <DownloadOutlined />,
+                        onClick: () => setExportModalVisible(true),
+                      },
+                    ],
+                  }}
+                >
+                  <Button type="text">CSV</Button>
+                </Dropdown>
+                <Tooltip
+                  title={
+                    !permissions?.contacts?.write
+                      ? t`You don't have write permission for contacts`
+                      : undefined
+                  }
+                >
+                  <span>
+                    <BulkUpdateDrawer
+                      canWriteLists={!!permissions?.lists?.write}
+                      workspaceId={workspaceId}
+                      lists={listsData?.lists || []}
+                      buttonProps={{
+                        type: 'text',
+                        children: t`Bulk Update`,
+                        disabled: !permissions?.contacts?.write,
+                      }}
+                    />
+                  </span>
+                </Tooltip>
+                <Tooltip
+                  title={
+                    !permissions?.contacts?.write
+                      ? t`You don't have write permission for contacts`
+                      : undefined
+                  }
+                >
+                  <div>
+                    <ContactUpsertDrawer
+                      workspace={currentWorkspace}
+                      onSuccess={handleContactCreate}
+                      buttonProps={{
+                        buttonContent: (
+                          <>
+                            <PlusOutlined /> {t`Add`}
+                          </>
+                        ),
+                        disabled: !permissions?.contacts?.write,
+                      }}
+                    />
+                  </div>
+                </Tooltip>
+              </Space>
+            )}
+          </div>
+
+          {segmentsData?.segments
+            ?.filter((seg) => search.segments?.includes(seg.id))
+            .map((seg) => (
+              <div key={seg.id} className="mb-4 border-b border-gray-200 pb-3">
+                <div className="flex gap-2 items-center flex-wrap">
+                  <strong>{seg.name}</strong>
+                  {permissions?.segments?.write && (
+                    <>
+                      <Button
+                        size="small"
+                        disabled={seg.status === 'building'}
+                        onClick={async () => {
+                          try {
+                            await rebuildSegment({ workspace_id: workspaceId, segment_id: seg.id })
+                            await queryClient.invalidateQueries({
+                              queryKey: ['segments', workspaceId],
+                            })
+                          } catch {
+                            message.error(t`Failed to rebuild segment`)
+                          }
+                        }}
+                      >{t`Recompute`}</Button>
+                      <ButtonUpsertSegment
+                        segment={seg}
+                        totalContacts={totalContactsData?.total_contacts}
+                        onSuccess={() =>
+                          queryClient.invalidateQueries({ queryKey: ['segments', workspaceId] })
+                        }
+                      >
+                        <Button size="small">{t`Edit segment`}</Button>
+                      </ButtonUpsertSegment>
+                    </>
+                  )}
+                </div>
+                <p className="mt-2 text-sm text-gray-600 break-words">
+                  {describeAudience(seg.tree)}
+                </p>
+              </div>
+            ))}
+          {/* Filters */}
+          <div className="flex items-center gap-2 mb-4">
+            <Filter fields={filterFields} activeFilters={activeFilters} />
+          </div>
+
+          {/* Bulk actions bar — appears when rows are selected */}
+          <BulkActionsBar
+            selectedCount={selectedEmails.length}
+            lists={listsData?.lists || []}
+            canWriteContacts={!!permissions?.contacts?.write}
+            canWriteLists={!!permissions?.lists?.write}
+            disabled={bulk.running}
+            onAddToList={handleBulkAddToList}
+            onRemoveFromList={handleBulkRemoveFromList}
+            onUnsubscribeFromList={handleBulkUnsubscribe}
+            onDelete={handleBulkDelete}
+            onClear={() => setSelectedEmails([])}
+          />
+
+          {/* Contacts Table */}
+          <Table
+            size="small"
+            footer={() => (
+              <span>
+                {t`Rows shown`} · {contacts.length.toLocaleString()}
+              </span>
+            )}
+            columns={columns}
+            dataSource={contacts}
+            rowKey={(record) => record.email}
+            loading={isLoading}
+            pagination={false}
+            scroll={{ x: 'max-content' }}
+
+            rowSelection={{
+              selectedRowKeys: selectedEmails,
+              onChange: (keys) => setSelectedEmails(keys as string[]),
+              getCheckboxProps: () => ({
+                disabled: !permissions?.contacts?.write,
+              }),
+            }}
+            onRow={(record) => ({
+              onClick: (e) => {
+                if (!permissions?.contacts?.write) return
+                const target = e.target as HTMLElement
+                // React synthetic events bubble through portals along the component
+                // tree, so clicks inside the row's dropdown menu or details drawer
+                // (rendered under document.body) land here too — their DOM target
+                // is outside the row, and such a click must not toggle selection.
+                if (!e.currentTarget.contains(target)) return
+                // Ignore clicks inside the selection column (checkbox handles itself)
+                // or the actions column (dropdown + detail drawer). The actions cell
+                // is matched through the class we set on it ourselves, because antd
+                // renames its own fixed-cell classes between major versions.
+                if (target.closest('.ant-table-selection-column, .contacts-actions-col')) return
+                setSelectedEmails((prev) =>
+                  prev.includes(record.email)
+                    ? prev.filter((email) => email !== record.email)
+                    : [...prev, record.email],
+                )
+              },
+              style: permissions?.contacts?.write ? { cursor: 'pointer' } : undefined,
+            })}
+            locale={{
+              emptyText: showEmptyState
+                ? t`No contacts found. Add some contacts to get started.`
+                : t`Loading...`,
+            }}
+            className="border border-gray-200 rounded-md"
+          />
+
+          {data?.next_cursor && (
+            <div className="flex justify-center mt-4">
+              <Button onClick={handleLoadMore} loading={isLoading || isFetching}>
+                {t`Load More`}
+              </Button>
+            </div>
+          )}
+        </section>
       </div>
-
-      {/* Filters */}
-      <div className="flex items-center gap-2 mb-4">
-        <div className="text-sm font-medium">{t`Filters:`}</div>
-        <Filter fields={filterFields} activeFilters={activeFilters} />
-      </div>
-
-      {/* Segments */}
-      <SegmentsFilter
-        workspaceId={workspaceId}
-        segments={segmentsData?.segments || []}
-        selectedSegmentIds={search.segments}
-        totalContacts={totalContactsData?.total_contacts}
-        onSegmentToggle={(segmentId: string) => {
-          const currentSegments = search.segments || []
-          const newSegments = currentSegments.includes(segmentId)
-            ? currentSegments.filter((id) => id !== segmentId)
-            : [...currentSegments, segmentId]
-
-          navigate({
-            to: workspaceContactsRoute.to,
-            params: { workspaceId },
-            search: {
-              ...search,
-              segments: newSegments.length > 0 ? newSegments : undefined,
-              limit: undefined // Reset pagination when filters change
-            }
-          })
-        }}
-      />
-
-      {/* Bulk actions bar — appears when rows are selected */}
-      <BulkActionsBar
-        selectedCount={selectedEmails.length}
-        lists={listsData?.lists || []}
-        canWriteContacts={!!permissions?.contacts?.write}
-        canWriteLists={!!permissions?.lists?.write}
-        disabled={bulk.running}
-        onAddToList={handleBulkAddToList}
-        onRemoveFromList={handleBulkRemoveFromList}
-        onUnsubscribeFromList={handleBulkUnsubscribe}
-        onDelete={handleBulkDelete}
-        onClear={() => setSelectedEmails([])}
-      />
-
-      {/* Contacts Table */}
-      <Table
-        size="small"
-        footer={()=> <span>{t`Rows shown`} · {contacts.length.toLocaleString()}</span>}
-        columns={columns}
-        dataSource={contacts}
-        rowKey={(record) => record.email}
-        loading={isLoading}
-        pagination={false}
-        scroll={{ x: 'max-content' }}
-
-        rowSelection={{
-          selectedRowKeys: selectedEmails,
-          onChange: (keys) => setSelectedEmails(keys as string[]),
-          getCheckboxProps: () => ({
-            disabled: !permissions?.contacts?.write
-          })
-        }}
-        onRow={(record) => ({
-          onClick: (e) => {
-            if (!permissions?.contacts?.write) return
-            const target = e.target as HTMLElement
-            // React synthetic events bubble through portals along the component
-            // tree, so clicks inside the row's dropdown menu or details drawer
-            // (rendered under document.body) land here too — their DOM target
-            // is outside the row, and such a click must not toggle selection.
-            if (!e.currentTarget.contains(target)) return
-            // Ignore clicks inside the selection column (checkbox handles itself)
-            // or the actions column (dropdown + detail drawer). The actions cell
-            // is matched through the class we set on it ourselves, because antd
-            // renames its own fixed-cell classes between major versions.
-            if (target.closest('.ant-table-selection-column, .contacts-actions-col')) return
-            setSelectedEmails((prev) =>
-              prev.includes(record.email)
-                ? prev.filter((email) => email !== record.email)
-                : [...prev, record.email]
-            )
-          },
-          style: permissions?.contacts?.write ? { cursor: 'pointer' } : undefined
-        })}
-        locale={{
-          emptyText: showEmptyState
-            ? t`No contacts found. Add some contacts to get started.`
-            : t`Loading...`
-        }}
-        className="border border-gray-200 rounded-md"
-      />
-
-      {data?.next_cursor && (
-        <div className="flex justify-center mt-4">
-          <Button onClick={handleLoadMore} loading={isLoading || isFetching}>
-            {t`Load More`}
-          </Button>
-        </div>
+      {permissions?.lists?.read && search.manage === 'lists' && (
+        <Drawer
+          open
+          size="min(1100px,100vw)"
+          title={t`Manage lists`}
+          onClose={() =>
+            navigate({
+              to: workspaceContactsRoute.to,
+              params: { workspaceId },
+              search: { ...search, manage: undefined },
+              replace: true,
+            })
+          }
+        >
+          <React.Suspense fallback={t`Loading...`}>
+            <ListManager />
+          </React.Suspense>
+        </Drawer>
       )}
-
-      {active && <ContactDetailsDrawer
-        key={workspaceId+':'+active}
-        workspace={currentWorkspace} contactEmail={active} visible
-        navigation={<Space size={4}>
-          <Button size="small" title={previous} disabled={!previous} onClick={()=>openContact(previous)}>↑ K</Button>
-          <Button size="small" title={next} disabled={!next} onClick={()=>openContact(next)}>↓ J</Button>
-        </Space>}
-        onClose={()=>openContact()}
-        lists={listsData?.lists ?? []} segments={segmentsData?.segments ?? []}
-        onContactUpdate={handleRefresh}
-      />}
+      {active && (
+        <ContactDetailsDrawer
+          key={workspaceId + ':' + active}
+          workspace={currentWorkspace}
+          contactEmail={active}
+          visible
+          navigation={
+            <Space size={4}>
+              <Button
+                size="small"
+                title={previous}
+                disabled={!previous}
+                onClick={() => openContact(previous)}
+              >
+                ↑ K
+              </Button>
+              <Button size="small" title={next} disabled={!next} onClick={() => openContact(next)}>
+                ↓ J
+              </Button>
+            </Space>
+          }
+          onClose={() => openContact()}
+          lists={listsData?.lists ?? []}
+          segments={segmentsData?.segments ?? []}
+          onContactUpdate={handleRefresh}
+        />
+      )}
       <DeleteContactModal
         key={deleteModalVisible ? contactToDelete : null}
         visible={deleteModalVisible}

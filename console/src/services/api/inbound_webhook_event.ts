@@ -31,6 +31,7 @@ export interface InboundWebhookEventListParams {
   limit?: number
 
   // Filters
+  source?:WebhookSource
   event_type?: EmailEventType
   recipient_email?: string
   message_id?: string
@@ -62,6 +63,7 @@ export function listInboundWebhookEvents(
   // Add all other params that are defined
   if (params.cursor) queryParams.append('cursor', params.cursor)
   if (params.limit) queryParams.append('limit', String(params.limit))
+  if(params.source)queryParams.set('source',params.source)
   if (params.event_type) queryParams.append('event_type', params.event_type)
   if (params.recipient_email) queryParams.append('recipient_email', params.recipient_email)
   if (params.message_id) queryParams.append('message_id', params.message_id)

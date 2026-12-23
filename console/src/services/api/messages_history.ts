@@ -20,6 +20,8 @@ export interface MessageData {
 export interface MessageHistory {
   id: string
   external_id?: string
+  automation_id?:string
+  transactional_notification_id?:string
   contact_email: string
   broadcast_id?: string
   list_id?: string
@@ -47,6 +49,7 @@ export interface MessageHistory {
 
 export type MessageDate = Exclude<Extract<keyof MessageHistory, `${string}_at`>, 'updated_at'>
 export interface MessageListParams {
+  origin?:string
   order_by?: MessageDate
   order?: 'asc' | 'desc'
   created_after?: string
@@ -95,12 +98,21 @@ export function listMessages(
   workspaceId: string,
   params: MessageListParams
 ): Promise<MessageListResult> {
-  // Convert params object to URLSearchParams for query string
+  return api.get<MessageListResult>('/api/messages.list?'+messageParams(workspaceId,params))
+}
+
+export type MessageCounts=Record<'total'|'delivered'|'opened'|'clicked'|'bounced'|'complained'|'failed',number>
+export function countMessages(workspaceId:string,params: MessageListParams) {
+  return api.get<MessageCounts>('/api/messages.count?'+messageParams(workspaceId,params))
+}
+function messageParams(workspaceId:string,params: MessageListParams){
+
   const queryParams = new URLSearchParams()
   queryParams.append('workspace_id', workspaceId)
 
   // Add all other params that are defined
   for (const key of [
+    'origin',
     'order_by',
     'order',
     'created_after',
@@ -137,7 +149,7 @@ export function listMessages(
   if (params.updated_after) queryParams.append('updated_after', params.updated_after)
   if (params.updated_before) queryParams.append('updated_before', params.updated_before)
 
-  return api.get<MessageListResult>(`/api/messages.list?${queryParams.toString()}`)
+  return queryParams.toString()
 }
 
 /**

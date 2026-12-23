@@ -1,6 +1,6 @@
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
-import { Table, Tag, Tooltip, Button, Spin, Empty, Space } from 'antd'
+import { Drawer, Timeline, Table, Tag, Tooltip, Button, Spin, Empty, Space } from 'antd'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faPaperPlane,
@@ -9,7 +9,7 @@ import {
   faArrowPointer,
   faBan,
   faTriangleExclamation,
-  faRefresh
+  faRefresh,
 } from '@fortawesome/free-solid-svg-icons'
 import { faEye, faFaceFrown } from '@fortawesome/free-regular-svg-icons'
 import dayjs from '../../lib/dayjs'
@@ -55,7 +55,7 @@ const TemplatePreviewButton: React.FC<TemplatePreviewButtonProps> = ({
   templateVersion,
   workspace,
   templateData,
-  messageHistory
+  messageHistory,
 }) => {
   const { t } = useLingui()
 
@@ -66,7 +66,7 @@ const TemplatePreviewButton: React.FC<TemplatePreviewButtonProps> = ({
       const response = await templatesApi.get({
         workspace_id: workspace.id,
         id: templateId,
-        version: templateVersion
+        version: templateVersion,
       })
 
       if (!response.template) {
@@ -77,7 +77,7 @@ const TemplatePreviewButton: React.FC<TemplatePreviewButtonProps> = ({
     },
     enabled: !!workspace.id && !!templateId,
     staleTime: 60 * 60 * 1000, // 1 hour
-    retry: 1
+    retry: 1,
   })
 
   if (!data || isLoading) {
@@ -92,13 +92,17 @@ const TemplatePreviewButton: React.FC<TemplatePreviewButtonProps> = ({
       messageHistory={messageHistory}
     >
       <Tooltip title={t`Preview message`}>
-        <Button type="text" className="opacity-70" icon={<FontAwesomeIcon icon={faEye} />} />
+        <Button
+          aria-label={t`Preview message`}
+          icon={<FontAwesomeIcon icon={faEye} />}
+        >{t`Preview message`}</Button>
       </Tooltip>
     </TemplatePreviewDrawer>
   )
 }
 
 interface MessageHistoryTableProps {
+  canReadTemplates?: boolean
   messages?: MessageHistory[]
   loading: boolean
   isLoadingMore: boolean
@@ -116,6 +120,7 @@ interface MessageHistoryTableProps {
 }
 
 export function MessageHistoryTable({
+  canReadTemplates = false,
   messages = [],
   loading,
   isLoadingMore,
@@ -129,14 +134,17 @@ export function MessageHistoryTable({
   broadcastMap = new Map(),
   listMap = new Map(),
   visibleColumns = {},
-  onColumnVisibilityChange
+  onColumnVisibilityChange,
 }: MessageHistoryTableProps) {
   const { t } = useLingui()
 
+  const [detail, inspect] = React.useState<MessageHistory>()
   // Format date using dayjs
   const formatDate = (dateString: string | undefined): string => {
     if (!dateString) return '-'
-    return `${dayjs(dateString).format('lll')} in ${workspace.settings.timezone}`
+    return `${dayjs(dateString)
+      .tz(workspace.settings.timezone || 'UTC')
+      .format('lll')} in ${workspace.settings.timezone}`
   }
 
   // All available columns with their metadata for the selector
@@ -150,7 +158,7 @@ export function MessageHistoryTable({
     { key: 'list_id', title: t`List` },
     { key: 'events', title: t`Events` },
     { key: 'error', title: t`Error` },
-    { key: 'created_at', title: t`Created At` }
+    { key: 'created_at', title: t`Created At` },
   ]
 
   // Define base columns
@@ -166,7 +174,7 @@ export function MessageHistoryTable({
             <span className="text-xs text-gray-500">{id.substring(0, 8) + '...'}</span>
           </Tooltip>
         )
-      }
+      },
     },
     {
       title: t`External ID`,
@@ -184,7 +192,7 @@ export function MessageHistoryTable({
             </span>
           </Tooltip>
         )
-      }
+      },
     },
     {
       title: t`Metadata`,
@@ -228,7 +236,7 @@ export function MessageHistoryTable({
             </span>
           </Tooltip>
         )
-      }
+      },
     },
     {
       title: t`Template`,
@@ -241,7 +249,7 @@ export function MessageHistoryTable({
             <span className="text-xs text-gray-500 pl-2">v{record.template_version}</span>
           </>
         )
-      }
+      },
     },
     {
       title: t`Broadcast`,
@@ -285,7 +293,7 @@ export function MessageHistoryTable({
             <span className="text-xs cursor-help">{broadcast.name}</span>
           </Tooltip>
         )
-      }
+      },
     },
     {
       title: t`List`,
@@ -305,7 +313,7 @@ export function MessageHistoryTable({
             {listName}
           </Tag>
         )
-      }
+      },
     },
     {
       title: t`Events`,
@@ -319,7 +327,7 @@ export function MessageHistoryTable({
               <Tag variant="filled" color="blue">
                 <FontAwesomeIcon icon={faPaperPlane} className="opacity-70" /> {t`Sent`}
               </Tag>
-            </Tooltip>
+            </Tooltip>,
           )
         if (record.delivered_at)
           events.push(
@@ -327,7 +335,7 @@ export function MessageHistoryTable({
               <Tag variant="filled" color="green">
                 <FontAwesomeIcon icon={faCircleCheck} className="opacity-70" /> {t`Delivered`}
               </Tag>
-            </Tooltip>
+            </Tooltip>,
           )
         if (record.failed_at)
           events.push(
@@ -335,7 +343,7 @@ export function MessageHistoryTable({
               <Tag variant="filled" color="red">
                 <FontAwesomeIcon icon={faCircleXmark} className="opacity-70" /> {t`Failed`}
               </Tag>
-            </Tooltip>
+            </Tooltip>,
           )
         if (record.opened_at)
           events.push(
@@ -343,7 +351,7 @@ export function MessageHistoryTable({
               <Tag variant="filled" color="cyan">
                 <FontAwesomeIcon icon={faEye} className="opacity-70" /> {t`Opened`}
               </Tag>
-            </Tooltip>
+            </Tooltip>,
           )
         if (record.clicked_at)
           events.push(
@@ -351,7 +359,7 @@ export function MessageHistoryTable({
               <Tag variant="filled" color="geekblue">
                 <FontAwesomeIcon icon={faArrowPointer} className="opacity-70" /> {t`Clicked`}
               </Tag>
-            </Tooltip>
+            </Tooltip>,
           )
         if (record.bounced_at)
           events.push(
@@ -359,7 +367,7 @@ export function MessageHistoryTable({
               <Tag variant="filled" color="volcano">
                 <FontAwesomeIcon icon={faTriangleExclamation} className="opacity-70" /> {t`Bounced`}
               </Tag>
-            </Tooltip>
+            </Tooltip>,
           )
         if (record.complained_at)
           events.push(
@@ -367,7 +375,7 @@ export function MessageHistoryTable({
               <Tag variant="filled" color="red">
                 <FontAwesomeIcon icon={faFaceFrown} className="opacity-70" /> {t`Complained`}
               </Tag>
-            </Tooltip>
+            </Tooltip>,
           )
         if (record.unsubscribed_at)
           events.push(
@@ -375,10 +383,10 @@ export function MessageHistoryTable({
               <Tag variant="filled" color="red">
                 <FontAwesomeIcon icon={faBan} className="opacity-70" /> {t`Unsubscribed`}
               </Tag>
-            </Tooltip>
+            </Tooltip>,
           )
         return <div className="flex items-center gap-1">{events}</div>
-      }
+      },
     },
     {
       title: t`Error`,
@@ -392,7 +400,7 @@ export function MessageHistoryTable({
             )}
           </div>
         )
-      }
+      },
     },
     {
       title: t`Created At`,
@@ -401,8 +409,8 @@ export function MessageHistoryTable({
       hidden: visibleColumns.created_at === false,
       render: (date: string) => {
         return <Tooltip title={formatDate(date)}>{dayjs(date).fromNow()}</Tooltip>
-      }
-    }
+      },
+    },
   ]
 
   // Email column to conditionally add
@@ -411,7 +419,7 @@ export function MessageHistoryTable({
     dataIndex: 'contact_email',
     key: 'contact_email',
     hidden: visibleColumns.contact_email === false,
-    render: (email: string) => <span className="text-xs">{email}</span>
+    render: (email: string) => <span className="text-xs">{email}</span>,
   }
 
   // Add actions column
@@ -433,7 +441,7 @@ export function MessageHistoryTable({
           <MessageColumnsSelector
             columns={allColumns.map((col) => ({
               ...col,
-              visible: visibleColumns[col.key] !== false
+              visible: visibleColumns[col.key] !== false,
             }))}
             onColumnVisibilityChange={onColumnVisibilityChange}
             storageKey={STORAGE_KEY}
@@ -445,22 +453,16 @@ export function MessageHistoryTable({
     width: 100,
     align: 'right' as const,
     render: (_: unknown, record: MessageHistory) => {
-      if (!record.template_id) {
-        return null
-      }
-
       return (
-        <div className="flex justify-end">
-          <TemplatePreviewButton
-            templateId={record.template_id}
-            templateVersion={record.template_version}
-            workspace={workspace}
-            templateData={record.message_data.data || {}}
-            messageHistory={record}
-          />
-        </div>
+        <Button
+          size="small"
+          type="text"
+          aria-label={t`Message details` + ' ' + record.id}
+          icon={<FontAwesomeIcon icon={faEye} />}
+          onClick={() => inspect(record)}
+        />
       )
-    }
+    },
   }
 
   // Build columns array based on show_email prop and add actions column
@@ -492,15 +494,83 @@ export function MessageHistoryTable({
 
   return (
     <>
-      <Table
-        dataSource={messages}
-        columns={columns}
-        rowKey="id"
-        pagination={false}
-        size={size}
-        className={bordered ? 'border border-gray-300 rounded' : ''}
-      />
+      <div className="max-w-full overflow-x-auto">
+        <Table
+          dataSource={messages}
+          columns={columns}
+          rowKey="id"
+          style={{ minWidth: 760 }}
+          onRow={(record) => ({
+            onClick: (event) => {
+              if (!(event.target as HTMLElement).closest('a,button,input')) inspect(record)
+            },
+            style: { cursor: 'pointer' },
+          })}
+          pagination={false}
+          size={size}
+          className={bordered ? 'border border-gray-300 rounded' : ''}
+        />
+      </div>
 
+      {detail && (
+        <Drawer
+          title={t`Message details`}
+          size="min(580px,100vw)"
+          open
+          onClose={() => inspect(undefined)}
+        >
+          <div className="flex items-start justify-between gap-2 mb-6">
+            <div className="break-all">
+              <strong>{detail.contact_email}</strong>
+              <p>{detail.id}</p>
+              <p>
+                {detail.broadcast_id ??
+                  detail.automation_id ??
+                  detail.transactional_notification_id ??
+                  detail.template_id}
+              </p>
+            </div>
+            {canReadTemplates && detail.template_id && (
+              <TemplatePreviewButton
+                templateId={detail.template_id}
+                templateVersion={detail.template_version}
+                workspace={workspace}
+                templateData={detail.message_data?.data ?? {}}
+                messageHistory={detail}
+              />
+            )}
+          </div>
+          <Timeline
+            items={(
+              [
+                [detail.sent_at, t`Sent`],
+                [detail.delivered_at, t`Delivered`],
+                [detail.opened_at, t`Opened`],
+                [detail.clicked_at, t`Clicked`],
+                [detail.bounced_at, t`Bounced`],
+                [detail.complained_at, t`Complained`],
+                [detail.failed_at, t`Failed`],
+                [detail.unsubscribed_at, t`Unsubscribed`],
+              ] as [string | undefined, string][]
+            )
+              .filter(([time]) => !!time)
+              .sort(([a], [b]) => Date.parse(a!) - Date.parse(b!))
+              .map(([time, label]) => ({
+                content: (
+                  <div>
+                    <strong>{label}</strong>
+                    <p>{formatDate(time)}</p>
+                  </div>
+                ),
+              }))}
+          />
+          {detail.error && <p className="text-red-600 break-words">{detail.error}</p>}
+          <h3>{t`Message data`}</h3>
+          <pre className="text-xs p-3 bg-gray-100 overflow-auto">
+            {JSON.stringify(detail.message_data ?? {}, null, 2)}
+          </pre>
+        </Drawer>
+      )}
       {nextCursor && (
         <div className="flex justify-center mt-4 mb-8">
           <Button size="small" onClick={onLoadMore} loading={isLoadingMore}>

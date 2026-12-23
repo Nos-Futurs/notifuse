@@ -9,6 +9,7 @@ import { convertMjmlToJsonBrowser } from '../mjml-converter/mjml-to-json-browser
 import { templatesApi } from '../../services/api/template'
 
 interface ImportExportButtonProps {
+  importOnly?:boolean
   // Import props
   onImport: (tree: EmailBlock, testData?: Record<string, unknown>) => void
   onTestDataImport?: (testData: Record<string, unknown>) => void
@@ -39,6 +40,7 @@ const sanitizeFilename = (name: string): string => {
 }
 
 export const ImportExportButton: React.FC<ImportExportButtonProps> = ({
+  importOnly=false,
   onImport,
   onTestDataImport,
   tree,
@@ -452,9 +454,9 @@ export const ImportExportButton: React.FC<ImportExportButtonProps> = ({
 
   return (
     <div style={{ height: '24px' }}>
-      <Dropdown menu={{ items: menuItems }} placement="bottomRight" trigger={['click']}>
+      <Dropdown menu={{ items: importOnly?menuItems.slice(0,1):menuItems }} placement="bottomRight" trigger={['click']}>
         <Button size="small" type="primary" ghost>
-          <span>{t`Import / Export`}</span>
+          <span>{importOnly?t`Import`:t`Import / Export`}</span>
           <FontAwesomeIcon icon={faChevronDown} className="ml-1" size="sm" />
         </Button>
       </Dropdown>

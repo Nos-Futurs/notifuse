@@ -29,6 +29,7 @@ vi.mock('../../services/api/messages_history', async () => {
   )
   return {
     ...actual,
+    countMessages:vi.fn().mockResolvedValue({total:1}),
     listMessages: vi.fn().mockResolvedValue({ messages: [state.sentMessage], has_more: false })
   }
 })

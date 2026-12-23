@@ -15883,3 +15883,57 @@ msgstr "Baixar linhas com erro"
 
 msgid "Rows shown"
 msgstr "Linhas exibidas"
+
+msgid "All contacts"
+msgstr "Todos os contatos"
+
+msgid "Manage lists"
+msgstr "Gerenciar listas"
+
+msgid "Recompute"
+msgstr "Recalcular"
+
+msgid "Profile"
+msgstr "Perfil"
+
+msgid "Granted"
+msgstr "Concedido"
+
+msgid "Denied"
+msgstr "Negado"
+
+msgid "Message details"
+msgstr "Detalhes da mensagem"
+
+msgid "Message data"
+msgstr "Dados da mensagem"
+
+msgid "Email or message ID"
+msgstr "E-mail ou ID da mensagem"
+
+msgid "Origin"
+msgstr "Origem"
+
+msgid "Incoming webhook"
+msgstr "Webhook de entrada"
+
+msgid "Outgoing webhook"
+msgstr "Webhook de saída"
+
+msgid "Period"
+msgstr "Período"
+
+msgid "Automation ID"
+msgstr "ID da automação"
+
+msgid "Unable to check template usage"
+msgstr "Não foi possível verificar o uso do modelo"
+
+msgid "Some references are hidden by permissions"
+msgstr "Algumas referências estão ocultas por permissões"
+
+msgid "Used by"
+msgstr "Usado por"
+
+msgid "Search by name or subject"
+msgstr "Buscar por nome ou assunto"

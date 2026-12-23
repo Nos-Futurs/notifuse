@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react/macro'
 import { Typography, Space, Button, Select, Input, Popover, Tooltip, Radio } from 'antd'
-import { listMessages, MessageHistory } from '../../services/api/messages_history'
+import { countMessages, listMessages, MessageHistory } from '../../services/api/messages_history'
 import { useAuth } from '../../contexts/AuthContext'
 import React, { useState, useMemo, useEffect } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -10,12 +10,12 @@ import {
   faCircleXmark,
   faEye,
   faHandPointer,
-  faPaperPlane
+  faPaperPlane,
 } from '@fortawesome/free-regular-svg-icons'
 import {
   faTriangleExclamation,
   faBan,
-  faArrowRightFromBracket
+  faArrowRightFromBracket,
 } from '@fortawesome/free-solid-svg-icons'
 import { MessageHistoryTable } from './MessageHistoryTable'
 import { broadcastApi } from '../../services/api/broadcast'
@@ -34,7 +34,7 @@ const DEFAULT_VISIBLE_COLUMNS = {
   list_id: true,
   events: true,
   error: false,
-  created_at: true
+  created_at: true,
 }
 
 // Simple filter field type
@@ -46,6 +46,11 @@ interface FilterOption {
 
 // Filter keys for URL parsing (defined outside component)
 const filterKeys = [
+  'created_after',
+  'created_before',
+  'origin',
+  'automation_id',
+  'transactional_notification_id',
   'is_sent',
   'is_delivered',
   'is_failed',
@@ -62,7 +67,7 @@ const filterKeys = [
   'template_id',
   'broadcast_id',
   'clicked_url',
-  'has_error'
+  'has_error',
 ]
 
 // Simple filter interface
@@ -74,9 +79,17 @@ interface Filter {
 
 interface MessageHistoryTabProps {
   workspaceId: string
+  canReadTemplates?: boolean
+  canReadBroadcasts?: boolean
+  canReadLists?: boolean
 }
 
-export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceId }) => {
+export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({
+  workspaceId,
+  canReadTemplates,
+  canReadLists,
+  canReadBroadcasts,
+}) => {
   const { t } = useLingui()
   const { workspaces } = useAuth()
   const [currentCursor, setCurrentCursor] = useState<string | undefined>(undefined)
@@ -85,7 +98,20 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
   const queryClient = useQueryClient()
 
   // State for filters
-  const [activeFilters, setActiveFilters] = useState<Filter[]>([])
+  const [activeFilters, setActiveFilters] = useState<Filter[]>(() => {
+    const params = new URLSearchParams(window.location.search)
+    return filterKeys
+      .filter(
+        (field) => params.get(field) && (field !== 'clicked_url' || params.get('broadcast_id')),
+      )
+      .map((field) => ({ field, value: params.get(field)!, label: '' }))
+  })
+  const [period, choosePeriod] = useState(
+    () =>
+      new URLSearchParams(window.location.search).get('period') ||
+      (activeFilters.length ? 'all' : '24'),
+  )
+  const [now, setNow] = useState(() => Date.now())
   const [openPopovers, setOpenPopovers] = useState<Record<string, boolean>>({})
   const [tempFilterValues, setTempFilterValues] = useState<Record<string, string>>({})
 
@@ -106,8 +132,8 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         ),
         options: [
           { value: 'true', label: t`Yes` },
-          { value: 'false', label: t`No` }
-        ]
+          { value: 'false', label: t`No` },
+        ],
       },
       {
         key: 'is_delivered',
@@ -119,8 +145,8 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         ),
         options: [
           { value: 'true', label: t`Yes` },
-          { value: 'false', label: t`No` }
-        ]
+          { value: 'false', label: t`No` },
+        ],
       },
       {
         key: 'is_failed',
@@ -132,8 +158,8 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         ),
         options: [
           { value: 'true', label: t`Yes` },
-          { value: 'false', label: t`No` }
-        ]
+          { value: 'false', label: t`No` },
+        ],
       },
       {
         key: 'is_opened',
@@ -145,8 +171,8 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         ),
         options: [
           { value: 'true', label: t`Yes` },
-          { value: 'false', label: t`No` }
-        ]
+          { value: 'false', label: t`No` },
+        ],
       },
       {
         key: 'is_clicked',
@@ -158,8 +184,8 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         ),
         options: [
           { value: 'true', label: t`Yes` },
-          { value: 'false', label: t`No` }
-        ]
+          { value: 'false', label: t`No` },
+        ],
       },
       {
         key: 'is_bounced',
@@ -174,8 +200,8 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         ),
         options: [
           { value: 'true', label: t`Yes` },
-          { value: 'false', label: t`No` }
-        ]
+          { value: 'false', label: t`No` },
+        ],
       },
       {
         key: 'is_complained',
@@ -187,8 +213,8 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         ),
         options: [
           { value: 'true', label: t`Yes` },
-          { value: 'false', label: t`No` }
-        ]
+          { value: 'false', label: t`No` },
+        ],
       },
       {
         key: 'is_unsubscribed',
@@ -203,11 +229,11 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         ),
         options: [
           { value: 'true', label: t`Yes` },
-          { value: 'false', label: t`No` }
-        ]
-      }
+          { value: 'false', label: t`No` },
+        ],
+      },
     ],
-    [t]
+    [t],
   )
 
   // Define other filter fields (second line)
@@ -219,9 +245,20 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         options: [
           { value: 'email', label: t`Email` },
           { value: 'sms', label: t`SMS` },
-          { value: 'push', label: t`Push` }
-        ]
+          { value: 'push', label: t`Push` },
+        ],
       },
+      {
+        key: 'origin',
+        label: t`Origin`,
+        options: [
+          { value: 'broadcast', label: t`Broadcast` },
+          { value: 'automation', label: t`Automation` },
+          { value: 'transactional', label: t`Transactional` },
+        ],
+      },
+      { key: 'automation_id', label: t`Automation ID` },
+      { key: 'transactional_notification_id', label: t`Transactional ID` },
       { key: 'contact_email', label: t`Contact Email` },
       { key: 'id', label: t`Message ID` },
       { key: 'external_id', label: t`External ID` },
@@ -234,38 +271,40 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         label: t`Has Error`,
         options: [
           { value: 'true', label: t`With Errors` },
-          { value: 'false', label: t`No Errors` }
-        ]
-      }
+          { value: 'false', label: t`No Errors` },
+        ],
+      },
     ],
-    [t]
+    [t],
   )
 
   // Combined filter options for lookups
   const filterOptions: FilterOption[] = useMemo(
     () => [...statusFilterOptions, ...otherFilterOptions],
-    [statusFilterOptions, otherFilterOptions]
+    [statusFilterOptions, otherFilterOptions],
   )
 
   // Fetch broadcasts for the workspace
   const { data: broadcastsData } = useQuery({
+    enabled: !!canReadBroadcasts,
     queryKey: ['broadcasts', workspaceId],
     queryFn: async () => {
       return broadcastApi.list({
         workspace_id: workspaceId,
-        limit: 1000
+        limit: 1000,
       })
     },
-    staleTime: 5 * 60 * 1000 // 5 minutes
+    staleTime: 5 * 60 * 1000, // 5 minutes
   })
 
   // Fetch lists for the workspace
   const { data: listsData } = useQuery({
+    enabled: !!canReadLists,
     queryKey: ['lists', workspaceId],
     queryFn: async () => {
       return listsApi.list({ workspace_id: workspaceId })
     },
-    staleTime: 5 * 60 * 1000 // 5 minutes
+    staleTime: 5 * 60 * 1000, // 5 minutes
   })
 
   // Create lookup maps
@@ -281,38 +320,68 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
 
   // Create API filters from active filters
   const apiFilters = useMemo(() => {
-    return activeFilters.reduce(
-      (filters, filter) => {
-        const { field, value } = filter
+    const base: Record<string, string | boolean> = {}
+    if (['24', '168', '720'].includes(period))
+      base.created_after = new Date(now - Number(period) * 3600000).toISOString()
+    return activeFilters.reduce((filters, filter) => {
+      const { field, value } = filter
 
-        // Special case for has_error which needs to be converted to boolean
-        if (field === 'has_error') {
-          filters[field] = value === 'true'
-        } else if (field === 'is_sent') {
-          filters[field] = value === 'true'
-        } else if (field === 'is_delivered') {
-          filters[field] = value === 'true'
-        } else if (field === 'is_failed') {
-          filters[field] = value === 'true'
-        } else if (field === 'is_opened') {
-          filters[field] = value === 'true'
-        } else if (field === 'is_clicked') {
-          filters[field] = value === 'true'
-        } else if (field === 'is_bounced') {
-          filters[field] = value === 'true'
-        } else if (field === 'is_complained') {
-          filters[field] = value === 'true'
-        } else if (field === 'is_unsubscribed') {
-          filters[field] = value === 'true'
-        } else {
-          filters[field] = value
-        }
+      // Special case for has_error which needs to be converted to boolean
+      if (field === 'has_error') {
+        filters[field] = value === 'true'
+      } else if (field === 'is_sent') {
+        filters[field] = value === 'true'
+      } else if (field === 'is_delivered') {
+        filters[field] = value === 'true'
+      } else if (field === 'is_failed') {
+        filters[field] = value === 'true'
+      } else if (field === 'is_opened') {
+        filters[field] = value === 'true'
+      } else if (field === 'is_clicked') {
+        filters[field] = value === 'true'
+      } else if (field === 'is_bounced') {
+        filters[field] = value === 'true'
+      } else if (field === 'is_complained') {
+        filters[field] = value === 'true'
+      } else if (field === 'is_unsubscribed') {
+        filters[field] = value === 'true'
+      } else {
+        filters[field] = value
+      }
 
-        return filters
-      },
-      {} as Record<string, string | boolean>
-    )
-  }, [activeFilters])
+      return filters
+    }, base)
+  }, [activeFilters, period, now])
+  const scope = Object.fromEntries(
+    Object.entries(apiFilters).filter(([field]) => !field.startsWith('is_')),
+  )
+  const counts = useQuery({
+    queryKey: ['message-counts', workspaceId, scope],
+    queryFn: () => countMessages(workspaceId, scope),
+    staleTime: 5000,
+    retry: false,
+  })
+  const statusLabels = {
+    total: t`All`,
+    delivered: t`Delivered`,
+    opened: t`Opened`,
+    clicked: t`Clicked`,
+    failed: t`Failed`,
+    bounced: t`Bounced`,
+    complained: t`Complained`,
+  }
+  const quickStatus = (key: string) =>
+    setActiveFilters((old) => [
+      ...old.filter((f) => !f.field.startsWith('is_')),
+      ...(key === 'total' ? [] : [{ field: 'is_' + key, value: 'true', label: '' }]),
+    ])
+  const find = (text: string) => {
+    const value = text.trim()
+    setActiveFilters((old) => [
+      ...old.filter((f) => !['id', 'contact_email'].includes(f.field)),
+      ...(value ? [{ field: value.includes('@') ? 'contact_email' : 'id', value, label: '' }] : []),
+    ])
+  }
 
   // Find the current workspace from the workspaces array
   const currentWorkspace = workspaces.find((workspace) => workspace.id === workspaceId)
@@ -326,7 +395,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setVisibleColumns({
         ...DEFAULT_VISIBLE_COLUMNS,
-        ...parsedState
+        ...parsedState,
       })
     }
   }, [])
@@ -341,31 +410,9 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
     })
   }
 
-  // Load initial filters from URL on mount
-  useEffect(() => {
-    const searchParams = new URLSearchParams(window.location.search)
-    const initialFilters: Filter[] = []
-
-    filterKeys.forEach((key) => {
-      const value = searchParams.get(key)
-      if (value && (key !== 'clicked_url' || searchParams.get('broadcast_id'))) {
-        initialFilters.push({
-          field: key,
-          value,
-          label: '' // Convert ReactNode to string
-        })
-      }
-    })
-
-    if (initialFilters.length > 0) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setActiveFilters(initialFilters)
-    }
-  }, [])
-
   // Update URL when filters change
   React.useEffect(() => {
-    const searchParams = new URLSearchParams()
+    const searchParams = new URLSearchParams({ tab: 'messages', period })
 
     activeFilters.forEach((filter) => {
       searchParams.set(filter.field, filter.value)
@@ -374,25 +421,25 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
     const newUrl =
       window.location.pathname + (searchParams.toString() ? `?${searchParams.toString()}` : '')
 
-    window.history.pushState({ path: newUrl }, '', newUrl)
-  }, [activeFilters])
+    window.history.replaceState(window.history.state, '', newUrl)
+  }, [activeFilters, period])
 
   // Fetch message history
   const {
     data: messagesData,
     isLoading,
-    error
+    error,
   } = useQuery({
     queryKey: ['messages-history', workspaceId, apiFilters, currentCursor],
     queryFn: async () => {
       return listMessages(workspaceId, {
         ...apiFilters,
         limit: 20,
-        cursor: currentCursor
+        cursor: currentCursor,
       })
     },
     staleTime: 5000,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   })
 
   // Reset the cursor and accumulated messages when filters change
@@ -432,7 +479,9 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
   // Handle applying a filter
   const applyFilter = (field: string, value: string) => {
     // Remove any existing filter for this field
-    const updatedFilters = activeFilters.filter((f) => f.field !== field && !(field === 'broadcast_id' && f.field === 'clicked_url'))
+    const updatedFilters = activeFilters.filter(
+      (f) => f.field !== field && !(field === 'broadcast_id' && f.field === 'clicked_url'),
+    )
 
     // Add the new filter if it has a value
     if (value) {
@@ -441,7 +490,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         updatedFilters.push({
           field,
           value,
-          label: ''
+          label: '',
         })
       }
     }
@@ -452,7 +501,11 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
 
   // Handle clearing a filter
   const clearFilter = (field: string) => {
-    setActiveFilters(activeFilters.filter((f) => f.field !== field && !(field === 'broadcast_id' && f.field === 'clicked_url')))
+    setActiveFilters(
+      activeFilters.filter(
+        (f) => f.field !== field && !(field === 'broadcast_id' && f.field === 'clicked_url'),
+      ),
+    )
     setTempFilterValues({ ...tempFilterValues, [field]: '' })
     setOpenPopovers({ ...openPopovers, [field]: false })
   }
@@ -483,7 +536,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
             if (visible && activeFilter) {
               setTempFilterValues({
                 ...tempFilterValues,
-                [option.key]: activeFilter.value
+                [option.key]: activeFilter.value,
               })
             }
             setOpenPopovers({ ...openPopovers, [option.key]: visible })
@@ -500,7 +553,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
                     onChange={(e) =>
                       setTempFilterValues({
                         ...tempFilterValues,
-                        [option.key]: e.target.value
+                        [option.key]: e.target.value,
                       })
                     }
                   >
@@ -520,7 +573,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
                     onChange={(value) =>
                       setTempFilterValues({
                         ...tempFilterValues,
-                        [option.key]: value
+                        [option.key]: value,
                       })
                     }
                     options={option.options}
@@ -534,7 +587,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
                   onChange={(e) =>
                     setTempFilterValues({
                       ...tempFilterValues,
-                      [option.key]: e.target.value
+                      [option.key]: e.target.value,
                     })
                   }
                   style={{ marginBottom: 8 }}
@@ -615,9 +668,57 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
 
   return (
     <div>
-      <div className="my-6">{renderFilterButtons()}</div>
+      <Space wrap className="my-3">
+        <Input.Search
+          allowClear
+          aria-label={t`Email or message ID`}
+          placeholder={t`Email or message ID`}
+          onSearch={find}
+          style={{ width: 246, maxWidth: '100%' }}
+        />
+        <Select
+          aria-label={t`Period`}
+          value={period}
+          onChange={(value) => {
+            setNow(Date.now())
+            choosePeriod(value)
+            setActiveFilters((old) =>
+              old.filter((f) => !['created_after', 'created_before'].includes(f.field)),
+            )
+          }}
+          options={[
+            { value: '24', label: t`Last 24 hours` },
+            { value: '168', label: t`Last 7 days` },
+            { value: '720', label: t`Last 30 days` },
+            { value: 'all', label: t`All time` },
+          ]}
+        />
+      </Space>
+      {counts.data && (
+        <div className="flex flex-wrap gap-2 mb-4">
+          {(Object.keys(statusLabels) as Array<keyof typeof statusLabels>).map((key) => (
+            <Button
+              key={key}
+              size="small"
+              type={
+                activeFilters.some((f) => f.field === 'is_' + key && f.value === 'true')
+                  ? 'primary'
+                  : 'default'
+              }
+              onClick={() => quickStatus(key)}
+            >
+              {statusLabels[key]} · {(counts.data?.[key] ?? 0).toLocaleString()}
+            </Button>
+          ))}
+        </div>
+      )}
+      <details className="mb-4" open={activeFilters.length > 0}>
+        <summary className="cursor-pointer">{t`Filters`}</summary>
+        <div className="my-3">{renderFilterButtons()}</div>
+      </details>
 
       <MessageHistoryTable
+        canReadTemplates={canReadTemplates}
         messages={allMessages}
         loading={isLoading}
         isLoadingMore={isLoadingMore}
@@ -626,6 +727,8 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         onLoadMore={handleLoadMore}
         show_email={true}
         onRefresh={() => {
+          setNow(Date.now())
+          void counts.refetch()
           queryClient.resetQueries({ queryKey: ['messages-history', workspaceId, apiFilters] })
         }}
         bordered={true}

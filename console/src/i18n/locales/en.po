@@ -15883,3 +15883,57 @@ msgstr "Download failed rows"
 
 msgid "Rows shown"
 msgstr "Rows shown"
+
+msgid "All contacts"
+msgstr "All contacts"
+
+msgid "Manage lists"
+msgstr "Manage lists"
+
+msgid "Recompute"
+msgstr "Recompute"
+
+msgid "Profile"
+msgstr "Profile"
+
+msgid "Granted"
+msgstr "Granted"
+
+msgid "Denied"
+msgstr "Denied"
+
+msgid "Message details"
+msgstr "Message details"
+
+msgid "Message data"
+msgstr "Message data"
+
+msgid "Email or message ID"
+msgstr "Email or message ID"
+
+msgid "Origin"
+msgstr "Origin"
+
+msgid "Incoming webhook"
+msgstr "Incoming webhook"
+
+msgid "Outgoing webhook"
+msgstr "Outgoing webhook"
+
+msgid "Period"
+msgstr "Period"
+
+msgid "Automation ID"
+msgstr "Automation ID"
+
+msgid "Unable to check template usage"
+msgstr "Unable to check template usage"
+
+msgid "Some references are hidden by permissions"
+msgstr "Some references are hidden by permissions"
+
+msgid "Used by"
+msgstr "Used by"
+
+msgid "Search by name or subject"
+msgstr "Search by name or subject"

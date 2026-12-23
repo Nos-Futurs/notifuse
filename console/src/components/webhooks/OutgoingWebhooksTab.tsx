@@ -1,3 +1,4 @@
+import { Drawer } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, useMemo, useEffect } from 'react'
 import { Table, Tag, Space, Button, Tooltip, Empty, Spin, Select, Popover } from 'antd'
@@ -7,14 +8,14 @@ import {
   faTimes,
   faRefresh,
   faClock,
-  faPaperPlane
+  faPaperPlane,
 } from '@fortawesome/free-solid-svg-icons'
 import dayjs from '../../lib/dayjs'
 import { useAuth } from '../../contexts/AuthContext'
 import {
   webhookSubscriptionApi,
   WebhookSubscription,
-  WebhookDelivery
+  WebhookDelivery,
 } from '../../services/api/webhook_subscription'
 import { useLingui } from '@lingui/react/macro'
 
@@ -39,6 +40,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
   const { workspaces } = useAuth()
   const queryClient = useQueryClient()
   const [currentPage, setCurrentPage] = useState(1)
+  const [record, inspect] = useState<WebhookDelivery>()
   const [allDeliveries, setAllDeliveries] = useState<WebhookDelivery[]>([])
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const pageSize = 20
@@ -57,7 +59,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
     queryFn: async () => {
       return webhookSubscriptionApi.list(workspaceId)
     },
-    staleTime: 5 * 60 * 1000
+    staleTime: 5 * 60 * 1000,
   })
 
   // Create subscription map for display
@@ -72,10 +74,11 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
       {
         key: 'subscription_id',
         label: t`Subscription`,
-        options: subscriptionsData?.subscriptions?.map((s) => ({
-          value: s.id,
-          label: s.name
-        })) || []
+        options:
+          subscriptionsData?.subscriptions?.map((s) => ({
+            value: s.id,
+            label: s.name,
+          })) || [],
       },
       {
         key: 'status',
@@ -86,9 +89,9 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
           // A worker claims a delivery by writing this status to the row, so an operator
           // investigating a slow endpoint needs a way to isolate what is in flight right now.
           { value: 'delivering', label: t`Delivering` },
-          { value: 'failed', label: t`Failed` }
-        ]
-      }
+          { value: 'failed', label: t`Failed` },
+        ],
+      },
     ]
     return options
   }, [subscriptionsData, t])
@@ -100,7 +103,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
         filters[filter.field] = filter.value
         return filters
       },
-      {} as Record<string, string>
+      {} as Record<string, string>,
     )
   }, [activeFilters])
 
@@ -115,13 +118,12 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
         initialFilters.push({
           field: option.key,
           value,
-          label: option.label
+          label: option.label,
         })
       }
     })
 
     if (initialFilters.length > 0) {
-       
       setActiveFilters(initialFilters)
     }
   }, [filterOptions])
@@ -145,7 +147,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
     data: deliveriesData,
     isLoading,
     isFetching,
-    error
+    error,
   } = useQuery({
     queryKey: ['webhook-deliveries', workspaceId, apiFilters, currentPage],
     queryFn: async () => {
@@ -155,16 +157,16 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
         apiFilters.subscription_id,
         pageSize,
         offset,
-        apiFilters.status
+        apiFilters.status,
       )
     },
     staleTime: 5000,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   })
 
   // Reset page and accumulated deliveries when filters change
   useEffect(() => {
-    setAllDeliveries([])  
+    setAllDeliveries([])
     setCurrentPage(1)
     queryClient.resetQueries({ queryKey: ['webhook-deliveries', workspaceId] })
   }, [apiFilters, workspaceId, queryClient])
@@ -175,7 +177,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
 
     if (deliveriesData.deliveries) {
       if (currentPage === 1) {
-        setAllDeliveries(deliveriesData.deliveries)  
+        setAllDeliveries(deliveriesData.deliveries)
       } else if (deliveriesData.deliveries.length > 0) {
         setAllDeliveries((prev) => [...prev, ...deliveriesData.deliveries])
       }
@@ -209,7 +211,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
         updatedFilters.push({
           field,
           value,
-          label: filterOption.label
+          label: filterOption.label,
         })
       }
     }
@@ -301,7 +303,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
                 if (visible && activeFilter) {
                   setTempFilterValues({
                     ...tempFilterValues,
-                    [option.key]: activeFilter.value
+                    [option.key]: activeFilter.value,
                   })
                 }
                 setOpenPopovers({ ...openPopovers, [option.key]: visible })
@@ -315,7 +317,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
                     onChange={(value) =>
                       setTempFilterValues({
                         ...tempFilterValues,
-                        [option.key]: value
+                        [option.key]: value,
                       })
                     }
                     options={option.options}
@@ -362,7 +364,11 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
       title: t`Event`,
       dataIndex: 'event_type',
       key: 'event_type',
-      render: (type: string) => <Tag color="green" variant="filled">{type}</Tag>
+      render: (type: string) => (
+        <Tag color="green" variant="filled">
+          {type}
+        </Tag>
+      ),
     },
     {
       title: t`Subscription`,
@@ -372,13 +378,13 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
         <Tooltip title={subscriptionId}>
           <span className="text-sm">{getSubscriptionName(subscriptionId)}</span>
         </Tooltip>
-      )
+      ),
     },
     {
       title: t`Status`,
       dataIndex: 'status',
       key: 'status',
-      render: (status: string) => getStatusTag(status)
+      render: (status: string) => getStatusTag(status),
     },
     {
       title: t`Attempts`,
@@ -387,7 +393,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
         <span>
           {record.attempts}/{record.max_attempts}
         </span>
-      )
+      ),
     },
     {
       title: t`Response`,
@@ -412,7 +418,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
             </Tooltip>
           )}
         </div>
-      )
+      ),
     },
     {
       title: t`Created`,
@@ -422,7 +428,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
         <Tooltip title={formatDate(date)}>
           <span className="text-xs">{dayjs(date).fromNow()}</span>
         </Tooltip>
-      )
+      ),
     },
     {
       title: (
@@ -438,8 +444,8 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
       ),
       key: 'actions',
       width: 60,
-      render: () => null
-    }
+      render: () => null,
+    },
   ]
 
   if (error) {
@@ -481,39 +487,47 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
             pagination={false}
             size="middle"
             className="border border-gray-300 rounded"
-            expandable={{
-              expandedRowRender: (record) => (
-                <div className="px-4 py-2">
+            scroll={{ x: 'max-content' }}
+            onRow={(row) => ({ onClick: () => inspect(row), style: { cursor: 'pointer' } })}
+            rowClassName="webhook-entry"
+          />
+          {record && (
+            <Drawer
+              open
+              title={t`Outgoing webhook`}
+              size="min(640px,100vw)"
+              onClose={() => inspect(undefined)}
+            >
+              <div className="px-4 py-2">
+                <div className="text-xs mb-2">
+                  <strong>{t`Delivery ID:`}</strong> {record.id}
+                </div>
+                <div className="text-xs mb-2">
+                  <strong>{t`Subscription ID:`}</strong> {record.subscription_id}
+                </div>
+                {record.last_error && (
                   <div className="text-xs mb-2">
-                    <strong>{t`Delivery ID:`}</strong> {record.id}
+                    <strong>{t`Error:`}</strong>{' '}
+                    <span className="text-red-500">{record.last_error}</span>
                   </div>
+                )}
+                {record.last_response_body && (
                   <div className="text-xs mb-2">
-                    <strong>{t`Subscription ID:`}</strong> {record.subscription_id}
-                  </div>
-                  {record.last_error && (
-                    <div className="text-xs mb-2">
-                      <strong>{t`Error:`}</strong>{' '}
-                      <span className="text-red-500">{record.last_error}</span>
-                    </div>
-                  )}
-                  {record.last_response_body && (
-                    <div className="text-xs mb-2">
-                      <strong>{t`Response Body:`}</strong>
-                      <pre className="mt-1 p-2 bg-gray-100 rounded text-xs overflow-auto max-h-40">
-                        {record.last_response_body}
-                      </pre>
-                    </div>
-                  )}
-                  <div className="text-xs mb-2">
-                    <strong>{t`Payload:`}</strong>
+                    <strong>{t`Response Body:`}</strong>
                     <pre className="mt-1 p-2 bg-gray-100 rounded text-xs overflow-auto max-h-40">
-                      {JSON.stringify(record.payload, null, 2)}
+                      {record.last_response_body}
                     </pre>
                   </div>
+                )}
+                <div className="text-xs mb-2">
+                  <strong>{t`Payload:`}</strong>
+                  <pre className="mt-1 p-2 bg-gray-100 rounded text-xs overflow-auto max-h-40">
+                    {JSON.stringify(record.payload, null, 2)}
+                  </pre>
                 </div>
-              )
-            }}
-          />
+              </div>
+            </Drawer>
+          )}
 
           {hasMore && (
             <div className="flex justify-center mt-4 mb-8">

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import {useWorkspacePermissions} from '../../contexts/AuthContext'
 import { Card, Button } from 'antd'
 import { useNavigate } from '@tanstack/react-router'
 import { useLingui } from '@lingui/react/macro'
@@ -16,6 +17,7 @@ interface FailedMessagesTableProps {
 
 export const FailedMessagesTable: React.FC<FailedMessagesTableProps> = ({ workspace }) => {
   const { t } = useLingui()
+  const {permissions}=useWorkspacePermissions(workspace.id)
   const navigate = useNavigate()
   const [messages, setMessages] = useState<MessageHistory[]>([])
   const [loading, setLoading] = useState(false)
@@ -68,7 +70,7 @@ export const FailedMessagesTable: React.FC<FailedMessagesTableProps> = ({ worksp
           <p>{t`Error`}: {error}</p>
         </div>
       ) : (
-        <MessageHistoryTable
+        <MessageHistoryTable canReadTemplates={!!permissions?.templates?.read}
           messages={messages}
           loading={loading}
           isLoadingMore={false}

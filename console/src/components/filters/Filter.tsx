@@ -1,4 +1,4 @@
-import { Button, Space, Popover, Tooltip } from 'antd'
+import { Button, Space, Popover, Tooltip, Dropdown } from 'antd'
 import type { FilterProps, FilterValue } from './types'
 import { StringFilterInput } from './FilterInputs'
 import { NumberFilterInput } from './FilterInputs'
@@ -10,6 +10,7 @@ import { useLingui } from '@lingui/react/macro'
 
 export function Filter({ fields, activeFilters, className }: FilterProps) {
   const { t } = useLingui()
+  const [choice, choose] = React.useState('')
   const [tempValues, setTempValues] = React.useState<
     Record<string, string | number | boolean | Date>
   >({})
@@ -22,7 +23,7 @@ export function Filter({ fields, activeFilters, className }: FilterProps) {
         acc[filter.field] = filter.value
         return acc
       },
-      {} as Record<string, string | number | boolean | Date>
+      {} as Record<string, string | number | boolean | Date>,
     )
     setTempValues(initialValues)
   }, [activeFilters])
@@ -59,7 +60,7 @@ export function Filter({ fields, activeFilters, className }: FilterProps) {
       newFilters.push({
         field,
         value,
-        label: fieldConfig.label
+        label: fieldConfig.label,
       })
     }
     updateUrlSearchParams(newFilters)
@@ -140,7 +141,14 @@ export function Filter({ fields, activeFilters, className }: FilterProps) {
   const getButtonLabel = (field: (typeof fields)[0]) => {
     const activeFilter = activeFilters.find((f) => f.field === field.key)
     if (activeFilter) {
-      return `${field.label}: ${String(activeFilter.value)}`
+      const value =
+        field.options?.find((option) => option.value === activeFilter.value)?.label ??
+        String(activeFilter.value)
+      const operator =
+        field.key.startsWith('tracking_') || ['list_id', 'contact_list_status'].includes(field.key)
+          ? t`is`
+          : t`contains`
+      return [field.label, operator, value].join(' ')
     }
     return field.label
   }
@@ -149,34 +157,98 @@ export function Filter({ fields, activeFilters, className }: FilterProps) {
     <div className={className}>
       <Space orientation="vertical" className="w-full">
         <Space wrap>
-          {fields.map((field) => (
-            <Popover
-              key={field.key}
-              trigger="click"
-              placement="bottom"
-              open={openPopovers[field.key]}
-              onOpenChange={(visible) => {
-                // When opening the popover, ensure tempValues has the current active value
-                if (visible && !openPopovers[field.key]) {
-                  const activeFilter = activeFilters.find((f) => f.field === field.key)
-                  if (activeFilter) {
-                    setTempValues((prev) => ({
-                      ...prev,
-                      [field.key]: activeFilter.value
-                    }))
+          <Dropdown
+            trigger={['click']}
+            menu={{
+              items: [
+                {
+                  label: t`Profile`,
+                  keys: [
+                    'email',
+                    'external_id',
+                    'first_name',
+                    'last_name',
+                    'full_name',
+                    'phone',
+                    'language',
+                    'country',
+                  ],
+                },
+                { label: t`Tracking`, keys: ['tracking_opens_consent', 'tracking_clicks_consent'] },
+                { label: t`Lists`, keys: ['list_id', 'contact_list_status'] },
+              ].map((group) => ({
+                type: 'group' as const,
+                label: group.label,
+                children: fields
+                  .filter((field) => group.keys.includes(field.key))
+                  .map(({ key, label }) => ({ key, label })),
+              })),
+              onClick: ({ key }) => {
+                choose(key)
+                setOpenPopovers({ [key]: true })
+                setTempValues(
+                  Object.fromEntries(activeFilters.map((item) => [item.field, item.value])),
+                )
+              },
+            }}
+          >
+            <Button size="small">{t`Filter`}</Button>
+          </Dropdown>
+          {fields
+            .filter(
+              (field) =>
+                activeFilters.some((item) => item.field === field.key) ||
+                (field.key === choice && openPopovers[choice]),
+            )
+            .map((field) => (
+              <Popover
+                key={field.key}
+                trigger="click"
+                placement="bottom"
+                open={openPopovers[field.key]}
+                onOpenChange={(visible) => {
+                  // When opening the popover, ensure tempValues has the current active value
+                  if (visible && !openPopovers[field.key]) {
+                    const activeFilter = activeFilters.find((f) => f.field === field.key)
+                    if (activeFilter) {
+                      setTempValues((prev) => ({
+                        ...prev,
+                        [field.key]: activeFilter.value,
+                      }))
+                    }
                   }
-                }
-                setOpenPopovers((prev) => ({ ...prev, [field.key]: visible }))
-              }}
-              content={
-                <div className="space-y-2" style={{ width: '200px' }}>
-                  <div className="mb-2">{renderFilterInput(field.key)}</div>
-                  {activeFilters.some((f) => f.field === field.key) ? (
-                    <div className="flex w-full gap-2">
+                  setOpenPopovers((prev) => ({ ...prev, [field.key]: visible }))
+                }}
+                content={
+                  <div className="space-y-2" style={{ width: '200px' }}>
+                    <div className="mb-2">{renderFilterInput(field.key)}</div>
+                    {activeFilters.some((f) => f.field === field.key) ? (
+                      <div className="flex w-full gap-2">
+                        <Button
+                          type="primary"
+                          size="small"
+                          style={{ width: '50%' }}
+                          onClick={() => handleConfirm(field.key)}
+                          disabled={
+                            tempValues[field.key] === undefined || tempValues[field.key] === ''
+                          }
+                        >
+                          {t`Confirm`}
+                        </Button>
+                        <Button
+                          danger
+                          size="small"
+                          style={{ width: '50%' }}
+                          onClick={() => handleClear(field.key)}
+                        >
+                          {t`Clear`}
+                        </Button>
+                      </div>
+                    ) : (
                       <Button
                         type="primary"
                         size="small"
-                        style={{ width: '50%' }}
+                        block
                         onClick={() => handleConfirm(field.key)}
                         disabled={
                           tempValues[field.key] === undefined || tempValues[field.key] === ''
@@ -184,39 +256,20 @@ export function Filter({ fields, activeFilters, className }: FilterProps) {
                       >
                         {t`Confirm`}
                       </Button>
-                      <Button
-                        danger
-                        size="small"
-                        style={{ width: '50%' }}
-                        onClick={() => handleClear(field.key)}
-                      >
-                        {t`Clear`}
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      type="primary"
-                      size="small"
-                      block
-                      onClick={() => handleConfirm(field.key)}
-                      disabled={tempValues[field.key] === undefined || tempValues[field.key] === ''}
-                    >
-                      {t`Confirm`}
-                    </Button>
-                  )}
-                </div>
-              }
-            >
-              <Tooltip title={t`Filter by: ${field.label}`} placement="top">
-                <Button
-                  size="small"
-                  type={activeFilters.some((f) => f.field === field.key) ? 'primary' : 'default'}
-                >
-                  {getButtonLabel(field)}
-                </Button>
-              </Tooltip>
-            </Popover>
-          ))}
+                    )}
+                  </div>
+                }
+              >
+                <Tooltip title={t`Filter by: ${field.label}`} placement="top">
+                  <Button
+                    size="small"
+                    type={activeFilters.some((f) => f.field === field.key) ? 'primary' : 'default'}
+                  >
+                    {getButtonLabel(field)}
+                  </Button>
+                </Tooltip>
+              </Popover>
+            ))}
         </Space>
       </Space>
     </div>

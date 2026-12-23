@@ -89,7 +89,7 @@ export function MessageColumnsSelector({
       }}
     >
       <Tooltip title={t`Select columns`} placement="left">
-        <Button size="small" icon={<Columns2 size={16} />} />
+        <Button aria-label={t`Select columns`} size="small" icon={<Columns2 size={16} />} />
       </Tooltip>
     </Popover>
   )

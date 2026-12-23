@@ -15883,3 +15883,57 @@ msgstr "Scarica righe non riuscite"
 
 msgid "Rows shown"
 msgstr "Righe visualizzate"
+
+msgid "All contacts"
+msgstr "Tutti i contatti"
+
+msgid "Manage lists"
+msgstr "Gestisci liste"
+
+msgid "Recompute"
+msgstr "Ricalcola"
+
+msgid "Profile"
+msgstr "Profilo"
+
+msgid "Granted"
+msgstr "Concesso"
+
+msgid "Denied"
+msgstr "Negato"
+
+msgid "Message details"
+msgstr "Dettagli messaggio"
+
+msgid "Message data"
+msgstr "Dati del messaggio"
+
+msgid "Email or message ID"
+msgstr "Email o ID messaggio"
+
+msgid "Origin"
+msgstr "Origine"
+
+msgid "Incoming webhook"
+msgstr "Webhook in entrata"
+
+msgid "Outgoing webhook"
+msgstr "Webhook in uscita"
+
+msgid "Period"
+msgstr "Periodo"
+
+msgid "Automation ID"
+msgstr "ID automazione"
+
+msgid "Unable to check template usage"
+msgstr "Impossibile verificare l’uso del modello"
+
+msgid "Some references are hidden by permissions"
+msgstr "Alcuni riferimenti sono nascosti dai permessi"
+
+msgid "Used by"
+msgstr "Usato da"
+
+msgid "Search by name or subject"
+msgstr "Cerca per nome o oggetto"

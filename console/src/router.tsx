@@ -18,6 +18,7 @@ import { createRouter, lazyRouteComponent } from '@tanstack/react-router'
 
 export interface ContactsSearch {
   contact?: string
+  manage?: "lists"
   email?: string
   external_id?: string
   tracking_opens_consent?: string
@@ -60,6 +61,7 @@ export interface BroadcastsSearch {
 }
 
 export interface TemplatesSearch {
+  preview?:string
   category?: string
   q?: string
 }
@@ -163,7 +165,7 @@ const workspaceAutomationsRoute = createRoute({
 const workspaceListsRoute = createRoute({
   getParentRoute: () => workspaceRoute,
   path: '/lists',
-  component: lazyRouteComponent(() => import('./pages/ListsPage'), 'ListsPage')
+  component: lazyRouteComponent(() => import('./pages/ListsPage'), 'ListsRoute')
 })
 
 export const workspaceFileManagerRoute = createRoute({
@@ -197,6 +199,7 @@ export const workspaceContactsRoute = createRoute({
   path: '/contacts',
   component: lazyRouteComponent(() => import('./pages/ContactsPage'), 'ContactsPage'),
   validateSearch: (search: Record<string, unknown>): ContactsSearch => ({
+    manage: search.manage==="lists"?"lists":undefined,
     contact: typeof search.contact === "string" && search.contact.includes("@") ? search.contact : undefined,
     email: search.email as string | undefined,
     external_id: search.external_id as string | undefined,
@@ -267,7 +270,7 @@ const workspaceTemplatesRoute = createRoute({
       const trimmed = single.trim()
       return trimmed === '' ? undefined : trimmed
     }
-    return { category: normalize(search.category), q: normalize(search.q) }
+    return { preview:normalize(search.preview),category: normalize(search.category), q: normalize(search.q) }
   }
 })
 

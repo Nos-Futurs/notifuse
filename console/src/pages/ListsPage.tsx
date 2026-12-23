@@ -14,7 +14,7 @@ import {
   Input,
   message
 } from 'antd'
-import { useParams } from '@tanstack/react-router'
+import { Navigate,useParams } from '@tanstack/react-router'
 import { listsApi } from '../services/api/list'
 import { templatesApi } from '../services/api/template'
 import type { List, TemplateReference, Workspace } from '../services/api/types'
@@ -85,9 +85,17 @@ const TemplatePreviewButton = ({
   )
 }
 
+export function ListsRoute(){
+ const {workspaceId}=useParams({from:'/console/workspace/$workspaceId/lists'})
+ const {permissions,loading}=useWorkspacePermissions(workspaceId)
+ if(loading)return null
+ if(!permissions?.contacts?.read)return <ListsPage/>
+ return <Navigate to="/console/workspace/$workspaceId/contacts" params={{workspaceId}} search={{manage:'lists'}} replace/>
+}
+
 export function ListsPage() {
   const { t } = useLingui()
-  const { workspaceId } = useParams({ from: '/console/workspace/$workspaceId/lists' })
+  const { workspaceId } = useParams({ from: '/console/workspace/$workspaceId' })
   const [deleteModalVisible, setDeleteModalVisible] = useState(false)
   const [listToDelete, setListToDelete] = useState<List | null>(null)
   const [confirmationInput, setConfirmationInput] = useState('')

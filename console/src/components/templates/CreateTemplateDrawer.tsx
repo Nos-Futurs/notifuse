@@ -101,6 +101,7 @@ const validateLiquidTags = (text: string): { isValid: boolean; error?: string } 
 }
 
 interface CreateTemplateDrawerProps {
+  imported?:{tree:EmailBlock;testData?:Record<string,unknown>}
   manageLibrary?:boolean
   workspace: Workspace
   template?: Template
@@ -125,7 +126,7 @@ const HEADER_HEIGHT = 66
 /**
  * Creates default email blocks from the template JSON
  */
-const createDefaultBlocks = (): EmailBlock => {
+export const createDefaultBlocks = (): EmailBlock => {
   return defaultTemplateData.emailTree as EmailBlock
 }
 
@@ -178,6 +179,7 @@ export const renderCategoryTag = (category: string) => {
 }
 
 export function CreateTemplateDrawer({
+  imported,
   manageLibrary=false,
   workspace,
   template,
@@ -188,7 +190,7 @@ export function CreateTemplateDrawer({
   forceCategory
 }: CreateTemplateDrawerProps) {
   const { t } = useLingui()
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(!!imported)
   const [form] = Form.useForm()
   const queryClient = useQueryClient()
   const { conflictModal, showConflict } = useTemplateConflictModal()
@@ -197,7 +199,7 @@ export function CreateTemplateDrawer({
   const baseVersionRef = useRef<number | undefined>(template?.version)
   // Whether the user has edited since the drawer opened. Guards the freshen-on-open
   // reseed so a background refetch never silently discards in-progress edits.
-  const dirtyRef = useRef(false)
+  const dirtyRef = useRef(!!imported)
   // The last submitted form values, so the conflict dialog can re-submit ("overwrite").
   const lastSubmittedValuesRef = useRef<Record<string, unknown> | null>(null)
   const [text,setText]=useState<string>()
@@ -240,6 +242,7 @@ export function CreateTemplateDrawer({
 
   // set the tree apart to avoid rerendering the Email Editor when the tree changes
   const [visualEditorTree, setVisualEditorTree] = useState<EmailBlock>(() => {
+    if(imported)return imported.tree
     if (template && template.email?.visual_editor_tree) {
       // Check if visual_editor_tree is already an object
       if (typeof template.email.visual_editor_tree === 'object') {
@@ -583,10 +586,10 @@ export function CreateTemplateDrawer({
 
   return (
     <>
-      <Button type="primary" onClick={showDrawer} {...buttonProps}>
+      {!imported && <Button type="primary" onClick={showDrawer} {...buttonProps}>
         {buttonContent ||
           (template ? t`Edit Template` : fromTemplate ? t`Clone Template` : t`Create Template`)}
-      </Button>
+      </Button>}
       {isOpen && (
         <Drawer
           title={
@@ -741,7 +744,7 @@ export function CreateTemplateDrawer({
             initialValues={{
               'email.visual_editor_tree': visualEditorTree,
               category: forceCategory || undefined,
-              test_data: defaultTestData
+              test_data: imported?.testData ?? defaultTestData
             }}
           >
             <Form.Item name="test_data" hidden>

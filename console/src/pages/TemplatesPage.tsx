@@ -11,7 +11,7 @@ import {
   Segmented,
   Tag,
   Input,
-  TableColumnType
+  TableColumnType,
 } from 'antd'
 import { useParams, useSearch, useNavigate } from '@tanstack/react-router'
 import { templatesApi } from '../services/api/template'
@@ -22,10 +22,16 @@ import {
   faEye,
   faTrashCan,
   faPaperPlane,
-  faCopy
+  faCopy,
 } from '@fortawesome/free-regular-svg-icons'
 import { faTerminal } from '@fortawesome/free-solid-svg-icons'
-import { CreateTemplateDrawer } from '../components/templates/CreateTemplateDrawer'
+import { api } from '../services/api/client'
+import { ImportExportButton } from '../components/templates/ImportExportButton'
+import type { EmailBlock } from '../components/email_builder/types'
+import {
+  CreateTemplateDrawer,
+  createDefaultBlocks,
+} from '../components/templates/CreateTemplateDrawer'
 import { renderCategoryTag } from '../components/templates'
 import { useAuth, useWorkspacePermissions } from '../contexts/AuthContext'
 import dayjs from '../lib/dayjs'
@@ -46,7 +52,18 @@ const getIntegrationIcon = (integrationType: string) => {
 }
 
 // Define search params interface
+type Usage = {
+  usage: Record<string, Record<string, number>>
+  hidden_types: string[]
+  references?: Array<{ id: string; name: string; type: string; status?: string }>
+}
+function usage(workspace_id: string, template_id = '') {
+  return api.get<Usage>(
+    '/api/templates.usage?' + new URLSearchParams({ workspace_id, template_id }),
+  )
+}
 interface TemplatesSearch {
+  preview?: string
   category?: string
   q?: string
 }
@@ -65,6 +82,15 @@ export function TemplatesPage() {
   const selectedCategory = search.category || 'all'
   // Search term derived from the URL; the box filters the (already-loaded)
   // template list client-side, so no server round-trip is involved.
+  const [imported, seed] = useState<{ tree: EmailBlock; testData?: Record<string, unknown> }>()
+  const [emptyTree] = useState(createDefaultBlocks)
+  const [checking, check] = useState<string>()
+  const summary = useQuery({
+    queryKey: ['template-usage', workspaceId],
+    queryFn: () => usage(workspaceId),
+    enabled: !!permissions?.templates?.read,
+    retry: false,
+  })
   const searchQ = search.q ?? ''
   // Local mirror of the search box: it is the source of truth for filtering so
   // results update instantly as the user types. The URL is only updated after a
@@ -83,7 +109,7 @@ export function TemplatesPage() {
   // Function to update search params
   const setSelectedCategory = (category: string) => {
     navigate({
-      search: (prev) => ({ ...prev, category: category === 'all' ? undefined : category })
+      search: (prev) => ({ ...prev, category: category === 'all' ? undefined : category }),
     })
   }
 
@@ -129,7 +155,7 @@ export function TemplatesPage() {
     { label: t`Unsubscribe`, value: 'unsubscribe' },
     { label: t`Bounce`, value: 'bounce' },
     { label: t`Blocklist`, value: 'blocklist' },
-    { label: t`Other`, value: 'other' }
+    { label: t`Other`, value: 'other' },
   ]
 
   // current workspace from workspaceId
@@ -137,7 +163,6 @@ export function TemplatesPage() {
     if (workspaces.length > 0) {
       const currentWorkspace = workspaces.find((w) => w.id === workspaceId)
       if (currentWorkspace) {
-         
         setWorkspace(currentWorkspace)
       }
     }
@@ -149,13 +174,13 @@ export function TemplatesPage() {
     queryFn: () => {
       const params: { workspace_id: string; category?: string; channel?: string } = {
         workspace_id: workspaceId,
-        channel: 'email'
+        channel: 'email',
       }
       if (selectedCategory !== 'all') {
         params.category = selectedCategory
       }
       return templatesApi.list(params)
-    }
+    },
   })
 
   const deleteMutation = useMutation({
@@ -168,7 +193,7 @@ export function TemplatesPage() {
     onError: (error: Error & { response?: { data?: { error?: string } } }) => {
       const errorMsg = error?.response?.data?.error || error.message
       message.error(t`Failed to delete template: ${errorMsg}`)
-    }
+    },
   })
 
   const handleDelete = (templateId: string) => {
@@ -183,9 +208,29 @@ export function TemplatesPage() {
   // server-side category filter already reflected in `data`.
   const normalizedQuery = searchInput.trim().toLowerCase()
   const filteredTemplates = normalizedQuery
-    ? allTemplates.filter((tpl) => tpl.name.toLowerCase().includes(normalizedQuery))
+    ? allTemplates.filter(
+        (tpl) =>
+          tpl.name.toLowerCase().includes(normalizedQuery) ||
+          tpl.email?.subject?.toLowerCase().includes(normalizedQuery),
+      )
     : allTemplates
 
+  const listed = allTemplates.find((item) => item.id === search.preview)
+  const preview = useQuery({
+    queryKey: ['template-preview', workspaceId, search.preview],
+    queryFn: () => templatesApi.get({ workspace_id: workspaceId, id: search.preview! }),
+    enabled: !!search.preview && !!permissions?.templates?.read && !listed && !isLoading,
+    retry: false,
+  })
+  const record = listed ?? preview.data?.template
+  const showPreview = (id?: string) =>
+    navigate({ replace: !id, search: (prev) => ({ ...prev, preview: id }) })
+  const names: Record<string, string> = {
+    broadcasts: t`Broadcasts`,
+    transactional_notifications: t`Transactional`,
+    automations: t`Automations`,
+    lists: t`Lists`,
+  }
   // Add function to handle testing a template
   const handleTestTemplate = (template: Template) => {
     setTemplateToTest(template)
@@ -193,10 +238,10 @@ export function TemplatesPage() {
   }
 
   const marketingEmailProvider = workspace?.integrations?.find(
-    (integration) => integration.id === workspace.settings.marketing_email_provider_id
+    (integration) => integration.id === workspace.settings.marketing_email_provider_id,
   )
   const transactionalEmailProvider = workspace?.integrations?.find(
-    (integration) => integration.id === workspace.settings.transactional_email_provider_id
+    (integration) => integration.id === workspace.settings.transactional_email_provider_id,
   )
 
   if (!workspace) {
@@ -225,13 +270,13 @@ export function TemplatesPage() {
             )}
           </Space>
         )
-      }
+      },
     },
     {
       title: t`Category`,
       dataIndex: 'category',
       key: 'category',
-      render: (category: string) => renderCategoryTag(category)
+      render: (category: string) => renderCategoryTag(category),
     },
     {
       title: t`Sender`,
@@ -242,7 +287,7 @@ export function TemplatesPage() {
           const emailProvider = isMarketing ? marketingEmailProvider : transactionalEmailProvider
           if (emailProvider?.email_provider) {
             const sender = emailProvider.email_provider.senders.find(
-              (sender) => sender.id === record.email?.sender_id
+              (sender) => sender.id === record.email?.sender_id,
             )
             return `${sender?.name} <${sender?.email}>`
           }
@@ -252,7 +297,30 @@ export function TemplatesPage() {
             {t`default`}
           </Tag>
         )
-      }
+      },
+    },
+    {
+      title: t`Used by`,
+      key: 'usage',
+      render: (_, row) => {
+        if (!summary.data?.usage) return '—'
+        const totals = Object.entries(summary.data.usage[row.id] ?? {}).filter(([, n]) => n > 0)
+        return (
+          <Space wrap size={3}>
+            {totals.map(([key, n]) => (
+              <Tag key={key}>
+                {names[key]} · {n}
+              </Tag>
+            ))}
+            {!totals.length && !summary.data.hidden_types?.length && <span>0</span>}
+            {!!summary.data.hidden_types?.length && (
+              <Tooltip title={t`Some references are hidden by permissions`}>
+                <span>…</span>
+              </Tooltip>
+            )}
+          </Space>
+        )
+      },
     },
     {
       title: t`Subject`,
@@ -269,7 +337,7 @@ export function TemplatesPage() {
             </div>
           )}
         </div>
-      )
+      ),
     },
     {
       title: t`Created`,
@@ -285,7 +353,7 @@ export function TemplatesPage() {
         >
           <span>{dayjs(date).format('ll')}</span>
         </Tooltip>
-      )
+      ),
     },
     {
       title: '',
@@ -301,14 +369,15 @@ export function TemplatesPage() {
               }
             >
               <div>
-                <CreateTemplateDrawer manageLibrary={!!permissions?.templates?.write}
+                <CreateTemplateDrawer
+                  manageLibrary={!!permissions?.templates?.write}
                   template={record}
                   workspace={workspace}
                   buttonContent={<FontAwesomeIcon icon={faPenToSquare} style={{ opacity: 0.7 }} />}
                   buttonProps={{
                     type: 'text',
                     size: 'small',
-                    disabled: !permissions?.templates?.write
+                    disabled: !permissions?.templates?.write,
                   }}
                 />
               </div>
@@ -323,14 +392,15 @@ export function TemplatesPage() {
               }
             >
               <div>
-                <CreateTemplateDrawer manageLibrary={!!permissions?.templates?.write}
+                <CreateTemplateDrawer
+                  manageLibrary={!!permissions?.templates?.write}
                   fromTemplate={record}
                   workspace={workspace}
                   buttonContent={<FontAwesomeIcon icon={faCopy} style={{ opacity: 0.7 }} />}
                   buttonProps={{
                     type: 'text',
                     size: 'small',
-                    disabled: !permissions?.templates?.write
+                    disabled: !permissions?.templates?.write,
                   }}
                 />
               </div>
@@ -348,14 +418,42 @@ export function TemplatesPage() {
             <Button
               type="text"
               icon={<FontAwesomeIcon icon={faTrashCan} style={{ opacity: 0.7 }} />}
-              loading={deleteMutation.isPending}
+              aria-label={t`Delete Template`}
+              loading={checking === record.id || deleteMutation.isPending}
               disabled={!permissions?.templates?.write || !!record.integration_id}
-              onClick={() => {
+              onClick={async () => {
+                if (checking) return
+                check(record.id)
+                let detail: Usage
+                try {
+                  detail = await usage(workspaceId, record.id)
+                  if (!Array.isArray(detail?.references)) throw new Error()
+                } catch {
+                  message.error(t`Unable to check template usage`)
+                  return
+                } finally {
+                  check(undefined)
+                }
                 Modal.confirm({
                   title: t`Delete template?`,
                   content: (
                     <div>
                       <p>{t`Are you sure you want to delete this template?`}</p>
+                      {!!detail.references?.length && (
+                        <>
+                          <strong>{t`Used by`}</strong>
+                          <ul>
+                            {detail.references.map((item) => (
+                              <li key={item.type + ':' + item.id}>
+                                {names[item.type + 's']} · {item.name || item.id}
+                              </li>
+                            ))}
+                          </ul>
+                        </>
+                      )}
+                      {!!detail.hidden_types?.length && (
+                        <p>{t`Some references are hidden by permissions`}</p>
+                      )}
                       <p className="mt-2 text-gray-600">
                         {t`Note: The template will be hidden from your workspace but preserved to maintain the ability to preview previously sent broadcasts and messages that used this template.`}
                       </p>
@@ -364,7 +462,7 @@ export function TemplatesPage() {
                   okText: t`Yes, Delete`,
                   okType: 'danger',
                   cancelText: t`Cancel`,
-                  onOk: () => handleDelete(record.id)
+                  onOk: () => handleDelete(record.id),
                 })
               }}
             />
@@ -386,23 +484,53 @@ export function TemplatesPage() {
           </Tooltip>
           <Tooltip title={t`Preview Template`}>
             <>
-              <TemplatePreviewDrawer record={record} workspace={workspace}>
-                <Button
-                  type="text"
-                  icon={<FontAwesomeIcon icon={faEye} style={{ opacity: 0.7 }} />}
-                />
-              </TemplatePreviewDrawer>
+              <Button
+                type="text"
+                aria-label={t`Preview Template`}
+                onClick={() => showPreview(record.id)}
+                icon={<FontAwesomeIcon icon={faEye} />}
+              />
             </>
           </Tooltip>
         </Space>
-      )
-    }
+      ),
+    },
   ]
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+      {record && search.preview && (
+        <TemplatePreviewDrawer
+          key={record.id}
+          opened
+          record={record}
+          workspace={workspace}
+          onDismiss={() => showPreview()}
+        >
+          {null}
+        </TemplatePreviewDrawer>
+      )}
+      {preview.isError && <Button onClick={() => showPreview()}>{t`Template not found`}</Button>}
+      {imported && permissions?.templates?.write && (
+        <CreateTemplateDrawer
+          manageLibrary
+          imported={imported}
+          workspace={workspace}
+          onClose={() => seed(undefined)}
+        />
+      )}
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-6">
         <div className="text-2xl font-medium">{t`Templates`}</div>
+        {permissions?.templates?.write && (
+          <div className="ml-auto">
+            <ImportExportButton
+              importOnly
+              workspaceId={workspaceId}
+              tree={emptyTree}
+              onImport={(tree, testData) => seed({ tree, testData })}
+            />
+          </div>
+        )}
         {workspace && data?.templates && data.templates.length > 0 && (
           <Tooltip
             title={
@@ -412,10 +540,11 @@ export function TemplatesPage() {
             }
           >
             <div>
-              <CreateTemplateDrawer manageLibrary={!!permissions?.templates?.write}
+              <CreateTemplateDrawer
+                manageLibrary={!!permissions?.templates?.write}
                 workspace={workspace}
                 buttonProps={{
-                  disabled: !permissions?.templates?.write
+                  disabled: !permissions?.templates?.write,
                 }}
               />
             </div>
@@ -423,17 +552,19 @@ export function TemplatesPage() {
         )}
       </div>
 
-      <div className="flex justify-between items-center mb-4 gap-4">
-        <Segmented
-          options={categories}
-          // Use selectedCategory from search params as value
-          value={selectedCategory}
-          // Update search params on change
-          onChange={(value) => setSelectedCategory(value as string)}
-        />
+      <div className="flex flex-wrap justify-between items-center mb-4 gap-4">
+        <div className="max-w-full overflow-x-auto">
+          <Segmented
+            options={categories}
+            // Use selectedCategory from search params as value
+            value={selectedCategory}
+            // Update search params on change
+            onChange={(value) => setSelectedCategory(value as string)}
+          />
+        </div>
         <Input.Search
           allowClear
-          placeholder={t`Search by name`}
+          placeholder={t`Search by name or subject`}
           value={searchInput}
           onChange={(e) => handleSearchChange(e.target.value)}
           onBlur={() => {
@@ -449,6 +580,7 @@ export function TemplatesPage() {
       ) : hasTemplates ? (
         <Table
           columns={columns}
+          scroll={{ x: 1050 }}
           dataSource={filteredTemplates}
           rowKey="id"
           pagination={{ hideOnSinglePage: true }}
@@ -473,11 +605,12 @@ export function TemplatesPage() {
                     }
                   >
                     <div>
-                      <CreateTemplateDrawer manageLibrary={!!permissions?.templates?.write}
+                      <CreateTemplateDrawer
+                        manageLibrary={!!permissions?.templates?.write}
                         workspace={workspace}
                         buttonProps={{
                           size: 'large',
-                          disabled: !permissions?.templates?.write
+                          disabled: !permissions?.templates?.write,
                         }}
                       />
                     </div>
@@ -504,8 +637,8 @@ export function TemplatesPage() {
 
       {/* Use the new SendTemplateModal component */}
       <SendTemplateModal
-          canReadLists={permissions?.lists?.read}
-          withCCAndBCC={permissions?.contacts?.read}
+        canReadLists={permissions?.lists?.read}
+        withCCAndBCC={permissions?.contacts?.read}
         isOpen={testModalOpen}
         onClose={() => setTestModalOpen(false)}
         template={templateToTest}

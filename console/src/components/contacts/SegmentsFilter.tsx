@@ -10,6 +10,7 @@ import numbro from 'numbro'
 interface SegmentsFilterProps {
   workspaceId: string
   segments: Segment[]
+  writable?: boolean
   selectedSegmentIds?: string[]
   totalContacts?: number
   onSegmentToggle: (segmentId: string) => void
@@ -18,6 +19,7 @@ interface SegmentsFilterProps {
 // Separate component for each segment button to handle individual task fetching
 interface SegmentButtonProps {
   segment: Segment
+  writable?: boolean
   workspaceId: string
   isSelected: boolean
   totalContacts?: number
@@ -28,12 +30,13 @@ interface SegmentButtonProps {
 
 function SegmentButton({
   segment,
+  writable,
   workspaceId,
   isSelected,
   totalContacts,
   onToggle,
   onDelete,
-  onRebuild
+  onRebuild,
 }: SegmentButtonProps) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
@@ -43,7 +46,7 @@ function SegmentButton({
     queryKey: ['segment-task', workspaceId, segment.id],
     queryFn: () => taskApi.findBySegmentId(workspaceId, segment.id),
     enabled: segment.status === 'building',
-    refetchInterval: segment.status === 'building' ? 15000 : false // Poll every 15 seconds when building
+    refetchInterval: segment.status === 'building' ? 15000 : false, // Poll every 15 seconds when building
   })
 
   // Get status badge color and content for popover
@@ -70,15 +73,17 @@ function SegmentButton({
                   {numbro(buildState.processed_count).format({ thousandSeparated: true })}
                 </div>
                 <div>
-                  {t`Matched`}: {numbro(buildState.matched_count).format({ thousandSeparated: true })}
+                  {t`Matched`}:{' '}
+                  {numbro(buildState.matched_count).format({ thousandSeparated: true })}
                 </div>
                 {buildState.total_contacts > 0 && (
                   <div>
-                    {t`Total`}: {numbro(buildState.total_contacts).format({ thousandSeparated: true })}
+                    {t`Total`}:{' '}
+                    {numbro(buildState.total_contacts).format({ thousandSeparated: true })}
                   </div>
                 )}
               </div>
-            )
+            ),
           }
         }
         return { status: 'processing', title: t`Building`, content: t`Processing contacts` }
@@ -94,15 +99,15 @@ function SegmentButton({
 
   return (
     <Space.Compact key={segment.id} size="small" block>
-      <Button
-        color={isSelected ? 'primary' : 'default'}
-        variant="outlined"
-        onClick={onToggle}
-      >
+      <Button color={isSelected ? 'primary' : 'default'} variant="outlined" onClick={onToggle}>
         <Space size="small">
           <Popover title={statusBadge.title} content={statusBadge.content}>
             <span>
-              <Badge status={statusBadge.status as "success" | "processing" | "error" | "default" | "warning"} />
+              <Badge
+                status={
+                  statusBadge.status as 'success' | 'processing' | 'error' | 'default' | 'warning'
+                }
+              />
             </span>
           </Popover>
           <Tag variant="filled" color={segment.color} style={{ margin: 0 }}>
@@ -112,7 +117,7 @@ function SegmentButton({
                 (
                 {numbro(segment.users_count).format({
                   thousandSeparated: true,
-                  mantissa: 0
+                  mantissa: 0,
                 })}
                 )
               </span>
@@ -120,65 +125,67 @@ function SegmentButton({
           </Tag>
         </Space>
       </Button>
-      <Dropdown
-        // A bare Dropdown anchors to bottomLeft, so the menu would hang off the left of the caret
-        placement="bottomRight"
-        menu={{
-          items: [
-            {
-              key: 'update',
-              label: (
-                <ButtonUpsertSegment
-                  segment={segment}
-                  totalContacts={totalContacts}
-                  onSuccess={() => {
-                    queryClient.invalidateQueries({ queryKey: ['segments', workspaceId] })
-                  }}
-                >
-                  <span>{t`Update`}</span>
-                </ButtonUpsertSegment>
-              )
-            },
-            {
-              key: 'rebuild',
-              label: t`Rebuild`,
-              onClick: () => {
-                Modal.confirm({
-                  title: t`Rebuild segment`,
-                  content: t`Are you sure you want to rebuild "${segment.name}"? This will recalculate segment membership.`,
-                  okText: t`Yes`,
-                  cancelText: t`No`,
-                  onOk: () => {
-                    onRebuild(segment.id)
-                  }
-                })
-              }
-            },
-            {
-              key: 'delete',
-              label: <span style={{ color: '#ff4d4f' }}>{t`Delete`}</span>,
-              onClick: () => {
-                Modal.confirm({
-                  title: t`Delete segment`,
-                  content: t`Are you sure you want to delete "${segment.name}"?`,
-                  okText: t`Yes`,
-                  cancelText: t`No`,
-                  okButtonProps: { danger: true },
-                  onOk: () => {
-                    onDelete(segment.id)
-                  }
-                })
-              }
-            }
-          ]
-        }}
-      >
-        <Button
-          color={isSelected ? 'primary' : 'default'}
-          variant="outlined"
-          icon={<EllipsisOutlined />}
-        />
-      </Dropdown>
+      {writable && (
+        <Dropdown
+          // A bare Dropdown anchors to bottomLeft, so the menu would hang off the left of the caret
+          placement="bottomRight"
+          menu={{
+            items: [
+              {
+                key: 'update',
+                label: (
+                  <ButtonUpsertSegment
+                    segment={segment}
+                    totalContacts={totalContacts}
+                    onSuccess={() => {
+                      queryClient.invalidateQueries({ queryKey: ['segments', workspaceId] })
+                    }}
+                  >
+                    <span>{t`Update`}</span>
+                  </ButtonUpsertSegment>
+                ),
+              },
+              {
+                key: 'rebuild',
+                label: t`Rebuild`,
+                onClick: () => {
+                  Modal.confirm({
+                    title: t`Rebuild segment`,
+                    content: t`Are you sure you want to rebuild "${segment.name}"? This will recalculate segment membership.`,
+                    okText: t`Yes`,
+                    cancelText: t`No`,
+                    onOk: () => {
+                      onRebuild(segment.id)
+                    },
+                  })
+                },
+              },
+              {
+                key: 'delete',
+                label: <span style={{ color: '#ff4d4f' }}>{t`Delete`}</span>,
+                onClick: () => {
+                  Modal.confirm({
+                    title: t`Delete segment`,
+                    content: t`Are you sure you want to delete "${segment.name}"?`,
+                    okText: t`Yes`,
+                    cancelText: t`No`,
+                    okButtonProps: { danger: true },
+                    onOk: () => {
+                      onDelete(segment.id)
+                    },
+                  })
+                },
+              },
+            ],
+          }}
+        >
+          <Button
+            color={isSelected ? 'primary' : 'default'}
+            variant="outlined"
+            icon={<EllipsisOutlined />}
+          />
+        </Dropdown>
+      )}
     </Space.Compact>
   )
 }
@@ -186,9 +193,10 @@ function SegmentButton({
 export function SegmentsFilter({
   workspaceId,
   segments,
+  writable,
   selectedSegmentIds = [],
   totalContacts,
-  onSegmentToggle
+  onSegmentToggle,
 }: SegmentsFilterProps) {
   const { t } = useLingui()
   const queryClient = useQueryClient()
@@ -198,7 +206,7 @@ export function SegmentsFilter({
     mutationFn: (segmentId: string) =>
       deleteSegment({
         workspace_id: workspaceId,
-        id: segmentId
+        id: segmentId,
       }),
     onSuccess: () => {
       message.success(t`Segment deleted successfully`)
@@ -206,7 +214,7 @@ export function SegmentsFilter({
     },
     onError: (error: Error) => {
       message.error(error?.message || t`Failed to delete segment`)
-    }
+    },
   })
 
   // Rebuild segment mutation
@@ -214,7 +222,7 @@ export function SegmentsFilter({
     mutationFn: (segmentId: string) =>
       rebuildSegment({
         workspace_id: workspaceId,
-        segment_id: segmentId
+        segment_id: segmentId,
       }),
     onSuccess: (data) => {
       message.success(data.message || t`Segment rebuild started successfully`)
@@ -222,19 +230,20 @@ export function SegmentsFilter({
     },
     onError: (error: Error) => {
       message.error(error?.message || t`Failed to rebuild segment`)
-    }
+    },
   })
 
   return (
-    <div className="flex items-center gap-2 mb-6">
+    <div className="audience-segments">
       <div className="text-sm font-medium">{t`Segments`}:</div>
-      <Space wrap>
+      <div className="flex flex-col gap-2">
         {segments.map((segment: Segment) => {
           const isSelected = selectedSegmentIds.includes(segment.id)
 
           return (
             <SegmentButton
               key={segment.id}
+              writable={writable}
               segment={segment}
               workspaceId={workspaceId}
               isSelected={isSelected}
@@ -245,15 +254,17 @@ export function SegmentsFilter({
             />
           )
         })}
-        <ButtonUpsertSegment
-          btnType="primary"
-          btnSize="small"
-          totalContacts={totalContacts}
-          onSuccess={() => {
-            queryClient.invalidateQueries({ queryKey: ['segments', workspaceId] })
-          }}
-        />
-      </Space>
+        {writable && (
+          <ButtonUpsertSegment
+            btnType="primary"
+            btnSize="small"
+            totalContacts={totalContacts}
+            onSuccess={() => {
+              queryClient.invalidateQueries({ queryKey: ['segments', workspaceId] })
+            }}
+          />
+        )}
+      </div>
     </div>
   )
 }

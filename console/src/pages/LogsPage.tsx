@@ -51,7 +51,7 @@ export function LogsPage() {
           {
             key: 'messages',
             label: t`Message History`,
-            children: <MessageHistoryTab workspaceId={workspaceId} />
+            children: <MessageHistoryTab workspaceId={workspaceId} canReadTemplates={!!permissions?.templates?.read} canReadBroadcasts={!!permissions?.broadcasts?.read} canReadLists={!!permissions?.lists?.read}/>
           },
           {
             key: 'incoming-webhooks',

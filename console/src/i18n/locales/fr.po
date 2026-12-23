@@ -15883,3 +15883,57 @@ msgstr "Télécharger les lignes en échec"
 
 msgid "Rows shown"
 msgstr "Lignes affichées"
+
+msgid "All contacts"
+msgstr "Tous les contacts"
+
+msgid "Manage lists"
+msgstr "Gérer les listes"
+
+msgid "Recompute"
+msgstr "Recalculer"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Granted"
+msgstr "Accordé"
+
+msgid "Denied"
+msgstr "Refusé"
+
+msgid "Message details"
+msgstr "Détails du message"
+
+msgid "Message data"
+msgstr "Données du message"
+
+msgid "Email or message ID"
+msgstr "E-mail ou ID de message"
+
+msgid "Origin"
+msgstr "Origine"
+
+msgid "Incoming webhook"
+msgstr "Webhook entrant"
+
+msgid "Outgoing webhook"
+msgstr "Webhook sortant"
+
+msgid "Period"
+msgstr "Période"
+
+msgid "Automation ID"
+msgstr "ID de l’automatisation"
+
+msgid "Unable to check template usage"
+msgstr "Impossible de vérifier les utilisations du modèle"
+
+msgid "Some references are hidden by permissions"
+msgstr "Vos droits masquent certaines références"
+
+msgid "Used by"
+msgstr "Utilisé par"
+
+msgid "Search by name or subject"
+msgstr "Rechercher par nom ou objet"

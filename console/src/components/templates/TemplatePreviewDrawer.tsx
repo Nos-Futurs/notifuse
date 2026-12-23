@@ -14,6 +14,8 @@ import { SUPPORTED_LANGUAGES } from '../../lib/languages'
 const { Text } = Typography
 
 interface TemplatePreviewDrawerProps {
+  opened?:boolean
+  onDismiss?:()=>void
   record: Template
   workspace: Workspace
   templateData?: Record<string, unknown>
@@ -22,6 +24,8 @@ interface TemplatePreviewDrawerProps {
 }
 
 const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
+  opened=false,
+  onDismiss,
   record,
   workspace,
   templateData,
@@ -35,7 +39,7 @@ const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
   const [mjmlError, setMjmlError] = useState<MjmlCompileError | null>(null)
-  const [isOpen, setIsOpen] = useState<boolean>(false)
+  const [isOpen, setIsOpen] = useState<boolean>(opened)
   const [activeTabKey, setActiveTabKey] = useState<string>('1') // State for active tab
   const [renderedSubject, setRenderedSubject] = useState<string | null>(null)
   const [renderedSubjectPreview, setRenderedSubjectPreview] = useState<string | null>(null)
@@ -439,7 +443,7 @@ const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
         placement="right"
         size={650}
         open={isOpen}
-        onClose={() => setIsOpen(false)}
+        onClose={() => {setIsOpen(false);onDismiss?.()}}
         destroyOnHidden={true}
         mask={{ enabled: true, closable: true }}
         keyboard={true}

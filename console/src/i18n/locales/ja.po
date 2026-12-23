@@ -15883,3 +15883,57 @@ msgstr "失敗した行をダウンロード"
 
 msgid "Rows shown"
 msgstr "表示行数"
+
+msgid "All contacts"
+msgstr "すべてのコンタクト"
+
+msgid "Manage lists"
+msgstr "リスト管理"
+
+msgid "Recompute"
+msgstr "再計算"
+
+msgid "Profile"
+msgstr "プロフィール"
+
+msgid "Granted"
+msgstr "許可"
+
+msgid "Denied"
+msgstr "拒否"
+
+msgid "Message details"
+msgstr "メッセージ詳細"
+
+msgid "Message data"
+msgstr "メッセージデータ"
+
+msgid "Email or message ID"
+msgstr "メールまたはメッセージID"
+
+msgid "Origin"
+msgstr "送信元"
+
+msgid "Incoming webhook"
+msgstr "受信Webhook"
+
+msgid "Outgoing webhook"
+msgstr "送信Webhook"
+
+msgid "Period"
+msgstr "期間"
+
+msgid "Automation ID"
+msgstr "自動化ID"
+
+msgid "Unable to check template usage"
+msgstr "テンプレートの使用状況を確認できません"
+
+msgid "Some references are hidden by permissions"
+msgstr "権限により一部の参照は非表示です"
+
+msgid "Used by"
+msgstr "使用先"
+
+msgid "Search by name or subject"
+msgstr "名前または件名で検索"

@@ -35,3 +35,23 @@ test('contact link, previous and next, edit cancellation and refresh', async ({
   await expect(drawer).toBeHidden()
   await expect(page).not.toHaveURL(/contact=/)
 })
+
+test('contacts rail routes to a list, a segment and the filter picker', async ({
+  authenticatedPageWithData: page,
+}, info) => {
+  await page.goto('/console/workspace/test-workspace/contacts')
+  const rail = page.locator('.audience-nav')
+  await rail.getByRole('link', { name: 'Newsletter' }).first().click()
+  await expect(page).toHaveURL(/list_id=list-1/)
+  await rail.getByText('Active Users', { exact: true }).click()
+  await expect(page).toHaveURL(/seg-1/)
+  await expect(page.getByRole('button', { name: 'Recompute', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Filter', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'First Name', exact: true }).click()
+  const edit = page.locator('.ant-popover:visible input').first()
+  await edit.fill('Jo')
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'First Name contains Jo' })).toBeVisible()
+  await expect(page).toHaveURL(/first_name=Jo/)
+  await page.screenshot({ path: info.outputPath('rail.png'), animations: 'disabled' })
+})

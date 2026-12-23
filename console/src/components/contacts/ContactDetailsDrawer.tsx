@@ -1100,7 +1100,7 @@ export function ContactDetailsDrawer({
                     label: t`Messages`,
                     children: (
                       <div className="pt-4">
-                        <MessageHistoryTable
+                        <MessageHistoryTable canReadTemplates={!!permissions?.templates?.read}
                           messages={allMessages}
                           loading={loadingMessages}
                           isLoadingMore={isLoadingMore}

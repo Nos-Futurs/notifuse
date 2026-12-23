@@ -15883,3 +15883,57 @@ msgstr "Descarrega les files fallides"
 
 msgid "Rows shown"
 msgstr "Files mostrades"
+
+msgid "All contacts"
+msgstr "Tots els contactes"
+
+msgid "Manage lists"
+msgstr "Gestiona les llistes"
+
+msgid "Recompute"
+msgstr "Recalcula"
+
+msgid "Profile"
+msgstr "Perfil"
+
+msgid "Granted"
+msgstr "Concedit"
+
+msgid "Denied"
+msgstr "Denegat"
+
+msgid "Message details"
+msgstr "Detalls del missatge"
+
+msgid "Message data"
+msgstr "Dades del missatge"
+
+msgid "Email or message ID"
+msgstr "Correu o ID de missatge"
+
+msgid "Origin"
+msgstr "Origen"
+
+msgid "Incoming webhook"
+msgstr "Webhook entrant"
+
+msgid "Outgoing webhook"
+msgstr "Webhook sortint"
+
+msgid "Period"
+msgstr "Període"
+
+msgid "Automation ID"
+msgstr "ID d’automatització"
+
+msgid "Unable to check template usage"
+msgstr "No s’ha pogut comprovar l’ús de la plantilla"
+
+msgid "Some references are hidden by permissions"
+msgstr "Algunes referències estan ocultes pels permisos"
+
+msgid "Used by"
+msgstr "Utilitzat per"
+
+msgid "Search by name or subject"
+msgstr "Cerca per nom o assumpte"

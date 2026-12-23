@@ -15883,3 +15883,57 @@ msgstr "Fehlerhafte Zeilen herunterladen"
 
 msgid "Rows shown"
 msgstr "Angezeigte Zeilen"
+
+msgid "All contacts"
+msgstr "Alle Kontakte"
+
+msgid "Manage lists"
+msgstr "Listen verwalten"
+
+msgid "Recompute"
+msgstr "Neu berechnen"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Granted"
+msgstr "Erteilt"
+
+msgid "Denied"
+msgstr "Abgelehnt"
+
+msgid "Message details"
+msgstr "Nachrichtendetails"
+
+msgid "Message data"
+msgstr "Nachrichtendaten"
+
+msgid "Email or message ID"
+msgstr "E-Mail oder Nachrichten-ID"
+
+msgid "Origin"
+msgstr "Herkunft"
+
+msgid "Incoming webhook"
+msgstr "Eingehender Webhook"
+
+msgid "Outgoing webhook"
+msgstr "Ausgehender Webhook"
+
+msgid "Period"
+msgstr "Zeitraum"
+
+msgid "Automation ID"
+msgstr "Automatisierungs-ID"
+
+msgid "Unable to check template usage"
+msgstr "Vorlagenverwendung konnte nicht geprüft werden"
+
+msgid "Some references are hidden by permissions"
+msgstr "Einige Verweise sind durch Berechtigungen verborgen"
+
+msgid "Used by"
+msgstr "Verwendet von"
+
+msgid "Search by name or subject"
+msgstr "Nach Name oder Betreff suchen"

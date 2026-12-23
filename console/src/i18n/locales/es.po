@@ -15883,3 +15883,57 @@ msgstr "Descargar filas fallidas"
 
 msgid "Rows shown"
 msgstr "Filas mostradas"
+
+msgid "All contacts"
+msgstr "Todos los contactos"
+
+msgid "Manage lists"
+msgstr "Gestionar listas"
+
+msgid "Recompute"
+msgstr "Recalcular"
+
+msgid "Profile"
+msgstr "Perfil"
+
+msgid "Granted"
+msgstr "Concedido"
+
+msgid "Denied"
+msgstr "Denegado"
+
+msgid "Message details"
+msgstr "Detalles del mensaje"
+
+msgid "Message data"
+msgstr "Datos del mensaje"
+
+msgid "Email or message ID"
+msgstr "Correo o ID del mensaje"
+
+msgid "Origin"
+msgstr "Origen"
+
+msgid "Incoming webhook"
+msgstr "Webhook entrante"
+
+msgid "Outgoing webhook"
+msgstr "Webhook saliente"
+
+msgid "Period"
+msgstr "Período"
+
+msgid "Automation ID"
+msgstr "ID de automatización"
+
+msgid "Unable to check template usage"
+msgstr "No se pudo comprobar el uso de la plantilla"
+
+msgid "Some references are hidden by permissions"
+msgstr "Algunas referencias están ocultas por permisos"
+
+msgid "Used by"
+msgstr "Usado por"
+
+msgid "Search by name or subject"
+msgstr "Buscar por nombre o asunto"

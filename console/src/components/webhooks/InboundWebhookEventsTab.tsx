@@ -1,3 +1,4 @@
+import { Drawer } from 'antd'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Typography,
@@ -10,9 +11,13 @@ import {
   Tag,
   Tooltip,
   Spin,
-  Empty
+  Empty,
 } from 'antd'
-import { listInboundWebhookEvents, InboundWebhookEvent, EmailEventType } from '../../services/api/inbound_webhook_event'
+import {
+  listInboundWebhookEvents,
+  InboundWebhookEvent,
+  EmailEventType,
+} from '../../services/api/inbound_webhook_event'
 import { useAuth } from '../../contexts/AuthContext'
 import React, { useState, useMemo, useEffect } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -43,10 +48,14 @@ interface InboundWebhookEventsTabProps {
   onRefresh?: () => void
 }
 
-export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = ({ workspaceId, onRefresh }) => {
+export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = ({
+  workspaceId,
+  onRefresh,
+}) => {
   const { t } = useLingui()
   const { workspaces } = useAuth()
   const [currentCursor, setCurrentCursor] = useState<string | undefined>(undefined)
+  const [record, inspect] = useState<InboundWebhookEvent>()
   const [allEvents, setAllEvents] = useState<InboundWebhookEvent[]>([])
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const queryClient = useQueryClient()
@@ -60,50 +69,71 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
   const eventTypeConfig: Record<
     EmailEventType,
     { icon: React.ReactNode; color: string; label: string }
-  > = useMemo(() => ({
-    delivered: {
-      icon: <FontAwesomeIcon className="!mr-1 opacity-70" icon={faCircleCheck} />,
-      color: 'green',
-      label: t`Delivered`
-    },
-    bounce: {
-      icon: <FontAwesomeIcon className="!mr-1 opacity-70" icon={faTriangleExclamation} />,
-      color: 'orange',
-      label: t`Bounce`
-    },
-    unsubscribe: { icon: null, color: 'default', label: t`Unsubscribed` },
-    complaint: {
-      icon: <FontAwesomeIcon className="!mr-1 opacity-70" icon={faCircleXmark} />,
-      color: 'red',
-      label: t`Complaint`
-    },
-    auth_email: {
-      icon: null,
-      color: 'blue',
-      label: t`Auth Email`
-    },
-    before_user_created: {
-      icon: null,
-      color: 'cyan',
-      label: t`User Created`
-    }
-  }), [t])
+  > = useMemo(
+    () => ({
+      delivered: {
+        icon: <FontAwesomeIcon className="!mr-1 opacity-70" icon={faCircleCheck} />,
+        color: 'green',
+        label: t`Delivered`,
+      },
+      bounce: {
+        icon: <FontAwesomeIcon className="!mr-1 opacity-70" icon={faTriangleExclamation} />,
+        color: 'orange',
+        label: t`Bounce`,
+      },
+      unsubscribe: { icon: null, color: 'default', label: t`Unsubscribed` },
+      complaint: {
+        icon: <FontAwesomeIcon className="!mr-1 opacity-70" icon={faCircleXmark} />,
+        color: 'red',
+        label: t`Complaint`,
+      },
+      auth_email: {
+        icon: null,
+        color: 'blue',
+        label: t`Auth Email`,
+      },
+      before_user_created: {
+        icon: null,
+        color: 'cyan',
+        label: t`User Created`,
+      },
+    }),
+    [t],
+  )
 
   // Define filter fields for webhook events (inside component to use t)
-  const filterOptions: FilterOption[] = useMemo(() => [
-    {
-      key: 'event_type',
-      label: t`Event Type`,
-      options: Object.entries(eventTypeConfig).map(([value, { label }]) => ({
-        value,
-        label
-      }))
-    },
-    { key: 'recipient_email', label: t`Recipient Email` },
-    { key: 'message_id', label: t`Message ID` },
-    { key: 'transactional_id', label: t`Transactional ID` },
-    { key: 'broadcast_id', label: t`Broadcast ID` }
-  ], [t, eventTypeConfig])
+  const filterOptions: FilterOption[] = useMemo(
+    () => [
+      {
+        key: 'source',
+        label: t`Provider`,
+        options: [
+          'ses',
+          'mailgun',
+          'sparkpost',
+          'mailjet',
+          'postmark',
+          'smtp',
+          'supabase',
+          'sendgrid',
+          'brevo',
+        ].map((value) => ({ value, label: getProviderName(value) })),
+      },
+      {
+        key: 'event_type',
+        label: t`Event Type`,
+        options: Object.entries(eventTypeConfig).map(([value, { label }]) => ({
+          value,
+          label,
+        })),
+      },
+      { key: 'recipient_email', label: t`Recipient Email` },
+      { key: 'message_id', label: t`Message ID` },
+      { key: 'transactional_id', label: t`Transactional ID` },
+      { key: 'broadcast_id', label: t`Broadcast ID` },
+    ],
+    [t, eventTypeConfig],
+  )
 
   // Create API filters from active filters
   const apiFilters = useMemo(() => {
@@ -113,7 +143,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
         filters[field] = value
         return filters
       },
-      {} as Record<string, string>
+      {} as Record<string, string>,
     )
   }, [activeFilters])
 
@@ -131,13 +161,12 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
         initialFilters.push({
           field: option.key,
           value,
-          label: option.label
+          label: option.label,
         })
       }
     })
 
     if (initialFilters.length > 0) {
-       
       setActiveFilters(initialFilters)
     }
   }, [filterOptions])
@@ -160,18 +189,18 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
   const {
     data: eventsData,
     isLoading,
-    error
+    error,
   } = useQuery({
     queryKey: ['inbound-webhook-events', workspaceId, apiFilters, currentCursor],
     queryFn: async () => {
       return listInboundWebhookEvents(workspaceId, {
         ...apiFilters,
         limit: 20,
-        cursor: currentCursor
+        cursor: currentCursor,
       })
     },
     staleTime: 5000,
-    refetchOnWindowFocus: false
+    refetchOnWindowFocus: false,
   })
 
   // Reset the cursor and accumulated events when filters change
@@ -220,7 +249,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
         updatedFilters.push({
           field,
           value,
-          label: filterOption.label
+          label: filterOption.label,
         })
       }
     }
@@ -262,7 +291,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
                 if (visible && activeFilter) {
                   setTempFilterValues({
                     ...tempFilterValues,
-                    [option.key]: activeFilter.value
+                    [option.key]: activeFilter.value,
                   })
                 }
                 setOpenPopovers({ ...openPopovers, [option.key]: visible })
@@ -277,7 +306,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
                       onChange={(value) =>
                         setTempFilterValues({
                           ...tempFilterValues,
-                          [option.key]: value
+                          [option.key]: value,
                         })
                       }
                       options={option.options}
@@ -290,7 +319,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
                       onChange={(e) =>
                         setTempFilterValues({
                           ...tempFilterValues,
-                          [option.key]: e.target.value
+                          [option.key]: e.target.value,
                         })
                       }
                       style={{ marginBottom: 8 }}
@@ -346,10 +375,8 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
       key: 'source',
       width: 80,
       render: (source: string) => (
-        <Tooltip title={getProviderName(source)}>
-          {getProviderIcon(source, 'small')}
-        </Tooltip>
-      )
+        <Tooltip title={getProviderName(source)}>{getProviderIcon(source, 'small')}</Tooltip>
+      ),
     },
     {
       title: t`ID`,
@@ -359,7 +386,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
         <Tooltip title={id}>
           <span className="text-xs text-gray-500">{id.substring(0, 8) + '...'}</span>
         </Tooltip>
-      )
+      ),
     },
     {
       title: t`Type`,
@@ -372,13 +399,13 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
             {config?.icon} {config?.label || type}
           </Tag>
         )
-      }
+      },
     },
     {
       title: t`Recipient`,
       dataIndex: 'recipient_email',
       key: 'recipient_email',
-      render: (email: string) => <span className="text-xs">{email}</span>
+      render: (email: string) => <span className="text-xs">{email}</span>,
     },
     {
       title: t`Message ID`,
@@ -391,7 +418,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
           </Tooltip>
         ) : (
           <span className="text-xs text-gray-400">-</span>
-        )
+        ),
     },
     {
       title: t`Broadcast`,
@@ -402,7 +429,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
           <Tooltip title={id}>
             <span className="text-xs text-gray-500">{id.substring(0, 8) + '...'}</span>
           </Tooltip>
-        )
+        ),
     },
     {
       title: t`Transactional`,
@@ -413,14 +440,14 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
           <Tooltip title={id}>
             <span className="text-xs text-gray-500">{id.substring(0, 8) + '...'}</span>
           </Tooltip>
-        )
+        ),
     },
     {
       title: t`Timestamp`,
       dataIndex: 'timestamp',
       key: 'timestamp',
-      render: (date: string) => <Tooltip title={formatDate(date)}>{dayjs(date).fromNow()}</Tooltip>
-    }
+      render: (date: string) => <Tooltip title={formatDate(date)}>{dayjs(date).fromNow()}</Tooltip>,
+    },
   ]
 
   const actionColumn = {
@@ -439,7 +466,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
     ),
     key: 'actions',
     width: 100,
-    render: undefined
+    render: undefined,
   }
 
   // Additional bounce-specific columns
@@ -448,14 +475,14 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
       title: t`Bounce Type`,
       dataIndex: 'bounce_type',
       key: 'bounce_type',
-      render: (type: string) => type && <span className="text-xs">{type}</span>
+      render: (type: string) => type && <span className="text-xs">{type}</span>,
     },
     {
       title: t`Bounce Category`,
       dataIndex: 'bounce_category',
       key: 'bounce_category',
-      render: (category: string) => category && <span className="text-xs">{category}</span>
-    }
+      render: (category: string) => category && <span className="text-xs">{category}</span>,
+    },
   ]
 
   // Additional complaint-specific columns
@@ -464,8 +491,8 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
       title: t`Feedback Type`,
       dataIndex: 'complaint_feedback_type',
       key: 'complaint_feedback_type',
-      render: (type: string) => type && <span className="text-xs">{type}</span>
-    }
+      render: (type: string) => type && <span className="text-xs">{type}</span>,
+    },
   ]
 
   // Function to get additional columns based on event type
@@ -473,7 +500,12 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
     const hasBouncedEvents = events.some((event) => event.type === 'bounce')
     const hasComplaintEvents = events.some((event) => event.type === 'complaint')
 
-    const additionalColumns: Array<{ title: string; dataIndex: string; key: string; render: (value: string) => React.ReactNode | false }> = []
+    const additionalColumns: Array<{
+      title: string
+      dataIndex: string
+      key: string
+      render: (value: string) => React.ReactNode | false
+    }> = []
 
     if (hasBouncedEvents) {
       additionalColumns.push(...bounceColumns)
@@ -526,27 +558,35 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
             pagination={false}
             size="middle"
             className="border border-gray-300 rounded"
-            expandable={{
-              expandedRowRender: (record) => (
-                <div className="px-4 py-2">
-                  <div className="text-xs mb-2">
-                    <strong>{t`Integration ID:`}</strong> {record.integration_id}
-                  </div>
-                  {record.bounce_diagnostic && (
-                    <div className="text-xs mb-2">
-                      <strong>{t`Bounce Diagnostic:`}</strong> {record.bounce_diagnostic}
-                    </div>
-                  )}
-                  <div className="text-xs mb-2">
-                    <strong>{t`Raw Payload:`}</strong>
-                    <pre className="mt-1 p-2 bg-gray-100 rounded text-xs overflow-auto">
-                      {JSON.stringify(JSON.parse(record.raw_payload), null, 2)}
-                    </pre>
-                  </div>
-                </div>
-              )
-            }}
+            scroll={{ x: 'max-content' }}
+            onRow={(row) => ({ onClick: () => inspect(row), style: { cursor: 'pointer' } })}
+            rowClassName="webhook-entry"
           />
+          {record && (
+            <Drawer
+              open
+              title={t`Incoming webhook`}
+              size="min(640px,100vw)"
+              onClose={() => inspect(undefined)}
+            >
+              <div className="px-4 py-2">
+                <div className="text-xs mb-2">
+                  <strong>{t`Integration ID:`}</strong> {record.integration_id}
+                </div>
+                {record.bounce_diagnostic && (
+                  <div className="text-xs mb-2">
+                    <strong>{t`Bounce Diagnostic:`}</strong> {record.bounce_diagnostic}
+                  </div>
+                )}
+                <div className="text-xs mb-2">
+                  <strong>{t`Raw Payload:`}</strong>
+                  <pre className="mt-1 p-2 bg-gray-100 rounded text-xs overflow-auto">
+                    {formatPayload(record.raw_payload)}
+                  </pre>
+                </div>
+              </div>
+            </Drawer>
+          )}
 
           {eventsData?.next_cursor && (
             <div className="flex justify-center mt-4 mb-8">
@@ -559,4 +599,13 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
       )}
     </div>
   )
+}
+
+function formatPayload(raw: unknown) {
+  if (typeof raw !== 'string') return JSON.stringify(raw, null, 2)
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2)
+  } catch {
+    return raw
+  }
 }

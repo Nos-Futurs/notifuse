@@ -366,7 +366,7 @@ export function WorkspaceLayout() {
         </Link>
       )
     },
-    hasAccess('lists') && {
+    !hasAccess('contacts') && hasAccess('lists') && {
       key: 'lists',
       // icon: <FontAwesomeIcon icon={faFolderOpen} size="sm" style={{ opacity: 0.7 }} />,
       icon: <FolderOpenOutlined />,
