@@ -951,7 +951,8 @@ BEGIN
         'golden1',
         NEW.email,
         'rootnode1',
-        'once'
+        'once',
+        journey_snapshot(NEW)
     );
     RETURN NEW;
 END;

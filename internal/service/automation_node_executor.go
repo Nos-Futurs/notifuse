@@ -325,6 +325,12 @@ func (e *EmailNodeExecutor) Execute(ctx context.Context, params NodeExecutionPar
 		return nil, fmt.Errorf("failed to build template data: %w", err)
 	}
 
+	if params.Contact != nil {
+		if event, ok := params.Contact.Context["trigger"].(map[string]any); ok {
+			templateData["trigger_event"] = event
+		}
+	}
+
 	// 8. Resolve language variant based on contact's language
 	contactLang := ""
 	if params.ContactData.Language != nil && !params.ContactData.Language.IsNull {

@@ -484,6 +484,7 @@ func TestEmailNodeExecutor_Execute_Success(t *testing.T) {
 
 	workspace := createTestWorkspaceWithEmailProvider()
 	template := createTestTemplate()
+	template.Email.Subject = "Your {{ trigger_event.properties.items.first.name }}"
 
 	mockWorkspaceRepo.EXPECT().
 		GetByID(gomock.Any(), "ws1").
@@ -498,7 +499,10 @@ func TestEmailNodeExecutor_Execute_Success(t *testing.T) {
 		Return(&domain.List{ID: "list1", Name: "Test List"}, nil)
 
 	mockEmailQueueRepo.EXPECT().
-		Enqueue(gomock.Any(), "ws1", gomock.Any()).
+		Enqueue(gomock.Any(), "ws1", gomock.Any()).Do(func(_ context.Context, _ string, entries []*domain.EmailQueueEntry) {
+		require.Len(t, entries, 1)
+		require.Equal(t, "Your oak", entries[0].Payload.Subject)
+	}).
 		Return(nil)
 
 	params := NodeExecutionParams{
@@ -512,7 +516,7 @@ func TestEmailNodeExecutor_Execute_Success(t *testing.T) {
 			},
 		},
 		Contact: &domain.ContactAutomation{
-			ID:           "ca1",
+			ID: "ca1", Context: map[string]any{"trigger": map[string]any{"properties": map[string]any{"items": []any{map[string]any{"name": "oak"}}}}},
 			ContactEmail: "recipient@example.com",
 		},
 		ContactData: &domain.Contact{

@@ -20,7 +20,8 @@ func AutomationEnrollContactFunction() string {
 			p_automation_id VARCHAR(36),
 			p_contact_email VARCHAR(255),
 			p_root_node_id VARCHAR(36),
-			p_frequency VARCHAR(20)
+			p_frequency VARCHAR(20),
+            snapshot jsonb
 		) RETURNS VOID AS $$
 		DECLARE
 			v_new_id VARCHAR(36);
@@ -60,15 +61,15 @@ func AutomationEnrollContactFunction() string {
 			-- 3. Enroll contact in automation
 			INSERT INTO contact_automations (
 				id, automation_id, contact_email, current_node_id,
-				status, entered_at, scheduled_at
+				status, entered_at, scheduled_at,context
 			) VALUES (
 				v_new_id,
 				p_automation_id,
 				p_contact_email,
 				p_root_node_id,
 				'active',
-				NOW(),
-				NOW()
+                clock_timestamp(),NOW(),CASE WHEN snapshot IS NULL THEN '{}'::jsonb
+                ELSE jsonb_build_object('trigger',snapshot) END
 			);
 
 			-- 4. Increment enrolled stat
@@ -111,7 +112,33 @@ func AutomationEnrollContactFunction() string {
 			);
 
 		END;
-		$$ LANGUAGE plpgsql`
+		$$ LANGUAGE plpgsql;
+
+-- Installed triggers may still call the original four-argument signature.
+CREATE OR REPLACE FUNCTION automation_enroll_contact(
+ p_automation_id varchar,p_contact_email varchar,p_root_node_id varchar,p_frequency varchar)
+ RETURNS void LANGUAGE sql AS $$
+ SELECT automation_enroll_contact($1,$2,$3,$4,NULL::jsonb)
+ $$;
+
+CREATE OR REPLACE FUNCTION journey_snapshot(e contact_timeline)
+RETURNS jsonb LANGUAGE plpgsql AS $$
+DECLARE
+ event_data jsonb;
+ event_label text;
+ props jsonb;
+BEGIN
+ event_data:=jsonb_build_object('kind',e.kind,'entity_type',e.entity_type,
+ 'entity_id',e.entity_id,'changes',e.changes,'occurred_at',e.created_at);
+ IF e.entity_type='custom_event' THEN
+   event_label:=substr(e.kind,length('custom_event.')+1);
+   SELECT properties INTO props FROM custom_events
+    WHERE event_name=event_label AND external_id=e.entity_id AND email=e.email;
+   event_data:=event_data||jsonb_build_object('name',event_label,'properties',coalesce(props,'{}'::jsonb),'external_id',e.entity_id);
+ END IF;
+ RETURN event_data;
+END
+$$;`
 }
 
 // Historical totals may include journeys already removed by a contact erasure.

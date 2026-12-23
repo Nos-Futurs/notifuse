@@ -264,7 +264,8 @@ func (g *AutomationTriggerGenerator) buildFunctionBody(functionName string, auto
         %s,
         NEW.email,
         %s,
-        %s
+        %s,
+        journey_snapshot(NEW)
     );
     RETURN NEW;
 END;`,
@@ -281,7 +282,8 @@ END;`,
             %s,
             NEW.email,
             %s,
-            %s
+            %s,
+            journey_snapshot(NEW)
         );
     END IF;
     RETURN NEW;
