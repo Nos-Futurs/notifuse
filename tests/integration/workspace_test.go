@@ -624,6 +624,19 @@ func TestWorkspaceMembershipSuite(t *testing.T) {
 			invitationToken := inviteResponse["token"].(string)
 			assert.NotEmpty(t, invitationToken)
 
+			// Resending must replace the token and leave exactly one live invitation.
+			resent, err := client.Post("/api/workspaces.inviteMember", inviteReq)
+			require.NoError(t, err)
+			defer resent.Body.Close()
+			require.Equal(t, http.StatusOK, resent.StatusCode)
+			var fresh struct {
+				Token string `json:"token"`
+			}
+			require.NoError(t, json.NewDecoder(resent.Body).Decode(&fresh))
+			require.NotEmpty(t, fresh.Token)
+			require.NotEqual(t, invitationToken, fresh.Token)
+			invitationToken = fresh.Token
+
 			// Step 2: Verify the invitation token
 			client.SetToken("") // Clear auth token - verification doesn't require auth
 			verifyReq := map[string]string{"token": invitationToken}

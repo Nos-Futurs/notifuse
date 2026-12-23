@@ -721,7 +721,7 @@ func (s *WorkspaceService) InviteMember(ctx context.Context, workspaceID, email 
 		return nil, "", &domain.ErrUnauthorized{Message: "user is not an owner of the workspace"}
 	}
 
-	// Validate email format
+	email = strings.ToLower(strings.TrimSpace(email))
 	if !govalidator.IsEmail(email) {
 		return nil, "", fmt.Errorf("invalid email format")
 	}
@@ -734,7 +734,7 @@ func (s *WorkspaceService) InviteMember(ctx context.Context, workspaceID, email 
 	// every workspace via the override, so inviting one is redundant. Rejecting it also closes a
 	// theoretical path where inviting a not-yet-provisioned root address could create that root
 	// identity through invitation acceptance.
-	if s.config.IsRootEmail(email) {
+	if s.config.IsRootEmailInsensitive(email) {
 		return nil, "", fmt.Errorf("cannot invite a platform admin email")
 	}
 
@@ -778,7 +778,11 @@ func (s *WorkspaceService) InviteMember(ctx context.Context, workspaceID, email 
 	}
 
 	// Check if user already exists with this email
-	existingUser, err := s.userService.GetUserByEmail(ctx, email)
+	existingUser, err := s.userRepo.GetUserByEmailInsensitive(ctx, email)
+	var missing *domain.ErrUserNotFound
+	if err != nil && !errors.As(err, &missing) {
+		return nil, "", err
+	}
 	if err == nil && existingUser != nil {
 		if existingUser.Type == domain.UserTypeAPIKey {
 			return nil, "", fmt.Errorf("API keys cannot be invited")
@@ -1329,7 +1333,11 @@ func (s *WorkspaceService) AcceptInvitation(ctx context.Context, invitationID, w
 	}
 	email = invitation.Email
 	// Check if user already exists
-	existingUser, err := s.userService.GetUserByEmail(ctx, email)
+	existingUser, err := s.userRepo.GetUserByEmailInsensitive(ctx, email)
+	var missing *domain.ErrUserNotFound
+	if err != nil && !errors.As(err, &missing) {
+		return nil, err
+	}
 	if existingUser != nil && existingUser.Type == domain.UserTypeAPIKey {
 		return nil, fmt.Errorf("API keys cannot accept invitations")
 	}

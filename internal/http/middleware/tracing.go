@@ -67,6 +67,8 @@ type traceResponseWriter struct {
 }
 
 // WriteHeader captures the status code for tracing
+func (trw *traceResponseWriter) Unwrap() http.ResponseWriter { return trw.ResponseWriter }
+
 func (trw *traceResponseWriter) WriteHeader(code int) {
 	trw.statusCode = code
 

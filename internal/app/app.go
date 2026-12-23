@@ -1513,6 +1513,7 @@ func (a *App) Start() error {
 
 	// Create the server
 	a.server = &http.Server{
+		ReadHeaderTimeout: 20 * time.Second, IdleTimeout: 70 * time.Minute,
 		Addr:    addr,
 		Handler: handler,
 	}

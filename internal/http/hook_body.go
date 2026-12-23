@@ -4,6 +4,8 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
+	"time"
 
 	"github.com/Notifuse/notifuse/pkg/logger"
 )
@@ -14,6 +16,10 @@ func receiveHook(w http.ResponseWriter, r *http.Request, budget int64) ([]byte, 
 	if r.ContentLength > budget {
 		return nil, &http.MaxBytesError{Limit: budget}
 	}
+	controller := http.NewResponseController(w)
+	if controller.SetReadDeadline(time.Now().Add(30*time.Second)) == nil {
+		defer controller.SetReadDeadline(time.Time{})
+	}
 	return io.ReadAll(http.MaxBytesReader(w, r.Body, budget))
 }
 
@@ -23,7 +29,9 @@ func acceptHook(w http.ResponseWriter, r *http.Request, budget int64, log logger
 		return body, true
 	}
 	var excess *http.MaxBytesError
-	if errors.As(err, &excess) {
+	if errors.Is(err, os.ErrDeadlineExceeded) {
+		WriteJSONError(w, "Webhook request timed out", http.StatusRequestTimeout)
+	} else if errors.As(err, &excess) {
 		WriteJSONError(w, "Webhook body exceeds size limit", http.StatusRequestEntityTooLarge)
 	} else {
 		log.WithField("error", err.Error()).Error("Failed to read webhook request body")

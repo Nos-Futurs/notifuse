@@ -3583,8 +3583,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 			}, nil)
 
 		// User doesn't exist, should create new user
-		mockUserService.EXPECT().
-			GetUserByEmail(context.Background(), email).
+		service.userRepo.(*mocks.MockUserRepository).EXPECT().GetUserByEmailInsensitive(context.Background(), email).
 			Return(nil, &domain.ErrUserNotFound{Message: "user not found"})
 
 		// Mock user creation
@@ -3677,8 +3676,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 			}, nil)
 
 		// User exists
-		mockUserService.EXPECT().
-			GetUserByEmail(context.Background(), email).
+		service.userRepo.(*mocks.MockUserRepository).EXPECT().GetUserByEmailInsensitive(context.Background(), email).
 			Return(existingUser, nil)
 
 		// Check if user is already a member (not a member)
@@ -3759,8 +3757,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 			}, nil)
 
 		// User exists
-		mockUserService.EXPECT().
-			GetUserByEmail(context.Background(), email).
+		service.userRepo.(*mocks.MockUserRepository).EXPECT().GetUserByEmailInsensitive(context.Background(), email).
 			Return(existingUser, nil)
 
 		// Check if user is already a member (is a member)
@@ -3806,8 +3803,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 			}, nil)
 
 		// User doesn't exist, should create new user but fails
-		mockUserService.EXPECT().
-			GetUserByEmail(context.Background(), email).
+		service.userRepo.(*mocks.MockUserRepository).EXPECT().GetUserByEmailInsensitive(context.Background(), email).
 			Return(nil, &domain.ErrUserNotFound{Message: "user not found"})
 
 		// Mock user creation failure
@@ -3853,8 +3849,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 			}, nil)
 
 		// User exists
-		mockUserService.EXPECT().
-			GetUserByEmail(context.Background(), email).
+		service.userRepo.(*mocks.MockUserRepository).EXPECT().GetUserByEmailInsensitive(context.Background(), email).
 			Return(existingUser, nil)
 
 		// Check if user is already a member (not a member)
@@ -3908,8 +3903,7 @@ func TestWorkspaceService_AcceptInvitation(t *testing.T) {
 			}, nil)
 
 		// User exists
-		mockUserService.EXPECT().
-			GetUserByEmail(context.Background(), email).
+		service.userRepo.(*mocks.MockUserRepository).EXPECT().GetUserByEmailInsensitive(context.Background(), email).
 			Return(existingUser, nil)
 
 		// Check if user is already a member (not a member)
@@ -4539,9 +4533,8 @@ func TestWorkspaceService_InviteMember_TeamMemberLimit(t *testing.T) {
 		mockUserService.EXPECT().
 			GetUserByID(gomock.Any(), inviterID).
 			Return(&domain.User{ID: inviterID, Name: "Inviter"}, nil)
-		mockUserService.EXPECT().
-			GetUserByEmail(gomock.Any(), email).
-			Return(nil, fmt.Errorf("user not found"))
+		service.userRepo.(*mocks.MockUserRepository).EXPECT().GetUserByEmailInsensitive(gomock.Any(), email).
+			Return(nil, &domain.ErrUserNotFound{Message: "user not found"})
 
 		// User doesn't exist → invitation created
 		mockRepo.EXPECT().
@@ -4572,9 +4565,8 @@ func TestWorkspaceService_InviteMember_TeamMemberLimit(t *testing.T) {
 		mockUserService.EXPECT().
 			GetUserByID(gomock.Any(), inviterID).
 			Return(&domain.User{ID: inviterID, Name: "Inviter"}, nil)
-		mockUserService.EXPECT().
-			GetUserByEmail(gomock.Any(), email).
-			Return(nil, fmt.Errorf("user not found"))
+		service.userRepo.(*mocks.MockUserRepository).EXPECT().GetUserByEmailInsensitive(gomock.Any(), email).
+			Return(nil, &domain.ErrUserNotFound{Message: "user not found"})
 		mockRepo.EXPECT().
 			CreateInvitation(gomock.Any(), gomock.Any()).
 			Return(nil)
@@ -4631,7 +4623,7 @@ func TestWorkspaceService_AcceptInvitation_TeamMemberLimit(t *testing.T) {
 	t.Run("limit reached on accept", func(t *testing.T) {
 		// MaxUsers=3, count returns 4 (3 members + 1 invitation including the one being accepted).
 		// The code subtracts 1 for the current invitation, so effective count = 3 >= limit 3 → blocked.
-		service, mockRepo, mockUserService, _, _ := setupService(t, 3)
+		service, mockRepo, _, _, _ := setupService(t, 3)
 
 		mockRepo.EXPECT().
 			GetInvitationByID(gomock.Any(), invitationID).
@@ -4644,8 +4636,7 @@ func TestWorkspaceService_AcceptInvitation_TeamMemberLimit(t *testing.T) {
 			}, nil)
 
 		// Existing user
-		mockUserService.EXPECT().
-			GetUserByEmail(gomock.Any(), email).
+		service.userRepo.(*mocks.MockUserRepository).EXPECT().GetUserByEmailInsensitive(gomock.Any(), email).
 			Return(&domain.User{ID: "user-123", Email: email}, nil)
 		mockRepo.EXPECT().
 			IsUserWorkspaceMember(gomock.Any(), "user-123", workspaceID).
@@ -4665,7 +4656,7 @@ func TestWorkspaceService_AcceptInvitation_TeamMemberLimit(t *testing.T) {
 	t.Run("accepts when count equals limit (current invitation counted)", func(t *testing.T) {
 		// MaxUsers=3, count returns 3 (2 members + 1 invitation being accepted).
 		// The code subtracts 1 → effective count = 2 < 3 → allowed.
-		service, mockRepo, mockUserService, mockUserRepo, mockAuthService := setupService(t, 3)
+		service, mockRepo, _, mockUserRepo, mockAuthService := setupService(t, 3)
 
 		mockRepo.EXPECT().
 			GetInvitationByID(gomock.Any(), invitationID).
@@ -4677,8 +4668,7 @@ func TestWorkspaceService_AcceptInvitation_TeamMemberLimit(t *testing.T) {
 				Permissions: domain.UserPermissions{},
 			}, nil)
 
-		mockUserService.EXPECT().
-			GetUserByEmail(gomock.Any(), email).
+		service.userRepo.(*mocks.MockUserRepository).EXPECT().GetUserByEmailInsensitive(gomock.Any(), email).
 			Return(nil, &domain.ErrUserNotFound{Message: "not found"})
 		mockUserRepo.EXPECT().
 			CreateUser(gomock.Any(), gomock.Any()).
@@ -4705,7 +4695,7 @@ func TestWorkspaceService_AcceptInvitation_TeamMemberLimit(t *testing.T) {
 	})
 
 	t.Run("under limit on accept", func(t *testing.T) {
-		service, mockRepo, mockUserService, mockUserRepo, mockAuthService := setupService(t, 3)
+		service, mockRepo, _, mockUserRepo, mockAuthService := setupService(t, 3)
 
 		mockRepo.EXPECT().
 			GetInvitationByID(gomock.Any(), invitationID).
@@ -4717,8 +4707,7 @@ func TestWorkspaceService_AcceptInvitation_TeamMemberLimit(t *testing.T) {
 				Permissions: domain.UserPermissions{},
 			}, nil)
 
-		mockUserService.EXPECT().
-			GetUserByEmail(gomock.Any(), email).
+		service.userRepo.(*mocks.MockUserRepository).EXPECT().GetUserByEmailInsensitive(gomock.Any(), email).
 			Return(nil, &domain.ErrUserNotFound{Message: "not found"})
 		mockUserRepo.EXPECT().
 			CreateUser(gomock.Any(), gomock.Any()).

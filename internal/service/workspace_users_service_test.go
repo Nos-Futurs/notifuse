@@ -772,8 +772,8 @@ func TestWorkspaceService_InviteMember(t *testing.T) {
 				Language: "de",
 			}, nil)
 
-		mockUserSvc.EXPECT().
-			GetUserByEmail(ctx, email).
+		mockUserRepo.EXPECT().
+			GetUserByEmailInsensitive(ctx, email).
 			Return(nil, &domain.ErrUserNotFound{})
 
 		// Mock invitation creation
@@ -842,8 +842,8 @@ func TestWorkspaceService_InviteMember(t *testing.T) {
 				Email: "inviter@example.com",
 			}, nil)
 
-		mockUserSvc.EXPECT().
-			GetUserByEmail(ctx, email).
+		mockUserRepo.EXPECT().
+			GetUserByEmailInsensitive(ctx, email).
 			Return(existingUser, nil)
 
 		mockRepo.EXPECT().
@@ -984,8 +984,8 @@ func TestWorkspaceService_InviteMember(t *testing.T) {
 				Email: "inviter@example.com",
 			}, nil)
 
-		mockUserSvc.EXPECT().
-			GetUserByEmail(ctx, email).
+		mockUserRepo.EXPECT().
+			GetUserByEmailInsensitive(ctx, email).
 			Return(existingUser, nil)
 
 		mockRepo.EXPECT().
