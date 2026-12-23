@@ -227,6 +227,39 @@ func TestAutomationTriggerConditions(t *testing.T) {
 	// Every leaf source the condition compiler supports must survive the round trip through
 	// PostgreSQL: the compiled expression belongs in the function body, and the WHEN clause
 	// must stay free of the subqueries that made activation impossible.
+	t.Run("ConcurrentFeedback", func(t *testing.T) {
+		memberships := suite.ServerManager.GetApp().GetContactListRepository()
+		for _, state := range []string{"bounced", "complained"} {
+			id := activateLive(t, newAutomation("Feedback "+state, "email."+state, map[string]interface{}{
+				"kind": "leaf", "leaf": map[string]any{"source": "contact_lists", "contact_list": map[string]any{"operator": "in", "list_id": list.ID, "status": state}},
+			}))
+			for i := 0; i < 6; i++ {
+				c, err := factory.CreateContact(workspaceID)
+				require.NoError(t, err)
+				msg, err := factory.CreateMessageHistory(workspaceID, testutil.WithMessageHistoryContactEmail(c.Email), testutil.WithMessageTemplate(template.ID), func(m *domain.MessageHistory) { m.ListID = &list.ID })
+				require.NoError(t, err)
+				start := make(chan struct{})
+				result := make(chan error, 2)
+				go func() {
+					<-start
+					result <- memberships.BulkAddContactsToLists(ctx, workspaceID, []string{c.Email}, []string{list.ID}, "active")
+				}()
+				go func() {
+					<-start
+					_, e := workspaceDB.ExecContext(ctx, "UPDATE message_history SET "+state+"_at=now() WHERE id=$1", msg.ID)
+					result <- e
+				}()
+				close(start)
+				first, second := <-result, <-result
+				require.NoError(t, first)
+				require.NoError(t, second)
+				var status string
+				require.NoError(t, workspaceDB.QueryRow("SELECT status FROM contact_lists WHERE email=$1 AND list_id=$2", c.Email, list.ID).Scan(&status))
+				require.Equal(t, state, status)
+				require.NotNil(t, enrollment(t, id, c.Email), state)
+			}
+		}
+	})
 	t.Run("LiveListDependency", func(t *testing.T) {
 		temp, err := factory.CreateList(workspaceID)
 		require.NoError(t, err)
