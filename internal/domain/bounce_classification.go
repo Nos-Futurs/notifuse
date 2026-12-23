@@ -22,7 +22,7 @@
 //   - Mailgun    — `hardbounce`/`permanent` → Hard. `softbounce`/`temporary` →
 //     SoftCount.
 //   - Mailjet    — `hardbounce` → Hard. `softbounce` → SoftCount.
-//   - Postmark   — `HardBounce`/`Blocked`, or any value containing "hard" → Hard.
+//   - Postmark   — `HardBounce`, or `BadEmailAddress` → Hard.
 //     `MessageContent`/`RuleBlocked` (message-level rejections) → SoftIgnore.
 //     `SoftBounce` and other "soft" values → SoftCount.
 //   - SparkPost  — bounce class codes 10/30/90 → Hard. 1/20-25/40/50-54/60/70/
@@ -135,20 +135,18 @@ func ClassifyBounce(in BounceInput) BounceClassification {
 		}
 
 	case EmailProviderKindPostmark:
-		// Message-level rejections — the recipient is fine, the payload isn't.
-		switch bounceType {
-		case "messagecontent", "ruleblocked":
-			return BounceClassificationSoftIgnore
+		if bounceType == "" {
+			bounceType = subtype
 		}
-		if bounceType == "blocked" || subtype == "blocked" {
+		if bounceType == "hardbounce" || bounceType == "bademailaddress" {
 			return BounceClassificationHard
 		}
-		if strings.Contains(bounceType, "hard") || strings.Contains(subtype, "hard") {
-			return BounceClassificationHard
+		for _, kind := range PostmarkTemporaryFailures() {
+			if bounceType == kind {
+				return BounceClassificationSoftCount
+			}
 		}
-		if strings.Contains(bounceType, "soft") || strings.Contains(subtype, "soft") {
-			return BounceClassificationSoftCount
-		}
+		return BounceClassificationSoftIgnore
 
 	case EmailProviderKindSparkPost:
 		switch subtype {
@@ -195,4 +193,10 @@ func ClassifyBounce(in BounceInput) BounceClassification {
 	// Safe default — repeated occurrences can still escalate via the
 	// threshold path, but a single ambiguous bounce never marks a list.
 	return BounceClassificationSoftCount
+}
+
+// PostmarkTemporaryFailures excludes administrative reports, auto-replies and
+// content failures from both live classification and historical counts.
+func PostmarkTemporaryFailures() []string {
+	return []string{"transient", "dnserror", "softbounce", "blocked"}
 }

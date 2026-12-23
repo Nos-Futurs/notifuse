@@ -40,7 +40,7 @@ func (r *inboundWebhookEventRepository) StoreEvents(ctx context.Context, workspa
 	}
 
 	// Get the workspace database connection
-	workspaceDB, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
+	workspaceDB, err := deliveryConnection(ctx, r.workspaceRepo, workspaceID)
 	if err != nil {
 		// codecov:ignore:start
 		tracing.MarkSpanError(ctx, err)
@@ -361,24 +361,8 @@ func (r *inboundWebhookEventRepository) ListEvents(ctx context.Context, workspac
 	}, nil
 }
 
-// countConsecutiveSoftBouncesSQL counts bounce events that count toward the
-// soft-bounce threshold for each recipient email since that email's last
-// successful delivery.
-//
-// We do not filter on bounce_type because the per-provider string varies
-// (`Transient` for SES, `Failed` for Mailgun, `Bounce` for SparkPost/SMTP,
-// `bounce`/`blocked`/`dropped` for SendGrid, etc.) — a strict allow-list would
-// silently exclude most providers' soft bounces. Instead we count every
-// `type='bounce'` event in the window minus message-level rejections, and rely
-// on the per-event `domain.ClassifyBounce` call in the service to have already
-// gated which events become a count attempt.
-//
-// Edge case: a hard bounce since last delivery would also be counted, but a
-// hard bounce already flipped contact_lists.status='bounced', so the eventual
-// MarkEmailsAsBounced UPDATE is a no-op via its status guard.
-//
-// The ignored-subtype filter must stay in sync with the SoftIgnore branch of
-// ClassifyBounce.
+// Count distinct messages after the latest delivery, ignoring reports
+// unrelated to recipient availability. Legacy rows may lack a message ID.
 const countConsecutiveSoftBouncesSQL = `
 WITH last_delivery AS (
   SELECT contact_email AS email, MAX(delivered_at) AS ts
@@ -387,11 +371,12 @@ WITH last_delivery AS (
      AND delivered_at IS NOT NULL
    GROUP BY contact_email
 )
-SELECT e.recipient_email, COUNT(*)::int
+SELECT e.recipient_email, COUNT(DISTINCT COALESCE(NULLIF(e.message_id,''),e.id::text))::int
   FROM inbound_webhook_events e
   LEFT JOIN last_delivery d ON d.email = e.recipient_email
  WHERE e.recipient_email = ANY($1)
    AND e.type = 'bounce'
+   AND (e.source <> 'postmark' OR lower(coalesce(nullif(e.bounce_type,''),e.bounce_category,''))=ANY($2))
    AND lower(coalesce(e.bounce_category, '')) NOT IN
         ('messagetoolarge','contentrejected','attachmentrejected')
    AND e.timestamp > COALESCE(d.ts, 'epoch'::timestamptz)
@@ -412,7 +397,7 @@ func (r *inboundWebhookEventRepository) CountConsecutiveSoftBounces(ctx context.
 		return result, nil
 	}
 
-	workspaceDB, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
+	workspaceDB, err := deliveryConnection(ctx, r.workspaceRepo, workspaceID)
 	if err != nil {
 		// codecov:ignore:start
 		tracing.MarkSpanError(ctx, err)
@@ -420,7 +405,7 @@ func (r *inboundWebhookEventRepository) CountConsecutiveSoftBounces(ctx context.
 		return nil, fmt.Errorf("failed to get workspace connection: %w", err)
 	}
 
-	rows, err := workspaceDB.QueryContext(ctx, countConsecutiveSoftBouncesSQL, pq.Array(emails))
+	rows, err := workspaceDB.QueryContext(ctx, countConsecutiveSoftBouncesSQL, pq.Array(emails), pq.Array(domain.PostmarkTemporaryFailures()))
 	if err != nil {
 		// codecov:ignore:start
 		tracing.MarkSpanError(ctx, err)

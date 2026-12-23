@@ -82,7 +82,7 @@ func testSESSoftBounceThresholdEscalation(t *testing.T, client *testutil.APIClie
 
 	// Bounces 1..4 — each must leave the contact list active.
 	for i := 1; i <= domain.DefaultSoftBounceThreshold-1; i++ {
-		postSESBounce(t, client, webhookURL, sesBouncePayload(fmt.Sprintf("msg-%d-%d", time.Now().UnixNano(), i), contact.Email, "Transient", "MailboxFull", "smtp; 452 4.2.2 mailbox full"))
+		postSESBounce(t, client, webhookURL, sesBouncePayload(t, factory, workspaceID, contact.Email, "Transient", "MailboxFull", "smtp; 452 4.2.2 mailbox full"))
 		got, err := contactListRepo.GetContactListByIDs(context.Background(), workspaceID, contact.Email, list.ID)
 		require.NoError(t, err)
 		assert.Equalf(t, domain.ContactListStatusActive, got.Status,
@@ -90,7 +90,7 @@ func testSESSoftBounceThresholdEscalation(t *testing.T, client *testutil.APIClie
 	}
 
 	// Bounce #5 (== threshold) must escalate.
-	postSESBounce(t, client, webhookURL, sesBouncePayload(fmt.Sprintf("msg-%d-final", time.Now().UnixNano()), contact.Email, "Transient", "MailboxFull", "smtp; 452 4.2.2 mailbox full"))
+	postSESBounce(t, client, webhookURL, sesBouncePayload(t, factory, workspaceID, contact.Email, "Transient", "MailboxFull", "smtp; 452 4.2.2 mailbox full"))
 	got, err := contactListRepo.GetContactListByIDs(context.Background(), workspaceID, contact.Email, list.ID)
 	require.NoError(t, err)
 	assert.Equal(t, domain.ContactListStatusBounced, got.Status, "the %dth consecutive soft bounce must escalate to 'bounced'", domain.DefaultSoftBounceThreshold)
@@ -116,7 +116,7 @@ func testSES447MessageExpiredImmediateHard(t *testing.T, client *testutil.APICli
 
 	// The exact diagnostic from the original issue.
 	diagnostic := "smtp; 550 4.4.7 Message expired: unable to deliver in 840 minutes. <421 4.4.1 Failed to establish connection>"
-	postSESBounce(t, client, webhookURL, sesBouncePayload(fmt.Sprintf("msg-%d", time.Now().UnixNano()), contact.Email, "Transient", "General", diagnostic))
+	postSESBounce(t, client, webhookURL, sesBouncePayload(t, factory, workspaceID, contact.Email, "Transient", "General", diagnostic))
 
 	got, err := contactListRepo.GetContactListByIDs(context.Background(), workspaceID, contact.Email, list.ID)
 	require.NoError(t, err)
@@ -142,7 +142,7 @@ func testSESSoftBouncesAfterDelivery(t *testing.T, client *testutil.APIClient, f
 
 	// First batch: 4 soft bounces (below threshold).
 	for i := 1; i <= 4; i++ {
-		postSESBounce(t, client, webhookURL, sesBouncePayload(fmt.Sprintf("pre-%d-%d", time.Now().UnixNano(), i), contact.Email, "Transient", "MailboxFull", "smtp; 452 mailbox full"))
+		postSESBounce(t, client, webhookURL, sesBouncePayload(t, factory, workspaceID, contact.Email, "Transient", "MailboxFull", "smtp; 452 mailbox full"))
 	}
 
 	// Successful delivery → resets the count via MAX(delivered_at).
@@ -157,7 +157,7 @@ func testSESSoftBouncesAfterDelivery(t *testing.T, client *testutil.APIClient, f
 	// Second batch: 4 more soft bounces. Counter window starts after the
 	// delivery, so it's at 4 — still under threshold.
 	for i := 1; i <= 4; i++ {
-		postSESBounce(t, client, webhookURL, sesBouncePayload(fmt.Sprintf("post-%d-%d", time.Now().UnixNano(), i), contact.Email, "Transient", "MailboxFull", "smtp; 452 mailbox full"))
+		postSESBounce(t, client, webhookURL, sesBouncePayload(t, factory, workspaceID, contact.Email, "Transient", "MailboxFull", "smtp; 452 mailbox full"))
 	}
 
 	got, err := contactListRepo.GetContactListByIDs(context.Background(), workspaceID, contact.Email, list.ID)
@@ -184,7 +184,7 @@ func testSESMessageTooLargeIgnored(t *testing.T, client *testutil.APIClient, fac
 
 	// 10 MessageTooLarge events — twice the threshold.
 	for i := 1; i <= 10; i++ {
-		postSESBounce(t, client, webhookURL, sesBouncePayload(fmt.Sprintf("big-%d-%d", time.Now().UnixNano(), i), contact.Email, "Transient", "MessageTooLarge", "552 5.3.4 message too big"))
+		postSESBounce(t, client, webhookURL, sesBouncePayload(t, factory, workspaceID, contact.Email, "Transient", "MessageTooLarge", "552 5.3.4 message too big"))
 	}
 
 	got, err := contactListRepo.GetContactListByIDs(context.Background(), workspaceID, contact.Email, list.ID)
@@ -205,7 +205,14 @@ func postSESBounce(t *testing.T, client *testutil.APIClient, webhookURL, payload
 // sesBouncePayload builds an SNS-wrapped SES bounce notification with the
 // given bounceType, subtype, and diagnostic. Mirrors the format produced by
 // AWS SNS for SES bounce events.
-func sesBouncePayload(messageID, recipientEmail, bounceType, subtype, diagnostic string) string {
+func sesBouncePayload(t *testing.T, factory *testutil.TestDataFactory, workspaceID, recipientEmail, bounceType, subtype, diagnostic string) string {
+	t.Helper()
+	// Only a delivery associated with this recipient is actionable.
+	tpl, err := factory.CreateTemplate(workspaceID)
+	require.NoError(t, err)
+	sent, err := factory.CreateMessageHistory(workspaceID, testutil.WithMessageHistoryContactEmail(recipientEmail), testutil.WithMessageTemplate(tpl.ID))
+	require.NoError(t, err)
+	messageID := sent.ID
 	message := map[string]interface{}{
 		"eventType": "Bounce",
 		"bounce": map[string]interface{}{
@@ -214,7 +221,7 @@ func sesBouncePayload(messageID, recipientEmail, bounceType, subtype, diagnostic
 			"bouncedRecipients": []map[string]interface{}{
 				{"emailAddress": recipientEmail, "diagnosticCode": diagnostic},
 			},
-			"timestamp": time.Now().UTC().Format(time.RFC3339),
+			"timestamp": time.Now().UTC().Format(time.RFC3339Nano),
 		},
 		"mail": map[string]interface{}{
 			"messageId": "ses-" + messageID,

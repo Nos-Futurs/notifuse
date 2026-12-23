@@ -11,6 +11,7 @@ import (
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/app"
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/repository"
 	"github.com/Notifuse/notifuse/tests/testutil"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -35,6 +36,19 @@ func TestBrevoWebhookE2E(t *testing.T) {
 	require.NoError(t, err)
 	endpoint := fmt.Sprintf("/webhooks/email?provider=brevo&workspace_id=%s&integration_id=%s", workspace.ID, integration.ID)
 	application := suite.ServerManager.GetApp()
+
+	t.Run("count distinct attempts and ignore administrative reports", func(t *testing.T) {
+		repo := repository.NewInboundWebhookEventRepository(application.GetWorkspaceRepository())
+		const address = "attempt@example.org"
+		_, err := db.Exec(`INSERT INTO inbound_webhook_events(id,type,source,integration_id,recipient_email,message_id,timestamp,raw_payload,bounce_type,created_at)
+ SELECT gen_random_uuid(),'bounce',src,'test',$1,msg,now(),'{}',kind,now() FROM (VALUES
+ ('mailgun','m1','temporary'),('mailgun','m1','temporary'),('postmark','m2','Blocked'),
+ ('postmark','m3','AutoResponder'),('postmark','m4','DMARCPolicy'),('postmark','m5','SpamNotification')) AS v(src,msg,kind)`, address)
+		require.NoError(t, err)
+		counts, err := repo.CountConsecutiveSoftBounces(t.Context(), workspace.ID, []string{address})
+		require.NoError(t, err)
+		require.Equal(t, 2, counts[address])
+	})
 
 	send := func(t *testing.T, payload domain.BrevoWebhookEvent, status int) {
 		t.Helper()
@@ -129,6 +143,14 @@ func TestBrevoWebhookE2E(t *testing.T) {
 				require.NoError(t, err)
 				assert.Equal(t, domain.ContactListStatusBounced, member.Status, "distinct failed messages reach suppression threshold")
 			}
+			if eventName == "hard_bounce" || eventName == "soft_bounce" {
+				_, err = db.Exec("UPDATE contact_lists SET status='active' WHERE email=$1 AND list_id=$2", contact.Email, list.ID)
+				require.NoError(t, err)
+				send(t, payload, http.StatusOK)
+				member, err = application.GetContactListRepository().GetContactListByIDs(context.Background(), workspace.ID, contact.Email, list.ID)
+				require.NoError(t, err)
+				require.Equal(t, domain.ContactListStatusActive, member.Status)
+			}
 		})
 	}
 
@@ -145,6 +167,9 @@ CREATE TRIGGER brevo_test_fail_update BEFORE UPDATE ON message_history FOR EACH 
 		})
 		payload := domain.BrevoWebhookEvent{Event: "delivered", Email: contact.Email, MessageID: "provider-" + message.ID, XMailinCustom: "notifuse_message_id:" + message.ID, EventTime: time.Now().Unix()}
 		send(t, payload, http.StatusTooManyRequests)
+		var receipts int
+		require.NoError(t, db.QueryRow("SELECT count(*) FROM inbound_webhook_events WHERE recipient_email=$1", contact.Email).Scan(&receipts))
+		require.Zero(t, receipts)
 		_, err = db.Exec(`DROP TRIGGER brevo_test_fail_update ON message_history; DROP FUNCTION brevo_test_fail_update()`)
 		require.NoError(t, err)
 		send(t, payload, http.StatusOK)

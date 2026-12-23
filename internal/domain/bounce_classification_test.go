@@ -190,7 +190,7 @@ func TestClassifyBounce(t *testing.T) {
 		{
 			name:     "Postmark Blocked",
 			in:       BounceInput{Provider: EmailProviderKindPostmark, Type: "Blocked"},
-			expected: BounceClassificationHard,
+			expected: BounceClassificationSoftCount,
 		},
 		{
 			name:     "Postmark SoftBounce",

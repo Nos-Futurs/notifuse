@@ -327,6 +327,18 @@ func (s *InboundWebhookEventService) ProcessWebhook(ctx context.Context, workspa
 	if len(events) == 0 {
 		return nil
 	}
+	apply := func(ctx context.Context, received []*domain.InboundWebhookEvent) error {
+		return s.recordDeliveries(ctx, workspaceID, integration, received)
+	}
+	if store, ok := s.repo.(interface {
+		ApplyDeliveries(context.Context, string, []*domain.InboundWebhookEvent, func(context.Context, []*domain.InboundWebhookEvent) error) error
+	}); ok {
+		return store.ApplyDeliveries(ctx, workspaceID, events, apply)
+	}
+	return apply(ctx, events)
+}
+
+func (s *InboundWebhookEventService) recordDeliveries(ctx context.Context, workspaceID string, integration domain.Integration, events []*domain.InboundWebhookEvent) error {
 	if err := s.repo.StoreEvents(ctx, workspaceID, events); err != nil {
 		// codecov:ignore:start
 		tracing.MarkSpanError(ctx, err)
@@ -789,7 +801,11 @@ func (s *InboundWebhookEventService) processPostmarkWebhook(integrationID string
 			complaintFeedbackType = typeStr
 		}
 
-		if t, ok := jsonData["ComplainedAt"].(string); ok && t != "" {
+		t, _ := jsonData["ComplainedAt"].(string)
+		if t == "" {
+			t, _ = jsonData["BouncedAt"].(string)
+		}
+		if t != "" {
 			if parsedTime, err := time.Parse(time.RFC3339, t); err == nil {
 				timestamp = parsedTime
 			} else {

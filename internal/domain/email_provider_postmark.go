@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 
 	"github.com/Notifuse/notifuse/pkg/crypto"
@@ -11,7 +12,7 @@ import (
 type PostmarkWebhookPayload struct {
 	RecordType    string            `json:"RecordType"`
 	MessageStream string            `json:"MessageStream"`
-	ID            string            `json:"ID"`
+	ID            json.RawMessage   `json:"ID"`
 	MessageID     string            `json:"MessageID"`
 	ServerID      int               `json:"ServerID"`
 	Metadata      map[string]string `json:"Metadata,omitempty"`

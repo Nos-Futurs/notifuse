@@ -1638,7 +1638,7 @@ func (r *contactRepository) MarkEmailsAsBounced(ctx context.Context, workspaceID
 		return nil
 	}
 
-	workspaceDB, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
+	workspaceDB, err := deliveryConnection(ctx, r.workspaceRepo, workspaceID)
 	if err != nil {
 		return fmt.Errorf("failed to get workspace connection: %w", err)
 	}

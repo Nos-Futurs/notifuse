@@ -801,13 +801,13 @@ func TestProcessPostmarkWebhook(t *testing.T) {
 	t.Run("Bounce Event", func(t *testing.T) {
 		// Create test bounce payload using a map to ensure correct JSON structure
 		rawPayload, err := json.Marshal(map[string]interface{}{
-			"RecordType": "Bounce",
-			"MessageID":  "message1",
-			"Email":      "test@example.com",
-			"Type":       "HardBounce",
-			"TypeCode":   1,
-			"Details":    "550 Address rejected",
-			"BouncedAt":  "2023-01-01T12:00:00Z",
+			"RecordType": "Bounce", "ID": 123456789,
+			"MessageID": "message1",
+			"Email":     "test@example.com",
+			"Type":      "HardBounce",
+			"TypeCode":  1,
+			"Details":   "550 Address rejected",
+			"BouncedAt": "2023-01-01T12:00:00Z",
 		})
 		require.NoError(t, err)
 
