@@ -30,7 +30,7 @@ describe('sync-version script', () => {
 
     expect(match).not.toBeNull();
     expect(match![1]).toBeDefined();
-    expect(match![1]).toMatch(/^\d+\.\d+(\.\d+)?$/);
+    expect(match![1]).toMatch(/^\d+\.\d+(\.\d+)?(?:-agpl\.\d+)?$/);
   });
 
   it('should publish a semver version derived from the release', () => {

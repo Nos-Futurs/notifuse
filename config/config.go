@@ -15,7 +15,7 @@ import (
 	"github.com/spf13/viper"
 )
 
-const VERSION = "45.0-agpl.1"
+const VERSION = "45.1.0-agpl.1"
 
 type Config struct {
 	Branding            Branding
