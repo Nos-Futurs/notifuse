@@ -23,6 +23,10 @@ var TableDefinitions = []string{
 		magic_code_expires_at TIMESTAMP
 	)`,
 	FactorDDL,
+	`CREATE TABLE IF NOT EXISTS retention_policies(scope text PRIMARY KEY, body jsonb NOT NULL)`,
+	`CREATE OR REPLACE FUNCTION forget_workspace_retention() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN DELETE FROM retention_policies WHERE scope=OLD.id; RETURN OLD; END $$`,
+
 	`CREATE TABLE IF NOT EXISTS workspaces (
 		id VARCHAR(20) PRIMARY KEY,
 		name VARCHAR(255) NOT NULL,
@@ -31,6 +35,7 @@ var TableDefinitions = []string{
 		created_at TIMESTAMP NOT NULL,
 		updated_at TIMESTAMP NOT NULL
 	)`,
+	`CREATE OR REPLACE TRIGGER forget_workspace_retention AFTER DELETE ON workspaces FOR EACH ROW EXECUTE FUNCTION forget_workspace_retention()`,
 	`CREATE TABLE IF NOT EXISTS user_workspaces (
 		user_id UUID NOT NULL,
 		workspace_id VARCHAR(20) NOT NULL,

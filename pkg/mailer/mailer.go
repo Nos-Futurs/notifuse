@@ -464,3 +464,23 @@ func (m *SMTPMailer) withLogo(body string) string {
 	}
 	return strings.Replace(body, "<body>", `<body><img width="144" alt="" src="`+html.EscapeString(m.config.BrandLogo)+`">`, 1)
 }
+
+func (m *SMTPMailer) SendRetentionNotice(email, workspace string, at time.Time) error {
+	msg := mail.NewMsg(mail.WithNoDefaultUserAgent())
+	if err := msg.FromFormat(m.config.FromName, m.config.FromEmail); err != nil {
+		return err
+	}
+	if err := msg.To(email); err != nil {
+		return err
+	}
+	msg.Subject("Scheduled change to data retention")
+	msg.SetBodyString(mail.TypeTextPlain, fmt.Sprintf("A change to data retention for %s may permanently delete records from %s. Open Settings → Data retention to review it. You can cancel a workspace change there or contact your administrator about default periods.", workspace, at.UTC().Format(time.RFC1123)))
+	if m.testMode {
+		return nil
+	}
+	client, err := m.createSMTPClient()
+	if err != nil {
+		return err
+	}
+	return client.DialAndSend(msg)
+}

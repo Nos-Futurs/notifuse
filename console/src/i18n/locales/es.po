@@ -15499,3 +15499,90 @@ msgstr "Hizo clic en un enlace"
 
 msgid "Link contains"
 msgstr "El enlace contiene"
+
+msgid "Data retention"
+msgstr "Conservación de datos"
+
+msgid "Unable to load retention settings."
+msgstr "No se pudieron cargar las reglas de conservación."
+
+msgid "Inactive contacts"
+msgstr "Contactos inactivos"
+
+msgid "Message history"
+msgstr "Historial de mensajes"
+
+msgid "Contact timeline"
+msgstr "Cronología de contactos"
+
+msgid "Custom events"
+msgstr "Eventos personalizados"
+
+msgid "Automation history"
+msgstr "Historial de automatizaciones"
+
+msgid "Web analytics"
+msgstr "Analítica web"
+
+msgid "Provider events"
+msgstr "Eventos del proveedor"
+
+msgid "Webhook deliveries"
+msgstr "Envíos de webhooks"
+
+msgid "Failed emails"
+msgstr "Correos fallidos"
+
+msgid "{days} days"
+msgstr "{days} días"
+
+msgid "Keep forever"
+msgstr "Sin límite"
+
+msgid "Settings saved"
+msgstr "Ajustes guardados"
+
+msgid "Could not update retention settings."
+msgstr "No se pudo actualizar la conservación."
+
+msgid "Protect members of these lists"
+msgstr "Proteger a los miembros de estas listas"
+
+msgid "Protect members of these segments"
+msgstr "Proteger a los miembros de estos segmentos"
+
+msgid "Count these events as activity"
+msgstr "Contar estos eventos como actividad"
+
+msgid "Workspace defaults"
+msgstr "Valores predeterminados de los espacios"
+
+msgid "Shorter periods can permanently delete data. Owners receive an email seven days before these changes take effect."
+msgstr "Reducir los plazos puede borrar datos para siempre. Los propietarios reciben un correo siete días antes del cambio."
+
+msgid "Scheduled for {0}"
+msgstr "Programado para el {0}"
+
+msgid "Cancel pending change"
+msgstr "Cancelar cambio pendiente"
+
+msgid "Limit in days"
+msgstr "Límite en días"
+
+msgid "Review retention"
+msgstr "Revisar conservación"
+
+msgid "Recent runs"
+msgstr "Últimas ejecuciones"
+
+msgid "Records affected today"
+msgstr "Registros afectados hoy"
+
+msgid "Save retention policy"
+msgstr "Guardar política"
+
+msgid "Deletion starts in seven days at the earliest."
+msgstr "El borrado comenzará dentro de al menos siete días."
+
+msgid "Scheduled for deletion due to inactivity within"
+msgstr "Eliminación por inactividad en un plazo de"

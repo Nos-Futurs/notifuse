@@ -117,6 +117,7 @@ const (
 
 // WebhookDeliveryWorker processes pending webhook deliveries
 type WebhookDeliveryWorker struct {
+	ManagedRetention bool
 	subscriptionRepo domain.WebhookSubscriptionRepository
 	deliveryRepo     domain.WebhookDeliveryRepository
 	workspaceRepo    domain.WorkspaceRepository
@@ -431,7 +432,9 @@ func (w *WebhookDeliveryWorker) processDeliveriesGuarded(ctx context.Context) {
 // processDeliveries processes pending deliveries across all workspaces
 func (w *WebhookDeliveryWorker) processDeliveries(ctx context.Context) {
 	// Run cleanup of old deliveries (method handles timing internally)
-	w.cleanupOldDeliveries(ctx)
+	if !w.ManagedRetention {
+		w.cleanupOldDeliveries(ctx)
+	}
 
 	// Get all workspaces
 	workspaces, err := w.workspaceRepo.List(ctx)

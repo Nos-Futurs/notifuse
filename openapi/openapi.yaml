@@ -23,6 +23,24 @@ paths:
     $ref: './paths/reports.json#/~1api~1blogPosts.counts'
   /api/blogPosts.list:
     $ref: './paths/reports.json#/~1api~1blogPosts.list'
+  /api/dataRetention.get:
+    $ref: './paths/retention.yaml#/~1api~1dataRetention.get'
+  /api/dataRetention.set:
+    $ref: './paths/retention.yaml#/~1api~1dataRetention.set'
+  /api/dataRetention.getDefaults:
+    $ref: './paths/retention.yaml#/~1api~1dataRetention.getDefaults'
+  /api/dataRetention.setDefaults:
+    $ref: './paths/retention.yaml#/~1api~1dataRetention.setDefaults'
+  /api/dataRetention.preview:
+    $ref: './paths/retention.yaml#/~1api~1dataRetention.preview'
+  /api/dataRetention.cancelPending:
+    $ref: './paths/retention.yaml#/~1api~1dataRetention.cancelPending'
+  /api/dataRetention.runs:
+    $ref: './paths/retention.yaml#/~1api~1dataRetention.runs'
+  /api/dataRetention.exportRuns:
+    $ref: './paths/retention.yaml#/~1api~1dataRetention.exportRuns'
+  /api/dataRetention.retryBackfill:
+    $ref: './paths/retention.yaml#/~1api~1dataRetention.retryBackfill'
   /api/messages.count:
     $ref: './paths/messages.yaml#/~1api~1messages.count'
   /api/messages.list:

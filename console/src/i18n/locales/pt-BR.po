@@ -15499,3 +15499,90 @@ msgstr "Clicou em um link"
 
 msgid "Link contains"
 msgstr "O link contém"
+
+msgid "Data retention"
+msgstr "Retenção de dados"
+
+msgid "Unable to load retention settings."
+msgstr "Não foi possível carregar as regras de retenção."
+
+msgid "Inactive contacts"
+msgstr "Contatos inativos"
+
+msgid "Message history"
+msgstr "Histórico de mensagens"
+
+msgid "Contact timeline"
+msgstr "Linha do tempo dos contatos"
+
+msgid "Custom events"
+msgstr "Eventos personalizados"
+
+msgid "Automation history"
+msgstr "Histórico de automações"
+
+msgid "Web analytics"
+msgstr "Análise da web"
+
+msgid "Provider events"
+msgstr "Eventos do provedor"
+
+msgid "Webhook deliveries"
+msgstr "Entregas de webhooks"
+
+msgid "Failed emails"
+msgstr "E-mails com falha"
+
+msgid "{days} days"
+msgstr "{days} dias"
+
+msgid "Keep forever"
+msgstr "Sem limite"
+
+msgid "Settings saved"
+msgstr "Configurações salvas"
+
+msgid "Could not update retention settings."
+msgstr "Falha ao atualizar a retenção."
+
+msgid "Protect members of these lists"
+msgstr "Proteger membros destas listas"
+
+msgid "Protect members of these segments"
+msgstr "Proteger membros destes segmentos"
+
+msgid "Count these events as activity"
+msgstr "Contar estes eventos como atividade"
+
+msgid "Workspace defaults"
+msgstr "Padrões dos espaços de trabalho"
+
+msgid "Shorter periods can permanently delete data. Owners receive an email seven days before these changes take effect."
+msgstr "Prazos menores podem excluir dados permanentemente. Os proprietários recebem um e-mail sete dias antes da mudança."
+
+msgid "Scheduled for {0}"
+msgstr "Agendado para {0}"
+
+msgid "Cancel pending change"
+msgstr "Cancelar alteração pendente"
+
+msgid "Limit in days"
+msgstr "Limite em dias"
+
+msgid "Review retention"
+msgstr "Revisar retenção"
+
+msgid "Recent runs"
+msgstr "Execuções recentes"
+
+msgid "Records affected today"
+msgstr "Registros afetados hoje"
+
+msgid "Save retention policy"
+msgstr "Salvar política"
+
+msgid "Deletion starts in seven days at the earliest."
+msgstr "A exclusão começa em pelo menos sete dias."
+
+msgid "Scheduled for deletion due to inactivity within"
+msgstr "Exclusão por inatividade dentro de"

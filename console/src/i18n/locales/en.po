@@ -15499,3 +15499,90 @@ msgstr "Clicked a link"
 
 msgid "Link contains"
 msgstr "Link contains"
+
+msgid "Data retention"
+msgstr "Data retention"
+
+msgid "Unable to load retention settings."
+msgstr "Unable to load retention settings."
+
+msgid "Inactive contacts"
+msgstr "Inactive contacts"
+
+msgid "Message history"
+msgstr "Message history"
+
+msgid "Contact timeline"
+msgstr "Contact timeline"
+
+msgid "Custom events"
+msgstr "Custom events"
+
+msgid "Automation history"
+msgstr "Automation history"
+
+msgid "Web analytics"
+msgstr "Web analytics"
+
+msgid "Provider events"
+msgstr "Provider events"
+
+msgid "Webhook deliveries"
+msgstr "Webhook deliveries"
+
+msgid "Failed emails"
+msgstr "Failed emails"
+
+msgid "{days} days"
+msgstr "{days} days"
+
+msgid "Keep forever"
+msgstr "Keep forever"
+
+msgid "Settings saved"
+msgstr "Settings saved"
+
+msgid "Could not update retention settings."
+msgstr "Could not update retention settings."
+
+msgid "Protect members of these lists"
+msgstr "Protect members of these lists"
+
+msgid "Protect members of these segments"
+msgstr "Protect members of these segments"
+
+msgid "Count these events as activity"
+msgstr "Count these events as activity"
+
+msgid "Workspace defaults"
+msgstr "Workspace defaults"
+
+msgid "Shorter periods can permanently delete data. Owners receive an email seven days before these changes take effect."
+msgstr "Shorter periods can permanently delete data. Owners receive an email seven days before these changes take effect."
+
+msgid "Scheduled for {0}"
+msgstr "Scheduled for {0}"
+
+msgid "Cancel pending change"
+msgstr "Cancel pending change"
+
+msgid "Limit in days"
+msgstr "Limit in days"
+
+msgid "Review retention"
+msgstr "Review retention"
+
+msgid "Recent runs"
+msgstr "Recent runs"
+
+msgid "Records affected today"
+msgstr "Records affected today"
+
+msgid "Save retention policy"
+msgstr "Save retention policy"
+
+msgid "Deletion starts in seven days at the earliest."
+msgstr "Deletion starts in seven days at the earliest."
+
+msgid "Scheduled for deletion due to inactivity within"
+msgstr "Scheduled for deletion due to inactivity within"

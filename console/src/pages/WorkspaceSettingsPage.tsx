@@ -6,6 +6,7 @@ import { workspaceService } from '../services/api/workspace'
 import { Workspace, WorkspaceMember } from '../services/api/types'
 import { WorkspaceMembers } from '../components/settings/WorkspaceMembers'
 import { CaptchaSettings } from '../components/settings/CaptchaSettings'
+import { RetentionSettings } from '../components/settings/RetentionSettings'
 import { GeneralSettings } from '../components/settings/GeneralSettings'
 import { SMTPBridgeSettings } from '../components/settings/SMTPBridgeSettings'
 import { Integrations } from '../components/settings/Integrations'
@@ -153,6 +154,8 @@ export function WorkspaceSettingsPage() {
         )
       case 'smtp-bridge':
         return <SMTPBridgeSettings />
+      case 'retention':
+        return isOwner && workspace ? <RetentionSettings key={workspace.id} workspaceId={workspace.id}/> : null
       case 'security':
         return isOwner && workspace ? <CaptchaSettings workspace={workspace} onSaved={handleWorkspaceUpdate} /> : null
       case 'general':

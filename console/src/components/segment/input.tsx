@@ -3,7 +3,7 @@ import { cloneDeep, forEach, get, set } from 'lodash'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPenToSquare, faTrashCan } from '@fortawesome/free-regular-svg-icons'
 import { faPlus } from '@fortawesome/free-solid-svg-icons'
-import { Button, Select, Tag, Alert, Popconfirm, Cascader, Space, Popover, Flex } from 'antd'
+import { InputNumber, Button, Select, Tag, Alert, Popconfirm, Cascader, Space, Popover, Flex } from 'antd'
 import {
   EditingNodeLeaf,
   FieldTypeRendererDictionary,
@@ -146,7 +146,7 @@ export const TreeNodeInput = (props: TreeNodeInputProps) => {
             {schema.icon && (
               <FontAwesomeIcon icon={schema.icon} style={{ width: 18, marginRight: 8 }} />
             )}
-            {schema.title}
+            {tableName === 'retention' ? t`Data retention` : schema.title}
           </span>
         )
       })
@@ -303,7 +303,9 @@ export const TreeNodeInput = (props: TreeNodeInputProps) => {
     } as TreeNodeLeaf
 
     // Initialize based on source type
-    if (leaf.source === 'contact_lists') {
+    if (leaf.source === 'retention') {
+      leaf.retention = {operator:'expires_within_days', days:30}
+    } else if (leaf.source === 'contact_lists') {
       // Contact lists use ContactListCondition
       leaf.contact_list = {
         operator: 'in',
@@ -386,7 +388,7 @@ export const TreeNodeInput = (props: TreeNodeInputProps) => {
       node as object
     ) as EditingNodeLeaf
 
-    setEditingNodeLeaf(editingNodeLeaf)
+    setEditingNodeLeaf(leaf.source === 'retention' ? undefined : editingNodeLeaf)
 
     // console.log('tree is', JSON.stringify(clonedTree, undefined, 2))
     props.onChange?.(clonedTree)
@@ -469,6 +471,21 @@ export const TreeNodeInput = (props: TreeNodeInputProps) => {
           </div>
         </div>
       )
+    }
+
+    if (node.leaf?.source === 'retention') {
+      const current = node.leaf
+      return <Flex align="center" gap="small" wrap="wrap" className="py-4 pl-4">
+        <Tag color="blue">{t`Data retention`}</Tag>
+        <span>{t`Scheduled for deletion due to inactivity within`}</span>
+        <InputNumber min={1} max={365} precision={0} aria-label={t`Days`}
+          value={current.retention?.days}
+          onChange={days => {
+            if (days) onUpdateNode({...node,leaf:{...current,retention:{operator:'expires_within_days',days}}},path,pathKey)
+          }}/>
+        <span>{t`Days`}</span>
+        {deleteButton(path, pathKey, false)}
+      </Flex>
     }
 
     if (isEditingCurrent && editingNodeLeaf) {

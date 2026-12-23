@@ -15499,3 +15499,90 @@ msgstr "Ha fet clic en un enllaç"
 
 msgid "Link contains"
 msgstr "L’enllaç conté"
+
+msgid "Data retention"
+msgstr "Conservació de dades"
+
+msgid "Unable to load retention settings."
+msgstr "No s’han pogut carregar les regles de conservació."
+
+msgid "Inactive contacts"
+msgstr "Contactes inactius"
+
+msgid "Message history"
+msgstr "Historial de missatges"
+
+msgid "Contact timeline"
+msgstr "Cronologia de contactes"
+
+msgid "Custom events"
+msgstr "Esdeveniments personalitzats"
+
+msgid "Automation history"
+msgstr "Historial d’automatitzacions"
+
+msgid "Web analytics"
+msgstr "Analítica web"
+
+msgid "Provider events"
+msgstr "Esdeveniments del proveïdor"
+
+msgid "Webhook deliveries"
+msgstr "Enviaments de webhooks"
+
+msgid "Failed emails"
+msgstr "Correus fallits"
+
+msgid "{days} days"
+msgstr "{days} dies"
+
+msgid "Keep forever"
+msgstr "Sense límit"
+
+msgid "Settings saved"
+msgstr "Configuració desada"
+
+msgid "Could not update retention settings."
+msgstr "No s’ha pogut actualitzar la conservació."
+
+msgid "Protect members of these lists"
+msgstr "Protegeix els membres d’aquestes llistes"
+
+msgid "Protect members of these segments"
+msgstr "Protegeix els membres d’aquests segments"
+
+msgid "Count these events as activity"
+msgstr "Compta aquests esdeveniments com a activitat"
+
+msgid "Workspace defaults"
+msgstr "Valors per defecte dels espais"
+
+msgid "Shorter periods can permanently delete data. Owners receive an email seven days before these changes take effect."
+msgstr "Reduir els terminis pot esborrar dades per sempre. Els propietaris reben un correu set dies abans del canvi."
+
+msgid "Scheduled for {0}"
+msgstr "Programat per al {0}"
+
+msgid "Cancel pending change"
+msgstr "Cancel·la el canvi pendent"
+
+msgid "Limit in days"
+msgstr "Límit en dies"
+
+msgid "Review retention"
+msgstr "Revisa la conservació"
+
+msgid "Recent runs"
+msgstr "Últimes execucions"
+
+msgid "Records affected today"
+msgstr "Registres afectats avui"
+
+msgid "Save retention policy"
+msgstr "Desa la política"
+
+msgid "Deletion starts in seven days at the earliest."
+msgstr "La supressió començarà d’aquí a set dies com a mínim."
+
+msgid "Scheduled for deletion due to inactivity within"
+msgstr "Supressió per inactivitat en un termini de"

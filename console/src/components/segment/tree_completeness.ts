@@ -127,6 +127,8 @@ const isLeafComplete = (leaf: TreeNodeLeaf | undefined): boolean => {
   if (!leaf) return false
 
   switch (leaf.source) {
+    case 'retention':
+      return !!leaf.retention && leaf.retention.operator === 'expires_within_days' && Number.isInteger(leaf.retention.days) && leaf.retention.days >= 1 && leaf.retention.days <= 365
     case 'contacts':
       return (leaf.contact?.filters?.length ?? 0) > 0 && areFiltersComplete(leaf.contact?.filters)
     case 'contact_lists':

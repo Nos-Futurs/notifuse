@@ -15499,3 +15499,90 @@ msgstr "Link angeklickt"
 
 msgid "Link contains"
 msgstr "Link enthält"
+
+msgid "Data retention"
+msgstr "Datenaufbewahrung"
+
+msgid "Unable to load retention settings."
+msgstr "Aufbewahrungseinstellungen konnten nicht geladen werden."
+
+msgid "Inactive contacts"
+msgstr "Inaktive Kontakte"
+
+msgid "Message history"
+msgstr "Nachrichtenverlauf"
+
+msgid "Contact timeline"
+msgstr "Kontaktverlauf"
+
+msgid "Custom events"
+msgstr "Benutzerdefinierte Ereignisse"
+
+msgid "Automation history"
+msgstr "Automatisierungsverlauf"
+
+msgid "Web analytics"
+msgstr "Webanalyse"
+
+msgid "Provider events"
+msgstr "Anbieterereignisse"
+
+msgid "Webhook deliveries"
+msgstr "Webhook-Zustellungen"
+
+msgid "Failed emails"
+msgstr "Fehlgeschlagene E-Mails"
+
+msgid "{days} days"
+msgstr "{days} Tage"
+
+msgid "Keep forever"
+msgstr "Unbegrenzt"
+
+msgid "Settings saved"
+msgstr "Einstellungen gespeichert"
+
+msgid "Could not update retention settings."
+msgstr "Aufbewahrung konnte nicht geändert werden."
+
+msgid "Protect members of these lists"
+msgstr "Mitglieder dieser Listen schützen"
+
+msgid "Protect members of these segments"
+msgstr "Mitglieder dieser Segmente schützen"
+
+msgid "Count these events as activity"
+msgstr "Diese Ereignisse als Aktivität zählen"
+
+msgid "Workspace defaults"
+msgstr "Standardwerte für Arbeitsbereiche"
+
+msgid "Shorter periods can permanently delete data. Owners receive an email seven days before these changes take effect."
+msgstr "Kürzere Fristen können Daten endgültig löschen. Die Eigentümer erhalten sieben Tage vorher eine E-Mail."
+
+msgid "Scheduled for {0}"
+msgstr "Geplant für {0}"
+
+msgid "Cancel pending change"
+msgstr "Ausstehende Änderung abbrechen"
+
+msgid "Limit in days"
+msgstr "Frist in Tagen"
+
+msgid "Review retention"
+msgstr "Aufbewahrung prüfen"
+
+msgid "Recent runs"
+msgstr "Letzte Durchläufe"
+
+msgid "Records affected today"
+msgstr "Heute betroffene Einträge"
+
+msgid "Save retention policy"
+msgstr "Richtlinie speichern"
+
+msgid "Deletion starts in seven days at the earliest."
+msgstr "Die Löschung beginnt frühestens in sieben Tagen."
+
+msgid "Scheduled for deletion due to inactivity within"
+msgstr "Löschung wegen Inaktivität innerhalb von"

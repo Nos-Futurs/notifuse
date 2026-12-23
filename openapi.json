@@ -359,6 +359,663 @@
         ]
       }
     },
+    "/api/dataRetention.get": {
+      "get": {
+        "operationId": "dataRetention_get",
+        "summary": "Read the workspace retention policy and recent runs",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Workspace owner access required. Periods that increase deletion wait seven days. Zero keeps records indefinitely.",
+        "responses": {
+          "200": {
+            "description": "Successful request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid policy or workspace"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/dataRetention.set": {
+      "post": {
+        "operationId": "dataRetention_set",
+        "summary": "Replace workspace retention rules",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Workspace owner access required. Periods that increase deletion wait seven days. Zero keeps records indefinitely.",
+        "responses": {
+          "200": {
+            "description": "Successful request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid policy or workspace"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workspace_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "policy": {
+                    "type": "object",
+                    "required": [
+                      "categories"
+                    ],
+                    "properties": {
+                      "categories": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "inactive_contacts": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 180 days."
+                          },
+                          "message_history": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 90 days."
+                          },
+                          "contact_timeline": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 90 days."
+                          },
+                          "custom_events": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 30 days."
+                          },
+                          "automation_history": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 90 days."
+                          },
+                          "web_analytics": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 30 days."
+                          },
+                          "inbound_webhook_events": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 30 days."
+                          },
+                          "webhook_deliveries": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 7 days."
+                          },
+                          "failed_emails": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 7 days."
+                          }
+                        }
+                      },
+                      "exempt_list_ids": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "exempt_segment_ids": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "engagement_event_names": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "workspace_id",
+                  "policy"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dataRetention.getDefaults": {
+      "get": {
+        "operationId": "dataRetention_getDefaults",
+        "summary": "Read instance retention defaults",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Root access required. Periods that increase deletion wait seven days. Zero keeps records indefinitely.",
+        "responses": {
+          "200": {
+            "description": "Successful request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid policy or workspace"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        }
+      }
+    },
+    "/api/dataRetention.setDefaults": {
+      "post": {
+        "operationId": "dataRetention_setDefaults",
+        "summary": "Set default retention periods for all workspaces",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Root access required. Periods that increase deletion wait seven days. Zero keeps records indefinitely.",
+        "responses": {
+          "200": {
+            "description": "Successful request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid policy or workspace"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "categories": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "inactive_contacts": {
+                        "type": "integer",
+                        "maximum": 3650,
+                        "minimum": 0,
+                        "description": "Zero or at least 180 days."
+                      },
+                      "message_history": {
+                        "type": "integer",
+                        "maximum": 3650,
+                        "minimum": 0,
+                        "description": "Zero or at least 90 days."
+                      },
+                      "contact_timeline": {
+                        "type": "integer",
+                        "maximum": 3650,
+                        "minimum": 0,
+                        "description": "Zero or at least 90 days."
+                      },
+                      "custom_events": {
+                        "type": "integer",
+                        "maximum": 3650,
+                        "minimum": 0,
+                        "description": "Zero or at least 30 days."
+                      },
+                      "automation_history": {
+                        "type": "integer",
+                        "maximum": 3650,
+                        "minimum": 0,
+                        "description": "Zero or at least 90 days."
+                      },
+                      "web_analytics": {
+                        "type": "integer",
+                        "maximum": 3650,
+                        "minimum": 0,
+                        "description": "Zero or at least 30 days."
+                      },
+                      "inbound_webhook_events": {
+                        "type": "integer",
+                        "maximum": 3650,
+                        "minimum": 0,
+                        "description": "Zero or at least 30 days."
+                      },
+                      "webhook_deliveries": {
+                        "type": "integer",
+                        "maximum": 3650,
+                        "minimum": 0,
+                        "description": "Zero or at least 7 days."
+                      },
+                      "failed_emails": {
+                        "type": "integer",
+                        "maximum": 3650,
+                        "minimum": 0,
+                        "description": "Zero or at least 7 days."
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "categories"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dataRetention.preview": {
+      "post": {
+        "operationId": "dataRetention_preview",
+        "summary": "Count records affected by proposed retention rules",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Workspace owner access required. Periods that increase deletion wait seven days. Zero keeps records indefinitely.",
+        "responses": {
+          "200": {
+            "description": "Successful request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid policy or workspace"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workspace_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "policy": {
+                    "type": "object",
+                    "required": [
+                      "categories"
+                    ],
+                    "properties": {
+                      "categories": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "inactive_contacts": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 180 days."
+                          },
+                          "message_history": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 90 days."
+                          },
+                          "contact_timeline": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 90 days."
+                          },
+                          "custom_events": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 30 days."
+                          },
+                          "automation_history": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 90 days."
+                          },
+                          "web_analytics": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 30 days."
+                          },
+                          "inbound_webhook_events": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 30 days."
+                          },
+                          "webhook_deliveries": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 7 days."
+                          },
+                          "failed_emails": {
+                            "type": "integer",
+                            "maximum": 3650,
+                            "minimum": 0,
+                            "description": "Zero or at least 7 days."
+                          }
+                        }
+                      },
+                      "exempt_list_ids": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "exempt_segment_ids": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "engagement_event_names": {
+                        "type": "array",
+                        "maxItems": 100,
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "workspace_id",
+                  "policy"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dataRetention.cancelPending": {
+      "post": {
+        "operationId": "dataRetention_cancelPending",
+        "summary": "Cancel the pending workspace policy",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Workspace owner access required. Periods that increase deletion wait seven days. Zero keeps records indefinitely.",
+        "responses": {
+          "200": {
+            "description": "Successful request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid policy or workspace"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workspace_id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "workspace_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dataRetention.runs": {
+      "get": {
+        "operationId": "dataRetention_runs",
+        "summary": "List cleanup runs",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Workspace owner access required. Periods that increase deletion wait seven days. Zero keeps records indefinitely.",
+        "responses": {
+          "200": {
+            "description": "Successful request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid policy or workspace"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "parameters": [
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/api/dataRetention.exportRuns": {
+      "post": {
+        "operationId": "dataRetention_exportRuns",
+        "summary": "Download cleanup counts as CSV",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Workspace owner access required. Periods that increase deletion wait seven days. Zero keeps records indefinitely.",
+        "responses": {
+          "200": {
+            "description": "CSV download",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid policy or workspace"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workspace_id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "workspace_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dataRetention.retryBackfill": {
+      "post": {
+        "operationId": "dataRetention_retryBackfill",
+        "summary": "Check availability of live activity history",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "description": "Workspace owner access required. Periods that increase deletion wait seven days. Zero keeps records indefinitely.",
+        "responses": {
+          "200": {
+            "description": "Successful request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid policy or workspace"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "workspace_id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": [
+                  "workspace_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/messages.count": {
       "get": {
         "summary": "Count messages matching the selected filters",

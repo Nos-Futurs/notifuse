@@ -15499,3 +15499,90 @@ msgstr "リンクをクリック"
 
 msgid "Link contains"
 msgstr "リンクに含む文字列"
+
+msgid "Data retention"
+msgstr "データ保持"
+
+msgid "Unable to load retention settings."
+msgstr "保持設定を読み込めません。"
+
+msgid "Inactive contacts"
+msgstr "非アクティブなコンタクト"
+
+msgid "Message history"
+msgstr "メッセージ履歴"
+
+msgid "Contact timeline"
+msgstr "コンタクトのタイムライン"
+
+msgid "Custom events"
+msgstr "カスタムイベント"
+
+msgid "Automation history"
+msgstr "オートメーション履歴"
+
+msgid "Web analytics"
+msgstr "Webアナリティクス"
+
+msgid "Provider events"
+msgstr "プロバイダーイベント"
+
+msgid "Webhook deliveries"
+msgstr "Webhook配信"
+
+msgid "Failed emails"
+msgstr "送信に失敗したメール"
+
+msgid "{days} days"
+msgstr "{days}日間"
+
+msgid "Keep forever"
+msgstr "無期限"
+
+msgid "Settings saved"
+msgstr "設定を保存しました"
+
+msgid "Could not update retention settings."
+msgstr "保持設定を更新できません。"
+
+msgid "Protect members of these lists"
+msgstr "次のリストのメンバーを保護"
+
+msgid "Protect members of these segments"
+msgstr "次のセグメントのメンバーを保護"
+
+msgid "Count these events as activity"
+msgstr "次のイベントをアクティビティとして扱う"
+
+msgid "Workspace defaults"
+msgstr "ワークスペースの既定値"
+
+msgid "Shorter periods can permanently delete data. Owners receive an email seven days before these changes take effect."
+msgstr "期間を短縮するとデータが完全に削除される場合があります。変更の7日前に所有者へメールで通知します。"
+
+msgid "Scheduled for {0}"
+msgstr "{0}に予定"
+
+msgid "Cancel pending change"
+msgstr "保留中の変更をキャンセル"
+
+msgid "Limit in days"
+msgstr "日数を指定"
+
+msgid "Review retention"
+msgstr "保持設定を確認"
+
+msgid "Recent runs"
+msgstr "最近の実行"
+
+msgid "Records affected today"
+msgstr "本日対象のレコード"
+
+msgid "Save retention policy"
+msgstr "保持ポリシーを保存"
+
+msgid "Deletion starts in seven days at the earliest."
+msgstr "削除開始は最短で7日後です。"
+
+msgid "Scheduled for deletion due to inactivity within"
+msgstr "非アクティブのため削除されるまでの日数"

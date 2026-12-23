@@ -29,6 +29,7 @@ import type { SystemSettingsData } from '../../types/settings'
 
 const { Text, Title } = Typography
 
+import {RetentionDefaults} from './RetentionSettings'
 import {AccountSecurity} from '../AccountSecurity'
 export function SystemSettingsDrawer() {
   const { t } = useLingui()
@@ -242,6 +243,7 @@ export function SystemSettingsDrawer() {
         }
       >
         <AccountSecurity admin/>
+        <RetentionDefaults/>
         {loading ? (
           <div style={{ textAlign: 'center', padding: '60px 0' }}>
             <Spin size="large" />

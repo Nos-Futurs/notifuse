@@ -15499,3 +15499,90 @@ msgstr "A cliqué sur un lien"
 
 msgid "Link contains"
 msgstr "Le lien contient"
+
+msgid "Data retention"
+msgstr "Conservation des données"
+
+msgid "Unable to load retention settings."
+msgstr "Impossible de charger les règles de conservation."
+
+msgid "Inactive contacts"
+msgstr "Contacts inactifs"
+
+msgid "Message history"
+msgstr "Historique des messages"
+
+msgid "Contact timeline"
+msgstr "Chronologie des contacts"
+
+msgid "Custom events"
+msgstr "Événements personnalisés"
+
+msgid "Automation history"
+msgstr "Historique des automatisations"
+
+msgid "Web analytics"
+msgstr "Statistiques web"
+
+msgid "Provider events"
+msgstr "Événements du fournisseur"
+
+msgid "Webhook deliveries"
+msgstr "Envois de webhooks"
+
+msgid "Failed emails"
+msgstr "E-mails en échec"
+
+msgid "{days} days"
+msgstr "{days} jours"
+
+msgid "Keep forever"
+msgstr "Sans limite"
+
+msgid "Settings saved"
+msgstr "Paramètres enregistrés"
+
+msgid "Could not update retention settings."
+msgstr "Impossible de modifier la conservation."
+
+msgid "Protect members of these lists"
+msgstr "Protéger les membres de ces listes"
+
+msgid "Protect members of these segments"
+msgstr "Protéger les membres de ces segments"
+
+msgid "Count these events as activity"
+msgstr "Considérer ces événements comme une activité"
+
+msgid "Workspace defaults"
+msgstr "Valeurs par défaut des espaces"
+
+msgid "Shorter periods can permanently delete data. Owners receive an email seven days before these changes take effect."
+msgstr "Réduire la durée peut effacer définitivement des données. Les propriétaires reçoivent un e-mail sept jours avant la prise d’effet."
+
+msgid "Scheduled for {0}"
+msgstr "Prévu le {0}"
+
+msgid "Cancel pending change"
+msgstr "Annuler la modification prévue"
+
+msgid "Limit in days"
+msgstr "Durée en jours"
+
+msgid "Review retention"
+msgstr "Vérifier la conservation"
+
+msgid "Recent runs"
+msgstr "Dernières exécutions"
+
+msgid "Records affected today"
+msgstr "Données concernées aujourd’hui"
+
+msgid "Save retention policy"
+msgstr "Enregistrer la règle"
+
+msgid "Deletion starts in seven days at the earliest."
+msgstr "La suppression débutera au plus tôt dans sept jours."
+
+msgid "Scheduled for deletion due to inactivity within"
+msgstr "Suppression prévue pour inactivité sous"

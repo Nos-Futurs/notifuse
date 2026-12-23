@@ -227,6 +227,11 @@ func (qb *QueryBuilder) parseLeaf(leaf *domain.TreeNodeLeaf, argIndex int) (stri
 	}
 
 	switch leaf.Source {
+	case "retention":
+		if err := leaf.Validate(); err != nil {
+			return "", nil, argIndex, err
+		}
+		return fmt.Sprintf("retention_due(%s, $%d)", contactsEmailRef, argIndex), []interface{}{leaf.Retention.Days}, argIndex + 1, nil
 	case "contacts":
 		if leaf.Contact == nil {
 			return "", nil, argIndex, fmt.Errorf("leaf with source 'contacts' must have 'contact' field")
@@ -1137,6 +1142,11 @@ func (qb *QueryBuilder) parseLeafWithEmailRef(leaf *domain.TreeNodeLeaf, argInde
 	}
 
 	switch leaf.Source {
+	case "retention":
+		if err := leaf.Validate(); err != nil {
+			return "", nil, argIndex, err
+		}
+		return fmt.Sprintf("retention_due(%s, $%d)", emailRef, argIndex), []interface{}{leaf.Retention.Days}, argIndex + 1, nil
 	case "contacts":
 		if leaf.Contact == nil {
 			return "", nil, argIndex, fmt.Errorf("leaf with source 'contacts' must have 'contact' field")

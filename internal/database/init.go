@@ -9,6 +9,7 @@ import (
 
 	"github.com/Notifuse/notifuse/internal/database/schema"
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/retention"
 )
 
 // InitializeDatabase creates all necessary database tables if they don't exist.
@@ -80,6 +81,8 @@ func InitializeDatabase(db *sql.DB, rootEmails []string) error {
 func InitializeWorkspaceDatabase(db *sql.DB) error {
 	return initializeSchema(db)
 }
+func PrepareWorkspaceCopy(tx *sql.Tx) error { return initializeSchema(tx) }
+
 func initializeSchema(db interface {
 	Exec(string, ...any) (sql.Result, error)
 }) error {
@@ -574,6 +577,7 @@ func initializeSchema(db interface {
 
 	// Create trigger functions and triggers for contact timeline
 	triggerQueries := []string{
+		retention.Schema,
 		// Contact changes trigger function
 		`CREATE OR REPLACE FUNCTION track_contact_changes()
 		RETURNS TRIGGER AS $$

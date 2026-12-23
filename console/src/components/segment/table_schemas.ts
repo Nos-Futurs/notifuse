@@ -681,5 +681,6 @@ export const TableSchemas: { [key: string]: TableSchema } = {
   contacts: ContactsTableSchema,
   contact_lists: ContactListsTableSchema,
   contact_timeline: ContactTimelineTableSchema,
+  retention: {name: "retention", title: "Data retention", fields: {}},
   custom_events_goals: CustomEventsGoalsTableSchema
 }

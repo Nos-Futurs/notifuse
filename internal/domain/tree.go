@@ -20,7 +20,12 @@ type TreeNodeBranch struct {
 }
 
 // TreeNodeLeaf represents an actual condition on a data source
+type RetentionCondition struct {
+	Operator string `json:"operator"`
+	Days     int    `json:"days"`
+}
 type TreeNodeLeaf struct {
+	Retention        *RetentionCondition        `json:"retention,omitempty"`
 	Source           string                     `json:"source"` // "contacts", "contact_lists", "contact_timeline", "custom_events_goals"
 	Contact          *ContactCondition          `json:"contact,omitempty"`
 	ContactList      *ContactListCondition      `json:"contact_list,omitempty"`
@@ -142,6 +147,11 @@ func (l *TreeNodeLeaf) Validate() error {
 	}
 
 	switch l.Source {
+	case "retention":
+		if l.Retention == nil || l.Retention.Operator != "expires_within_days" || l.Retention.Days < 1 || l.Retention.Days > 365 {
+			return fmt.Errorf("use expires_within_days with a window of 1 to 365 days")
+		}
+		return nil
 	case "contacts":
 		if l.Contact == nil {
 			return fmt.Errorf("leaf with source 'contacts' must have 'contact' field")

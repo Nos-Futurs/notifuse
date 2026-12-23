@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/Notifuse/notifuse/internal/audit"
+	"github.com/Notifuse/notifuse/internal/retention"
 	"net/http"
 	"os"
 	"sync"
@@ -1121,6 +1122,7 @@ func (a *App) InitServices() error {
 		outboundHooks,
 	)
 
+	a.webhookDeliveryWorker.ManagedRetention = true
 	// Initialize email queue worker for processing marketing emails (broadcasts & automations)
 	// Worker creates message_history entries via UPSERT after each send attempt
 	a.emailQueueWorker = queue.NewEmailQueueWorker(
@@ -1413,6 +1415,7 @@ func (a *App) InitHandlers() error {
 	httpHandler.ReportHandler{Auth: a.authService, Workspaces: a.workspaceRepo, Contacts: a.contactRepo, Secret: getJWTSecret}.RegisterRoutes(a.mux)
 	httpHandler.StorageHandler{Auth: a.authService, Workspaces: a.workspaceRepo, Secret: getJWTSecret, Demo: a.config.IsDemo()}.RegisterRoutes(a.mux)
 	httpHandler.SigningHandler{Keys: signing.Manager{Workspaces: a.workspaceRepo}, Auth: a.authService, Secret: getJWTSecret, Demo: a.config.IsDemo()}.RegisterRoutes(a.mux)
+	httpHandler.RetentionHandler{Manager: a.retentionManager(), Auth: a.authService, Config: a.config, Secret: getJWTSecret}.RegisterRoutes(a.mux)
 	httpHandler.AuditHandler{DB: a.db, Auth: a.authService, Secret: getJWTSecret}.RegisterRoutes(a.mux)
 	factors := &httpHandler.FactorHandler{Service: factor.Service{DB: a.db, Key: a.config.Security.SecretKey}, Config: a.config, Repo: a.userRepo, Auth: a.authService, Secret: getJWTSecret}
 	factors.Register(a.mux, userHandler, workspaceHandler)
@@ -1453,12 +1456,27 @@ func (a *App) InitHandlers() error {
 	return nil
 }
 
+func (a *App) retentionManager() retention.Manager {
+	return retention.Manager{DB: a.db, Workspaces: a.workspaceRepo, Notify: func(email, workspace string, at time.Time) error {
+		sender, ok := a.GetMailer().(interface {
+			SendRetentionNotice(string, string, time.Time) error
+		})
+		if !ok {
+			return retention.ErrNotice
+		}
+		return sender.SendRetentionNotice(email, workspace, at)
+	}}
+}
+
 // Start starts the HTTP server
 func (a *App) Start() error {
 	// Create server with wrapped handler for CORS and tracing
 	var handler http.Handler = audit.Record(a.db, a.mux)
 	if a.db != nil {
 		go audit.Expire(a.GetShutdownContext(), a.db)
+		if a.workspaceRepo != nil && !a.config.IsDemo() {
+			go a.retentionManager().Start(a.GetShutdownContext(), func(err error) { a.logger.Error(fmt.Sprintf("Data retention failed: %v", err)) })
+		}
 	}
 
 	// Apply graceful shutdown middleware first (outermost)

@@ -17,7 +17,7 @@ export type SegmentStatus = 'active' | 'deleted' | 'building'
 // Tree structure types
 export type TreeNodeKind = 'branch' | 'leaf'
 export type BooleanOperator = 'and' | 'or'
-export type SourceType = 'contacts' | 'contact_lists' | 'contact_timeline' | 'custom_events_goals'
+export type SourceType = 'contacts' | 'contact_lists' | 'contact_timeline' | 'custom_events_goals' | 'retention'
 
 // Dimension filter types
 export type FieldType = 'string' | 'number' | 'time' | 'json'
@@ -124,6 +124,7 @@ export interface CustomEventsGoalCondition {
 }
 
 export interface TreeNodeLeaf {
+  retention?: {operator: 'expires_within_days'; days: number}
   source: SourceType
   contact?: ContactCondition
   contact_list?: ContactListCondition
