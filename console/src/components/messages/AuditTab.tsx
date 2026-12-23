@@ -45,6 +45,8 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
     if (entry.status_code >= 400) return t`Failed to run ${operation}`
     const member = entry.subject
     if (entry.action === 'workspaces.inviteMember' && member) return t`Invited ${member}`
+    if (entry.action === 'blogThemes.create' && member)
+      return `${t`Created ${resource}`} · ${member}`
     switch (verb) {
       case 'get':
       case 'list':

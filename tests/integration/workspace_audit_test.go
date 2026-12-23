@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/Notifuse/notifuse/config"
@@ -58,6 +59,15 @@ func TestWorkspaceAudit(t *testing.T) {
 	require.NotEmpty(t, page.Logs)
 	require.Equal(t, id, page.Logs[0].Request)
 	mux := http.NewServeMux()
+	mux.HandleFunc("/api/blogThemes.create", func(w http.ResponseWriter, r *http.Request) {
+		audit.Bind(r.Context(), u.ID, "user", "Owner", ws.ID)
+		audit.ThemeCreated(r.Context(), 42)
+		w.WriteHeader(http.StatusCreated)
+	})
+	audit.Record(db, mux).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/api/blogThemes.create", strings.NewReader(strings.Repeat("x", 2<<20))))
+	var version string
+	require.NoError(t, db.QueryRow("SELECT subject FROM audit_logs WHERE workspace_id=$1 AND action='blogThemes.create'", ws.ID).Scan(&version))
+	require.Equal(t, "v42", version)
 	mux.HandleFunc("/api/workspaces.inviteMember", func(w http.ResponseWriter, r *http.Request) {
 		audit.Bind(r.Context(), u.ID, "user", "Owner", ws.ID)
 		audit.Invited(r.Context(), "member@example.org")

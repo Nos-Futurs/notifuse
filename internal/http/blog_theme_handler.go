@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 	"encoding/json"
+	"github.com/Notifuse/notifuse/internal/audit"
 	"net/http"
 	"strconv"
 
@@ -78,6 +79,9 @@ func (h *BlogThemeHandler) HandleCreate(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	if theme != nil {
+		audit.ThemeCreated(ctx, theme.Version)
+	}
 	writeJSON(w, http.StatusCreated, map[string]interface{}{
 		"theme": theme,
 	})

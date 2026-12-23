@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -22,6 +23,7 @@ type scope struct {
 	ambiguous    bool
 	resubscribed bool
 	member       string
+	themeVersion int
 }
 
 // Bind is called only after the service has verified workspace membership.
@@ -57,6 +59,15 @@ func Invited(ctx context.Context, email string) {
 	}
 }
 
+// ThemeCreated takes the persisted version directly, regardless of upload size.
+func ThemeCreated(ctx context.Context, version int) {
+	if s, _ := ctx.Value(key{}).(*scope); s != nil {
+		s.Lock()
+		s.themeVersion = version
+		s.Unlock()
+	}
+}
+
 func Record(db *sql.DB, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if db == nil || !strings.HasPrefix(r.URL.Path, "/api/") || r.Method == http.MethodOptions {
@@ -67,7 +78,7 @@ func Record(db *sql.DB, next http.Handler) http.Handler {
 		request := r.WithContext(context.WithValue(r.Context(), key{}, s))
 		metrics := httpsnoop.CaptureMetrics(next, w, request)
 		s.Lock()
-		subject := s.member
+		subject, version := s.member, s.themeVersion
 		id, ambiguous, restored := s.id, s.ambiguous, s.resubscribed
 		s.Unlock()
 		if ambiguous || id.workspace == "" || request.Pattern == "" {
@@ -76,6 +87,9 @@ func Record(db *sql.DB, next http.Handler) http.Handler {
 		action := strings.TrimPrefix(request.Pattern, "/api/")
 		if metrics.Code >= 400 || action != "workspaces.inviteMember" {
 			subject = ""
+		}
+		if metrics.Code == http.StatusCreated && action == "blogThemes.create" && version > 0 {
+			subject = "v" + strconv.Itoa(version)
 		}
 		if restored {
 			action = strings.SplitN(action, ".", 2)[0] + ".resubscribe"
