@@ -16036,3 +16036,15 @@ msgstr "Champs disponibles"
 
 msgid "Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse."
 msgstr "Serveur de connexion inaccessible. Si le site a changé d’adresse, définissez API_ENDPOINT sur la nouvelle adresse et redémarrez Notifuse."
+
+msgid "Security update"
+msgstr "Mise à jour de sécurité"
+
+msgid "Update available"
+msgstr "Mise à jour disponible"
+
+msgid "Before upgrading"
+msgstr "Avant la mise à jour"
+
+msgid "Show release notices from this server"
+msgstr "Afficher les avis de mise à jour de ce serveur"

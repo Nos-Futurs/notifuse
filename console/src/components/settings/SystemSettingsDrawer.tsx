@@ -730,6 +730,7 @@ export function SystemSettingsDrawer() {
               <Col span={12}>
                 <Form.Item
                   label={t`Check for Updates`}
+                  tooltip={t`Show release notices from this server`}
                   name="check_for_updates"
                   valuePropName="checked"
                 >

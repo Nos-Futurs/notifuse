@@ -7,6 +7,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { MainLayout, MainLayoutSidebar } from '../layouts/MainLayout'
 import { isRootUser } from '../services/api/auth'
 import { useLingui } from '@lingui/react/macro'
+import { ReleaseNotices } from '../components/ReleaseNotices'
 import { AccountSecurity } from '../components/AccountSecurity'
 import { SystemSettingsDrawer } from '../components/settings/SystemSettingsDrawer'
 
@@ -79,6 +80,7 @@ export function DashboardPage() {
         }
       >
         <AccountSecurity />
+        {user?.id && <ReleaseNotices key={user.id} user={user.id} />}
         {pending.map((item) => (
           <Card size="small" key={item.id} style={{ marginBottom: 12 }}>
             <div

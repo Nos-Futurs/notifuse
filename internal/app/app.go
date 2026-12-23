@@ -1417,6 +1417,7 @@ func (a *App) InitHandlers() error {
 	userHandler.RegisterRoutes(a.mux)
 	oidcHandler.RegisterRoutes(a.mux)
 	workspaceHandler.RegisterRoutes(a.mux)
+	httpHandler.ReleaseNotices{DB: a.db, Auth: a.authService, Config: a.config}.Register(a.mux, getJWTSecret)
 	httpHandler.PendingInvitations{DB: a.db, Users: a.userService, Demo: a.config.IsDemo(), Limit: a.config.MaxUsers}.Register(a.mux, getJWTSecret)
 	rootHandler.RegisterRoutes(a.mux)
 	contactHandler.RegisterRoutes(a.mux)

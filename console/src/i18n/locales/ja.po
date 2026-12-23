@@ -16036,3 +16036,15 @@ msgstr "空き項目"
 
 msgid "Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse."
 msgstr "サインインサーバーに接続できません。サイトを移転した場合はAPI_ENDPOINTを新しいアドレスに設定し、Notifuseを再起動してください。"
+
+msgid "Security update"
+msgstr "セキュリティ更新"
+
+msgid "Update available"
+msgstr "更新があります"
+
+msgid "Before upgrading"
+msgstr "更新前の注意事項"
+
+msgid "Show release notices from this server"
+msgstr "このサーバーの更新情報を表示"

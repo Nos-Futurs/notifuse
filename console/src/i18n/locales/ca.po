@@ -16036,3 +16036,15 @@ msgstr "Camps disponibles"
 
 msgid "Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse."
 msgstr "No es pot contactar amb el servidor d’inici de sessió. Si el lloc ha canviat d’adreça, actualitzeu API_ENDPOINT i reinicieu Notifuse."
+
+msgid "Security update"
+msgstr "Actualització de seguretat"
+
+msgid "Update available"
+msgstr "Actualització disponible"
+
+msgid "Before upgrading"
+msgstr "Abans d’actualitzar"
+
+msgid "Show release notices from this server"
+msgstr "Mostra els avisos d’actualització d’aquest servidor"

@@ -32,6 +32,12 @@ Each email integration has its own sending rate and concurrency limit. Set `EMAI
 
 This fork sends no installation or usage telemetry to Notifuse. Legacy telemetry settings have no effect. Workspace reporting and delivery statistics remain available locally. The optional newsletter subscription in setup shares only the address you submit with the newsletter service.
 
+### Update notices
+
+Workspace owners and root users see release notices on the workspace selection page. Set `CHECK_FOR_UPDATES=false` to disable them. The server reads `data/releases.json` or the file named by `NOTIFUSE_RELEASE_FILE`. The console checks at page load and hourly. No requests go to an external update service.
+
+The file is a JSON array with one object per fork release. Use `version` (semantic version), `summary` (plain text), `before` (optional upgrade instructions) and `security` (boolean). Only newer versions appear. Security notices cannot be dismissed.
+
 ## Account security
 
 Choose **Account security** in the account menu to pair an authenticator app. Store the ten single-use recovery codes somewhere safe. Enabling or disabling the authenticator signs out other sessions.

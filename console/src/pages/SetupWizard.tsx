@@ -635,7 +635,7 @@ export default function SetupWizard() {
                                   name="check_for_updates"
                                   valuePropName="checked"
                                   label={t`Check for Updates`}
-                                  tooltip={t`Periodically check for new Notifuse versions and security updates. A popup will list new versions available.`}
+                                  tooltip={t`Show release notices from this server`}
                                 >
                                   <Switch />
                                 </Form.Item>

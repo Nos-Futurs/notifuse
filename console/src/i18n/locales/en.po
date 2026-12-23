@@ -16036,3 +16036,15 @@ msgstr "Available slots"
 
 msgid "Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse."
 msgstr "Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse."
+
+msgid "Security update"
+msgstr "Security update"
+
+msgid "Update available"
+msgstr "Update available"
+
+msgid "Before upgrading"
+msgstr "Before upgrading"
+
+msgid "Show release notices from this server"
+msgstr "Show release notices from this server"

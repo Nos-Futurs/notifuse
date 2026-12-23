@@ -16036,3 +16036,15 @@ msgstr "Freie Felder"
 
 msgid "Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse."
 msgstr "Anmeldeserver nicht erreichbar. Falls die Website umgezogen ist, setzen Sie API_ENDPOINT auf die neue Adresse und starten Sie Notifuse neu."
+
+msgid "Security update"
+msgstr "Sicherheitsupdate"
+
+msgid "Update available"
+msgstr "Update verfügbar"
+
+msgid "Before upgrading"
+msgstr "Vor dem Update"
+
+msgid "Show release notices from this server"
+msgstr "Update-Hinweise dieses Servers anzeigen"
