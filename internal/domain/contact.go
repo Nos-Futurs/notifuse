@@ -621,9 +621,10 @@ const (
 )
 
 type UpsertContactOperation struct {
-	Email  string `json:"email"`
-	Action string `json:"action"` // create or update or error
-	Error  string `json:"error,omitempty"`
+	InputIndex *int   `json:"input_index,omitempty"`
+	Email      string `json:"email"`
+	Action     string `json:"action"` // create or update or error
+	Error      string `json:"error,omitempty"`
 
 	// Contact is the stored row read back after the write. An upsert merges field
 	// by field, so what the caller sent is not what the database now holds: the

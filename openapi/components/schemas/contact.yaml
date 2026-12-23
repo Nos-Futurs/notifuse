@@ -801,6 +801,10 @@ BatchImportContactsResponse:
 UpsertContactOperation:
   type: object
   properties:
+    input_index:
+      type: integer
+      minimum: 0
+      description: Zero-based position in the submitted contacts array when reporting an import error.
     email:
       type: string
       format: email

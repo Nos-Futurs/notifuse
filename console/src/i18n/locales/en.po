@@ -15754,3 +15754,6 @@ msgstr "This test can change the recipient’s subscription."
 
 msgid "Removed from"
 msgstr "Removed from"
+
+msgid "Email required"
+msgstr "Email required"

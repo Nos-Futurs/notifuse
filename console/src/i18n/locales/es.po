@@ -15754,3 +15754,6 @@ msgstr "Esta prueba puede cambiar la suscripción del destinatario."
 
 msgid "Removed from"
 msgstr "Eliminado de"
+
+msgid "Email required"
+msgstr "Correo obligatorio"

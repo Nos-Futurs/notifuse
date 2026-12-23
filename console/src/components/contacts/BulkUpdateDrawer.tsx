@@ -15,13 +15,13 @@ import {
   List as AntList,
   App,
   Radio,
-  Form
+  Form,
 } from 'antd'
 import {
   UploadOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined,
-  CloseCircleOutlined
+  CloseCircleOutlined,
 } from '@ant-design/icons'
 import { useLingui } from '@lingui/react/macro'
 import type { UploadProps, UploadFile, ButtonProps } from 'antd'
@@ -35,14 +35,14 @@ const { Text } = Typography
 const { Dragger } = Upload
 
 // Progress save interval
-const PROGRESS_SAVE_INTERVAL = 5000 // 5 seconds
+
 const DELAY_BETWEEN_REQUESTS = 100 // 100ms delay between API calls
 
 // Function to generate a unique storage key for each workspace+file combination
 const getProgressStorageKey = (
   workspaceId: string,
   fileName: string,
-  operation: string
+  operation: string,
 ): string => {
   return `bulk_update_progress_${workspaceId}_${fileName}_${operation}`
 }
@@ -87,7 +87,12 @@ interface SavedProgress {
   timestamp: number
 }
 
-export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteLists=false }: BulkUpdateDrawerProps) {
+export function BulkUpdateDrawer({
+  workspaceId,
+  lists,
+  buttonProps,
+  canWriteLists = false,
+}: BulkUpdateDrawerProps) {
   const { t } = useLingui()
   const [open, setOpen] = useState(false)
   const [csvData, setCsvData] = useState<CSVData | null>(null)
@@ -100,25 +105,15 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
     successful: 0,
     failed: 0,
     results: [],
-    isRunning: false
+    isRunning: false,
   })
   const [paused, setPaused] = useState(false)
   const [processingCancelled, setProcessingCancelled] = useState(false)
   const [uploadComplete, setUploadComplete] = useState(false)
 
-  const progressSaveInterval = useRef<number | null>(null)
+  const active = useRef<AbortController | null>(null)
   const queryClient = useQueryClient()
-  const processingRef = useRef<{
-    abort: () => void
-    resume: () => void
-    isPaused: boolean
-    isCancelled: boolean
-  }>({
-    abort: () => {},
-    resume: () => {},
-    isPaused: false,
-    isCancelled: false
-  })
+  const processingRef = useRef({ isPaused: false })
 
   const { message: messageApi } = App.useApp()
 
@@ -126,7 +121,7 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
   const parseCSV = (csvText: string, fileName: string): CSVData | null => {
     const parseResult = Papa.parse<string[]>(csvText, {
       header: false,
-      skipEmptyLines: true
+      skipEmptyLines: true,
     })
 
     if (!parseResult.data || parseResult.data.length < 2) {
@@ -142,12 +137,12 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
       (header) =>
         header.toLowerCase().includes('email') ||
         header.toLowerCase().includes('e-mail') ||
-        header.toLowerCase().includes('mail')
+        header.toLowerCase().includes('mail'),
     )
 
     if (emailColumnIndex === -1) {
       messageApi.error(
-        t`No email column found. Please ensure your CSV has a column with "email" in the name`
+        t`No email column found. Please ensure your CSV has a column with "email" in the name`,
       )
       return null
     }
@@ -171,12 +166,12 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
       rows,
       emailColumnIndex,
       emails: uniqueEmails,
-      fileName
+      fileName,
     }
   }
 
   // Save progress to localStorage
-  const saveProgress = () => {
+  const saveProgress = (results: BulkOperationResult[], total: number) => {
     if (!csvData || !operation) return
 
     try {
@@ -184,15 +179,15 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
         fileName: csvData.fileName,
         operation,
         listId: selectedListId,
-        currentIndex: progress.processed,
-        totalEmails: progress.total,
-        results: progress.results,
-        timestamp: Date.now()
+        currentIndex: results.length,
+        totalEmails: total,
+        results,
+        timestamp: Date.now(),
       }
 
       localStorage.setItem(
         getProgressStorageKey(workspaceId, csvData.fileName, operation),
-        JSON.stringify(progressData)
+        JSON.stringify(progressData),
       )
     } catch (error) {
       console.error('Error saving progress:', error)
@@ -211,7 +206,15 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
         const operationMatches = savedProgress.operation === op
         const listMatches = op === 'delete' || savedProgress.listId === listId
 
-        if (savedProgress.fileName === fileName && isRecent && operationMatches && listMatches) {
+        if (
+          savedProgress.fileName === fileName &&
+          isRecent &&
+          operationMatches &&
+          listMatches &&
+          savedProgress.totalEmails === csvData?.emails.length &&
+          savedProgress.results.length === savedProgress.currentIndex &&
+          savedProgress.results.every((r, i) => r.email === csvData.emails[i])
+        ) {
           return savedProgress
         }
       }
@@ -260,60 +263,64 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
       successful: 0,
       failed: 0,
       results: [],
-      isRunning: false
+      isRunning: false,
     })
   }
 
   // Process emails with API calls
-  const processEmails = async (emails: string[], op: string, listId?: string) => {
+  const processEmails = async (
+    emails: string[],
+    op: string,
+    listId?: string,
+    previous: BulkOperationResult[] = [],
+  ) => {
+    active.current?.abort()
+    const run = new AbortController()
+    active.current = run
+    const results = [...previous]
+    const initial = results.filter((r) => r.success && !r.error).length
     setProgress({
       total: emails.length,
-      processed: 0,
-      successful: 0,
-      failed: 0,
-      results: [],
-      isRunning: true
+      processed: results.length,
+      successful: initial,
+      failed: results.filter((r) => !r.success).length,
+      results: [...results],
+      isRunning: true,
     })
     setProcessingCancelled(false)
     setPaused(false)
-    processingRef.current.isCancelled = false
-
-    // Start progress save interval
-    startProgressSaveInterval()
-
-    const results: BulkOperationResult[] = []
-
-    for (let i = 0; i < emails.length; i++) {
+    processingRef.current.isPaused = false
+    for (let i = results.length; i < emails.length; i++) {
       const email = emails[i]
       const result: BulkOperationResult = { email, success: false }
 
       // Check if processing is cancelled using ref (persists across re-renders)
-      if (processingRef.current.isCancelled) {
-        break
+      if (run.signal.aborted) {
+        return
       }
 
       // Check if paused - do this BEFORE making the API call
-      while (processingRef.current.isPaused && !processingRef.current.isCancelled) {
+      while (processingRef.current.isPaused && !run.signal.aborted) {
         await new Promise((resolve) => setTimeout(resolve, 100))
       }
 
       // Check again after potential pause to see if cancelled during pause
-      if (processingRef.current.isCancelled) {
-        break
+      if (run.signal.aborted) {
+        return
       }
 
       try {
         if (op === 'delete') {
           await contactsApi.delete({
             workspace_id: workspaceId,
-            email: email
+            email: email,
           })
         } else if (op === 'unsubscribe' && listId) {
           await contactListApi.updateStatus({
             workspace_id: workspaceId,
             email: email,
             list_id: listId,
-            status: 'unsubscribed'
+            status: 'unsubscribed',
           })
         }
         result.success = true
@@ -333,14 +340,16 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
         }
       }
 
+      if (run.signal.aborted) return
       results.push(result)
+      saveProgress(results, emails.length)
 
       setProgress((prev) => ({
         ...prev,
         processed: i + 1,
-        successful: prev.successful + (result.success ? 1 : 0),
+        successful: prev.successful + (result.success && !result.error ? 1 : 0),
         failed: prev.failed + (result.success ? 0 : 1),
-        results: [...prev.results, result]
+        results: [...prev.results, result],
       }))
 
       // Small delay to prevent overwhelming the server
@@ -349,9 +358,9 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
       }
     }
 
+    if (run.signal.aborted) return
     setProgress((prev) => ({ ...prev, isRunning: false }))
     setUploadComplete(true)
-    stopProgressSaveInterval()
 
     // Clear saved progress when complete
     if (csvData) {
@@ -362,7 +371,7 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
     queryClient.invalidateQueries({ queryKey: ['contacts', workspaceId] })
 
     // Show completion message
-    const successful = results.filter((r) => r.success).length
+    const successful = results.filter((r) => r.success && !r.error).length
     const failed = results.filter((r) => !r.success).length
 
     if (failed === 0) {
@@ -401,25 +410,12 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
         cancelText: t`Start New`,
         onOk: () => {
           // Restore progress and continue
-          setProgress({
-            total: savedProgress.totalEmails,
-            processed: savedProgress.currentIndex,
-            successful: savedProgress.results.filter((r) => r.success).length,
-            failed: savedProgress.results.filter((r) => !r.success).length,
-            results: savedProgress.results,
-            isRunning: false
-          })
-
-          // Continue from where we left off
-          const remainingEmails = csvData.emails.slice(savedProgress.currentIndex)
-          if (remainingEmails.length > 0) {
-            processEmails(remainingEmails, operation, selectedListId)
-          }
+          processEmails(csvData.emails, operation, selectedListId, savedProgress.results)
         },
         onCancel: () => {
           clearSavedProgress(csvData.fileName, operation)
           processEmails(csvData.emails, operation, selectedListId)
-        }
+        },
       })
     } else {
       await processEmails(csvData.emails, operation, selectedListId)
@@ -431,18 +427,14 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
     if (progress.isRunning && !processingCancelled) {
       Modal.confirm({
         title: t`Cancel Operation?`,
-        content:
-          t`Are you sure you want to cancel the operation? Progress will be saved and you can resume later.`,
+        content: t`Are you sure you want to cancel the operation? Progress will be saved and you can resume later.`,
         onOk: () => {
-          if (progress.isRunning && !processingCancelled) {
-            saveProgress()
-          }
+          active.current?.abort()
           setProcessingCancelled(true)
           processingRef.current.isPaused = false
-          stopProgressSaveInterval()
           setOpen(false)
           resetState()
-        }
+        },
       })
       return
     }
@@ -462,19 +454,17 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
       successful: 0,
       failed: 0,
       results: [],
-      isRunning: false
+      isRunning: false,
     })
     setPaused(false)
     setProcessingCancelled(false)
     setUploadComplete(false)
-    processingRef.current.isCancelled = false
     processingRef.current.isPaused = false
   }
 
   const pauseProcessing = () => {
     processingRef.current.isPaused = true
     setPaused(true)
-    saveProgress()
   }
 
   const resumeProcessing = () => {
@@ -483,65 +473,17 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
   }
 
   const cancelProcessing = () => {
+    active.current?.abort()
     setProcessingCancelled(true)
-    processingRef.current.isCancelled = true
     processingRef.current.isPaused = false
-    stopProgressSaveInterval()
 
-    // Save progress before closing
-    if (csvData) {
-      saveProgress()
-    }
-
-    // Wait a bit to ensure the processing loop sees the cancellation
-    setTimeout(() => {
-      setOpen(false)
-      resetState()
-    }, 100)
+    setOpen(false)
+    resetState()
   }
 
-  // Start progress auto-save interval
-  const startProgressSaveInterval = () => {
-    if (progressSaveInterval.current) {
-      clearInterval(progressSaveInterval.current)
-    }
+  useEffect(() => () => active.current?.abort(), [workspaceId, open])
 
-    progressSaveInterval.current = window.setInterval(() => {
-      if (progress.isRunning && !processingCancelled) {
-        saveProgress()
-      }
-    }, PROGRESS_SAVE_INTERVAL)
-  }
-
-  // Stop progress auto-save interval
-  const stopProgressSaveInterval = () => {
-    if (progressSaveInterval.current) {
-      clearInterval(progressSaveInterval.current)
-      progressSaveInterval.current = null
-    }
-  }
-
-  // Setup processing controls
-  useEffect(() => {
-    processingRef.current.isPaused = paused
-  }, [paused])
-
-  // Setup cancellation control
-  useEffect(() => {
-    processingRef.current.isCancelled = processingCancelled
-  }, [processingCancelled])
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      stopProgressSaveInterval()
-      if (uploadComplete && csvData) {
-        clearSavedProgress(csvData.fileName, operation)
-      }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- clearSavedProgress is stable
-  }, [uploadComplete, csvData, operation])
-
+  const skipped = progress.processed - progress.failed - progress.successful
   const isDangerousOperation = ['delete', 'unsubscribe'].includes(operation)
   const canSubmit = csvData && csvData.emails.length > 0 && operation && !progress.isRunning
 
@@ -593,7 +535,9 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
               onChange={(e) => setOperation(e.target.value)}
               disabled={progress.isRunning || uploadComplete}
             >
-              {canWriteLists && <Radio.Button value="unsubscribe">{t`Unsubscribe from list`}</Radio.Button>}
+              {canWriteLists && (
+                <Radio.Button value="unsubscribe">{t`Unsubscribe from list`}</Radio.Button>
+              )}
               <Radio.Button value="delete">{t`Delete contacts`}</Radio.Button>
             </Radio.Group>
           </Form.Item>
@@ -608,7 +552,7 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
                 disabled={progress.isRunning || uploadComplete}
                 options={lists.map((list) => ({
                   label: list.name,
-                  value: list.id
+                  value: list.id,
                 }))}
               />
             </Form.Item>
@@ -619,9 +563,11 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
         {csvData && operation && !progress.isRunning && !uploadComplete && (
           <Alert
             type="warning"
-            title={operation === 'delete'
-              ? t`This action will permanently delete ${csvData.emails.length} contact(s)`
-              : t`This action will unsubscribe ${csvData.emails.length} contact(s)`}
+            title={
+              operation === 'delete'
+                ? t`This action will permanently delete ${csvData.emails.length} contact(s)`
+                : t`This action will unsubscribe ${csvData.emails.length} contact(s)`
+            }
             showIcon
             className="mb-4"
           />
@@ -692,8 +638,15 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
                 status={progress.isRunning ? 'active' : 'success'}
               />
               <div className="flex justify-between mt-2">
-                <Text type="success">{t`Successful`}: {progress.successful}</Text>
-                <Text type="danger">{t`Failed`}: {progress.failed}</Text>
+                <Text type="success">
+                  {t`Successful`}: {progress.successful}
+                </Text>
+                <Text type="danger">
+                  {t`Failed`}: {progress.failed}
+                </Text>
+                <Text>
+                  {t`Skipped`}: {skipped}
+                </Text>
               </div>
               {paused && (
                 <Alert
@@ -750,7 +703,12 @@ export function BulkUpdateDrawer({ workspaceId, lists, buttonProps, canWriteList
           <Alert
             type={progress.failed === 0 ? 'success' : 'warning'}
             title={t`Operation Complete`}
-            description={t`Processed ${progress.total} contacts: ${progress.successful} successful, ${progress.failed} failed`}
+            description={
+              <>
+                {t`Processed ${progress.total} contacts: ${progress.successful} successful, ${progress.failed} failed`}{' '}
+                · {t`Skipped`} {skipped}
+              </>
+            }
             showIcon
             className="mb-4"
           />

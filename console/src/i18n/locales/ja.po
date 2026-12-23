@@ -15754,3 +15754,6 @@ msgstr "このテストは受信者の登録状態を変更する場合があり
 
 msgid "Removed from"
 msgstr "削除元"
+
+msgid "Email required"
+msgstr "メールアドレスが必要です"

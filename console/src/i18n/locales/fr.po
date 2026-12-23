@@ -15754,3 +15754,6 @@ msgstr "Ce test peut modifier l’abonnement du destinataire."
 
 msgid "Removed from"
 msgstr "Retiré de"
+
+msgid "Email required"
+msgstr "Adresse e-mail requise"

@@ -44,7 +44,7 @@ export function starters(workspace: Workspace) {
           : i < 8 || !workspace.settings.website_url
             ? 'action_url'
             : 'workspace.website_url'
-    const brand = workspace.name.replace(/[&<>{}]/g, (c) => '&#' + c.charCodeAt(0) + ';')
+    const brand = (workspace.name || '').replace(/[&<>{}]/g, (c) => '&#' + c.charCodeAt(0) + ';')
     const values: Record<string, string> = {
       code: '627 409',
       amount: '€42.00',

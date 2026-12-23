@@ -1,16 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { WorkspaceLayout } from '../layouts/WorkspaceLayout'
-import { useAuth } from '../contexts/AuthContext'
+import { AuthContext, useWorkspacePermissions, type useAuth } from '../contexts/AuthContext'
 import { useNavigate } from '@tanstack/react-router'
 import { isRootUser } from '../services/api/auth'
 import { workspaceService } from '../services/api/workspace'
 
-vi.mock('../contexts/AuthContext', () => ({
-  useAuth: vi.fn()
-}))
+let auth: ReturnType<typeof useAuth>
+const renderLayout = () =>
+  render(
+    <AuthContext.Provider value={auth}>
+      <WorkspaceLayout />
+    </AuthContext.Provider>,
+  )
 
 // Read at render time, so a test can put the layout on any route before rendering.
 let currentPathname = '/console/workspace/ws1'
@@ -20,29 +24,29 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
   useParams: () => ({ workspaceId: 'ws1' }),
   useMatches: () => [{ pathname: currentPathname }],
-  useNavigate: vi.fn()
+  useNavigate: vi.fn(),
 }))
 
 vi.mock('../services/api/auth', () => ({
-  isRootUser: vi.fn()
+  isRootUser: vi.fn(),
 }))
 
 vi.mock('../services/api/workspace', () => ({
   workspaceService: {
     getMembers: vi.fn(),
-    update: vi.fn()
-  }
+    update: vi.fn(),
+  },
 }))
 
 // Providers pulling in react-query and the file manager are noise here.
 vi.mock('../components/contacts/ContactsCsvUploadProvider', () => ({
-  ContactsCsvUploadProvider: ({ children }: { children: ReactNode }) => <>{children}</>
+  ContactsCsvUploadProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 vi.mock('../components/file_manager/context', () => ({
-  FileManagerProvider: ({ children }: { children: ReactNode }) => <>{children}</>
+  FileManagerProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }))
 vi.mock('../components/LanguageSwitcher', () => ({
-  LanguageSwitcher: () => null
+  LanguageSwitcher: () => null,
 }))
 
 const mockNavigate = vi.fn()
@@ -58,7 +62,7 @@ const grantAll = (value: boolean) => ({
   blog: { read: value, write: value },
   automations: { read: value, write: value },
   llm: { read: value, write: value },
-  web_analytics: { read: value, write: value }
+  web_analytics: { read: value, write: value },
 })
 
 const signInAsRoot = () => {
@@ -66,19 +70,19 @@ const signInAsRoot = () => {
   currentPathname = '/console/workspace/ws1'
   vi.mocked(useNavigate).mockReturnValue(mockNavigate as never)
   vi.mocked(isRootUser).mockReturnValue(true)
-  vi.mocked(useAuth).mockReturnValue({
+  auth = {
     signout: vi.fn(),
     refreshWorkspaces: vi.fn(),
     workspaces: [{ id: 'ws1', name: 'Workspace One', settings: {} }],
-    user: { id: 'u1', email: 'root@example.com' }
-  } as never)
+    user: { id: 'u1', email: 'root@example.com' },
+  } as never
 }
 
 describe('WorkspaceLayout sidebar groups', () => {
   beforeEach(signInAsRoot)
 
   const openGroup = async (label: string) => {
-    render(<WorkspaceLayout />)
+    renderLayout()
     const title = await screen.findByText(label)
     await userEvent.click(title)
     return title
@@ -89,7 +93,7 @@ describe('WorkspaceLayout sidebar groups', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith({
       to: '/console/workspace/$workspaceId/web-analytics/$tab',
-      params: { workspaceId: 'ws1', tab: 'dashboard' }
+      params: { workspaceId: 'ws1', tab: 'dashboard' },
     })
   })
 
@@ -107,7 +111,7 @@ describe('WorkspaceLayout sidebar groups', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith({
       to: '/console/workspace/$workspaceId/templates',
-      params: { workspaceId: 'ws1' }
+      params: { workspaceId: 'ws1' },
     })
   })
 
@@ -117,16 +121,16 @@ describe('WorkspaceLayout sidebar groups', () => {
       members: [
         {
           user_id: 'u1',
-          permissions: { ...grantAll(true), templates: { read: false, write: false } }
-        }
-      ]
+          permissions: { ...grantAll(true), templates: { read: false, write: false } },
+        },
+      ],
     } as never)
 
     await openGroup('Content')
 
     expect(mockNavigate).toHaveBeenCalledWith({
       to: '/console/workspace/$workspaceId/blog',
-      params: { workspaceId: 'ws1' }
+      params: { workspaceId: 'ws1' },
     })
   })
 })
@@ -137,7 +141,7 @@ describe('WorkspaceLayout web analytics entries', () => {
   const selectedLabel = () => document.querySelector('.ant-menu-item-selected')?.textContent ?? null
 
   it('lists Annotations under the Web Analytics group', async () => {
-    render(<WorkspaceLayout />)
+    renderLayout()
     await userEvent.click(await screen.findByText('Web Analytics'))
 
     expect(screen.getByText('Annotations')).toBeInTheDocument()
@@ -149,7 +153,7 @@ describe('WorkspaceLayout web analytics entries', () => {
     // sidebar says you are somewhere you are not.
     currentPathname = '/console/workspace/ws1/web-analytics/annotations'
 
-    render(<WorkspaceLayout />)
+    renderLayout()
     await screen.findByText('Annotations')
 
     expect(selectedLabel()).toBe('Annotations')
@@ -158,9 +162,33 @@ describe('WorkspaceLayout web analytics entries', () => {
   it('still highlights the filters entry on the filters route', async () => {
     currentPathname = '/console/workspace/ws1/web-analytics/filters'
 
-    render(<WorkspaceLayout />)
+    renderLayout()
     await screen.findByText('Filters')
 
     expect(selectedLabel()).toBe('Filters')
   })
+})
+
+it('drops permissions on workspace change and ignores a late owner response', async () => {
+  signInAsRoot()
+  vi.mocked(isRootUser).mockReturnValue(false)
+  let finish!: () => void
+  vi.mocked(workspaceService.getMembers)
+    .mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ members: [{ user_id: 'u1', role: 'owner' }] } as never)
+        }),
+    )
+    .mockResolvedValueOnce({ members: [] } as never)
+  const { result, rerender } = renderHook((id: string) => useWorkspacePermissions(id), {
+    initialProps: 'ws1',
+    wrapper: ({ children }) => <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>,
+  })
+  rerender('ws2')
+  expect(result.current.permissions).toBeNull()
+  await waitFor(() => expect(result.current.loading).toBe(false))
+  await act(async () => finish())
+  expect(result.current.isOwner).toBe(false)
+  expect(result.current.permissions?.templates.write).toBe(false)
 })

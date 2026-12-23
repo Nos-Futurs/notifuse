@@ -98,6 +98,7 @@ export enum UpsertContactOperationAction {
 }
 
 export interface UpsertContactOperation {
+  input_index?: number
   action: UpsertContactOperationAction
   email?: string
   error?: string

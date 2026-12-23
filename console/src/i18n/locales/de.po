@@ -15754,3 +15754,6 @@ msgstr "Dieser Test kann das Abonnement des Empfängers ändern."
 
 msgid "Removed from"
 msgstr "Entfernt aus"
+
+msgid "Email required"
+msgstr "E-Mail erforderlich"

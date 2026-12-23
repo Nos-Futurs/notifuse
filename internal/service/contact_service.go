@@ -366,9 +366,10 @@ func (s *ContactService) BatchImportContacts(ctx context.Context, workspaceID st
 		if err := contact.Validate(); err != nil {
 			// Record validation error
 			operation := &domain.UpsertContactOperation{
-				Email:  contact.Email,
-				Action: domain.UpsertContactOperationError,
-				Error:  fmt.Sprintf("invalid contact at index %d: %v", i, err),
+				InputIndex: &i,
+				Email:      contact.Email,
+				Action:     domain.UpsertContactOperationError,
+				Error:      fmt.Sprintf("invalid contact at index %d: %v", i, err),
 			}
 			response.Operations = append(response.Operations, operation)
 		} else {
@@ -417,9 +418,10 @@ func (s *ContactService) BatchImportContacts(ctx context.Context, workspaceID st
 				s.logger.Error(fmt.Sprintf("Bulk upsert failed for chunk %d-%d: %v", chunkStart, chunkEnd-1, err))
 				for i := chunkStart; i < chunkEnd; i++ {
 					operation := &domain.UpsertContactOperation{
-						Email:  validContacts[i].Email,
-						Action: domain.UpsertContactOperationError,
-						Error:  fmt.Sprintf("failed to upsert contact at index %d: %v", validContactIndices[i], err),
+						InputIndex: &validContactIndices[i],
+						Email:      validContacts[i].Email,
+						Action:     domain.UpsertContactOperationError,
+						Error:      fmt.Sprintf("failed to upsert contact at index %d: %v", validContactIndices[i], err),
 					}
 					response.Operations = append(response.Operations, operation)
 				}

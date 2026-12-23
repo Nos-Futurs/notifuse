@@ -10,14 +10,14 @@ import {
   Alert,
   message,
   Modal,
-  Tag
+  Tag,
 } from 'antd'
 import {
   UploadOutlined,
   PauseCircleOutlined,
   PlayCircleOutlined,
   CloseCircleOutlined,
-  UserAddOutlined
+  UserAddOutlined,
 } from '@ant-design/icons'
 import { useLingui } from '@lingui/react/macro'
 import type { UploadProps } from 'antd'
@@ -36,7 +36,6 @@ const { Dragger } = Upload
 // Batch size for processing
 const BATCH_SIZE = 100
 const PREVIEW_ROWS = 15
-const PROGRESS_SAVE_INTERVAL = 10000 // 10 seconds
 
 // Function to generate a unique storage key for each workspace+file combination
 const getProgressStorageKey = (workspaceId: string, fileName: string): string => {
@@ -62,6 +61,8 @@ interface CsvData {
 
 interface SavedProgress {
   fileName: string
+  success?: number
+  failure?: number
   currentRow: number
   totalRows: number
   currentBatch: number
@@ -77,7 +78,7 @@ export function ContactsCsvUploadDrawer({
   selectedList,
   onSuccess,
   isVisible,
-  onClose
+  onClose,
 }: ContactsCsvUploadDrawerProps) {
   const { t } = useLingui()
   // Get workspace for custom field labels
@@ -122,12 +123,12 @@ export function ContactsCsvUploadDrawer({
     { key: 'custom_json_2', label: getCustomFieldLabel('custom_json_2', currentWorkspace) },
     { key: 'custom_json_3', label: getCustomFieldLabel('custom_json_3', currentWorkspace) },
     { key: 'custom_json_4', label: getCustomFieldLabel('custom_json_4', currentWorkspace) },
-    { key: 'custom_json_5', label: getCustomFieldLabel('custom_json_5', currentWorkspace) }
+    { key: 'custom_json_5', label: getCustomFieldLabel('custom_json_5', currentWorkspace) },
   ]
   // Replace form with direct state management
   const [mappings, setMappings] = useState<Record<string, string>>({})
   const [selectedListIds, setSelectedListIds] = useState<string[]>(
-    selectedList ? [selectedList] : []
+    selectedList ? [selectedList] : [],
   )
 
   const [csvData, setCsvData] = useState<CsvData | null>(null)
@@ -141,7 +142,7 @@ export function ContactsCsvUploadDrawer({
   const [currentRow, setCurrentRow] = useState<number>(0)
   const [totalRows, setTotalRows] = useState<number>(0)
   const [paused, setPaused] = useState<boolean>(false)
-  const [processingCancelled, setProcessingCancelled] = useState<boolean>(false)
+
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [savedProgressExists, setSavedProgressExists] = useState<boolean>(false)
   const [uploadComplete, setUploadComplete] = useState<boolean>(false)
@@ -150,7 +151,8 @@ export function ContactsCsvUploadDrawer({
   const [errorDetails, setErrorDetails] = useState<
     Array<{ line: number; email: string; error: string }>
   >([])
-  const progressSaveInterval = useRef<number | null>(null)
+  const previousCounts = useRef({ success: 0, failure: 0 })
+  const active = useRef<AbortController | null>(null)
   const uploadRef = useRef<{
     abort: () => void
     resume: () => void
@@ -158,7 +160,7 @@ export function ContactsCsvUploadDrawer({
   }>({
     abort: () => {},
     resume: () => {},
-    isPaused: false
+    isPaused: false,
   })
 
   // Initialize with selectedList when provided
@@ -169,24 +171,25 @@ export function ContactsCsvUploadDrawer({
   }, [selectedList])
 
   // Save progress to localStorage
-  const saveProgress = () => {
+  const saveProgress = (currentRow: number, currentBatch: number, totalRows: number) => {
     if (!fileName || !csvData) return
 
     try {
       const progressData: SavedProgress = {
         fileName,
+        ...previousCounts.current,
         currentRow,
         totalRows,
         currentBatch,
-        totalBatches,
+        totalBatches: Math.ceil(totalRows / BATCH_SIZE),
         mappings,
         selectedListIds,
-        timestamp: Date.now()
+        timestamp: Date.now(),
       }
 
       localStorage.setItem(
         getProgressStorageKey(workspaceId, fileName),
-        JSON.stringify(progressData)
+        JSON.stringify(progressData),
       )
     } catch (error) {
       console.error('Error saving progress:', error)
@@ -266,7 +269,7 @@ export function ContactsCsvUploadDrawer({
     // Ensure email mapping is still valid
     if (!validMappings.email) {
       message.warning(
-        t`Email mapping from previous session is invalid for this CSV. Please map fields manually.`
+        t`Email mapping from previous session is invalid for this CSV. Please map fields manually.`,
       )
       // Set minimal valid state for continuation
       setCurrentRow(0)
@@ -288,6 +291,10 @@ export function ContactsCsvUploadDrawer({
         : 0
 
     // Set state for resuming
+    previousCounts.current = {
+      success: savedProgress.success || 0,
+      failure: savedProgress.failure || 0,
+    }
     setCurrentRow(startRow)
     setTotalRows(dataToUse.rows.length)
     setCurrentBatch(savedProgress.currentBatch > 0 ? savedProgress.currentBatch : 1)
@@ -301,15 +308,11 @@ export function ContactsCsvUploadDrawer({
     if (uploading) {
       Modal.confirm({
         title: t`Cancel Upload?`,
-        content:
-          t`Are you sure you want to cancel the upload process? Progress will be saved and you can resume later.`,
+        content: t`Are you sure you want to cancel the upload process? Progress will be saved and you can resume later.`,
         onOk: () => {
-          if (uploading && !processingCancelled) {
-            saveProgress()
-          }
           cancelUpload()
           onClose()
-        }
+        },
       })
     } else {
       // If upload is complete, make sure to clear saved progress
@@ -332,17 +335,18 @@ export function ContactsCsvUploadDrawer({
     // Parse CSV file first
     Papa.parse<string[]>(file, {
       header: false,
-      skipEmptyLines: true,
+
       complete: (results: ParseResult<string[]>) => {
         if (results.data && results.data.length > 0) {
           const headers = results.data[0]
           const rows = results.data.slice(1)
+          while (rows.length && rows[rows.length - 1].every((v) => !v.trim())) rows.pop()
           const preview = rows.slice(0, PREVIEW_ROWS)
 
           const csvDataObj = {
             headers,
             rows,
-            preview
+            preview,
           }
 
           // Store data in both state and ref
@@ -358,7 +362,7 @@ export function ContactsCsvUploadDrawer({
             const matchingField = contactFields.find(
               (field) =>
                 field.key.toLowerCase() === header.toLowerCase() ||
-                field.label.toLowerCase() === header.toLowerCase()
+                field.label.toLowerCase() === header.toLowerCase(),
             )
             if (matchingField) {
               initialMappings[matchingField.key] = header
@@ -373,7 +377,7 @@ export function ContactsCsvUploadDrawer({
           // console.log('savedProgress', savedProgress)
 
           // If there's saved progress, show modal to ask user
-          if (savedProgress && !savedProgressExists) {
+          if (savedProgress && savedProgress.totalRows === rows.length && !savedProgressExists) {
             Modal.confirm({
               title: t`Resume Previous Upload`,
               content: t`A previous upload for "${file.name}" was found (${new Date(savedProgress.timestamp).toLocaleString()}). Would you like to resume from where you left off?`,
@@ -393,7 +397,7 @@ export function ContactsCsvUploadDrawer({
 
                 // Set the initial mappings
                 setMappings(initialMappings)
-              }
+              },
             })
           }
         } else {
@@ -402,7 +406,7 @@ export function ContactsCsvUploadDrawer({
       },
       error: (error: Error) => {
         message.error(t`Error parsing CSV: ${error.message}`)
-      }
+      },
     })
 
     return false // Prevent default upload behavior
@@ -413,7 +417,7 @@ export function ContactsCsvUploadDrawer({
     multiple: false,
     accept: '.csv',
     showUploadList: false,
-    beforeUpload
+    beforeUpload,
   }
 
   // Clear saved progress
@@ -484,12 +488,16 @@ export function ContactsCsvUploadDrawer({
       }
 
       setUploading(true)
-      setProcessingCancelled(false)
+      active.current?.abort()
+      const run = new AbortController()
+      active.current = run
       setPaused(false)
       setUploadError(null)
-      setSuccessCount(0)
-      setFailureCount(0)
-      setErrorDetails([])
+      if (!currentRow) {
+        setSuccessCount(0)
+        setFailureCount(0)
+        setErrorDetails([])
+      }
       setUploadComplete(false)
 
       // Calculate total rows and batches if starting fresh
@@ -501,21 +509,18 @@ export function ContactsCsvUploadDrawer({
       }
 
       // Start auto-saving progress
-      startProgressSaveInterval()
+      if (!startRow) previousCounts.current = { success: 0, failure: 0 }
+      saveProgress(startRow, currentBatch, dataToUse.rows.length)
 
       // Process in batches
       let rowIndex = startRow
-      let batch = currentBatch || 1
-      let successCount = 0
-      let failureCount = 0
-      const errors: Array<{ line: number; email: string; error: string }> = []
+      let batch = Math.floor(startRow / BATCH_SIZE) + 1
+      let successCount = startRow ? previousCounts.current.success : 0
+      let failureCount = startRow ? previousCounts.current.failure : 0
+      const errors = startRow ? [...errorDetails] : []
 
       const processNextBatch = async () => {
-        if (processingCancelled) {
-          uploadRef.current.isPaused = false
-          setUploading(false)
-          return
-        }
+        if (run.signal.aborted) return
 
         setCurrentBatch(batch)
         const end = Math.min(rowIndex + BATCH_SIZE, dataToUse.rows.length)
@@ -524,7 +529,6 @@ export function ContactsCsvUploadDrawer({
         if (rowIndex >= dataToUse.rows.length) {
           setUploadComplete(true)
           setUploading(false)
-          stopProgressSaveInterval()
           clearSavedProgress(fileName) // Clear progress when reaching the end
 
           // Call onSuccess callback if provided
@@ -535,7 +539,7 @@ export function ContactsCsvUploadDrawer({
           message.success(
             failureCount > 0
               ? t`Imported ${successCount.toLocaleString()} contacts (${failureCount.toLocaleString()} failed, see details below)`
-              : t`Imported ${successCount.toLocaleString()} contacts`
+              : t`Imported ${successCount.toLocaleString()} contacts`,
           )
           return
         }
@@ -579,28 +583,37 @@ export function ContactsCsvUploadDrawer({
         })
 
         // Filter out contacts without email
-        const validContacts = contacts.filter((contact) => contact.email)
+        const sourceLines: number[] = []
+        const validContacts = contacts.filter((contact, i) => {
+          if (contact.email) {
+            sourceLines.push(rowIndex + i + 2)
+            return true
+          }
+          failureCount++
+          if (errors.length < 100)
+            errors.push({ line: rowIndex + i + 2, email: '', error: t`Email required` })
+          return false
+        })
 
         // Check if paused before processing
-        while (uploadRef.current.isPaused && !processingCancelled) {
+        while (uploadRef.current.isPaused && !run.signal.aborted) {
           await new Promise((resolve) => setTimeout(resolve, 100))
         }
 
-        if (processingCancelled) {
-          uploadRef.current.isPaused = false
-          setUploading(false)
-          return
-        }
+        if (run.signal.aborted) return
 
         try {
           // Use batch import API for both cases (with or without lists)
-          const batchResult = await contactsApi.batchImport({
-            workspace_id: workspaceId,
-            contacts: validContacts,
-            subscribe_to_lists:
-              canWriteLists && selectedListIds.length > 0 ? selectedListIds : undefined
-          })
+          const batchResult = !validContacts.length
+            ? { operations: [], error: undefined }
+            : await contactsApi.batchImport({
+                workspace_id: workspaceId,
+                contacts: validContacts,
+                subscribe_to_lists:
+                  canWriteLists && selectedListIds.length > 0 ? selectedListIds : undefined,
+              })
 
+          if (run.signal.aborted) return
           // Process results from batch operation
           if (batchResult.error) {
             // Batch-level error - mark all contacts as failed
@@ -610,17 +623,22 @@ export function ContactsCsvUploadDrawer({
             validContacts.forEach((contact, i) => {
               if (errors.length < 100) {
                 errors.push({
-                  line: rowIndex + i + 2,
+                  line: sourceLines[i],
                   email: contact.email || 'Unknown',
-                  error: batchResult.error || 'Batch operation failed'
+                  error: batchResult.error || 'Batch operation failed',
                 })
               }
             })
-            setErrorDetails(errors)
+            setErrorDetails([...errors])
           } else {
             // Process per-contact results
             batchResult.operations.forEach((operation, i) => {
-              const csvLineNumber = rowIndex + i + 2
+              const input =
+                operation.input_index ??
+                validContacts.findIndex(
+                  (c) => c.email?.toLowerCase() === operation.email?.toLowerCase(),
+                )
+              const csvLineNumber = sourceLines[input] ?? sourceLines[i]
 
               if (operation.action === 'error') {
                 failureCount++
@@ -628,7 +646,7 @@ export function ContactsCsvUploadDrawer({
                   errors.push({
                     line: csvLineNumber,
                     email: operation.email || validContacts[i]?.email || 'Unknown',
-                    error: operation.error || 'Unknown error'
+                    error: operation.error || 'Unknown error',
                   })
                 }
               } else {
@@ -638,9 +656,10 @@ export function ContactsCsvUploadDrawer({
 
             setSuccessCount(successCount)
             setFailureCount(failureCount)
-            setErrorDetails(errors)
+            setErrorDetails([...errors])
           }
         } catch (error) {
+          if (run.signal.aborted) return
           console.error('Error processing batch:', error)
           // Mark all contacts in this batch as failed
           failureCount += validContacts.length
@@ -649,13 +668,13 @@ export function ContactsCsvUploadDrawer({
           validContacts.forEach((contact, i) => {
             if (errors.length < 100) {
               errors.push({
-                line: rowIndex + i + 2,
+                line: sourceLines[i],
                 email: contact.email || 'Unknown',
-                error: error instanceof Error ? error.message : 'Unknown error'
+                error: error instanceof Error ? error.message : 'Unknown error',
               })
             }
           })
-          setErrorDetails(errors)
+          setErrorDetails([...errors])
         }
 
         rowIndex = end
@@ -664,9 +683,10 @@ export function ContactsCsvUploadDrawer({
         setUploadProgress(progress)
 
         // Save progress after each batch
-        saveProgress()
+        previousCounts.current = { success: successCount, failure: failureCount }
+        saveProgress(rowIndex, batch, dataToUse.rows.length)
 
-        if (rowIndex < totalRows && !processingCancelled) {
+        if (rowIndex < dataToUse.rows.length && !run.signal.aborted) {
           batch++
           // Use a try/catch here to prevent unhandled errors during batch processing
           try {
@@ -674,16 +694,14 @@ export function ContactsCsvUploadDrawer({
           } catch (batchError) {
             console.error('Error processing batch:', batchError)
             setUploadError(
-              `Batch processing error: ${batchError instanceof Error ? batchError.message : 'Unknown error'}`
+              `Batch processing error: ${batchError instanceof Error ? batchError.message : 'Unknown error'}`,
             )
             setUploading(false)
-            stopProgressSaveInterval()
           }
         } else {
           // Upload is complete
           setUploadComplete(true)
           setUploading(false)
-          stopProgressSaveInterval()
           clearSavedProgress(fileName) // Clear progress as it's now complete
 
           // Call onSuccess callback if provided
@@ -694,7 +712,7 @@ export function ContactsCsvUploadDrawer({
           message.success(
             failureCount > 0
               ? t`Imported ${successCount.toLocaleString()} contacts (${failureCount.toLocaleString()} failed, see details below)`
-              : t`Imported ${successCount.toLocaleString()} contacts`
+              : t`Imported ${successCount.toLocaleString()} contacts`,
           )
         }
       }
@@ -702,14 +720,13 @@ export function ContactsCsvUploadDrawer({
       // Setup abort and resume controls
       uploadRef.current = {
         abort: () => {
-          setProcessingCancelled(true)
-          saveProgress() // Save progress on abort
+          run.abort()
         },
         resume: () => {
           uploadRef.current.isPaused = false
           setPaused(false)
         },
-        isPaused: false
+        isPaused: false,
       }
 
       try {
@@ -717,14 +734,12 @@ export function ContactsCsvUploadDrawer({
       } catch (batchError) {
         console.error('Error starting batch processing:', batchError)
         setUploadError(
-          `Batch processing error: ${batchError instanceof Error ? batchError.message : 'Unknown error'}`
+          `Batch processing error: ${batchError instanceof Error ? batchError.message : 'Unknown error'}`,
         )
         setUploading(false)
-        stopProgressSaveInterval()
       }
     } catch (error) {
       console.error('CSV upload failed:', error)
-      stopProgressSaveInterval()
       setUploading(false)
       setUploadError(t`Upload failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
       message.error(t`Upload failed. Please try again.`)
@@ -734,7 +749,6 @@ export function ContactsCsvUploadDrawer({
   const pauseUpload = () => {
     uploadRef.current.isPaused = true
     setPaused(true)
-    saveProgress() // Save progress on pause
   }
 
   const resumeUpload = () => {
@@ -742,45 +756,11 @@ export function ContactsCsvUploadDrawer({
   }
 
   const cancelUpload = () => {
-    saveProgress() // Save progress before cancelling
     uploadRef.current.abort()
     setUploading(false)
-    stopProgressSaveInterval()
   }
 
-  // Start progress auto-save interval
-  const startProgressSaveInterval = () => {
-    if (progressSaveInterval.current) {
-      clearInterval(progressSaveInterval.current)
-    }
-
-    progressSaveInterval.current = window.setInterval(() => {
-      if (uploading && !processingCancelled) {
-        saveProgress()
-      }
-    }, PROGRESS_SAVE_INTERVAL)
-  }
-
-  // Stop progress auto-save interval
-  const stopProgressSaveInterval = () => {
-    if (progressSaveInterval.current) {
-      clearInterval(progressSaveInterval.current)
-      progressSaveInterval.current = null
-    }
-  }
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      stopProgressSaveInterval()
-
-      // Clear saved progress on unmount if upload was completed
-      if (uploadComplete && fileName) {
-        clearSavedProgress(fileName)
-      }
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- clearSavedProgress is stable
-  }, [uploadComplete, fileName])
+  useEffect(() => () => active.current?.abort(), [workspaceId, isVisible, fileName])
 
   return (
     <Drawer
@@ -792,8 +772,8 @@ export function ContactsCsvUploadDrawer({
       mask={{ closable: false }}
       styles={{
         body: {
-          padding: '24px'
-        }
+          padding: '24px',
+        },
       }}
       extra={
         <Space>
@@ -909,7 +889,7 @@ export function ContactsCsvUploadDrawer({
                           border: '1px solid #f0f0f0',
                           padding: '8px',
                           background: '#fafafa',
-                          textAlign: 'left'
+                          textAlign: 'left',
                         }}
                       >
                         {t`Line`}
@@ -919,7 +899,7 @@ export function ContactsCsvUploadDrawer({
                           border: '1px solid #f0f0f0',
                           padding: '8px',
                           background: '#fafafa',
-                          textAlign: 'left'
+                          textAlign: 'left',
                         }}
                       >
                         {t`Email`}
@@ -929,7 +909,7 @@ export function ContactsCsvUploadDrawer({
                           border: '1px solid #f0f0f0',
                           padding: '8px',
                           background: '#fafafa',
-                          textAlign: 'left'
+                          textAlign: 'left',
                         }}
                       >
                         {t`Error`}
@@ -963,7 +943,7 @@ export function ContactsCsvUploadDrawer({
           style={
             {
               '--form-item-margin-bottom': '12px',
-              '--label-font-weight': '500'
+              '--label-font-weight': '500',
             } as React.CSSProperties
           }
         >
@@ -971,7 +951,9 @@ export function ContactsCsvUploadDrawer({
             <div style={{ marginBottom: 24 }}>
               <Text strong>{t`File`}: </Text>
               <Text>{fileName}</Text>
-              <Text style={{ marginLeft: 8 }}>({csvData.rows.length.toLocaleString()} {t`rows`})</Text>
+              <Text style={{ marginLeft: 8 }}>
+                ({csvData.rows.length.toLocaleString()} {t`rows`})
+              </Text>
               {currentRow > 0 && (
                 <Text type="success" style={{ marginLeft: 8 }}>
                   {t`Will resume from row ${currentRow.toLocaleString()}`}
@@ -986,7 +968,7 @@ export function ContactsCsvUploadDrawer({
                 background: '#f8f8f8',
                 padding: '16px',
                 borderRadius: '4px',
-                marginBottom: '24px'
+                marginBottom: '24px',
               }}
             >
               <div>
@@ -994,7 +976,7 @@ export function ContactsCsvUploadDrawer({
                   style={{
                     display: 'block',
                     marginBottom: '8px',
-                    fontWeight: 500
+                    fontWeight: 500,
                   }}
                 >
                   <UserAddOutlined /> {t`Add to Lists`}
@@ -1039,12 +1021,13 @@ export function ContactsCsvUploadDrawer({
               background: '#f8f8f8',
               padding: '16px',
               borderRadius: '4px',
-              marginBottom: '12px'
+              marginBottom: '12px',
             }}
           >
             <p style={{ marginBottom: '16px' }}>
               <Text>
-                {t`Map your CSV columns to contact fields. The`} <Text strong>{t`Email`}</Text> {t`field is required.`}
+                {t`Map your CSV columns to contact fields. The`} <Text strong>{t`Email`}</Text>{' '}
+                {t`field is required.`}
               </Text>
             </p>
 
@@ -1059,7 +1042,7 @@ export function ContactsCsvUploadDrawer({
 
               // Find contact field this header is mapped to (if any)
               const mappedToField = Object.entries(mappings).find(
-                ([, value]) => value === header
+                ([, value]) => value === header,
               )?.[0]
 
               // Get up to 5 sample values for this column
@@ -1075,7 +1058,7 @@ export function ContactsCsvUploadDrawer({
                       style={{
                         display: 'block',
                         fontWeight: 500,
-                        marginBottom: '8px'
+                        marginBottom: '8px',
                       }}
                     >
                       <Text strong>{header}</Text>
@@ -1125,7 +1108,7 @@ export function ContactsCsvUploadDrawer({
                         <Select.OptGroup label={t`Basic Information`}>
                           {contactFields
                             .filter(
-                              (field) => field.key !== 'email' && !field.key.startsWith('custom_')
+                              (field) => field.key !== 'email' && !field.key.startsWith('custom_'),
                             )
                             .map((field) => (
                               <Option
@@ -1159,7 +1142,7 @@ export function ContactsCsvUploadDrawer({
                           background: 'white',
                           border: '1px solid #f0f0f0',
                           borderRadius: '4px',
-                          padding: '4px 8px'
+                          padding: '4px 8px',
                         }}
                       >
                         {sampleValues.length > 0 ? (
@@ -1179,7 +1162,7 @@ export function ContactsCsvUploadDrawer({
                                   whiteSpace: 'nowrap',
                                   overflow: 'hidden',
                                   textOverflow: 'ellipsis',
-                                  marginBottom: '2px'
+                                  marginBottom: '2px',
                                 }}
                               >
                                 {String(value).substring(0, 40)}
