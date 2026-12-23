@@ -15487,3 +15487,9 @@ msgstr "URL del fons d’inici de sessió"
 
 msgid "Hide Help menu"
 msgstr "Amaga el menú Ajuda"
+
+msgid "Add {provider} integration"
+msgstr "Afegeix la integració amb {provider}"
+
+msgid "Edit {provider} integration"
+msgstr "Edita la integració amb {provider}"

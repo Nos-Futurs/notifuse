@@ -15487,3 +15487,9 @@ msgstr "Hintergrund-URL für die Anmeldung"
 
 msgid "Hide Help menu"
 msgstr "Hilfemenü ausblenden"
+
+msgid "Add {provider} integration"
+msgstr "{provider}-Integration hinzufügen"
+
+msgid "Edit {provider} integration"
+msgstr "{provider}-Integration bearbeiten"

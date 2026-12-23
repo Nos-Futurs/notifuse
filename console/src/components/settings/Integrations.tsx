@@ -2527,6 +2527,9 @@ export function Integrations({ workspace, onSave, loading, isOwner, assistant }:
   }
 
   // Render the drawer for configuring email providers
+  const integrationTitle = (provider: string, editing: boolean) =>
+    editing ? t`Edit ${provider} integration` : t`Add ${provider} integration`
+
   const renderProviderDrawer = () => {
     // Test provider from the drawer
     const handleTestFromDrawer = () => {
@@ -2552,11 +2555,7 @@ export function Integrations({ workspace, onSave, loading, isOwner, assistant }:
 
     return (
       <Drawer
-        title={
-          editingIntegrationId
-            ? `Edit ${selectedProviderType?.toUpperCase() || ''} Integration`
-            : `Add New ${selectedProviderType?.toUpperCase() || ''} Integration`
-        }
+        title={integrationTitle(emailProviders.find((item) => item.kind === selectedProviderType)?.name ?? '', !!editingIntegrationId)}
         size={600}
         open={providerDrawerVisible}
         onClose={closeProviderDrawer}
@@ -2760,9 +2759,7 @@ export function Integrations({ workspace, onSave, loading, isOwner, assistant }:
 
       {/* Supabase Integration Drawer */}
       <Drawer
-        title={
-          editingSupabaseIntegration ? 'Edit SUPABASE Integration' : 'Add New SUPABASE Integration'
-        }
+        title={integrationTitle('Supabase', !!editingSupabaseIntegration)}
         size={600}
         open={supabaseDrawerVisible}
         onClose={() => {
@@ -2804,11 +2801,7 @@ export function Integrations({ workspace, onSave, loading, isOwner, assistant }:
 
       {/* LLM Integration Drawer */}
       <Drawer
-        title={
-          editingLLMIntegration
-            ? `Edit ${getLLMProviderName(selectedLLMProvider || 'anthropic').toUpperCase()} Integration`
-            : `Add New ${getLLMProviderName(selectedLLMProvider || 'anthropic').toUpperCase()} Integration`
-        }
+        title={integrationTitle(getLLMProviderName(selectedLLMProvider || 'anthropic'), !!editingLLMIntegration)}
         size={600}
         open={llmDrawerVisible}
         onClose={() => {
@@ -2855,9 +2848,7 @@ export function Integrations({ workspace, onSave, loading, isOwner, assistant }:
 
       {/* Firecrawl Integration Drawer */}
       <Drawer
-        title={
-          editingFirecrawlIntegration ? 'Edit Firecrawl Integration' : 'Add Firecrawl Integration'
-        }
+        title={integrationTitle('Firecrawl', !!editingFirecrawlIntegration)}
         size={600}
         open={firecrawlDrawerVisible}
         onClose={() => {

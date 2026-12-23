@@ -20,23 +20,21 @@ export function toNumber(value: unknown): number {
 export function formatNumber(value: number): string {
   if (!Number.isFinite(value)) return '0'
   const absolute = Math.abs(value)
-  if (absolute >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`
-  if (absolute >= 1_000) return `${(value / 1_000).toFixed(1)}K`
-  return value.toFixed(0)
+  if (absolute >= 999_950) return `${(value / 1_000_000).toFixed(1)}M`
+  if (absolute >= 999.5) return `${(value / 1_000).toFixed(1)}K`
+  return absolute < 0.5 ? '0' : value.toFixed(0)
 }
 
-/** Seconds → "45s", "5m 12s", "2h 30m". */
 export function formatDuration(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds <= 0) return '0s'
-  if (seconds < 60) return `${Math.round(seconds)}s`
-  if (seconds < 3600) {
-    const minutes = Math.floor(seconds / 60)
-    const remainder = Math.round(seconds % 60)
-    return remainder > 0 ? `${minutes}m ${remainder}s` : `${minutes}m`
-  }
-  const hours = Math.floor(seconds / 3600)
-  const minutes = Math.round((seconds % 3600) / 60)
-  return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`
+  const whole = Math.round(seconds)
+  if (whole < 60) return `${whole}s`
+  const hours = whole >= 3600
+  const units = hours ? Math.round(seconds / 60) : whole
+  const major = Math.floor(units / 60)
+  const rest = units % 60
+  const label = `${major}${hours ? 'h' : 'm'}`
+  return rest ? `${label} ${rest}${hours ? 'm' : 's'}` : label
 }
 
 /**
@@ -45,8 +43,9 @@ export function formatDuration(seconds: number): string {
  * decimal rather than the abbreviated form used for counts.
  */
 export function formatCurrency(value: number, currency?: string): string {
+  if (Math.abs(value) < 0.005) value = 0
   if (!currency) {
-    return value.toLocaleString(undefined, { maximumFractionDigits: value >= 1000 ? 0 : 2 })
+    return value.toLocaleString(undefined, { maximumFractionDigits: Math.abs(value) >= 1000 ? 0 : 2 })
   }
   const format = (amount: number) =>
     new Intl.NumberFormat(undefined, {
@@ -54,7 +53,7 @@ export function formatCurrency(value: number, currency?: string): string {
       currency,
       currencyDisplay: 'narrowSymbol',
       minimumFractionDigits: 0,
-      maximumFractionDigits: amount >= 1000 ? 0 : 2
+      maximumFractionDigits: Math.abs(amount) >= 1000 ? 0 : 2
     }).format(amount)
 
   const absolute = Math.abs(value)
@@ -80,7 +79,7 @@ export function formatValue(value: number, format: ValueFormat, currency?: strin
 export function formatAxisValue(value: number, format: ValueFormat): string {
   switch (format) {
     case 'duration':
-      return value < 60 ? `${Math.round(value)}s` : `${(value / 60).toFixed(1)}m`
+      return Math.round(value) < 60 ? `${Math.round(value)}s` : `${(value / 60).toFixed(1)}m`
     case 'percentage':
       return `${Math.round(value)}%`
     default:

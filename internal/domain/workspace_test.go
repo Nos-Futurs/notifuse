@@ -2429,6 +2429,19 @@ func TestWorkspace_GetEmailProvider(t *testing.T) {
 	}
 }
 
+func TestAPIKeyPrefixEdges(t *testing.T) {
+	for _, raw := range []string{"website-signup ", "-website-signup_", "__website-signup---"} {
+		r := CreateAPIKeyRequest{WorkspaceID: "ws", EmailPrefix: raw}
+		if err := r.Validate(); err != nil || r.EmailPrefix != "website-signup" {
+			t.Fatalf("prefix %q: %q, %v", raw, r.EmailPrefix, err)
+		}
+	}
+	r := CreateAPIKeyRequest{WorkspaceID: "ws", EmailPrefix: "_-_"}
+	if r.Validate() == nil {
+		t.Fatal("empty prefix accepted")
+	}
+}
+
 func TestCreateAPIKeyRequest_Validate(t *testing.T) {
 	testCases := []struct {
 		name    string

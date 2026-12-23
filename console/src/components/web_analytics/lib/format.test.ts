@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatXAxisLabel, formatDuration, formatNumber, toNumber, changePercent } from './format'
+import { formatCurrency, formatXAxisLabel, formatDuration, formatNumber, toNumber, changePercent } from './format'
 
 describe('formatXAxisLabel', () => {
   it('reads a bucket as wall clock, not as an instant to re-convert', () => {
@@ -45,4 +45,14 @@ describe('formatters', () => {
     expect(formatDuration(9000)).toBe('2h 30m')
     expect(formatDuration(0)).toBe('0s')
   })
+})
+
+it('carries rounded values across units and applies the same precision to refunds', () => {
+  expect(formatDuration(59.6)).toBe('1m')
+  expect(formatDuration(299.8)).toBe('5m')
+  expect(formatDuration(3599.8)).toBe('1h')
+  expect(formatDuration(7199)).toBe('2h')
+  expect(formatNumber(999_999)).toBe('1.0M')
+  expect(formatNumber(-0.2)).toBe('0')
+  expect(formatCurrency(-1234.57)).toBe((-1235).toLocaleString())
 })

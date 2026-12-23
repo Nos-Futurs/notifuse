@@ -108,6 +108,8 @@ test.describe('Workspace Settings Feature', () => {
 
       // Should have the API key name input (the only textbox in the creation form)
       await expect(drawer.getByRole('textbox')).toBeVisible()
+      await drawer.getByRole('textbox').fill('Website-Signup')
+      await expect(drawer.getByRole('textbox')).toHaveValue('website-signup')
     })
   })
 

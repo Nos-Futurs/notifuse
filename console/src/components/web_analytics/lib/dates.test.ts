@@ -175,3 +175,11 @@ describe('timeBucketColumn', () => {
     expect(timeBucketColumn('goal_at', 'hour')).toBe('goal_at_hour')
   })
 })
+
+it.each([
+  ['2026-03-29', '2026-03-28T23:00:00.000Z', '2026-03-29T21:59:59.999Z'],
+  ['2026-10-25', '2026-10-24T22:00:00.000Z', '2026-10-25T22:59:59.999Z']
+])('covers exactly the local day in Paris on %s', (date, startUtc, endUtc) => {
+  const range = computeDateRange('custom', 'Europe/Paris', { start: date, end: date })
+  expect(resolveRange(range, 'Europe/Paris')).toMatchObject({ startUtc, endUtc })
+})

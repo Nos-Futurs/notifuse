@@ -265,7 +265,7 @@ describe('create API key drawer', () => {
   it('posts the scoped map the owner selected', async () => {
     const drawer = await openCreateApiKey()
 
-    fireEvent.change(within(drawer).getByRole('textbox'), { target: { value: 'sender' } })
+    fireEvent.change(within(drawer).getByRole('textbox'), { target: { value: ' Website-Signup ' } })
     fireEvent.click(switchesFor(drawer, 'contacts').write)
     fireEvent.click(switchesFor(drawer, 'broadcasts').read)
     fireEvent.click(
@@ -276,7 +276,7 @@ describe('create API key drawer', () => {
 
     await waitFor(() => expect(api.createAPIKey).toHaveBeenCalled())
     const request = api.createAPIKey.mock.calls[0][0]
-    expect(request.email_prefix).toBe('sender')
+    expect(request.email_prefix).toBe('website-signup')
     expect(request.permissions.contacts).toEqual({ read: true, write: false })
     expect(request.permissions.broadcasts).toEqual({ read: false, write: true })
     // Everything untouched keeps the full access an unscoped key has always had.
@@ -323,7 +323,7 @@ describe('create API key drawer', () => {
   it('restores the full grant from the revoked state', async () => {
     const drawer = await openCreateApiKey()
 
-    fireEvent.change(within(drawer).getByRole('textbox'), { target: { value: 'sender' } })
+    fireEvent.change(within(drawer).getByRole('textbox'), { target: { value: ' Website-Signup ' } })
     fireEvent.click(within(drawer).getByRole('button', { name: 'Revoke all' }))
     fireEvent.click(within(drawer).getByRole('button', { name: 'Grant all' }))
     fireEvent.click(within(footerOf(drawer)).getByRole('button', { name: 'Create API Key' }))
@@ -346,7 +346,7 @@ describe('create API key drawer', () => {
   it('swaps the drawer footer for a single Close once the one-time token is shown', async () => {
     const drawer = await openCreateApiKey()
 
-    fireEvent.change(within(drawer).getByRole('textbox'), { target: { value: 'sender' } })
+    fireEvent.change(within(drawer).getByRole('textbox'), { target: { value: ' Website-Signup ' } })
     fireEvent.click(within(footerOf(drawer)).getByRole('button', { name: 'Create API Key' }))
 
     await waitFor(() => expect(api.createAPIKey).toHaveBeenCalled())

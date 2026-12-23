@@ -15487,3 +15487,9 @@ msgstr "URL du fond de connexion"
 
 msgid "Hide Help menu"
 msgstr "Masquer le menu Aide"
+
+msgid "Add {provider} integration"
+msgstr "Ajouter l’intégration {provider}"
+
+msgid "Edit {provider} integration"
+msgstr "Modifier l’intégration {provider}"

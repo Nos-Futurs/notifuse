@@ -15487,3 +15487,9 @@ msgstr "URL dello sfondo di accesso"
 
 msgid "Hide Help menu"
 msgstr "Nascondi menu Aiuto"
+
+msgid "Add {provider} integration"
+msgstr "Aggiungi integrazione con {provider}"
+
+msgid "Edit {provider} integration"
+msgstr "Modifica integrazione con {provider}"

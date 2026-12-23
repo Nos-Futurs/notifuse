@@ -301,23 +301,17 @@ export function WorkspaceMembers({
   }
 
   const handleCreateApiKey = async () => {
-    if (!apiKeyName.trim()) {
+    const prefix = apiKeyName.replace(/^[-_]+|[-_]+$/g, '')
+    if (!prefix) {
       message.error(t`Please enter an API key name`)
       return
     }
-
-    // Convert to snake_case
-    const snakeCaseName = apiKeyName
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, '_')
-      .replace(/[^a-z0-9_]/g, '')
 
     setCreatingApiKey(true)
     try {
       const response = await workspaceService.createAPIKey({
         workspace_id: workspaceId,
-        email_prefix: snakeCaseName,
+        email_prefix: prefix,
         permissions: apiKeyPermissions
       })
 
@@ -543,7 +537,7 @@ export function WorkspaceMembers({
                     const snakeCaseName = e.target.value
                       .toLowerCase()
                       .replace(/\s+/g, '_')
-                      .replace(/[^a-z0-9_]/g, '')
+                      .replace(/[^a-z0-9_-]/g, '')
                     setApiKeyName(snakeCaseName)
                   }}
                   maxLength={64}

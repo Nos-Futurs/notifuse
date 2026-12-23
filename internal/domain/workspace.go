@@ -1213,6 +1213,7 @@ func (r *CreateAPIKeyRequest) Validate() error {
 	if r.WorkspaceID == "" {
 		return errors.New("workspace ID is required")
 	}
+	r.EmailPrefix = strings.Trim(strings.TrimSpace(r.EmailPrefix), "_-")
 	if r.EmailPrefix == "" {
 		return errors.New("email prefix is required")
 	}
