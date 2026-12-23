@@ -210,7 +210,7 @@ func (r *TaskRepository) GetTx(ctx context.Context, tx *sql.Tx, workspace, id st
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, fmt.Errorf("task not found")
+			return nil, domain.ErrTaskNotFound
 		}
 		return nil, fmt.Errorf("failed to get task: %w", err)
 	}
@@ -334,7 +334,7 @@ func (r *TaskRepository) UpdateTx(ctx context.Context, tx *sql.Tx, workspace str
 		return fmt.Errorf("failed to get rows affected: %w", err)
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("task not found")
+		return domain.ErrTaskNotFound
 	}
 
 	return nil
@@ -354,7 +354,7 @@ func (r *TaskRepository) Delete(ctx context.Context, workspace, id string) error
 		return fmt.Errorf("failed to get rows affected: %w", err)
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("task not found")
+		return domain.ErrTaskNotFound
 	}
 
 	return nil
@@ -840,7 +840,7 @@ func (r *TaskRepository) MarkAsCompletedTx(ctx context.Context, tx *sql.Tx, work
 		return fmt.Errorf("failed to get rows affected: %w", err)
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("task not found")
+		return domain.ErrTaskNotFound
 	}
 
 	return nil
@@ -902,7 +902,7 @@ func (r *TaskRepository) MarkAsFailedTx(ctx context.Context, tx *sql.Tx, workspa
 		return fmt.Errorf("failed to get rows affected: %w", err)
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("task not found")
+		return domain.ErrTaskNotFound
 	}
 
 	return nil
@@ -962,7 +962,7 @@ func (r *TaskRepository) MarkAsPausedTx(ctx context.Context, tx *sql.Tx, workspa
 		return fmt.Errorf("failed to get rows affected: %w", err)
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("task not found")
+		return domain.ErrTaskNotFound
 	}
 
 	return nil
@@ -1025,7 +1025,7 @@ func (r *TaskRepository) MarkAsPendingTx(ctx context.Context, tx *sql.Tx, worksp
 		return fmt.Errorf("failed to get rows affected: %w", err)
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("task not found")
+		return domain.ErrTaskNotFound
 	}
 
 	return nil

@@ -639,6 +639,9 @@ func (s *TaskService) ExecuteTask(ctx context.Context, workspace, taskID string,
 				"workspace_id": workspace,
 				"error":        taskErr.Error(),
 			}).Error("Failed to get task for execution")
+			if !errors.Is(taskErr, domain.ErrTaskNotFound) {
+				return fmt.Errorf("load task for execution: %w", taskErr)
+			}
 			return &domain.ErrNotFound{
 				Entity: "task",
 				ID:     taskID,
@@ -1558,17 +1561,17 @@ func (s *TaskService) ResetTask(ctx context.Context, workspace, taskID string) e
 	task, err := s.repo.Get(ctx, workspace, taskID)
 	if err != nil {
 		tracing.MarkSpanError(ctx, err)
-		return domain.ErrTaskNotFound
+		return err
 	}
 
 	// Verify task is in failed state
 	if task.Status != domain.TaskStatusFailed {
-		return fmt.Errorf("task is not in failed state, current status: %s", task.Status)
+		return domain.NewValidationError(fmt.Sprintf("task is not in failed state, current status: %s", task.Status))
 	}
 
 	// Verify task is recurring
 	if !task.IsRecurring() {
-		return fmt.Errorf("task is not a recurring task")
+		return domain.NewValidationError("task is not a recurring task")
 	}
 
 	// Reset error state in IntegrationSync
@@ -1611,12 +1614,12 @@ func (s *TaskService) TriggerTask(ctx context.Context, workspace, taskID string)
 	task, err := s.repo.Get(ctx, workspace, taskID)
 	if err != nil {
 		tracing.MarkSpanError(ctx, err)
-		return domain.ErrTaskNotFound
+		return err
 	}
 
 	// Verify task is recurring
 	if !task.IsRecurring() {
-		return fmt.Errorf("task is not a recurring task")
+		return domain.NewValidationError("task is not a recurring task")
 	}
 
 	// Check if task is already running
@@ -1626,7 +1629,7 @@ func (s *TaskService) TriggerTask(ctx context.Context, workspace, taskID string)
 
 	// Check if task is in a state that can be triggered
 	if task.Status != domain.TaskStatusPending && task.Status != domain.TaskStatusPaused {
-		return fmt.Errorf("task cannot be triggered in current status: %s", task.Status)
+		return domain.NewValidationError(fmt.Sprintf("task cannot be triggered in current status: %s", task.Status))
 	}
 
 	// Schedule for immediate execution

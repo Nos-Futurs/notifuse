@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/google/uuid"
 	"io"
 	"net/http"
-	"strings"
 	"sync/atomic"
 	"time"
 
@@ -178,6 +178,14 @@ func (h *TaskHandler) CreateTaskGone(w http.ResponseWriter, r *http.Request) {
 	WriteJSONError(w, "tasks.create has been removed: a task is created by the service that owns the resource it acts on", http.StatusGone)
 }
 
+func validTaskID(w http.ResponseWriter, raw string) bool {
+	if len(raw) == 36 && uuid.Validate(raw) == nil {
+		return true
+	}
+	WriteJSONError(w, "Task ID must be a UUID", http.StatusBadRequest)
+	return false
+}
+
 // GetTask handles retrieval of a task by ID
 func (h *TaskHandler) GetTask(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
@@ -191,6 +199,9 @@ func (h *TaskHandler) GetTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !validTaskID(w, getRequest.ID) {
+		return
+	}
 	ctx, userWorkspace, ok := h.authorizeWorkspace(w, r, getRequest.WorkspaceID, "Failed to get task")
 	if !ok {
 		return
@@ -198,7 +209,7 @@ func (h *TaskHandler) GetTask(w http.ResponseWriter, r *http.Request) {
 
 	task, err := h.taskService.GetTask(ctx, getRequest.WorkspaceID, getRequest.ID)
 	if err != nil {
-		if strings.Contains(err.Error(), "not found") {
+		if errors.Is(err, domain.ErrTaskNotFound) {
 			WriteJSONError(w, "Task not found", http.StatusNotFound)
 		} else {
 			h.logger.WithField("error", err.Error()).Error("Failed to get task")
@@ -250,7 +261,7 @@ func (h *TaskHandler) authorizeWorkspace(w http.ResponseWriter, r *http.Request,
 func (h *TaskHandler) authorizeExistingTask(w http.ResponseWriter, ctx context.Context, userWorkspace *domain.UserWorkspace, workspaceID, taskID, fallback string) bool {
 	task, err := h.taskService.GetTask(ctx, workspaceID, taskID)
 	if err != nil {
-		if errors.Is(err, domain.ErrTaskNotFound) || strings.Contains(err.Error(), "not found") {
+		if errors.Is(err, domain.ErrTaskNotFound) {
 			WriteJSONError(w, "Task not found", http.StatusNotFound)
 			return false
 		}
@@ -339,6 +350,9 @@ func (h *TaskHandler) DeleteTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !validTaskID(w, deleteRequest.ID) {
+		return
+	}
 	ctx, userWorkspace, ok := h.authorizeWorkspace(w, r, deleteRequest.WorkspaceID, "Failed to delete task")
 	if !ok {
 		return
@@ -349,7 +363,7 @@ func (h *TaskHandler) DeleteTask(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.taskService.DeleteTask(ctx, deleteRequest.WorkspaceID, deleteRequest.ID); err != nil {
-		if strings.Contains(err.Error(), "not found") {
+		if errors.Is(err, domain.ErrTaskNotFound) {
 			WriteJSONError(w, "Task not found", http.StatusNotFound)
 		} else {
 			h.logger.WithField("error", err.Error()).Error("Failed to delete task")
@@ -526,6 +540,9 @@ func (h *TaskHandler) ExecuteTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !validTaskID(w, executeRequest.ID) {
+		return
+	}
 	// Detach from the request connection. Task execution is bounded by the
 	// task's own timeout+grace deadline, applied in ExecuteTask; tying it to
 	// the caller's connection instead meant the dispatcher's HTTP client
@@ -537,7 +554,12 @@ func (h *TaskHandler) ExecuteTask(w http.ResponseWriter, r *http.Request) {
 	// Get the task to calculate timeout
 	task, err := h.taskService.GetTask(execCtx, executeRequest.WorkspaceID, executeRequest.ID)
 	if err != nil {
-		WriteJSONError(w, err.Error(), http.StatusNotFound)
+		var missing *domain.ErrNotFound
+		if errors.Is(err, domain.ErrTaskNotFound) || errors.As(err, &missing) {
+			WriteJSONError(w, "Task not found", 404)
+		} else {
+			WriteJSONError(w, "Failed to load task", 500)
+		}
 		return
 	}
 
@@ -591,7 +613,7 @@ func (h *TaskHandler) ExecuteTask(w http.ResponseWriter, r *http.Request) {
 					"reason":       e.Reason,
 					"error":        err.Error(),
 				}).Error("Task execution failed")
-				WriteJSONError(w, "Task execution failed: "+e.Reason, http.StatusInternalServerError)
+				WriteJSONError(w, "Task execution failed", http.StatusInternalServerError)
 			}
 		case *domain.ErrTaskTimeout:
 			WriteJSONError(w, e.Error(), http.StatusGatewayTimeout)
@@ -667,6 +689,9 @@ func (h *TaskHandler) ResetTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !validTaskID(w, req.ID) {
+		return
+	}
 	ctx, userWorkspace, ok := h.authorizeWorkspace(w, r, req.WorkspaceID, "Failed to reset task")
 	if !ok {
 		return
@@ -686,7 +711,12 @@ func (h *TaskHandler) ResetTask(w http.ResponseWriter, r *http.Request) {
 			"workspace_id": req.WorkspaceID,
 			"error":        err.Error(),
 		}).Error("Failed to reset task")
-		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		var refused domain.ValidationError
+		if errors.As(err, &refused) {
+			WriteJSONError(w, refused.Error(), 400)
+		} else {
+			WriteJSONError(w, "Failed to reset task", 500)
+		}
 		return
 	}
 
@@ -711,6 +741,9 @@ func (h *TaskHandler) TriggerTask(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !validTaskID(w, req.ID) {
+		return
+	}
 	ctx, userWorkspace, ok := h.authorizeWorkspace(w, r, req.WorkspaceID, "Failed to trigger task")
 	if !ok {
 		return
@@ -735,7 +768,12 @@ func (h *TaskHandler) TriggerTask(w http.ResponseWriter, r *http.Request) {
 			"workspace_id": req.WorkspaceID,
 			"error":        err.Error(),
 		}).Error("Failed to trigger task")
-		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		var refused domain.ValidationError
+		if errors.As(err, &refused) {
+			WriteJSONError(w, refused.Error(), 400)
+		} else {
+			WriteJSONError(w, "Failed to trigger task", 500)
+		}
 		return
 	}
 

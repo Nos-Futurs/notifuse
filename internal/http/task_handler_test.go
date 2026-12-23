@@ -121,7 +121,7 @@ func TestTaskHandler_ExecuteTask(t *testing.T) {
 		// Setup
 		reqBody := domain.ExecuteTaskRequest{
 			WorkspaceID: "workspace1",
-			ID:          "task123",
+			ID:          "066910ef-3f53-4b79-86e7-17ba486cfe70",
 		}
 
 		reqJSON, _ := json.Marshal(reqBody)
@@ -194,7 +194,7 @@ func TestTaskHandler_ExecuteTask(t *testing.T) {
 		// Setup
 		reqBody := domain.ExecuteTaskRequest{
 			WorkspaceID: "workspace1",
-			ID:          "task123",
+			ID:          "066910ef-3f53-4b79-86e7-17ba486cfe70",
 		}
 
 		reqJSON, _ := json.Marshal(reqBody)
@@ -222,7 +222,7 @@ func TestTaskHandler_ExecuteTask(t *testing.T) {
 		// Setup
 		reqBody := domain.ExecuteTaskRequest{
 			WorkspaceID: "workspace1",
-			ID:          "task123",
+			ID:          "066910ef-3f53-4b79-86e7-17ba486cfe70",
 		}
 
 		reqJSON, _ := json.Marshal(reqBody)
@@ -254,7 +254,7 @@ func TestTaskHandler_ExecuteTask(t *testing.T) {
 		// Setup
 		reqBody := domain.ExecuteTaskRequest{
 			WorkspaceID: "workspace1",
-			ID:          "task123",
+			ID:          "066910ef-3f53-4b79-86e7-17ba486cfe70",
 		}
 
 		reqJSON, _ := json.Marshal(reqBody)
@@ -286,7 +286,7 @@ func TestTaskHandler_ExecuteTask(t *testing.T) {
 		// Setup
 		reqBody := domain.ExecuteTaskRequest{
 			WorkspaceID: "workspace1",
-			ID:          "task123",
+			ID:          "066910ef-3f53-4b79-86e7-17ba486cfe70",
 		}
 
 		reqJSON, _ := json.Marshal(reqBody)
@@ -416,7 +416,7 @@ func newTaskHandlerWithDispatch(t *testing.T, ctrl *gomock.Controller, httpDispa
 // unrouted /api path, so a dispatcher aimed at the wrong instance saw success and
 // dropped the execution. Owning the path is what makes the misconfiguration loud.
 func TestTaskHandler_ExecuteTask_SchedulerEnabled(t *testing.T) {
-	body := []byte(`{"workspace_id":"ws-1","id":"task-1"}`)
+	body := []byte(`{"workspace_id":"ws-1","id":"066910ef-3f53-4b79-86e7-17ba486cfe73"}`)
 
 	t.Run("the route is registered so nothing falls through to the SPA", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
@@ -522,7 +522,7 @@ func TestTaskHandler_GetTask(t *testing.T) {
 		// Setup expected task
 		now := time.Now()
 		task := &domain.Task{
-			ID:          "task123",
+			ID:          "066910ef-3f53-4b79-86e7-17ba486cfe70",
 			Type:        "send_broadcast",
 			Status:      domain.TaskStatusPending,
 			WorkspaceID: "workspace1",
@@ -532,11 +532,11 @@ func TestTaskHandler_GetTask(t *testing.T) {
 
 		// Configure service mock to return the task
 		mockTaskService.EXPECT().
-			GetTask(gomock.Any(), "workspace1", "task123").
+			GetTask(gomock.Any(), "workspace1", "066910ef-3f53-4b79-86e7-17ba486cfe70").
 			Return(task, nil)
 
 		// Call handler
-		req := httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=workspace1&id=task123", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=workspace1&id=066910ef-3f53-4b79-86e7-17ba486cfe70", nil)
 		rec := httptest.NewRecorder()
 
 		handler.GetTask(rec, req)
@@ -575,11 +575,11 @@ func TestTaskHandler_GetTask(t *testing.T) {
 	t.Run("Task not found", func(t *testing.T) {
 		// Configure service mock to return a not found error
 		mockTaskService.EXPECT().
-			GetTask(gomock.Any(), "workspace1", "nonexistent").
-			Return(nil, errors.New("task not found"))
+			GetTask(gomock.Any(), "workspace1", "066910ef-3f53-4b79-86e7-17ba486cfe72").
+			Return(nil, domain.ErrTaskNotFound)
 
 		// Call handler
-		req := httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=workspace1&id=nonexistent", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=workspace1&id=066910ef-3f53-4b79-86e7-17ba486cfe72", nil)
 		rec := httptest.NewRecorder()
 
 		handler.GetTask(rec, req)
@@ -591,11 +591,11 @@ func TestTaskHandler_GetTask(t *testing.T) {
 	t.Run("Service error (not not-found)", func(t *testing.T) {
 		// Configure service mock to return a service error
 		mockTaskService.EXPECT().
-			GetTask(gomock.Any(), "workspace1", "task123").
+			GetTask(gomock.Any(), "workspace1", "066910ef-3f53-4b79-86e7-17ba486cfe70").
 			Return(nil, errors.New("database error"))
 
 		// Call handler
-		req := httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=workspace1&id=task123", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=workspace1&id=066910ef-3f53-4b79-86e7-17ba486cfe70", nil)
 		rec := httptest.NewRecorder()
 
 		handler.GetTask(rec, req)
@@ -630,7 +630,7 @@ func TestTaskHandler_ListTasks(t *testing.T) {
 		response := &domain.TaskListResponse{
 			Tasks: []*domain.Task{
 				{
-					ID:          "task123",
+					ID:          "066910ef-3f53-4b79-86e7-17ba486cfe70",
 					Type:        "send_broadcast",
 					Status:      domain.TaskStatusPending,
 					WorkspaceID: "workspace1",
@@ -638,7 +638,7 @@ func TestTaskHandler_ListTasks(t *testing.T) {
 					UpdatedAt:   now,
 				},
 				{
-					ID:          "task456",
+					ID:          "066910ef-3f53-4b79-86e7-17ba486cfe71",
 					Type:        "build_segment",
 					Status:      domain.TaskStatusCompleted,
 					WorkspaceID: "workspace1",
@@ -753,14 +753,14 @@ func TestTaskHandler_DeleteTask(t *testing.T) {
 	t.Run("Successful deletion", func(t *testing.T) {
 		// Configure service mock to return success
 		mockTaskService.EXPECT().
-			GetTask(gomock.Any(), "workspace1", "task123").
-			Return(&domain.Task{ID: "task123", Type: "send_broadcast"}, nil)
+			GetTask(gomock.Any(), "workspace1", "066910ef-3f53-4b79-86e7-17ba486cfe70").
+			Return(&domain.Task{ID: "066910ef-3f53-4b79-86e7-17ba486cfe70", Type: "send_broadcast"}, nil)
 		mockTaskService.EXPECT().
-			DeleteTask(gomock.Any(), "workspace1", "task123").
+			DeleteTask(gomock.Any(), "workspace1", "066910ef-3f53-4b79-86e7-17ba486cfe70").
 			Return(nil)
 
 		// Call handler
-		req := httptest.NewRequest(http.MethodPost, "/api/tasks.delete?workspace_id=workspace1&id=task123", nil)
+		req := httptest.NewRequest(http.MethodPost, "/api/tasks.delete?workspace_id=workspace1&id=066910ef-3f53-4b79-86e7-17ba486cfe70", nil)
 		rec := httptest.NewRecorder()
 
 		handler.DeleteTask(rec, req)
@@ -800,11 +800,11 @@ func TestTaskHandler_DeleteTask(t *testing.T) {
 		// The authorization read is what discovers the task is gone, so the
 		// delete never runs.
 		mockTaskService.EXPECT().
-			GetTask(gomock.Any(), "workspace1", "nonexistent").
-			Return(nil, errors.New("task not found"))
+			GetTask(gomock.Any(), "workspace1", "066910ef-3f53-4b79-86e7-17ba486cfe72").
+			Return(nil, domain.ErrTaskNotFound)
 
 		// Call handler
-		req := httptest.NewRequest(http.MethodPost, "/api/tasks.delete?workspace_id=workspace1&id=nonexistent", nil)
+		req := httptest.NewRequest(http.MethodPost, "/api/tasks.delete?workspace_id=workspace1&id=066910ef-3f53-4b79-86e7-17ba486cfe72", nil)
 		rec := httptest.NewRecorder()
 
 		handler.DeleteTask(rec, req)
@@ -816,14 +816,14 @@ func TestTaskHandler_DeleteTask(t *testing.T) {
 	t.Run("Service error (not not-found)", func(t *testing.T) {
 		// Configure service mock to return a service error
 		mockTaskService.EXPECT().
-			GetTask(gomock.Any(), "workspace1", "task123").
-			Return(&domain.Task{ID: "task123", Type: "send_broadcast"}, nil)
+			GetTask(gomock.Any(), "workspace1", "066910ef-3f53-4b79-86e7-17ba486cfe70").
+			Return(&domain.Task{ID: "066910ef-3f53-4b79-86e7-17ba486cfe70", Type: "send_broadcast"}, nil)
 		mockTaskService.EXPECT().
-			DeleteTask(gomock.Any(), "workspace1", "task123").
+			DeleteTask(gomock.Any(), "workspace1", "066910ef-3f53-4b79-86e7-17ba486cfe70").
 			Return(errors.New("database error"))
 
 		// Call handler
-		req := httptest.NewRequest(http.MethodPost, "/api/tasks.delete?workspace_id=workspace1&id=task123", nil)
+		req := httptest.NewRequest(http.MethodPost, "/api/tasks.delete?workspace_id=workspace1&id=066910ef-3f53-4b79-86e7-17ba486cfe70", nil)
 		rec := httptest.NewRecorder()
 
 		handler.DeleteTask(rec, req)
@@ -1255,13 +1255,13 @@ func TestTaskHandler_ResetTask(t *testing.T) {
 
 	t.Run("Success", func(t *testing.T) {
 		mockTaskService.EXPECT().
-			GetTask(gomock.Any(), "ws-1", "task-1").
-			Return(&domain.Task{ID: "task-1", Type: "sync_integration"}, nil)
+			GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").
+			Return(&domain.Task{ID: "066910ef-3f53-4b79-86e7-17ba486cfe73", Type: "sync_integration"}, nil)
 		mockTaskService.EXPECT().
-			ResetTask(gomock.Any(), "ws-1", "task-1").
+			ResetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").
 			Return(nil)
 
-		body := `{"workspace_id": "ws-1", "id": "task-1"}`
+		body := `{"workspace_id": "ws-1", "id": "066910ef-3f53-4b79-86e7-17ba486cfe73"}`
 		req := httptest.NewRequest(http.MethodPost, "/api/tasks.reset", strings.NewReader(body))
 		w := httptest.NewRecorder()
 
@@ -1290,7 +1290,7 @@ func TestTaskHandler_ResetTask(t *testing.T) {
 	})
 
 	t.Run("Missing workspace_id", func(t *testing.T) {
-		body := `{"id": "task-1"}`
+		body := `{"id": "066910ef-3f53-4b79-86e7-17ba486cfe73"}`
 		req := httptest.NewRequest(http.MethodPost, "/api/tasks.reset", strings.NewReader(body))
 		w := httptest.NewRecorder()
 
@@ -1302,10 +1302,10 @@ func TestTaskHandler_ResetTask(t *testing.T) {
 
 	t.Run("Task not found", func(t *testing.T) {
 		mockTaskService.EXPECT().
-			GetTask(gomock.Any(), "ws-1", "task-not-found").
+			GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe75").
 			Return(nil, domain.ErrTaskNotFound)
 
-		body := `{"workspace_id": "ws-1", "id": "task-not-found"}`
+		body := `{"workspace_id": "ws-1", "id": "066910ef-3f53-4b79-86e7-17ba486cfe75"}`
 		req := httptest.NewRequest(http.MethodPost, "/api/tasks.reset", strings.NewReader(body))
 		w := httptest.NewRecorder()
 
@@ -1342,13 +1342,13 @@ func TestTaskHandler_TriggerTask(t *testing.T) {
 
 	t.Run("Success", func(t *testing.T) {
 		mockTaskService.EXPECT().
-			GetTask(gomock.Any(), "ws-1", "task-1").
-			Return(&domain.Task{ID: "task-1", Type: "send_broadcast"}, nil)
+			GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").
+			Return(&domain.Task{ID: "066910ef-3f53-4b79-86e7-17ba486cfe73", Type: "send_broadcast"}, nil)
 		mockTaskService.EXPECT().
-			TriggerTask(gomock.Any(), "ws-1", "task-1").
+			TriggerTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").
 			Return(nil)
 
-		body := `{"workspace_id": "ws-1", "id": "task-1"}`
+		body := `{"workspace_id": "ws-1", "id": "066910ef-3f53-4b79-86e7-17ba486cfe73"}`
 		req := httptest.NewRequest(http.MethodPost, "/api/tasks.trigger", strings.NewReader(body))
 		w := httptest.NewRecorder()
 
@@ -1389,10 +1389,10 @@ func TestTaskHandler_TriggerTask(t *testing.T) {
 
 	t.Run("Task not found", func(t *testing.T) {
 		mockTaskService.EXPECT().
-			GetTask(gomock.Any(), "ws-1", "task-not-found").
+			GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe75").
 			Return(nil, domain.ErrTaskNotFound)
 
-		body := `{"workspace_id": "ws-1", "id": "task-not-found"}`
+		body := `{"workspace_id": "ws-1", "id": "066910ef-3f53-4b79-86e7-17ba486cfe75"}`
 		req := httptest.NewRequest(http.MethodPost, "/api/tasks.trigger", strings.NewReader(body))
 		w := httptest.NewRecorder()
 
@@ -1403,13 +1403,13 @@ func TestTaskHandler_TriggerTask(t *testing.T) {
 
 	t.Run("Task already running", func(t *testing.T) {
 		mockTaskService.EXPECT().
-			GetTask(gomock.Any(), "ws-1", "task-running").
-			Return(&domain.Task{ID: "task-running", Type: "send_broadcast"}, nil)
+			GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe76").
+			Return(&domain.Task{ID: "066910ef-3f53-4b79-86e7-17ba486cfe76", Type: "send_broadcast"}, nil)
 		mockTaskService.EXPECT().
-			TriggerTask(gomock.Any(), "ws-1", "task-running").
-			Return(&domain.ErrTaskAlreadyRunning{TaskID: "task-running"})
+			TriggerTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe76").
+			Return(&domain.ErrTaskAlreadyRunning{TaskID: "066910ef-3f53-4b79-86e7-17ba486cfe76"})
 
-		body := `{"workspace_id": "ws-1", "id": "task-running"}`
+		body := `{"workspace_id": "ws-1", "id": "066910ef-3f53-4b79-86e7-17ba486cfe76"}`
 		req := httptest.NewRequest(http.MethodPost, "/api/tasks.trigger", strings.NewReader(body))
 		w := httptest.NewRecorder()
 
@@ -1442,12 +1442,12 @@ func TestTaskHandler_ExecuteTask_DetachedFromRequestContext(t *testing.T) {
 
 	handler := NewTaskHandler(mockTaskService, mockAuth, func() ([]byte, error) { return nil, nil }, mockLogger, "test-secret", true)
 
-	task := &domain.Task{ID: "task-1", WorkspaceID: "ws-1", MaxRuntime: 50}
-	mockTaskService.EXPECT().GetTask(gomock.Any(), "ws-1", "task-1").Return(task, nil)
+	task := &domain.Task{ID: "066910ef-3f53-4b79-86e7-17ba486cfe73", WorkspaceID: "ws-1", MaxRuntime: 50}
+	mockTaskService.EXPECT().GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").Return(task, nil)
 
 	captured := make(chan context.Context, 1)
 	mockTaskService.EXPECT().
-		ExecuteTask(gomock.Any(), "ws-1", "task-1", gomock.Any()).
+		ExecuteTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73", gomock.Any()).
 		DoAndReturn(func(ctx context.Context, _, _ string, _ time.Time) error {
 			captured <- ctx
 			return nil
@@ -1457,7 +1457,7 @@ func TestTaskHandler_ExecuteTask_DetachedFromRequestContext(t *testing.T) {
 	reqCtx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	body := []byte(`{"workspace_id":"ws-1","id":"task-1"}`)
+	body := []byte(`{"workspace_id":"ws-1","id":"066910ef-3f53-4b79-86e7-17ba486cfe73"}`)
 	req := newSignedExecuteRequest("test-secret", body).WithContext(reqCtx)
 	rec := httptest.NewRecorder()
 
@@ -1537,11 +1537,11 @@ func TestTaskHandler_UnknownTaskTypeFailsClosed(t *testing.T) {
 
 	handler, mockTaskService, mockAuth := newTaskHandlerForAuth(t, ctrl)
 	allowOwner(mockAuth)
-	mockTaskService.EXPECT().GetTask(gomock.Any(), "ws-1", "task-1").
-		Return(&domain.Task{ID: "task-1", Type: "import_contacts"}, nil)
+	mockTaskService.EXPECT().GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").
+		Return(&domain.Task{ID: "066910ef-3f53-4b79-86e7-17ba486cfe73", Type: "import_contacts"}, nil)
 
 	rec := httptest.NewRecorder()
-	handler.GetTask(rec, httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=ws-1&id=task-1", nil))
+	handler.GetTask(rec, httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=ws-1&id=066910ef-3f53-4b79-86e7-17ba486cfe73", nil))
 
 	assert.Equal(t, http.StatusForbidden, rec.Code)
 }
@@ -1549,7 +1549,7 @@ func TestTaskHandler_UnknownTaskTypeFailsClosed(t *testing.T) {
 // TestTaskHandler_PermissionEnforcement grants the OPPOSITE permission per case
 // and asserts the route denies. read for get/list, write for delete/reset/trigger.
 func TestTaskHandler_PermissionEnforcement(t *testing.T) {
-	sendBroadcast := &domain.Task{ID: "task-1", WorkspaceID: "ws-1", Type: "send_broadcast"}
+	sendBroadcast := &domain.Task{ID: "066910ef-3f53-4b79-86e7-17ba486cfe73", WorkspaceID: "ws-1", Type: "send_broadcast"}
 
 	testCases := []struct {
 		name string
@@ -1562,42 +1562,42 @@ func TestTaskHandler_PermissionEnforcement(t *testing.T) {
 			name:    "get needs broadcasts read",
 			granted: domain.UserPermissions{domain.PermissionResourceBroadcasts: {Write: true}},
 			expect: func(m *mocks.MockTaskService) {
-				m.EXPECT().GetTask(gomock.Any(), "ws-1", "task-1").Return(sendBroadcast, nil)
+				m.EXPECT().GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").Return(sendBroadcast, nil)
 			},
 			call: func(h *TaskHandler, rec *httptest.ResponseRecorder) {
-				h.GetTask(rec, httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=ws-1&id=task-1", nil))
+				h.GetTask(rec, httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=ws-1&id=066910ef-3f53-4b79-86e7-17ba486cfe73", nil))
 			},
 		},
 		{
 			name:    "delete needs broadcasts write",
 			granted: domain.UserPermissions{domain.PermissionResourceBroadcasts: {Read: true}},
 			expect: func(m *mocks.MockTaskService) {
-				m.EXPECT().GetTask(gomock.Any(), "ws-1", "task-1").Return(sendBroadcast, nil)
+				m.EXPECT().GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").Return(sendBroadcast, nil)
 			},
 			call: func(h *TaskHandler, rec *httptest.ResponseRecorder) {
-				h.DeleteTask(rec, httptest.NewRequest(http.MethodPost, "/api/tasks.delete?workspace_id=ws-1&id=task-1", nil))
+				h.DeleteTask(rec, httptest.NewRequest(http.MethodPost, "/api/tasks.delete?workspace_id=ws-1&id=066910ef-3f53-4b79-86e7-17ba486cfe73", nil))
 			},
 		},
 		{
 			name:    "reset needs broadcasts write",
 			granted: domain.UserPermissions{domain.PermissionResourceBroadcasts: {Read: true}},
 			expect: func(m *mocks.MockTaskService) {
-				m.EXPECT().GetTask(gomock.Any(), "ws-1", "task-1").Return(sendBroadcast, nil)
+				m.EXPECT().GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").Return(sendBroadcast, nil)
 			},
 			call: func(h *TaskHandler, rec *httptest.ResponseRecorder) {
 				h.ResetTask(rec, httptest.NewRequest(http.MethodPost, "/api/tasks.reset",
-					strings.NewReader(`{"workspace_id":"ws-1","id":"task-1"}`)))
+					strings.NewReader(`{"workspace_id":"ws-1","id":"066910ef-3f53-4b79-86e7-17ba486cfe73"}`)))
 			},
 		},
 		{
 			name:    "trigger needs broadcasts write",
 			granted: domain.UserPermissions{domain.PermissionResourceBroadcasts: {Read: true}},
 			expect: func(m *mocks.MockTaskService) {
-				m.EXPECT().GetTask(gomock.Any(), "ws-1", "task-1").Return(sendBroadcast, nil)
+				m.EXPECT().GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").Return(sendBroadcast, nil)
 			},
 			call: func(h *TaskHandler, rec *httptest.ResponseRecorder) {
 				h.TriggerTask(rec, httptest.NewRequest(http.MethodPost, "/api/tasks.trigger",
-					strings.NewReader(`{"workspace_id":"ws-1","id":"task-1"}`)))
+					strings.NewReader(`{"workspace_id":"ws-1","id":"066910ef-3f53-4b79-86e7-17ba486cfe73"}`)))
 			},
 		},
 		{
@@ -1644,18 +1644,18 @@ func TestTaskHandler_CrossTenantDenied(t *testing.T) {
 			h.ListTasks(rec, httptest.NewRequest(http.MethodGet, "/api/tasks.list?workspace_id=ws-b", nil))
 		}},
 		{"get", func(h *TaskHandler, rec *httptest.ResponseRecorder) {
-			h.GetTask(rec, httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=ws-b&id=task-1", nil))
+			h.GetTask(rec, httptest.NewRequest(http.MethodGet, "/api/tasks.get?workspace_id=ws-b&id=066910ef-3f53-4b79-86e7-17ba486cfe73", nil))
 		}},
 		{"delete", func(h *TaskHandler, rec *httptest.ResponseRecorder) {
-			h.DeleteTask(rec, httptest.NewRequest(http.MethodPost, "/api/tasks.delete?workspace_id=ws-b&id=task-1", nil))
+			h.DeleteTask(rec, httptest.NewRequest(http.MethodPost, "/api/tasks.delete?workspace_id=ws-b&id=066910ef-3f53-4b79-86e7-17ba486cfe73", nil))
 		}},
 		{"reset", func(h *TaskHandler, rec *httptest.ResponseRecorder) {
 			h.ResetTask(rec, httptest.NewRequest(http.MethodPost, "/api/tasks.reset",
-				strings.NewReader(`{"workspace_id":"ws-b","id":"task-1"}`)))
+				strings.NewReader(`{"workspace_id":"ws-b","id":"066910ef-3f53-4b79-86e7-17ba486cfe73"}`)))
 		}},
 		{"trigger", func(h *TaskHandler, rec *httptest.ResponseRecorder) {
 			h.TriggerTask(rec, httptest.NewRequest(http.MethodPost, "/api/tasks.trigger",
-				strings.NewReader(`{"workspace_id":"ws-b","id":"task-1"}`)))
+				strings.NewReader(`{"workspace_id":"ws-b","id":"066910ef-3f53-4b79-86e7-17ba486cfe73"}`)))
 		}},
 	}
 
@@ -1728,16 +1728,16 @@ func TestTaskHandler_ListTasks_NarrowsToReadableTypes(t *testing.T) {
 // authentication.
 func TestTaskHandler_ExecuteTaskSignature(t *testing.T) {
 	const secretKey = "test-secret-key"
-	body := []byte(`{"workspace_id":"ws-1","id":"task-1"}`)
+	body := []byte(`{"workspace_id":"ws-1","id":"066910ef-3f53-4b79-86e7-17ba486cfe73"}`)
 
 	t.Run("a correctly signed dispatch runs the task", func(t *testing.T) {
 		ctrl := gomock.NewController(t)
 		defer ctrl.Finish()
 
 		handler, mockTaskService, _ := newTaskHandlerForAuth(t, ctrl)
-		mockTaskService.EXPECT().GetTask(gomock.Any(), "ws-1", "task-1").
-			Return(&domain.Task{ID: "task-1", MaxRuntime: 60}, nil)
-		mockTaskService.EXPECT().ExecuteTask(gomock.Any(), "ws-1", "task-1", gomock.Any()).Return(nil)
+		mockTaskService.EXPECT().GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").
+			Return(&domain.Task{ID: "066910ef-3f53-4b79-86e7-17ba486cfe73", MaxRuntime: 60}, nil)
+		mockTaskService.EXPECT().ExecuteTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73", gomock.Any()).Return(nil)
 
 		rec := httptest.NewRecorder()
 		handler.ExecuteTask(rec, newSignedExecuteRequest(secretKey, body))
@@ -1783,7 +1783,7 @@ func TestTaskHandler_ExecuteTaskSignature(t *testing.T) {
 		// is what the bare-path signature form would have allowed for five
 		// minutes: same path, any task id.
 		captured := newSignedExecuteRequest(secretKey, body)
-		other := []byte(`{"workspace_id":"ws-1","id":"task-2"}`)
+		other := []byte(`{"workspace_id":"ws-1","id":"066910ef-3f53-4b79-86e7-17ba486cfe74"}`)
 		req := httptest.NewRequest(http.MethodPost, "/api/tasks.execute", bytes.NewReader(other))
 		req.Header.Set(domain.TaskExecuteTimestampHeader, captured.Header.Get(domain.TaskExecuteTimestampHeader))
 		req.Header.Set(domain.TaskExecuteSignatureHeader, captured.Header.Get(domain.TaskExecuteSignatureHeader))
@@ -1830,13 +1830,53 @@ func TestTaskHandler_ExecuteTaskSignature(t *testing.T) {
 		handler, mockTaskService, mockAuth := newTaskHandlerForAuth(t, ctrl)
 		mockAuth.EXPECT().AuthenticateUserForWorkspace(gomock.Any(), gomock.Any()).Times(0)
 
-		mockTaskService.EXPECT().GetTask(gomock.Any(), "ws-1", "task-1").
-			Return(&domain.Task{ID: "task-1", MaxRuntime: 60, Type: "send_broadcast"}, nil)
-		mockTaskService.EXPECT().ExecuteTask(gomock.Any(), "ws-1", "task-1", gomock.Any()).Return(nil)
+		mockTaskService.EXPECT().GetTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73").
+			Return(&domain.Task{ID: "066910ef-3f53-4b79-86e7-17ba486cfe73", MaxRuntime: 60, Type: "send_broadcast"}, nil)
+		mockTaskService.EXPECT().ExecuteTask(gomock.Any(), "ws-1", "066910ef-3f53-4b79-86e7-17ba486cfe73", gomock.Any()).Return(nil)
 
 		rec := httptest.NewRecorder()
 		handler.ExecuteTask(rec, newSignedExecuteRequest(secretKey, body))
 
 		assert.Equal(t, http.StatusOK, rec.Code)
 	})
+}
+
+func TestTaskHandler_Refusals(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	tasks := mocks.NewMockTaskService(ctrl)
+	auth := mocks.NewMockAuthService(ctrl)
+	allowOwner(auth)
+	log := pkgmocks.NewMockLogger(ctrl)
+	log.EXPECT().WithFields(gomock.Any()).Return(log).AnyTimes()
+	log.EXPECT().Error(gomock.Any()).AnyTimes()
+	h := NewTaskHandler(tasks, auth, func() ([]byte, error) { return nil, nil }, log, "", true)
+	id := "6af79cdc-ae2b-44bf-bd4f-60bee9b073e9"
+	for _, route := range []string{"reset", "trigger"} {
+		for _, tc := range []struct {
+			id     string
+			err    error
+			status int
+		}{{"bad", nil, 400}, {id, domain.NewValidationError("not recurring"), 400}, {id, errors.New("private database not found"), 500}} {
+			if tc.err != nil {
+				tasks.EXPECT().GetTask(gomock.Any(), "ws-1", id).Return(&domain.Task{ID: id, Type: "sync_integration"}, nil)
+				if route == "reset" {
+					tasks.EXPECT().ResetTask(gomock.Any(), "ws-1", id).Return(tc.err)
+				} else {
+					tasks.EXPECT().TriggerTask(gomock.Any(), "ws-1", id).Return(tc.err)
+				}
+			}
+			req := httptest.NewRequest(http.MethodPost, "/api/tasks."+route, strings.NewReader(`{"workspace_id":"ws-1","id":"`+tc.id+`"}`))
+			rec := httptest.NewRecorder()
+			if route == "reset" {
+				h.ResetTask(rec, req)
+			} else {
+				h.TriggerTask(rec, req)
+			}
+			assert.Equal(t, tc.status, rec.Code)
+			assert.NotContains(t, rec.Body.String(), "private database")
+			if tc.err != nil && tc.status == 400 {
+				assert.Contains(t, rec.Body.String(), "validation error: ")
+			}
+		}
+	}
 }
