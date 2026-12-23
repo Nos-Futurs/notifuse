@@ -112,9 +112,9 @@ func (s *InboundWebhookEventService) ProcessInboundReply(ctx context.Context, wo
 		return fmt.Errorf("failed to parse inbound reply: %w", err)
 	}
 
-	// Classify: drop bounces/unsubscribes; auto-replies are recorded but never exit.
+	// Classify: drop bounces; auto-replies are recorded but never exit.
 	class := domain.Classify(reply)
-	if class == domain.ReplyBounce || class == domain.ReplyUnsubscribe {
+	if class == domain.ReplyBounce {
 		return nil
 	}
 
@@ -271,7 +271,9 @@ func (s *InboundWebhookEventService) ProcessWebhook(ctx context.Context, workspa
 	tracing.AddAttribute(ctx, "integrationID", integrationID)
 	// codecov:ignore:end
 
-	// get workspace and integration
+	if strings.TrimSpace(workspaceID) == "" || strings.TrimSpace(integrationID) == "" {
+		return domain.ErrInvalidWebhookPayload
+	}
 	workspace, err := s.workspaceRepo.GetByID(ctx, workspaceID)
 	if err != nil {
 		// codecov:ignore:start
@@ -285,6 +287,12 @@ func (s *InboundWebhookEventService) ProcessWebhook(ctx context.Context, workspa
 			integration = i
 			break
 		}
+	}
+	if integration.ID == "" {
+		return domain.ErrInboundIntegrationNotFound
+	}
+	if integration.Type != "" && integration.Type != domain.IntegrationTypeEmail {
+		return domain.ErrInvalidWebhookPayload
 	}
 	var events []*domain.InboundWebhookEvent
 
@@ -309,14 +317,17 @@ func (s *InboundWebhookEventService) ProcessWebhook(ctx context.Context, workspa
 		// codecov:ignore:start
 		tracing.MarkSpanError(ctx, fmt.Errorf("unsupported email provider kind: %s", integration.EmailProvider.Kind))
 		// codecov:ignore:end
-		return fmt.Errorf("unsupported email provider kind: %s", integration.EmailProvider.Kind)
+		return fmt.Errorf("%w: unsupported email provider kind: %s", domain.ErrInvalidWebhookPayload, integration.EmailProvider.Kind)
 	}
 
 	if err != nil {
 		// codecov:ignore:start
 		tracing.MarkSpanError(ctx, err)
 		// codecov:ignore:end
-		return fmt.Errorf("failed to process webhook: %w", err)
+		if errors.Is(err, errSNSDelivery) {
+			return err
+		}
+		return fmt.Errorf("%w: failed to process webhook: %w", domain.ErrInvalidWebhookPayload, err)
 	}
 
 	// Do not let an uncorrelated callback affect history or suppress a contact.
@@ -494,6 +505,8 @@ func extractXMessageIDFromHeaders(headers []domain.SESHeader) string {
 	return ""
 }
 
+var errSNSDelivery = errors.New("SNS confirmation failed")
+
 // confirmSNSSubscription fetches an SNS SubscribeURL to complete a topic subscription.
 //
 // The URL is attacker-supplied — it arrives in the body of a public webhook endpoint
@@ -520,7 +533,15 @@ func (s *InboundWebhookEventService) confirmSNSSubscription(subscribeURL string)
 	if client == nil {
 		client = safehttpclient.New()
 	}
-	return client.Do(req)
+	response, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", errSNSDelivery, err)
+	}
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		response.Body.Close()
+		return nil, fmt.Errorf("%w: HTTP %d", errSNSDelivery, response.StatusCode)
+	}
+	return response, nil
 }
 
 // processSESWebhook processes a webhook event from Amazon SES

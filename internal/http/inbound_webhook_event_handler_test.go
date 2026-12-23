@@ -137,12 +137,8 @@ func TestInboundWebhookEventHandler_handleIncomingWebhook_ProcessError(t *testin
 	mockService.EXPECT().
 		ProcessWebhook(gomock.Any(), "ws123", "int123", payload).
 		Return(errors.New("processing error"))
-
-	// Call the handler
 	handler.handleIncomingWebhook(w, req)
-
-	// Check response
-	assert.Equal(t, http.StatusBadRequest, w.Code)
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
 
 	var response map[string]string
 	err := json.NewDecoder(w.Body).Decode(&response)
@@ -476,7 +472,8 @@ func TestBrevoWebhookErrorResponses(t *testing.T) {
 	}{
 		{"database unavailable", errors.New("database unavailable"), http.StatusTooManyRequests},
 		{"malformed payload", fmt.Errorf("processing: %w", domain.ErrInvalidWebhookPayload), http.StatusBadRequest},
-		{"missing integration", domain.ErrInboundIntegrationNotFound, http.StatusBadRequest},
+		{"missing integration", domain.ErrInboundIntegrationNotFound, http.StatusNotFound},
+		{"missing workspace", &domain.ErrWorkspaceNotFound{WorkspaceID: "workspace"}, http.StatusNotFound},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			handler, svc, _ := setupInboundWebhookEventHandlerTest(t)

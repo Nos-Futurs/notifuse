@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -12,6 +13,8 @@ import (
 )
 
 //go:generate mockgen -destination mocks/mock_automation_repository.go -package mocks github.com/Notifuse/notifuse/internal/domain AutomationRepository
+
+var ErrJourneyNotFound = errors.New("contact automation not found")
 
 // AutomationStatus represents the status of an automation
 type AutomationStatus string

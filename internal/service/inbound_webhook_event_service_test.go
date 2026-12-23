@@ -227,7 +227,13 @@ func TestProcessWebhook_Success(t *testing.T) {
 
 		// Assert
 		assert.Error(t, err)
-		assert.Contains(t, err.Error(), "unsupported email provider kind")
+		require.ErrorIs(t, err, domain.ErrInboundIntegrationNotFound)
+		workspace.Integrations = []domain.Integration{{ID: integrationID, Type: domain.IntegrationType("other")}}
+		workspaceRepo.EXPECT().GetByID(gomock.Any(), workspaceID).Return(workspace, nil).Times(2)
+		require.ErrorIs(t, service.ProcessWebhook(t.Context(), workspaceID, integrationID, rawPayload), domain.ErrInvalidWebhookPayload)
+		workspace.Integrations[0].Type = domain.IntegrationTypeEmail
+		workspace.Integrations[0].EmailProvider.Kind = domain.EmailProviderKindSES
+		require.ErrorIs(t, service.ProcessWebhook(t.Context(), workspaceID, integrationID, []byte("{")), domain.ErrInvalidWebhookPayload)
 	})
 
 	// Test storage error case
@@ -477,6 +483,18 @@ func TestProcessSESWebhook(t *testing.T) {
 		assert.NoError(t, err)
 		assert.NotNil(t, events)
 		assert.Len(t, events, 0)
+	})
+
+	t.Run("Rejected SNS confirmation is retried", func(t *testing.T) {
+		local := *service
+		local.httpClient = &http.Client{Transport: snsTestTransport(func(*http.Request) (*http.Response, error) {
+			return &http.Response{StatusCode: 403, Body: io.NopCloser(strings.NewReader(""))}, nil
+		})}
+		raw, err := json.Marshal(domain.SESWebhookPayload{Type: "SubscriptionConfirmation", SubscribeURL: "https://sns.us-east-1.amazonaws.com/?Action=ConfirmSubscription"})
+		require.NoError(t, err)
+		_, err = local.processSESWebhook(integrationID, raw)
+		require.ErrorIs(t, err, errSNSDelivery)
+		require.NotErrorIs(t, err, domain.ErrInvalidWebhookPayload)
 	})
 
 	t.Run("Unsubscribe Confirmation", func(t *testing.T) {

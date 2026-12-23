@@ -190,15 +190,17 @@ func (h *InboundWebhookEventHandler) handleIncomingWebhook(w http.ResponseWriter
 			WithField("integration_id", integrationID).
 			WithField("provider", provider).
 			Error("Failed to process webhook")
-		status := http.StatusBadRequest
+		status := http.StatusInternalServerError
 		// Brevo discards 5xx responses as well as most 4xx responses. Its retry
 		// contract explicitly exempts 429, so preserve callbacks on DB outages.
 		// https://developers.brevo.com/docs/retry-mechanism
 		var workspaceNotFound *domain.ErrWorkspaceNotFound
-		if provider == string(domain.EmailProviderKindBrevo) &&
-			!errors.Is(err, domain.ErrInvalidWebhookPayload) &&
-			!errors.Is(err, domain.ErrInboundIntegrationNotFound) &&
-			!errors.As(err, &workspaceNotFound) {
+		switch {
+		case errors.Is(err, domain.ErrInboundIntegrationNotFound), errors.As(err, &workspaceNotFound):
+			status = http.StatusNotFound
+		case errors.Is(err, domain.ErrInvalidWebhookPayload):
+			status = http.StatusBadRequest
+		case provider == string(domain.EmailProviderKindBrevo):
 			status = http.StatusTooManyRequests
 			w.Header().Set("Retry-After", "60")
 		}

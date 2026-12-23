@@ -1593,18 +1593,27 @@ func TestEmailQueueWorker_ProcessEntry_JITGuardActiveJourneyProceeds(t *testing.
 	}
 }
 
-// TestEmailQueueWorker_ProcessEntry_JITGuardLookupErrorFailsOpen documents the fail-open
-// contract: if the guard lookup errors, the send still proceeds (a missed lookup must not
-// silently drop a legitimate email).
-func TestEmailQueueWorker_ProcessEntry_JITGuardLookupErrorFailsOpen(t *testing.T) {
-	worker, mockQueueRepo, mockEmailService, mockMessageHistoryRepo, mockAutomationRepo, workspace, entry := jitGuardWorker(t)
-	caID := *entry.Payload.ContactAutomationID
-
-	mockAutomationRepo.EXPECT().GetContactAutomation(gomock.Any(), workspace.ID, caID).
-		Return(nil, errors.New("db down"))
-	mockEmailService.EXPECT().SendEmail(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).Times(1)
-	mockQueueRepo.EXPECT().MarkAsSent(gomock.Any(), workspace.ID, entry.ID).Return(nil)
-	mockMessageHistoryRepo.EXPECT().Upsert(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-
-	worker.processEntry(workspace, entry)
+func TestJourneyUnavailable(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		err   error
+		retry bool
+	}{
+		{"deleted", domain.ErrJourneyNotFound, false}, {"empty", nil, false}, {"offline", errors.New("db down"), true}, {"no repository", nil, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			worker, q, _, _, repo, ws, entry := jitGuardWorker(t)
+			if tc.name == "no repository" {
+				worker.automationRepo = nil
+			} else {
+				repo.EXPECT().GetContactAutomation(gomock.Any(), ws.ID, *entry.Payload.ContactAutomationID).Return(nil, tc.err)
+			}
+			if tc.retry {
+				q.EXPECT().DeferLimited(gomock.Any(), ws.ID, entry.ID, gomock.Any(), "").Return(nil)
+			} else {
+				q.EXPECT().MarkAsSent(gomock.Any(), ws.ID, entry.ID).Return(nil)
+			}
+			worker.processEntry(ws, entry)
+		})
+	}
 }

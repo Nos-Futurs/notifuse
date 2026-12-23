@@ -71,12 +71,12 @@ func TestClassify(t *testing.T) {
 		{
 			name:  "unsubscribe intent in subject",
 			reply: &InboundReply{FromEmail: "jane@example.com", Subject: "Unsubscribe"},
-			want:  ReplyUnsubscribe,
+			want:  ReplyGenuine,
 		},
 		{
 			name:  "unsubscribe intent after stripping Re:",
 			reply: &InboundReply{FromEmail: "jane@example.com", Subject: "Re: STOP"},
-			want:  ReplyUnsubscribe,
+			want:  ReplyGenuine,
 		},
 		{
 			name:  "subject merely containing unsubscribe is still a genuine reply",
@@ -104,7 +104,6 @@ func TestReplyClassString(t *testing.T) {
 		ReplyGenuine:       "genuine",
 		ReplyAutoResponder: "auto_responder",
 		ReplyBounce:        "bounce",
-		ReplyUnsubscribe:   "unsubscribe",
 		ReplyClass(99):     "unknown",
 	}
 	for c, want := range cases {

@@ -95,7 +95,7 @@ func TestLinkClickStats(t *testing.T) {
 			message.ID, workspace.ID, tokenTimestamp, destinationURL))
 		require.NoError(t, err)
 
-		req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/r/%s", baseURL, token), nil)
+		req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/r/%s.%s", baseURL, token, crypto.ClickProof(workspace.Settings.SecretKey, token)), nil)
 		require.NoError(t, err)
 		req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15")
 
@@ -211,7 +211,7 @@ func TestLinkClickStats(t *testing.T) {
 			token, err := crypto.EncryptTrackingToken(fmt.Sprintf("%s\n%s\n%s\n%s",
 				msgID, workspace.ID, tokenTimestamp, destinationURL))
 			require.NoError(t, err)
-			req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/r/%s", baseURL, token), nil)
+			req, err := http.NewRequest(http.MethodGet, fmt.Sprintf("%s/r/%s.%s", baseURL, token, crypto.ClickProof(workspace.Settings.SecretKey, token)), nil)
 			require.NoError(t, err)
 			req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15")
 			resp, err := redirectClient.Do(req)

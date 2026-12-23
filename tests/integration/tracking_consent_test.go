@@ -79,6 +79,23 @@ func TestTrackingConsent(t *testing.T) {
 	_, err = repo.BulkUpsertContacts(ctx, ws.ID, []*domain.Contact{{Email: c.Email, TrackingClicksConsent: &domain.NullableString{String: "granted"}}})
 	require.NoError(t, err)
 	check(true)
+	for i := 0; i < 2; i++ {
+		_, err = db.Exec("DELETE FROM contact_segment_queue WHERE email=$1", c.Email)
+		require.NoError(t, err)
+		require.NoError(t, history.SetClicked(ctx, ws.ID, msg.ID, time.Now(), "https://example.org/second"))
+		var queued bool
+		require.NoError(t, db.QueryRow("SELECT EXISTS(SELECT 1 FROM contact_segment_queue WHERE email=$1)", c.Email).Scan(&queued))
+		require.Equal(t, i == 0, queued)
+	}
+	orphan, err := f.CreateMessageHistory(ws.ID, func(m *domain.MessageHistory) { m.ContactEmail = "removed@example.org"; m.TemplateID = "consent" })
+	require.NoError(t, err)
+	_, err = db.Exec("DELETE FROM contacts WHERE email=$1", orphan.ContactEmail)
+	require.NoError(t, err)
+	require.NoError(t, history.SetOpened(ctx, ws.ID, orphan.ID, time.Now()))
+	require.NoError(t, history.SetClicked(domain.VerifiedClick(ctx), ws.ID, orphan.ID, time.Now(), "https://example.org/gone"))
+	var untouched bool
+	require.NoError(t, db.QueryRow("SELECT opened_at IS NULL AND clicked_at IS NULL AND clicked_links IS NULL FROM message_history WHERE id=$1", orphan.ID).Scan(&untouched))
+	require.True(t, untouched)
 	saved, err := repo.GetContactByEmail(ctx, ws.ID, c.Email)
 	require.NoError(t, err)
 	require.Equal(t, "import", saved.TrackingConsentSource)

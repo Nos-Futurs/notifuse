@@ -23,7 +23,7 @@ func (*SigningMigration) UpdateSystem(ctx context.Context, _ *config.Config, db 
 	return BackfillRoutingHosts(ctx, db)
 }
 func (*SigningMigration) UpdateWorkspace(ctx context.Context, _ *config.Config, _ *domain.Workspace, db DBExecutor) error {
-	_, err := db.ExecContext(ctx, retention.Schema+schema.SigningDDL+";"+schema.FeedbackDDL+schema.BroadcastClaimsDDL+schema.BroadcastStartBackfill+schema.RestoreExitedTotals+schema.AutomationEnrollContactFunction()+schema.LinkReceiptsDDL)
+	_, err := db.ExecContext(ctx, retention.Schema+schema.SigningDDL+";"+schema.FeedbackDDL+schema.BroadcastClaimsDDL+schema.BroadcastStartBackfill+schema.RestoreExitedTotals+schema.AutomationEnrollContactFunction()+schema.ConsentDDL+";"+schema.LinkReceiptsDDL)
 	if err != nil {
 		return err
 	}

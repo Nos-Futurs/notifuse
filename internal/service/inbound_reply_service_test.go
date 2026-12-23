@@ -67,6 +67,12 @@ func replyReq(messageHeaders string) *domain.InboundRequest {
 }
 
 func TestProcessInboundReply_MessageIDMatchExitsExactJourney(t *testing.T) {
+	for _, subject := range []string{"Hello", "Re: STOP", "unsubscribe", "remove", "remove me", "Opt out", "opt-out"} {
+		t.Run(subject, func(t *testing.T) { checkThreadedReply(t, subject) })
+	}
+}
+
+func checkThreadedReply(t *testing.T, subject string) {
 	d := newReplyTestDeps(t, domain.EmailProviderKindMailgun)
 	autoID := "auto-1"
 
@@ -85,7 +91,9 @@ func TestProcessInboundReply_MessageIDMatchExitsExactJourney(t *testing.T) {
 		Return(1, nil)
 
 	headers := `[["In-Reply-To","<orig-1@example.com>"],["Message-Id","<reply-1@x>"]]`
-	err := d.svc.ProcessInboundReply(context.Background(), d.workspaceID, d.integID, replyReq(headers))
+	req := replyReq(headers)
+	req.Form.Set("subject", subject)
+	err := d.svc.ProcessInboundReply(context.Background(), d.workspaceID, d.integID, req)
 	assert.NoError(t, err)
 }
 

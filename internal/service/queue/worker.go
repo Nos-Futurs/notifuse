@@ -2,6 +2,7 @@ package queue
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -351,22 +352,21 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 	// third layer is the optimistic lock on the journey persist, which stops the
 	// executor writing over an exit that landed mid-tick. Remove any one and
 	// "exited" stops meaning no further mail goes out.
-	if w.automationRepo != nil && entry.Payload.ContactAutomationID != nil {
-		ca, lookupErr := w.automationRepo.GetContactAutomation(w.ctx, workspace.ID, *entry.Payload.ContactAutomationID)
-		if lookupErr != nil {
-			// Fail open (send) but make it observable — a silent allow could mask a
-			// systematically broken guard.
-			w.logger.WithFields(map[string]interface{}{
-				"entry_id":              entry.ID,
-				"contact_automation_id": *entry.Payload.ContactAutomationID,
-				"error":                 lookupErr.Error(),
-			}).Warn("Stop-on-reply JIT guard lookup failed; proceeding with send (fail-open)")
-		} else if ca != nil && ca.Status != domain.ContactAutomationStatusActive && ca.Status != domain.ContactAutomationStatusCompleted {
-			w.logger.WithFields(map[string]interface{}{
-				"entry_id":              entry.ID,
-				"contact_automation_id": *entry.Payload.ContactAutomationID,
-				"status":                string(ca.Status),
-			}).Info("Skipping automation email: journey exited or failed")
+	if journey := entry.Payload.ContactAutomationID; journey != nil {
+		var ca *domain.ContactAutomation
+		lookupErr := errors.New("journey repository unavailable")
+		if w.automationRepo != nil {
+			ca, lookupErr = w.automationRepo.GetContactAutomation(w.ctx, workspace.ID, *journey)
+		}
+		if lookupErr != nil && !errors.Is(lookupErr, domain.ErrJourneyNotFound) {
+			w.logger.WithFields(map[string]interface{}{"entry_id": entry.ID, "error": lookupErr.Error()}).Warn("Deferring email until journey status is available")
+			if err := w.queueRepo.DeferLimited(w.ctx, workspace.ID, entry.ID, time.Now().Add(time.Minute), ""); err != nil {
+				w.logger.WithFields(map[string]interface{}{"entry_id": entry.ID, "error": err.Error()}).Warn("Failed to release queue claim for retry")
+			}
+			return
+		}
+		if lookupErr != nil || ca == nil || (ca.Status != domain.ContactAutomationStatusActive && ca.Status != domain.ContactAutomationStatusCompleted) {
+			w.logger.WithFields(map[string]interface{}{"entry_id": entry.ID, "contact_automation_id": *journey}).Info("Skipping automation email for missing or stopped journey")
 			// Remove the entry from the queue without sending.
 			if delErr := w.queueRepo.MarkAsSent(w.ctx, workspace.ID, entry.ID); delErr != nil {
 				w.logger.WithFields(map[string]interface{}{

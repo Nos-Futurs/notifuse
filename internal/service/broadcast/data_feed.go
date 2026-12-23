@@ -275,7 +275,14 @@ func (f *dataFeedFetcher) FetchRecipient(ctx context.Context, settings *domain.R
 				"url":     settings.URL,
 				"attempt": attempt + 1,
 			}).Debug("Retrying recipient feed request")
-			time.Sleep(retryDelay)
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(retryDelay):
+			}
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 		}
 
 		result, statusCode, err := f.doRecipientRequest(ctx, settings, payloadBytes, timeout)

@@ -1050,3 +1050,25 @@ func TestDataFeedFetcher_FetchRecipient_RetryOn429(t *testing.T) {
 	require.NotNil(t, result)
 	assert.Equal(t, true, result["_success"])
 }
+
+func TestFeedCancelDuringBackoff(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	log := pkgmocks.NewMockLogger(ctrl)
+	log.EXPECT().WithFields(gomock.Any()).Return(log).AnyTimes()
+	log.EXPECT().Warn(gomock.Any()).AnyTimes()
+	log.EXPECT().Error(gomock.Any()).AnyTimes()
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	log.EXPECT().Debug(gomock.Any()).Do(func(msg string) {
+		if msg == "Retrying recipient feed request" {
+			cancel()
+		}
+	}).AnyTimes()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(503) }))
+	defer server.Close()
+	f := NewUnsafeDataFeedFetcher(log)
+	start := time.Now()
+	_, err := f.FetchRecipient(ctx, &domain.RecipientFeedSettings{Enabled: true, URL: server.URL}, nil)
+	require.ErrorIs(t, err, context.Canceled)
+	require.Less(t, time.Since(start), 2*time.Second)
+}

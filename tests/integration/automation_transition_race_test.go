@@ -436,6 +436,8 @@ func TestAutomationTransitionRace(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, 200, resp.StatusCode, readBody(t, resp))
 		email := newEmail()
+		_, err = factory.CreateContact(workspaceID, func(c *domain.Contact) { c.Email = email })
+		require.NoError(t, err)
 		m, err := factory.CreateMessageHistory(workspaceID, testutil.WithMessageTemplate(template.ID), testutil.WithMessageHistoryContactEmail(email))
 		require.NoError(t, err)
 		history := suite.ServerManager.GetApp().GetMessageHistoryRepository()
