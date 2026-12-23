@@ -55,3 +55,22 @@ test('contacts rail routes to a list, a segment and the filter picker', async ({
   await expect(page).toHaveURL(/first_name=Jo/)
   await page.screenshot({ path: info.outputPath('rail.png'), animations: 'disabled' })
 })
+
+test('contact totals and bounded visit details',async({authenticatedPageWithData:page},info)=>{
+ await page.route('**/api/messages.count?**',r=>r.fulfill({json:{total:31,delivered:30,opened:12,clicked:8}}))
+ const at='2026-03-29T01:15:00Z'
+ const steps=Array.from({length:51},(_,i)=>({at,kind:i===1?'goal':'page',path:'/path/'+i,goal:i===1?'Registration':''}))
+ await page.route('**/api/timeline.list*',r=>r.fulfill({json:{timeline:[
+ {id:'web',kind:'web.session',entity_type:'web_session',changes:{pageview_count:{new:50}},created_at:at,entity_data:{steps}},
+ {id:'mail',kind:'email.sent',entity_type:'message_history',created_at:at,changes:{},entity_data:{template_id:'example',sent_at:at,delivered_at:at,clicked_at:at}}
+ ]}}))
+ await page.goto('/console/workspace/test-workspace/contacts')
+ await page.getByRole('link',{name:'john@example.com',exact:true}).click()
+ const drawer=page.getByRole('dialog',{name:'Contact Details'})
+ await expect(drawer.getByLabel('Message activity')).toContainText('31')
+ await drawer.getByText('Pages and goals').click()
+ await expect(drawer.getByText('Showing the first 50 events')).toBeVisible()
+ await expect(drawer.getByText(/Registration/)).toBeVisible()
+ await expect(drawer.getByText('/path/50',{exact:true})).toHaveCount(0)
+ await page.screenshot({path:info.outputPath('journey.png'),animations:'disabled'})
+})

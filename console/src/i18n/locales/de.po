@@ -16081,3 +16081,12 @@ msgstr "Betreff aktualisiert"
 
 msgid "Preview text updated"
 msgstr "Vorschautext aktualisiert"
+
+msgid "Showing the first 50 events"
+msgstr "Die ersten 50 Ereignisse werden angezeigt"
+
+msgid "Message activity"
+msgstr "Nachrichtenaktivität"
+
+msgid "Pages and goals"
+msgstr "Seiten und Ziele"

@@ -22,7 +22,7 @@ import { faUser, faFolderOpen, faPaperPlane, faEye } from '@fortawesome/free-reg
 import {
   ContactTimelineEntry,
   ContactListEntityData,
-  MessageHistoryEntityData,
+  MessageHistoryEntityData, VisitData,
   InboundWebhookEventEntityData,
   CustomEventEntityData,
   AutomationEventEntityData
@@ -561,19 +561,26 @@ export function ContactTimeline({
       case 'message_history': {
         const messageData = entry.entity_data as MessageHistoryEntityData | undefined
 
-        // Determine email action based on changes
-        let emailAction = t`sent`
-        if (entry.changes.delivered_at) {
-          emailAction = t`delivered`
-        } else if (entry.changes.opened_at) {
-          emailAction = t`opened`
-        } else if (entry.changes.clicked_at) {
-          emailAction = t`clicked`
-        }
+        const outcomes = [
+          ['sent_at',t`Sent`],['delivered_at',t`Delivered`],['opened_at',t`Opened`],
+          ['clicked_at',t`Clicked`],['failed_at',t`Failed`],['bounced_at',t`Bounced`],
+          ['complained_at',t`Complained`],['unsubscribed_at',t`Unsubscribed`]
+        ] as const
+        const emailAction = outcomes.find(([field])=>entry.changes[field] || entry.kind === 'email.' + field.slice(0,-3))?.[1] ?? t`Email`
+        const progress = outcomes.flatMap(([field,label])=>{
+          const at=messageData?.[field]
+          return at ? [{label,at}] : []
+        }).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at))
 
         return (
           <div>
             {renderEventHeader(entry, t`Email`, emailAction)}
+            {progress.length > 1 && <ol className="flex flex-wrap gap-2 list-none pl-0 text-xs mb-2">
+              {progress.map(({label,at},index)=><li key={label}>
+                {index>0 && <span aria-hidden className="mr-2 text-gray-400">→</span>}
+                <Tooltip title={localTimestamp(at,timezone)}><time dateTime={at}>{label}</time></Tooltip>
+              </li>)}
+            </ol>}
             {messageData && messageData.template_id && (
               <div className="text-sm flex items-center gap-2">
                 <Text type="secondary">{t`Template:`}</Text>{' '}
@@ -819,6 +826,7 @@ export function ContactTimeline({
         const device = webChange<string>(entry, 'device')
         const country = webChange<string>(entry, 'country')
         const goalCount = webChange<number>(entry, 'goal_count')
+        const steps=(entry.entity_data as VisitData | undefined)?.steps ?? []
 
         // The shape of the visit, on the headline: it is what anyone scanning
         // the timeline reads first, and it is a summary rather than a detail.
@@ -878,6 +886,19 @@ export function ContactTimeline({
                     </React.Fragment>
                   ))}
                 </div>
+              )}
+              {steps.length > 0 && (
+                <details>
+                  <summary className="cursor-pointer text-indigo-700">{t`Pages and goals`}</summary>
+                  <ol className="pl-5 text-sm">
+                    {steps.slice(0,50).map((step,index)=><li className="break-words" key={index}>
+                      <Tooltip title={localTimestamp(step.at,timezone)}>
+                        <span>{step.kind==='goal' && <Tag color="purple">{t`Goal`} · {step.goal}</Tag>}{step.path}</span>
+                      </Tooltip>
+                    </li>)}
+                  </ol>
+                  {steps.length>50 && <Text type="secondary">{t`Showing the first 50 events`}</Text>}
+                </details>
               )}
               {(device || country) && (
                 <div className="text-xs">
@@ -984,6 +1005,10 @@ export function ContactTimeline({
     }
   }
 
+  const dayLabel = (stamp:string) => {
+    try { return dayjs(stamp).tz(timezone).format('LL') }
+    catch { return dayjs(stamp).utc().format('LL') }
+  }
   if (loading && entries.length === 0) {
     return (
       <div className="flex justify-center items-center py-8">
@@ -1005,7 +1030,7 @@ export function ContactTimeline({
     <div>
       <Timeline
         className="contact-timeline"
-        items={entries.map((entry) => ({
+        items={entries.map((entry,index) => ({
           icon: (
             <Popover
               content={
@@ -1022,7 +1047,11 @@ export function ContactTimeline({
               </div>
             </Popover>
           ),
-          content: renderEntityDetails(entry)
+          content: <>
+            {(index===0 || dayLabel(entries[index-1].created_at)!==dayLabel(entry.created_at)) &&
+              <div className="text-sm font-semibold mb-2">{dayLabel(entry.created_at)}</div>}
+            {renderEntityDetails(entry)}
+          </>
         }))}
       />
 

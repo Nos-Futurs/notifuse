@@ -16081,3 +16081,12 @@ msgstr "件名を更新しました"
 
 msgid "Preview text updated"
 msgstr "プレビューテキストを更新しました"
+
+msgid "Showing the first 50 events"
+msgstr "最初の50件のイベントを表示しています"
+
+msgid "Message activity"
+msgstr "メッセージのアクティビティ"
+
+msgid "Pages and goals"
+msgstr "ページとゴール"

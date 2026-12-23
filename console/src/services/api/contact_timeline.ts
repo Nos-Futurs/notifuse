@@ -26,6 +26,10 @@ export interface MessageHistoryEntityData {
   delivered_at?: string
   opened_at?: string
   clicked_at?: string
+  bounced_at?: string
+  complained_at?: string
+  unsubscribed_at?: string
+  failed_at?: string
   message_data?: {data?: Record<string, unknown>; metadata?: Record<string, unknown>}
 }
 
@@ -73,7 +77,12 @@ export interface AutomationEventEntityData {
   status: string
 }
 
+export interface VisitData {
+  steps: Array<{ at: string; kind: 'page' | 'goal'; path: string; goal?: string }>
+}
+
 export type EntityData =
+  | VisitData
   | ContactEntityData
   | ContactListEntityData
   | MessageHistoryEntityData

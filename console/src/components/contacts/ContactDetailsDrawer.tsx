@@ -28,7 +28,7 @@ import { getFieldType } from './fieldTypes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faPlus, faRotate } from '@fortawesome/free-solid-svg-icons'
 import { useQuery, useQueryClient, useMutation } from '@tanstack/react-query'
-import { listMessages, MessageHistory } from '../../services/api/messages_history'
+import { countMessages, listMessages, MessageHistory } from '../../services/api/messages_history'
 import { contactsApi } from '../../services/api/contacts'
 import { contactListApi, UpdateContactListStatusRequest } from '../../services/api/contact_list'
 import { listsApi } from '../../services/api/list'
@@ -147,6 +147,13 @@ export function ContactDetailsDrawer({
   const [allTimelineEntries, setAllTimelineEntries] = React.useState<ContactTimelineEntry[]>([])
   const [isLoadingMoreTimeline, setIsLoadingMoreTimeline] = React.useState(false)
 
+  const { data: totals, refetch: refreshCounts } = useQuery({
+    queryKey: ['contact_messages', workspace.id, contactEmail],
+    queryFn: () => countMessages(workspace.id, { contact_email: contactEmail }),
+    enabled: isVisible && canSeeMessages && !!contactEmail,
+    retry: false
+  })
+
   // Load message history for this contact
   const {
     data: messageHistory,
@@ -242,7 +249,7 @@ export function ContactDetailsDrawer({
     // Refetch all queries
     refetchContact()
     refetchTimeline()
-    if (canSeeMessages) refetchMessages()
+    if (canSeeMessages) { void refetchMessages(); void refreshCounts() }
   }
 
   // Fetch the single contact to ensure we have the latest data
@@ -1074,6 +1081,16 @@ export function ContactDetailsDrawer({
                 {t`Activity`}
               </Title>
 
+              {canSeeMessages && totals && Number.isFinite(totals.total) && (
+                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4" aria-label={t`Message activity`}>
+                  {([['total', t`Messages`], ['delivered', t`Delivered`], ['opened', t`Opened`], ['clicked', t`Clicked`]] as const).map(([field,label]) => (
+                    <div className="border-l-2 border-gray-200 pl-3" key={field}>
+                      <dt className="text-xs text-gray-500">{label}</dt>
+                      <dd className="text-lg font-semibold tabular-nums m-0">{(totals[field] ?? 0).toLocaleString(document.documentElement.lang || undefined)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
               <Tabs
                 defaultActiveKey="timeline"
                 items={[

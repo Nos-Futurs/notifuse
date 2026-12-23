@@ -16081,3 +16081,12 @@ msgstr "Assumpte actualitzat"
 
 msgid "Preview text updated"
 msgstr "Text de previsualització actualitzat"
+
+msgid "Showing the first 50 events"
+msgstr "Es mostren els primers 50 esdeveniments"
+
+msgid "Message activity"
+msgstr "Activitat dels missatges"
+
+msgid "Pages and goals"
+msgstr "Pàgines i objectius"

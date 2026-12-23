@@ -106,6 +106,8 @@ func (r *ContactTimelineRepository) ListVisible(ctx context.Context, workspaceID
 					'delivered_at', mh.delivered_at,
 					'opened_at', mh.opened_at,
 					'clicked_at', mh.clicked_at,
+                    'bounced_at',mh.bounced_at,'failed_at',mh.failed_at,
+                    'complained_at',mh.complained_at,'unsubscribed_at',mh.unsubscribed_at,
 					'message_data', mh.message_data
 				)
 			WHEN ct.entity_type = 'inbound_webhook_event' THEN json_build_object(
@@ -122,7 +124,19 @@ func (r *ContactTimelineRepository) ListVisible(ctx context.Context, workspaceID
 				'template_version', mh_we.template_version,
 				'template_name', t_we.name
 			)
-			WHEN ct.entity_type = 'automation' THEN (
+			WHEN ct.entity_type='web_session' AND pg_input_is_valid(ct.entity_id,'uuid') THEN (
+              SELECT json_build_object('steps',coalesce(json_agg(steps ORDER BY steps.at,steps.kind,steps.path,steps.goal),'[]'::json))
+              FROM (
+                SELECT * FROM (
+                  SELECT entered_at AS at,'page' AS kind,path,NULL::text AS goal
+                  FROM web_pages WHERE session_id=ct.entity_id::uuid AND contact_email=ct.email
+                  UNION ALL
+                  SELECT goal_at,'goal',path,goal_name
+                  FROM web_goals WHERE session_id=ct.entity_id::uuid AND contact_email=ct.email
+                ) activity ORDER BY at,kind,path,goal LIMIT 51
+              ) steps
+            )
+            WHEN ct.entity_type = 'automation' THEN (
 				SELECT json_build_object('id', a.id, 'name', a.name, 'status', a.status)
 				FROM automations a WHERE a.id = ct.entity_id
 			)
@@ -134,7 +148,7 @@ func (r *ContactTimelineRepository) ListVisible(ctx context.Context, workspaceID
 		LEFT JOIN lists l ON cl.list_id = l.id
 		LEFT JOIN message_history mh ON ct.entity_type = 'message_history' AND ct.entity_id = mh.id AND ct.email = mh.contact_email
 		LEFT JOIN templates t_mh ON ct.entity_type = 'message_history' AND mh.template_id = t_mh.id AND mh.template_version = t_mh.version
-		LEFT JOIN inbound_webhook_events we ON ct.entity_type = 'inbound_webhook_event' AND (ct.entity_id = we.message_id OR ct.entity_id = we.id::text)
+		LEFT JOIN inbound_webhook_events we ON ct.entity_type = 'inbound_webhook_event' AND we.recipient_email=ct.email AND (ct.entity_id = we.message_id OR ct.entity_id = we.id::text)
 		LEFT JOIN message_history mh_we ON ct.entity_type = 'inbound_webhook_event' AND we.message_id = mh_we.id
 		LEFT JOIN templates t_we ON ct.entity_type = 'inbound_webhook_event' AND mh_we.template_id = t_we.id AND mh_we.template_version = t_we.version
 		WHERE ct.email = $1

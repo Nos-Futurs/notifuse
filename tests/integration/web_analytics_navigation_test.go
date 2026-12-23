@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/repository"
 	"github.com/Notifuse/notifuse/tests/testutil"
 )
 
@@ -128,10 +129,29 @@ func TestWebAnalyticsNavigationTimeline(t *testing.T) {
 		sessionID := waUUIDv7At(now.Add(-9*time.Minute), 0xFA)
 		beat(t, workspace.ID, sessionID, email, 2, 1, []map[string]interface{}{pageview("/second", 1, 5*time.Minute, 4*time.Minute, 15)})
 		beat(t, workspace.ID, sessionID, email, 1, 1, []map[string]interface{}{pageview("/first", 1, 8*time.Minute, 6*time.Minute, 30)})
+		repo := repository.NewContactTimelineRepository(suite.ServerManager.GetApp().GetWorkspaceRepository())
+		_, err := wsDB.Exec(`INSERT INTO web_goals(session_date,session_id,goal_name,client_ts_ms,goal_at,path,contact_email)
+ SELECT session_date,session_id,'read',1,entered_at + interval '1 second',path,contact_email FROM web_pages WHERE session_id=$1 AND path='/first'`, sessionID)
+		require.NoError(t, err)
+		timeline, _, err := repo.ListVisible(ctx, workspace.ID, email, 10, nil, domain.TimelineAccess{Web: true})
+		require.NoError(t, err)
+		found := false
+		for _, entry := range timeline {
+			if entry.EntityType != "web_session" {
+				continue
+			}
+			found = true
+			steps := entry.EntityData["steps"].([]any)
+			require.Len(t, steps, 3)
+			require.Equal(t, "/first", steps[0].(map[string]any)["path"])
+			require.Equal(t, "read", steps[1].(map[string]any)["goal"])
+			require.Equal(t, "/second", steps[2].(map[string]any)["path"])
+		}
+		require.True(t, found)
 		var entries string
 		require.NoError(t, wsDB.QueryRow("SELECT string_agg(changes->'entry_type'->>'new', ',' ORDER BY created_at) FROM contact_timeline WHERE email=$1 AND kind='web.pageview'", email).Scan(&entries))
 		require.Equal(t, "landing,navigation", entries)
-		_, err := wsDB.Exec("UPDATE web_pages SET entry_type='landing' WHERE session_id=$1", sessionID)
+		_, err = wsDB.Exec("UPDATE web_pages SET entry_type='landing' WHERE session_id=$1", sessionID)
 		require.NoError(t, err)
 		expr := domain.WebAnalyticsSchemas(nil, "UTC")["web_pages"].Dimensions["page_entry_type"].SQL
 		require.NoError(t, wsDB.QueryRow("SELECT string_agg(("+expr+"), ',' ORDER BY entered_at) FROM web_pages WHERE session_id=$1", sessionID).Scan(&entries))
