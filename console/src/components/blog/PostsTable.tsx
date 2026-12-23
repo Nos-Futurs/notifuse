@@ -10,10 +10,12 @@ import {
   TableColumnType,
   Card,
   Empty,
-  Segmented, Input, Grid,
+  Segmented,
+  Input,
+  Grid,
   Popconfirm,
   Tooltip,
-  Popover
+  Popover,
 } from 'antd'
 import { useParams, useSearch, useNavigate } from '@tanstack/react-router'
 import { blogPostsApi, blogCategoriesApi, BlogPost, BlogPostStatus } from '../../services/api/blog'
@@ -64,7 +66,7 @@ export function PostsTable() {
   // Fetch categories for filter
   const { data: categoriesData } = useQuery({
     queryKey: ['blog-categories', workspaceId],
-    queryFn: () => blogCategoriesApi.list(workspaceId)
+    queryFn: () => blogCategoriesApi.list(workspaceId),
   })
 
   const [page, setPage] = useState(1)
@@ -83,8 +85,10 @@ export function PostsTable() {
       blogPostsApi.list(workspaceId, {
         status,
         category_id: categoryId,
-        limit: pageSize, offset: (page - 1) * pageSize, search: query
-      })
+        limit: pageSize,
+        page,
+        search: query,
+      }),
   })
 
   const deleteMutation = useMutation({
@@ -98,7 +102,7 @@ export function PostsTable() {
     onError: (error: Error) => {
       const errorMsg = error?.message || t`Failed to delete post`
       message.error(errorMsg)
-    }
+    },
   })
 
   const unpublishMutation = useMutation({
@@ -110,7 +114,7 @@ export function PostsTable() {
     onError: (error: Error) => {
       const errorMsg = error?.message || t`Failed to unpublish post`
       message.error(errorMsg)
-    }
+    },
   })
 
   const deleteCategoryMutation = useMutation({
@@ -121,13 +125,13 @@ export function PostsTable() {
       setDeleteCategoryModalOpen(false)
       // Navigate to all posts after deletion
       navigate({
-        search: (prev) => ({ ...prev, category_id: undefined })
+        search: (prev) => ({ ...prev, category_id: undefined }),
       })
     },
     onError: (error: Error) => {
       const errorMsg = error?.message || t`Failed to delete category`
       message.error(errorMsg)
-    }
+    },
   })
 
   // Get the current workspace
@@ -170,7 +174,7 @@ export function PostsTable() {
 
   const handleStatusChange = (value: string | number) => {
     navigate({
-      search: (prev) => ({ ...prev, status: value as BlogPostStatus })
+      search: (prev) => ({ ...prev, status: value as BlogPostStatus }),
     })
   }
 
@@ -207,7 +211,11 @@ export function PostsTable() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <div className="font-medium break-words">{title}</div>
-            {compact && <div className="my-1"><PostStatusTag post={record} /></div>}
+            {compact && (
+              <div className="my-1">
+                <PostStatusTag post={record} />
+              </div>
+            )}
             <div className="text-xs text-gray-500 mt-1">
               <code className="break-all">{record.slug}</code>
             </div>
@@ -217,7 +225,10 @@ export function PostsTable() {
               content={
                 <img
                   src={record.settings.featured_image_url}
-                  alt="" onError={e => { e.currentTarget.hidden = true }}
+                  alt=""
+                  onError={(e) => {
+                    e.currentTarget.hidden = true
+                  }}
                   style={{ maxWidth: 400, maxHeight: 300, objectFit: 'contain' }}
                 />
               }
@@ -226,19 +237,22 @@ export function PostsTable() {
             >
               <img
                 src={record.settings.featured_image_url}
-                alt="" onError={e => { e.currentTarget.hidden = true }}
+                alt=""
+                onError={(e) => {
+                  e.currentTarget.hidden = true
+                }}
                 style={{
                   height: 40,
                   objectFit: 'cover',
                   borderRadius: 4,
                   cursor: 'pointer',
-                  marginLeft: 12
+                  marginLeft: 12,
                 }}
               />
             </Popover>
           )}
         </div>
-      )
+      ),
     },
     ...(categoryId
       ? []
@@ -249,8 +263,8 @@ export function PostsTable() {
             key: 'category_id',
             render: (categoryId?: string | null) => (
               <span className="text-sm">{getCategoryName(categoryId)}</span>
-            )
-          }
+            ),
+          },
         ]),
     {
       title: t`Status`,
@@ -260,7 +274,7 @@ export function PostsTable() {
           <PostStatusTag post={record} />
           <MissingMetaTagsWarning seo={record.settings.seo} />
         </div>
-      )
+      ),
     },
     {
       title: t`Published`,
@@ -278,9 +292,10 @@ export function PostsTable() {
 
         if (isFuture) {
           const daysUntil = publishDate.diff(now, 'day')
-          const displayText = daysUntil === 0
-            ? t`Scheduled today`
-            : t`Scheduled in ${daysUntil} ${daysUntil === 1 ? 'day' : 'days'}`
+          const displayText =
+            daysUntil === 0
+              ? t`Scheduled today`
+              : t`Scheduled in ${daysUntil} ${daysUntil === 1 ? 'day' : 'days'}`
 
           return (
             <Tooltip title={`${formattedDate} ${timezone}`}>
@@ -295,20 +310,20 @@ export function PostsTable() {
             <span>{relativeTime}</span>
           </Tooltip>
         )
-      }
+      },
     },
     {
       title: t`Updated`,
       dataIndex: 'updated_at',
       key: 'updated_at',
-      render: (date: string) => dayjs(date).format('MMM D, YYYY')
+      render: (date: string) => dayjs(date).format('MMM D, YYYY'),
     },
     {
       title: t`Actions`,
       key: 'actions',
       width: compact ? 106 : 150,
       render: (_: unknown, record: BlogPost) => (
-        <Space size={compact ? 0 : "small"} wrap>
+        <Space size={compact ? 0 : 'small'} wrap>
           {record.published_at && (
             <Tooltip title={t`Open on web`} placement="left">
               <Button
@@ -340,11 +355,7 @@ export function PostsTable() {
                 </Popconfirm>
               ) : (
                 <Tooltip title={t`Publish`} placement="left">
-                  <Button
-                    type="primary"
-                    size="small"
-                    onClick={() => handlePublish(record)}
-                  >
+                  <Button type="primary" size="small" onClick={() => handlePublish(record)}>
                     {t`Publish`}
                   </Button>
                 </Tooltip>
@@ -368,12 +379,13 @@ export function PostsTable() {
             </>
           )}
         </Space>
-      )
-    }
+      ),
+    },
   ]
 
   useEffect(() => {
-    if (data && page > 1 && !data.posts?.length) setPage(Math.max(1, Math.ceil(data.total_count / pageSize)))
+    if (data && page > 1 && !data.posts?.length)
+      setPage(Math.max(1, Math.ceil(data.total_count / pageSize)))
   }, [data, page])
   const hasPosts = isLoading || !!data?.posts?.length
 
@@ -406,32 +418,49 @@ export function PostsTable() {
       </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="overflow-x-auto"><Segmented
-          value={status}
-          onChange={handleStatusChange}
-          options={[
-            { label: t`All Posts`, value: 'all' },
-            { label: t`Drafts`, value: 'draft' },
-            { label: t`Scheduled`, value: 'scheduled' },
-            { label: t`Published`, value: 'published' }
-          ]}
-        /></div>
-        <Input aria-label={t`Search`} placeholder={t`Search`} value={title} allowClear maxLength={200}
-          onChange={event => setTitle(event.target.value)} style={{maxWidth:300}}/>
+        <div className="overflow-x-auto">
+          <Segmented
+            value={status}
+            onChange={handleStatusChange}
+            options={[
+              { label: t`All Posts`, value: 'all' },
+              { label: t`Drafts`, value: 'draft' },
+              { label: t`Scheduled`, value: 'scheduled' },
+              { label: t`Published`, value: 'published' },
+            ]}
+          />
+        </div>
+        <Input
+          aria-label={t`Search`}
+          placeholder={t`Search`}
+          value={title}
+          allowClear
+          maxLength={200}
+          onChange={(event) => setTitle(event.target.value)}
+          style={{ maxWidth: 300 }}
+        />
       </div>
 
       {hasPosts ? (
-        <Card styles={{body: {padding: compact ? 6 : 20}}}>
+        <Card styles={{ body: { padding: compact ? 6 : 20 } }}>
           <Table
-            columns={compact ? columns.filter(column => column.key === 'title' || column.key === 'actions') : columns}
+            columns={
+              compact
+                ? columns.filter((column) => column.key === 'title' || column.key === 'actions')
+                : columns
+            }
             size={compact ? 'small' : 'middle'}
             dataSource={data?.posts}
             loading={isLoading}
             rowKey="id"
-            scroll={compact ? undefined : {x:800}}
+            scroll={compact ? undefined : { x: 800 }}
             pagination={{
-              current:page, total:data?.total_count, pageSize, onChange:setPage, showSizeChanger:false,
-              showTotal: (total) => t`Total ${total} posts`
+              current: page,
+              total: data?.total_count,
+              pageSize,
+              onChange: setPage,
+              showSizeChanger: false,
+              showTotal: (total) => t`Total ${total} posts`,
             }}
           />
         </Card>

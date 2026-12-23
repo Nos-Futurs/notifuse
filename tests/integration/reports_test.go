@@ -77,7 +77,8 @@ func TestWorkspaceReports(t *testing.T) {
 	require.NoError(t, e)
 	require.Len(t, hidden["hidden_types"], 4)
 	require.Empty(t, hidden["references"])
-	page := get("blogPosts.list", "&limit=1&offset=1")
+	page := get("blogPosts.list", "&limit=1&page=2")
+	require.Equal(t, page["posts"], get("blogPosts.list", "&limit=1&offset=1")["posts"])
 	require.Equal(t, "draft", page["posts"].([]any)[0].(map[string]any)["slug"])
 	counts := get("blogPosts.counts", "&search=100%25")
 	require.EqualValues(t, 2, counts["all_total"])
@@ -109,7 +110,7 @@ func TestWorkspaceReports(t *testing.T) {
 	modified, _, err := posts.GetFeedFingerprint(blogctx, nil, 10)
 	require.NoError(t, err)
 	require.WithinDuration(t, time.Now().Add(-time.Minute), modified, 10*time.Second)
-	for _, path := range []string{"templates.usage?template_id=%00", "blogPosts.list?category_id=bad", "blogPosts.list?search=%FF", "messages.count?origin=unknown"} {
+	for _, path := range []string{"templates.usage?template_id=%00", "blogPosts.list?page=0", "blogPosts.list?page=2&offset=1", "blogPosts.list?category_id=bad", "blogPosts.list?search=%FF", "messages.count?origin=unknown"} {
 		res, e := client.Get("/api/" + path + "&workspace_id=" + ws.ID)
 		require.NoError(t, e)
 		res.Body.Close()

@@ -1,0 +1,1316 @@
+{
+  "/api/blogCategories.list": {
+    "get": {
+      "summary": "List blog categories",
+      "operationId": "blogCategories_list",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "List blog categories",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "categories": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "total_count": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      }
+    }
+  },
+  "/api/blogCategories.get": {
+    "get": {
+      "summary": "Get blog category by ID or slug",
+      "operationId": "blogCategories_get",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "required": false,
+          "name": "id",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "in": "query",
+          "required": false,
+          "name": "slug",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Get blog category by ID or slug",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      }
+    }
+  },
+  "/api/blogCategories.create": {
+    "post": {
+      "summary": "Create blog category",
+      "operationId": "blogCategories_create",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "201": {
+          "description": "Create blog category",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "seo": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "name",
+                "slug"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/blogCategories.update": {
+    "post": {
+      "summary": "Update blog category",
+      "operationId": "blogCategories_update",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Update blog category",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "category": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "seo": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "slug"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/blogCategories.delete": {
+    "post": {
+      "summary": "Delete blog category",
+      "operationId": "blogCategories_delete",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Delete blog category",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "success": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/blogPosts.get": {
+    "get": {
+      "summary": "Get blog post by ID or category slug and post slug",
+      "operationId": "blogPosts_get",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "required": false,
+          "name": "id",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "in": "query",
+          "required": false,
+          "name": "slug",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "required": false,
+          "name": "category_slug",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Get blog post by ID or category slug and post slug",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "post": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      }
+    }
+  },
+  "/api/blogPosts.create": {
+    "post": {
+      "summary": "Create blog post",
+      "operationId": "blogPosts_create",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "201": {
+          "description": "Create blog post",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "post": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "category_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "template_id": {
+                  "type": "string"
+                },
+                "template_version": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Zero follows the latest template version."
+                },
+                "excerpt": {
+                  "type": "string"
+                },
+                "featured_image_url": {
+                  "type": "string"
+                },
+                "authors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "avatar_url": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "reading_time_minutes": {
+                  "type": "integer"
+                },
+                "seo": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "category_id",
+                "slug",
+                "title",
+                "template_id"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/blogPosts.update": {
+    "post": {
+      "summary": "Update blog post",
+      "operationId": "blogPosts_update",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Update blog post",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "post": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "category_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "template_id": {
+                  "type": "string"
+                },
+                "template_version": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Zero follows the latest template version."
+                },
+                "excerpt": {
+                  "type": "string"
+                },
+                "featured_image_url": {
+                  "type": "string"
+                },
+                "authors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "avatar_url": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "reading_time_minutes": {
+                  "type": "integer"
+                },
+                "seo": {
+                  "type": "object"
+                }
+              },
+              "required": [
+                "id",
+                "category_id",
+                "slug",
+                "title",
+                "template_id"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/blogPosts.delete": {
+    "post": {
+      "summary": "Delete blog post",
+      "operationId": "blogPosts_delete",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Delete blog post",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "success": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/blogPosts.publish": {
+    "post": {
+      "summary": "Publish blog post",
+      "operationId": "blogPosts_publish",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Publish blog post",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "success": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "published_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/blogPosts.unpublish": {
+    "post": {
+      "summary": "Unpublish blog post",
+      "operationId": "blogPosts_unpublish",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Unpublish blog post",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "success": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "id"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/blogThemes.list": {
+    "get": {
+      "summary": "List blog themes",
+      "operationId": "blogThemes_list",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "name": "limit",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "in": "query",
+          "name": "offset",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "List blog themes",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "themes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "total_count": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      }
+    }
+  },
+  "/api/blogThemes.get": {
+    "get": {
+      "summary": "Get blog theme",
+      "operationId": "blogThemes_get",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "in": "query",
+          "required": true,
+          "name": "version",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Get blog theme",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "theme": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      }
+    }
+  },
+  "/api/blogThemes.getPublished": {
+    "get": {
+      "summary": "Get published blog theme",
+      "operationId": "blogThemes_getPublished",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Get published blog theme",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "theme": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      }
+    }
+  },
+  "/api/blogThemes.create": {
+    "post": {
+      "summary": "Create blog theme",
+      "operationId": "blogThemes_create",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "201": {
+          "description": "Create blog theme",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "theme": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "files": {
+                  "type": "object",
+                  "properties": {
+                    "home.liquid": {
+                      "type": "string"
+                    },
+                    "category.liquid": {
+                      "type": "string"
+                    },
+                    "post.liquid": {
+                      "type": "string"
+                    },
+                    "header.liquid": {
+                      "type": "string"
+                    },
+                    "footer.liquid": {
+                      "type": "string"
+                    },
+                    "shared.liquid": {
+                      "type": "string"
+                    },
+                    "styles.css": {
+                      "type": "string"
+                    },
+                    "scripts.js": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "files"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/blogThemes.update": {
+    "post": {
+      "summary": "Update blog theme",
+      "operationId": "blogThemes_update",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Update blog theme",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "theme": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "files": {
+                  "type": "object",
+                  "properties": {
+                    "home.liquid": {
+                      "type": "string"
+                    },
+                    "category.liquid": {
+                      "type": "string"
+                    },
+                    "post.liquid": {
+                      "type": "string"
+                    },
+                    "header.liquid": {
+                      "type": "string"
+                    },
+                    "footer.liquid": {
+                      "type": "string"
+                    },
+                    "shared.liquid": {
+                      "type": "string"
+                    },
+                    "styles.css": {
+                      "type": "string"
+                    },
+                    "scripts.js": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "notes": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "version"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "/api/blogThemes.publish": {
+    "post": {
+      "summary": "Publish blog theme",
+      "operationId": "blogThemes_publish",
+      "security": [
+        {
+          "BearerAuth": []
+        }
+      ],
+      "tags": [
+        "Blog"
+      ],
+      "parameters": [
+        {
+          "name": "workspace_id",
+          "in": "query",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Publish blog theme",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "success": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Invalid request"
+        },
+        "403": {
+          "description": "Blog permission required"
+        },
+        "404": {
+          "description": "Resource not found"
+        }
+      },
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "required": [
+                "version"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

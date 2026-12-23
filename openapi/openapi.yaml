@@ -15,6 +15,40 @@ servers:
         description: Your unique Notifuse domain
         default: demo.notifuse.com
 paths:
+  /api/blogCategories.list:
+    $ref: './paths/blog.json#/~1api~1blogCategories.list'
+  /api/blogCategories.get:
+    $ref: './paths/blog.json#/~1api~1blogCategories.get'
+  /api/blogCategories.create:
+    $ref: './paths/blog.json#/~1api~1blogCategories.create'
+  /api/blogCategories.update:
+    $ref: './paths/blog.json#/~1api~1blogCategories.update'
+  /api/blogCategories.delete:
+    $ref: './paths/blog.json#/~1api~1blogCategories.delete'
+  /api/blogPosts.get:
+    $ref: './paths/blog.json#/~1api~1blogPosts.get'
+  /api/blogPosts.create:
+    $ref: './paths/blog.json#/~1api~1blogPosts.create'
+  /api/blogPosts.update:
+    $ref: './paths/blog.json#/~1api~1blogPosts.update'
+  /api/blogPosts.delete:
+    $ref: './paths/blog.json#/~1api~1blogPosts.delete'
+  /api/blogPosts.publish:
+    $ref: './paths/blog.json#/~1api~1blogPosts.publish'
+  /api/blogPosts.unpublish:
+    $ref: './paths/blog.json#/~1api~1blogPosts.unpublish'
+  /api/blogThemes.list:
+    $ref: './paths/blog.json#/~1api~1blogThemes.list'
+  /api/blogThemes.get:
+    $ref: './paths/blog.json#/~1api~1blogThemes.get'
+  /api/blogThemes.getPublished:
+    $ref: './paths/blog.json#/~1api~1blogThemes.getPublished'
+  /api/blogThemes.create:
+    $ref: './paths/blog.json#/~1api~1blogThemes.create'
+  /api/blogThemes.update:
+    $ref: './paths/blog.json#/~1api~1blogThemes.update'
+  /api/blogThemes.publish:
+    $ref: './paths/blog.json#/~1api~1blogThemes.publish'
   /api/broadcasts.estimateAudience:
     $ref: './paths/reports.json#/~1api~1broadcasts.estimateAudience'
   /api/templates.usage:

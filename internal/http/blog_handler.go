@@ -556,11 +556,19 @@ func parseListBlogPostsParams(values url.Values) (domain.ListBlogPostsRequest, e
 		params.Limit = limit
 	}
 
+	// Retain the offset alias for v39 clients. Reject ambiguous cursors.
+	if raw := values.Get("page"); raw != "" {
+		page, err := strconv.Atoi(raw)
+		if err != nil || page < 1 || page > 1+int(^uint(0)>>1)/100 || values.Has("offset") {
+			return params, fmt.Errorf("use a positive page without offset")
+		}
+		params.Page = page
+	}
 	// Parse offset
 	if offsetStr := values.Get("offset"); offsetStr != "" {
 		offset, err := strconv.Atoi(offsetStr)
-		if err != nil {
-			return params, err
+		if err != nil || offset < 0 {
+			return params, fmt.Errorf("invalid offset")
 		}
 		params.Offset = offset
 	}

@@ -4,7 +4,7 @@ test('blog pages beyond 100 and title search',async ({authenticatedPageWithData:
   await page.route('**/api/blogPosts.list*',route=>{
     const params=new URL(route.request().url()).searchParams
     const base=mockBlogPostsResponse.posts[0]
-    const title=params.get('search') || 'Page '+(1+Number(params.get('offset'))/50)
+    const title=params.get('search') || 'Page '+(params.get('page') || '1')
     return route.fulfill({json:{total_count:101,posts:[{...base,settings:{...base.settings,title}}]}})
   })
   await page.goto('/console/workspace/test-workspace/blog')

@@ -321,7 +321,10 @@
           "in": "query",
           "required": false,
           "schema": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 50
           }
         },
         {
@@ -330,6 +333,17 @@
           "required": false,
           "schema": {
             "type": "integer"
+          },
+          "deprecated": true,
+          "description": "Legacy offset for v39 clients. Omit when using page."
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
           }
         }
       ]
