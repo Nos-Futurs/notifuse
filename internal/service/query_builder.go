@@ -10,6 +10,7 @@ import (
 
 // QueryBuilder converts segment tree structures into safe, parameterized SQL queries
 type QueryBuilder struct {
+	contactCasts     castMode
 	allowedFields    map[string]fieldConfig
 	allowedOperators map[string]sqlOperator
 }
@@ -133,6 +134,12 @@ func (qb *QueryBuilder) initializeOperators() {
 		// JSON array operators
 		"in_array": {sql: "?", requiresValue: true}, // JSONB array containment check
 	}
+}
+
+// BuildMembershipSQL treats unconvertible data as absent for background jobs.
+func (qb QueryBuilder) BuildMembershipSQL(tree *domain.TreeNode) (string, []any, error) {
+	qb.contactCasts = castDefensively
+	return qb.BuildSQL(tree)
 }
 
 // BuildSQL converts a segment tree into parameterized SQL
@@ -271,9 +278,7 @@ func (qb *QueryBuilder) parseContactConditions(contact *domain.ContactCondition,
 	var args []interface{}
 
 	for _, filter := range contact.Filters {
-		// Segments: a value that cannot be cast fails the query outright, which is a
-		// person waiting on a report rather than a write path going down.
-		condition, newArgs, newArgIndex, err := qb.parseFilter(filter, argIndex, castDirectly)
+		condition, newArgs, newArgIndex, err := qb.parseFilter(filter, argIndex, qb.contactCasts)
 		if err != nil {
 			return "", nil, argIndex, err
 		}
@@ -631,12 +636,12 @@ const numericTextPattern = `^\s*[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?\s*$`
 
 // Dates live in JSON as strings, so only the ISO-8601 shape is recognised — which is what the
 // console tells the user to store and the only form that is unambiguous across locales.
-const timestampTextPattern = `^\s*\d{4}-\d{2}-\d{2}`
+const timestampTextPattern = `^\s*\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}(:?\d{2})?)?)?\s*$`
 
 // castNumeric renders the numeric conversion of a text expression under the given mode.
 func castNumeric(textExpr string, mode castMode) string {
 	if mode == castDefensively {
-		return fmt.Sprintf("CASE WHEN %s ~ '%s' THEN (%s)::numeric END", textExpr, numericTextPattern, textExpr)
+		return fmt.Sprintf("CASE WHEN %[1]s ~ '%[2]s' AND pg_input_is_valid(%[1]s, 'numeric') THEN (%[1]s)::numeric END", textExpr, numericTextPattern)
 	}
 	return fmt.Sprintf("(%s)::numeric", textExpr)
 }
@@ -669,7 +674,7 @@ func guardWholeColumnCast(castExpr string, dbColumn string, hasJSONPath bool) st
 // castTimestamp renders the timestamp conversion of a text expression under the given mode.
 func castTimestamp(textExpr string, mode castMode) string {
 	if mode == castDefensively {
-		return fmt.Sprintf("CASE WHEN %s ~ '%s' THEN (%s)::timestamptz END", textExpr, timestampTextPattern, textExpr)
+		return fmt.Sprintf("CASE WHEN %[1]s ~ '%[2]s' AND pg_input_is_valid(%[1]s, 'timestamptz') THEN (%[1]s)::timestamptz END", textExpr, timestampTextPattern)
 	}
 	return fmt.Sprintf("(%s)::timestamptz", textExpr)
 }
@@ -893,6 +898,10 @@ func (qb *QueryBuilder) buildJSONCondition(dbColumn string, filter *domain.Dimen
 	// An empty path addresses the column itself, which is the one shape a stored scalar can reach
 	// through a cast. See guardWholeColumnCast.
 	hasJSONPath := len(filter.JSONPath) > 0
+	scalar := jsonPath + "::text"
+	if hasJSONPath {
+		scalar = "(" + jsonPath + " #>> '{}')"
+	}
 
 	// Relative-day operators need the same treatment as elsewhere: a day count for a value and a
 	// timestamp to compare it against. They carry no SQL operator of their own, so falling
@@ -907,7 +916,7 @@ func (qb *QueryBuilder) buildJSONCondition(dbColumn string, filter *domain.Dimen
 			return "", nil, argIndex, err
 		}
 		return qb.buildCondition(
-			guardWholeColumnCast(castTimestamp(fmt.Sprintf("%s::text", jsonPath), mode), dbColumn, hasJSONPath),
+			guardWholeColumnCast(castTimestamp(scalar, mode), dbColumn, hasJSONPath),
 			filter.Operator, sqlOp, values, argIndex)
 	}
 
@@ -936,13 +945,13 @@ func (qb *QueryBuilder) buildJSONCondition(dbColumn string, filter *domain.Dimen
 	switch filter.FieldType {
 	case "string", "json":
 		// Extract as text
-		fieldExpr = fmt.Sprintf("%s::text", jsonPath)
+		fieldExpr = scalar
 	case "number":
 		// Extract as text, then cast to numeric
-		fieldExpr = guardWholeColumnCast(castNumeric(fmt.Sprintf("%s::text", jsonPath), mode), dbColumn, hasJSONPath)
+		fieldExpr = guardWholeColumnCast(castNumeric(scalar, mode), dbColumn, hasJSONPath)
 	case "time":
 		// Extract as text, then cast to timestamptz
-		fieldExpr = guardWholeColumnCast(castTimestamp(fmt.Sprintf("%s::text", jsonPath), mode), dbColumn, hasJSONPath)
+		fieldExpr = guardWholeColumnCast(castTimestamp(scalar, mode), dbColumn, hasJSONPath)
 	default:
 		return "", nil, argIndex, fmt.Errorf("invalid field_type for JSON field: %s", filter.FieldType)
 	}

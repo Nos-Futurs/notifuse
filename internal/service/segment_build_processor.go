@@ -209,7 +209,10 @@ func (p *SegmentBuildProcessor) Process(ctx context.Context, task *domain.Task, 
 		return false, fmt.Errorf("failed to remove old memberships: %w", err)
 	}
 
-	// Update segment status to "active"
+	// A migration may have requested a single rebuild of a static filter.
+	if segment.Tree != nil && !segment.Tree.HasRelativeDates() && segment.RecomputeAfter != nil && !segment.RecomputeAfter.After(time.Now()) {
+		segment.RecomputeAfter = nil
+	}
 	segment.Status = string(domain.SegmentStatusActive)
 	if err := p.segmentRepo.UpdateSegment(ctx, task.WorkspaceID, segment); err != nil {
 		return false, fmt.Errorf("failed to update segment status to active: %w", err)

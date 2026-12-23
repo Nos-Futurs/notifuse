@@ -15757,3 +15757,9 @@ msgstr "Retiré de"
 
 msgid "Email required"
 msgstr "Adresse e-mail requise"
+
+msgid "Include a Latin letter or digit in the name."
+msgstr "Ajoutez une lettre latine ou un chiffre au nom."
+
+msgid "Confirm or cancel the open condition before saving."
+msgstr "Confirmez ou annulez la condition en cours avant d’enregistrer."

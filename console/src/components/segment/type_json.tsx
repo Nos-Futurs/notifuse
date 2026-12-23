@@ -9,6 +9,7 @@ import {
 import { OperatorEquals } from './operator_equals'
 import { OperatorSet, OperatorNotSet } from './operator_set_not_set'
 import { OperatorContains } from './operator_contains'
+import { OperatorBeforeDate, OperatorAfterDate, OperatorInTheLastDays, OperatorNotInTheLastDays } from './operator_time'
 import { OperatorNumber } from './operator_number'
 import { OperatorInArray } from './operator_array'
 import { JSONPathInput } from './input_json_path'
@@ -28,6 +29,10 @@ export class FieldTypeJSON implements FieldTypeRenderer {
     new OperatorNumber('lt', 'less than'),
     new OperatorNumber('gte', 'greater than or equal'),
     new OperatorNumber('lte', 'less than or equal'),
+    new OperatorBeforeDate(),
+    new OperatorAfterDate(),
+    new OperatorInTheLastDays(),
+    new OperatorNotInTheLastDays(),
     // Array operators
     new OperatorInArray()
   ]
@@ -90,7 +95,7 @@ export class FieldTypeJSON implements FieldTypeRenderer {
 
         {/* Value Type Selector */}
         <Form.Item label="Value Type" name="field_type" initialValue="string">
-          <Radio.Group style={{ width: '100%' }}>
+          <Radio.Group style={{ width: '100%' }} onChange={() => form.setFieldsValue({operator:undefined, string_values:undefined, number_values:undefined})}>
             <Radio.Button value="string" style={{ width: '33.33%', textAlign: 'center' }}>
               String
             </Radio.Button>
@@ -113,13 +118,6 @@ export class FieldTypeJSON implements FieldTypeRenderer {
           {(funcs) => {
             const selectedValueType = funcs.getFieldValue('field_type') || 'string'
             const filteredOperators = this.getOperatorsForValueType(selectedValueType)
-            const currentOperator = funcs.getFieldValue('operator')
-
-            // Reset operator if it's not valid for the new field type
-            const isOperatorValid = filteredOperators.some((op) => op.type === currentOperator)
-            if (!isOperatorValid && currentOperator) {
-              funcs.setFieldValue('operator', undefined)
-            }
 
             return (
               <Form.Item
@@ -166,9 +164,8 @@ export class FieldTypeJSON implements FieldTypeRenderer {
           )
         )
       case 'time':
-        // For dates: comparison operators, existence checks
         return this.operators.filter((op) =>
-          ['is_set', 'is_not_set', 'equals', 'not_equals', 'gt', 'lt', 'gte', 'lte'].includes(
+          ['is_set', 'is_not_set', 'equals', 'not_equals', 'before_date', 'after_date', 'in_the_last_days', 'not_in_the_last_days'].includes(
             op.type
           )
         )

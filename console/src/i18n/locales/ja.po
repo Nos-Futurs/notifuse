@@ -15757,3 +15757,9 @@ msgstr "削除元"
 
 msgid "Email required"
 msgstr "メールアドレスが必要です"
+
+msgid "Include a Latin letter or digit in the name."
+msgstr "名前に半角英字または数字を含めてください。"
+
+msgid "Confirm or cancel the open condition before saving."
+msgstr "保存する前に編集中の条件を確定またはキャンセルしてください。"

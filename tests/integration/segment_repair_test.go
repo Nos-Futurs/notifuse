@@ -2,9 +2,11 @@ package integration
 
 import (
 	"context"
+	"encoding/json"
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/app"
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/migrations"
 	"github.com/Notifuse/notifuse/internal/service"
 	"github.com/Notifuse/notifuse/tests/testutil"
 	"github.com/stretchr/testify/require"
@@ -46,6 +48,31 @@ func TestSegmentRepair(t *testing.T) {
 	page, err = contacts.GetBatchForSegment(ctx, ws.ID, cursor, 2)
 	require.NoError(t, err)
 	require.Equal(t, []string{"c@example.org"}, page)
+	_, err = tenant.Exec(`UPDATE contacts SET custom_json_1=CASE WHEN email='b@example.org' THEN '{"tier":"gold","score":"42","date":"2026-02-28"}'::jsonb ELSE '{"tier":"silver","score":"1e999999999","date":"2026-02-30"}'::jsonb END`)
+	require.NoError(t, err)
+	qb := service.NewQueryBuilder()
+	for _, filter := range []*domain.DimensionFilter{
+		{FieldName: "custom_json_1", FieldType: "string", Operator: "equals", JSONPath: []string{"tier"}, StringValues: []string{"gold"}},
+		{FieldName: "custom_json_1", FieldType: "number", Operator: "gt", JSONPath: []string{"score"}, NumberValues: []float64{40}},
+		{FieldName: "custom_json_1", FieldType: "time", Operator: "after_date", JSONPath: []string{"date"}, StringValues: []string{"2026-01-01"}},
+	} {
+		tree := &domain.TreeNode{Kind: "leaf", Leaf: &domain.TreeNodeLeaf{Source: "contacts", Contact: &domain.ContactCondition{Filters: []*domain.DimensionFilter{filter}}}}
+		query, args, e := qb.BuildMembershipSQL(tree)
+		require.NoError(t, e)
+		var found string
+		require.NoError(t, tenant.QueryRow("SELECT string_agg(email,',') FROM ("+query+") q", args...).Scan(&found))
+		require.Equal(t, "b@example.org", found)
+		raw, e := json.Marshal(tree)
+		require.NoError(t, e)
+		_, err = tenant.Exec("UPDATE segments SET tree=$1 WHERE id='recent'", string(raw))
+		require.NoError(t, err)
+		for range 2 {
+			require.NoError(t, migrations.RefreshSegmentFilters(ctx, tenant))
+		}
+	}
+	var version int
+	require.NoError(t, tenant.QueryRow("SELECT version FROM segments WHERE id='recent' AND recompute_after<=now()").Scan(&version))
+	require.Equal(t, 5, version)
 	repo := suite.ServerManager.GetApp().GetTaskRepository()
 	repair := repo.(interface{ RepairSegmentTasks(context.Context) error })
 	require.NoError(t, repair.RepairSegmentTasks(ctx))

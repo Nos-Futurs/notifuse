@@ -1328,7 +1328,7 @@ func TestAutomationTriggerGenerator_JSONCastsCannotAbortTheStatement(t *testing.
 
 		assert.Contains(t, result.ConditionGuard, "CASE WHEN",
 			"a contact holding a non-numeric value must yield NULL, not abort the write")
-		assert.NotContains(t, result.ConditionGuard, `(custom_json_1['score']::text)::numeric >=`,
+		assert.NotContains(t, result.ConditionGuard, `((custom_json_1['score'] #>> '{}'))::numeric >=`,
 			"the bare cast is what raises on the offending row")
 	})
 
@@ -1364,7 +1364,7 @@ func TestAutomationTriggerGenerator_JSONCastsCannotAbortTheStatement(t *testing.
 			},
 		})
 		require.NoError(t, err)
-		assert.Contains(t, sql, `(custom_json_1['score']::text)::numeric`,
+		assert.Contains(t, sql, `((custom_json_1['score'] #>> '{}'))::numeric`,
 			"changing the segment path is out of scope for this fix")
 	})
 }

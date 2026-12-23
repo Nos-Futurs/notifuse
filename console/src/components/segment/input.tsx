@@ -60,6 +60,7 @@ export type TreeNodeInputProps = {
   customFieldLabels?: Record<string, string>
   // Reports the tree as it would stand if the condition currently open in the form were confirmed,
   // and undefined once no condition is open. Lets the drawer preview an in-progress condition.
+  onEditingChange?: (editing: boolean) => void
   onDraftTreeChange?: (draftTree: TreeNode | undefined) => void
 }
 
@@ -87,10 +88,17 @@ const getColorClass = (colorID: number): string => {
 //   color: '#666'
 // })
 
-export const TreeNodeInput = (props: TreeNodeInputProps) => {
+export const TreeNodeInput = (input: TreeNodeInputProps) => {
+  const value = useMemo<TreeNode | undefined>(() => input.value?.kind === 'leaf'
+    ? {kind: 'branch', branch:{operator:'and', leaves:[input.value]}}
+    : input.value, [input.value])
+  const props = { ...input, value }
   const { t } = useLingui()
   const [editingNodeLeaf, setEditingNodeLeaf] = useState<EditingNodeLeaf | undefined>(undefined)
 
+  const editing = !!editingNodeLeaf
+  const onEditingChange = props.onEditingChange
+  useEffect(() => { onEditingChange?.(editing) }, [editing, onEditingChange])
   const onDraftTreeChangeRef = useRef(props.onDraftTreeChange)
   onDraftTreeChangeRef.current = props.onDraftTreeChange
 

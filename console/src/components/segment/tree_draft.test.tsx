@@ -17,7 +17,7 @@ vi.stubGlobal('ResizeObserver', ResizeObserverStub)
 
 const lists = [
   { id: 'newsletter', name: 'Newsletter' },
-  { id: 'product', name: 'Product updates' }
+  { id: 'product', name: 'Product updates' },
 ]
 
 const twoConditions: TreeNode = {
@@ -29,35 +29,38 @@ const twoConditions: TreeNode = {
         kind: 'leaf',
         leaf: {
           source: 'contact_lists',
-          contact_list: { operator: 'in', list_id: 'newsletter', status: 'active' }
-        }
+          contact_list: { operator: 'in', list_id: 'newsletter', status: 'active' },
+        },
       },
       {
         kind: 'leaf',
         leaf: {
           source: 'contact_lists',
-          contact_list: { operator: 'in', list_id: 'newsletter', status: 'active' }
-        }
-      }
-    ]
-  }
+          contact_list: { operator: 'in', list_id: 'newsletter', status: 'active' },
+        },
+      },
+    ],
+  },
 }
 
-const renderTree = (onDraftTreeChange: (tree: TreeNode | undefined) => void) => {
+const renderTree = (
+  onDraftTreeChange: (tree: TreeNode | undefined) => void,
+  tree = twoConditions,
+) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
   return render(
     <QueryClientProvider client={queryClient}>
       <I18nProvider i18n={i18n}>
         <TreeNodeInput
-          value={twoConditions}
+          value={tree}
           onChange={vi.fn()}
           onDraftTreeChange={onDraftTreeChange}
           schemas={{ contact_lists: TableSchemas.contact_lists }}
           lists={lists}
         />
       </I18nProvider>
-    </QueryClientProvider>
+    </QueryClientProvider>,
   )
 }
 
@@ -131,4 +134,13 @@ describe('TreeNodeInput — draft tree', () => {
 
     await waitFor(() => expect(lastCall(onDraftTreeChange)).toBeUndefined())
   })
+})
+
+it('opens an API leaf as an editable condition without changing the source', async () => {
+  const leaf = twoConditions.branch!.leaves[0]
+  renderTree(vi.fn(), leaf)
+  expect(await screen.findByText('Newsletter')).toBeVisible()
+  editCondition(0)
+  expect(screen.getAllByRole('combobox').length).toBeGreaterThan(1)
+  expect(leaf.kind).toBe('leaf')
 })

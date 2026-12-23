@@ -125,7 +125,7 @@ func (s *SegmentService) CreateSegment(ctx context.Context, req *domain.CreateSe
 	segment.DBUpdatedAt = now
 
 	// Validate and generate SQL from the tree
-	sqlQuery, args, err := s.queryBuilder.BuildSQL(segment.Tree)
+	sqlQuery, args, err := s.queryBuilder.BuildMembershipSQL(segment.Tree)
 	if err != nil {
 		return nil, domain.InvalidInput{Cause: fmt.Errorf("failed to build SQL from tree: %w", err)}
 	}
@@ -294,7 +294,7 @@ func (s *SegmentService) UpdateSegment(ctx context.Context, req *domain.UpdateSe
 		treeChanged = true
 
 		// Regenerate SQL and args
-		sqlQuery, args, err := s.queryBuilder.BuildSQL(existing.Tree)
+		sqlQuery, args, err := s.queryBuilder.BuildMembershipSQL(existing.Tree)
 		if err != nil {
 			return nil, domain.InvalidInput{Cause: fmt.Errorf("failed to build SQL from updated tree: %w", err)}
 		}

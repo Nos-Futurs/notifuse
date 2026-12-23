@@ -628,7 +628,7 @@ func (e *BranchNodeExecutor) Execute(ctx context.Context, params NodeExecutionPa
 // evaluateConditionsWithDB uses QueryBuilder to check if contact matches conditions
 func (e *BranchNodeExecutor) evaluateConditionsWithDB(ctx context.Context, db *sql.DB, email string, conditions *domain.TreeNode) (bool, error) {
 	// Build SQL using QueryBuilder (same as segments/triggers)
-	sqlStr, args, err := e.queryBuilder.BuildSQL(conditions)
+	sqlStr, args, err := e.queryBuilder.BuildMembershipSQL(conditions)
 	if err != nil {
 		return false, err
 	}
@@ -750,7 +750,7 @@ func (e *FilterNodeExecutor) Execute(ctx context.Context, params NodeExecutionPa
 
 // evaluateConditionsWithDB uses QueryBuilder to check if contact matches conditions
 func (e *FilterNodeExecutor) evaluateConditionsWithDB(ctx context.Context, db *sql.DB, email string, conditions *domain.TreeNode) (bool, error) {
-	sqlStr, args, err := e.queryBuilder.BuildSQL(conditions)
+	sqlStr, args, err := e.queryBuilder.BuildMembershipSQL(conditions)
 	if err != nil {
 		return false, err
 	}

@@ -1,5 +1,5 @@
 import {
-  Alert,
+  Alert, Modal,
   Button,
   Col,
   Drawer,
@@ -97,6 +97,14 @@ const DrawerSegment = (props: {
   const { workspaces } = useAuth()
   const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
+  const [editing,setEditing]=useState(false)
+  const [saveError,setSaveError]=useState('')
+  const [discard,setDiscard]=useState(false)
+  const close=()=>{
+    if(loading) return
+    if(editing || form.isFieldsTouched()) setDiscard(true)
+    else props.setDrawserVisible(false)
+  }
   const [loadingPreview, setLoadingPreview] = useState(false)
   const [previewResponse, setPreviewResponse] = useState<PreviewSegmentResponse | undefined>()
   const [previewedHash, setPreviewedHash] = useState<string | undefined>() // request behind previewResponse
@@ -147,7 +155,7 @@ const DrawerSegment = (props: {
 
         const id = generateSegmentId(name)
         if (!id) {
-          setIdValidation({ status: '', message: '' })
+          setIdValidation({ status: 'error', message: t`Include a Latin letter or digit in the name.` })
           return
         }
 
@@ -155,17 +163,18 @@ const DrawerSegment = (props: {
 
         try {
           await getSegment({ workspace_id: workspaceId, id })
+          if (form.getFieldValue("name") !== name) return
           // Segment exists (active or deleted) - show error
           setIdValidation({
             status: 'error',
             message: t`A segment with ID "${id}" already exists`
           })
         } catch {
-          // Segment not found - ID is available
+          if (form.getFieldValue("name") !== name) return
           setIdValidation({ status: 'success', message: '' })
         }
       }, 500),
-    [workspaceId, props.segment, t]
+    [workspaceId, props.segment, form, t]
   )
 
   // Cleanup debounce on unmount
@@ -310,7 +319,15 @@ const DrawerSegment = (props: {
   const onFinish = async (values: { name: string; color: string; tree: TreeNode; timezone: string }) => {
     if (loading || !workspaceId) return
 
-    // Block submission if ID validation failed (only for create mode)
+    setSaveError('')
+    if (!props.segment && !generateSegmentId(values.name)) {
+      setSaveError(t`Include a Latin letter or digit in the name.`)
+      return
+    }
+    if(editing || !isTreeQueryable(values.tree)){
+      setSaveError(editing ? t`Confirm or cancel the open condition before saving.` : t`At least one condition is required`)
+      return
+    }
     if (!props.segment && idValidation.status === 'error') {
       message.error(t`Please choose a different segment name`)
       return
@@ -333,14 +350,7 @@ const DrawerSegment = (props: {
         message.success(t`The segment has been updated!`)
       } else {
         // Create new segment
-        // Generate snake_case ID: lowercase, replace spaces/hyphens with underscores, remove invalid chars
-        const generatedId = values.name
-          .toLowerCase()
-          .replace(/[\s-]+/g, '_') // Replace spaces and hyphens with underscores
-          .replace(/[^a-z0-9_]/g, '') // Remove any character that's not a-z, 0-9, or underscore
-          .replace(/^_+|_+$/g, '') // Remove leading/trailing underscores
-          .replace(/_+/g, '_') // Replace multiple consecutive underscores with single underscore
-
+        const generatedId = generateSegmentId(values.name)
         const requestData: CreateSegmentRequest = {
           workspace_id: workspaceId,
           id: generatedId,
@@ -362,8 +372,7 @@ const DrawerSegment = (props: {
         props.onSuccess()
       }
     } catch (error) {
-      console.error('Segment operation error:', error)
-      message.error(props.segment ? t`Failed to update segment` : t`Failed to create segment`)
+      setSaveError(error instanceof Error && error.message ? error.message : (props.segment ? t`Failed to update segment` : t`Failed to create segment`))
       setLoading(false)
     }
   }
@@ -409,12 +418,12 @@ const DrawerSegment = (props: {
     <Drawer
       title={props.segment ? t`Update segment` : t`New segment`}
       open={true}
-      size={'90%'}
-      onClose={() => props.setDrawserVisible(false)}
+      size="min(100vw, max(500px, 90vw))"
+      onClose={close}
       styles={{ body: { paddingBottom: 80 } }}
       extra={
         <Space>
-          <Button loading={loading} onClick={() => props.setDrawserVisible(false)}>
+          <Button loading={loading} onClick={close}>
             {t`Cancel`}
           </Button>
           <Button
@@ -430,7 +439,10 @@ const DrawerSegment = (props: {
       }
     >
       <>
+        <Modal open={discard} title={t`Discard unsaved changes?`} okText={t`Discard changes`} cancelText={t`Keep editing`} onOk={()=>props.setDrawserVisible(false)} onCancel={()=>setDiscard(false)} okButtonProps={{danger:true}} />
+        {saveError && <Alert role="alert" type="error" title={saveError} showIcon style={{marginBottom:16}} />}
         <Form
+          onValuesChange={()=>setSaveError('')}
           form={form}
           initialValues={initialValues}
           labelCol={{ span: 8 }}
@@ -439,7 +451,7 @@ const DrawerSegment = (props: {
           onFinish={onFinish}
         >
           <Row gutter={24}>
-            <Col span={18}>
+            <Col xs={24} md={18}>
               <Form.Item label={t`Name`} required>
                 <Space.Compact style={{ width: '100%' }}>
                   <Form.Item
@@ -460,12 +472,12 @@ const DrawerSegment = (props: {
                   >
                     <Input
                       placeholder={t`i.e: Big spenders...`}
-                      onChange={(e) => checkIdExists(e.target.value)}
+                      onChange={(e) => {setIdValidation({status:'',message:''});checkIdExists(e.target.value)}}
                     />
                   </Form.Item>
                   <Form.Item noStyle name="color">
                     <Select
-                      style={{ width: 150 }}
+                      style={{ width: "min(150px, 36%)" }}
                       options={[
                         {
                           label: (
@@ -610,7 +622,7 @@ const DrawerSegment = (props: {
                 }}
               </Form.Item>
             </Col>
-            <Col span={6}>
+            <Col xs={24} md={6}>
               {/* Reserved whether or not the note is showing: it comes and goes as a condition is
                   edited, and must move neither the circle nor the form below the row when it does */}
               <div style={{ height: 32, marginBottom: 4, overflow: 'hidden' }}>
@@ -689,7 +701,7 @@ const DrawerSegment = (props: {
                       title={t`Preview Results`}
                       placement="left"
                       content={
-                        <div style={{ width: 600, maxHeight: 600, overflow: 'auto' }}>
+                        <div style={{ width: "min(600px, 75vw)", maxHeight: 600, overflow: 'auto' }}>
                           <p>
                             <strong>{t`Matching contacts:`}</strong> {previewResponse!.total_count}
                           </p>
@@ -748,28 +760,13 @@ const DrawerSegment = (props: {
           <Form.Item
             name="tree"
             noStyle
-            rules={[
-              {
-                required: true,
-                validator: (_rule, value) => {
-                  // console.log('value', value)
-                  return new Promise((resolve, reject) => {
-                    if (HasLeaf(value)) {
-                      return resolve(undefined)
-                    }
-                    return reject(new Error(t`A tree is required`))
-                  })
-                }
-                // message: Messages.RequiredField
-              }
-            ]}
           >
             <TreeNodeInput
               schemas={schemas}
               lists={lists}
               workspaceId={workspaceId}
               customFieldLabels={workspace?.settings?.custom_field_labels}
-              onDraftTreeChange={setDraftTree}
+              onDraftTreeChange={setDraftTree} onEditingChange={setEditing}
             />
           </Form.Item>
         </Form>
