@@ -23,7 +23,6 @@ func AutomationEnrollContactFunction() string {
 			p_frequency VARCHAR(20)
 		) RETURNS VOID AS $$
 		DECLARE
-			v_already_triggered BOOLEAN;
 			v_new_id VARCHAR(36);
 		BEGIN
 			-- 0. Enrol only while the automation is actually running.
@@ -47,22 +46,12 @@ func AutomationEnrollContactFunction() string {
 				RETURN;
 			END IF;
 
-			-- 1. For "once" frequency, check if already triggered
+			-- Only the winner of the unique insert can enrol.
 			IF p_frequency = 'once' THEN
-				SELECT EXISTS(
-					SELECT 1 FROM automation_trigger_log
-					WHERE automation_id = p_automation_id
-					AND contact_email = p_contact_email
-				) INTO v_already_triggered;
-
-				IF v_already_triggered THEN
-					RETURN;  -- Already triggered for this contact, skip
-				END IF;
-
-				-- Record trigger for deduplication
 				INSERT INTO automation_trigger_log (id, automation_id, contact_email, triggered_at)
 				VALUES (gen_random_uuid()::text, p_automation_id, p_contact_email, NOW())
 				ON CONFLICT (automation_id, contact_email) DO NOTHING;
+				IF NOT FOUND THEN RETURN; END IF;
 			END IF;
 
 			-- 2. Generate new ID for contact_automation
@@ -124,3 +113,9 @@ func AutomationEnrollContactFunction() string {
 		END;
 		$$ LANGUAGE plpgsql`
 }
+
+// Historical totals may include journeys already removed by a contact erasure.
+const RestoreExitedTotals = `
+UPDATE automations a SET stats=coalesce(a.stats,'{}'::jsonb)||jsonb_build_object('exited',e.n)
+FROM (SELECT automation_id,count(*) n FROM contact_automations WHERE status='exited' GROUP BY automation_id) e
+WHERE a.id=e.automation_id AND coalesce((a.stats->>'exited')::bigint,0)<e.n;`

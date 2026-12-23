@@ -21,9 +21,9 @@ func TestAutomationRepository_ExitContactJourneysOnReply(t *testing.T) {
 		defer func() { _ = db.Close() }()
 
 		autoID := "auto-1"
-		mock.ExpectExec(`(?s)UPDATE contact_automations SET status = 'exited', scheduled_at = NULL.*WHERE contact_email = \$2.*status = 'active'.*entered_at < \$3.*exit_on_reply = TRUE AND deleted_at IS NULL.*automation_id = \$4`).
+		mock.ExpectQuery(`(?s)UPDATE contact_automations SET status = 'exited', scheduled_at = NULL.*WHERE contact_email = \$2.*status = 'active'.*entered_at < \$3.*exit_on_reply = TRUE AND deleted_at IS NULL.*automation_id = \$4`).
 			WithArgs("replied", "jane@x.com", sqlmock.AnyArg(), autoID).
-			WillReturnResult(sqlmock.NewResult(0, 1))
+			WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(1))
 
 		n, err := repo.ExitContactJourneysOnReply(context.Background(), "ws", "jane@x.com", &autoID, "replied", before)
 		require.NoError(t, err)
@@ -35,9 +35,9 @@ func TestAutomationRepository_ExitContactJourneysOnReply(t *testing.T) {
 		db, mock, repo := setupAutomationMock(t)
 		defer func() { _ = db.Close() }()
 
-		mock.ExpectExec(`(?s)UPDATE contact_automations SET status = 'exited', scheduled_at = NULL.*WHERE contact_email = \$2.*status = 'active'.*entered_at < \$3.*exit_on_reply = TRUE AND deleted_at IS NULL`).
+		mock.ExpectQuery(`(?s)UPDATE contact_automations SET status = 'exited', scheduled_at = NULL.*WHERE contact_email = \$2.*status = 'active'.*entered_at < \$3.*exit_on_reply = TRUE AND deleted_at IS NULL`).
 			WithArgs("replied", "jane@x.com", sqlmock.AnyArg()).
-			WillReturnResult(sqlmock.NewResult(0, 2))
+			WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(2))
 
 		n, err := repo.ExitContactJourneysOnReply(context.Background(), "ws", "jane@x.com", nil, "replied", before)
 		require.NoError(t, err)

@@ -19,7 +19,10 @@ func (*SigningMigration) UpdateSystem(ctx context.Context, _ *config.Config, db 
 	return err
 }
 func (*SigningMigration) UpdateWorkspace(ctx context.Context, _ *config.Config, _ *domain.Workspace, db DBExecutor) error {
-	_, err := db.ExecContext(ctx, schema.SigningDDL+";"+schema.FeedbackDDL+schema.BroadcastClaimsDDL+schema.BroadcastStartBackfill)
-	return err
+	_, err := db.ExecContext(ctx, schema.SigningDDL+";"+schema.FeedbackDDL+schema.BroadcastClaimsDDL+schema.BroadcastStartBackfill+schema.RestoreExitedTotals+schema.AutomationEnrollContactFunction())
+	if err != nil {
+		return err
+	}
+	return (&V38Migration{}).healAutomationTriggerConditions(ctx, db)
 }
 func init() { Register(&SigningMigration{}) }

@@ -174,6 +174,11 @@ func (e *AutomationExecutor) Execute(ctx context.Context, workspaceID string, co
 		// status='active' so a concurrent exit (e.g. a stop-on-reply interrupt that
 		// landed mid-tick) is not clobbered back to active/next-node.
 		updated, err := e.automationRepo.UpdateContactAutomationIfActive(ctx, workspaceID, contactAutomation)
+		for err != nil && contactAutomation.Status != domain.ContactAutomationStatusActive && contactAutomation.RetryCount+1 < contactAutomation.MaxRetries && ctx.Err() == nil {
+			// Retry the decision, never the node's side effects.
+			contactAutomation.RetryCount++
+			updated, err = e.automationRepo.UpdateContactAutomationIfActive(ctx, workspaceID, contactAutomation)
+		}
 		if err != nil {
 			return e.handleError(ctx, workspaceID, contactAutomation, err, "failed to update contact automation")
 		}
@@ -268,10 +273,7 @@ func (e *AutomationExecutor) retryAfterFailure(ctx context.Context, workspaceID 
 
 	if ca.RetryCount >= ca.MaxRetries {
 		ca.Status = domain.ContactAutomationStatusFailed
-		_ = e.automationRepo.IncrementAutomationStat(ctx, workspaceID, ca.AutomationID, "failed")
-
-		e.createAutomationEndEvent(ctx, workspaceID, ca, "failed")
-
+		ca.ScheduledAt = nil
 		e.logger.WithFields(map[string]interface{}{
 			"contact_email": ca.ContactEmail,
 			"automation_id": ca.AutomationID,
@@ -295,6 +297,14 @@ func (e *AutomationExecutor) retryAfterFailure(ctx context.Context, workspaceID 
 		}).Warn("Automation execution failed, scheduling retry")
 	}
 
+	updated, writeErr := e.automationRepo.UpdateContactAutomationIfActive(ctx, workspaceID, ca)
+	if writeErr != nil || !updated {
+		return writeErr
+	}
+	if ca.Status == domain.ContactAutomationStatusFailed {
+		_ = e.automationRepo.IncrementAutomationStat(ctx, workspaceID, ca.AutomationID, "failed")
+		e.createAutomationEndEvent(ctx, workspaceID, ca, "failed")
+	}
 	// An executor failure already updated its processing row.
 	if record && ca.CurrentNodeID != nil {
 		entry := &domain.NodeExecution{
@@ -310,22 +320,6 @@ func (e *AutomationExecutor) retryAfterFailure(ctx context.Context, workspaceID 
 		_ = e.automationRepo.CreateNodeExecution(ctx, workspaceID, entry)
 	}
 
-	return e.persistIfActive(ctx, workspaceID, ca)
-}
-
-// persistIfActive writes the contact automation only while the row is still active, so a
-// concurrent stop-on-reply exit (ExitContactJourneysOnReply flips status to 'exited') is
-// never clobbered back to active/failed/completed. A 0-row result means the journey was
-// exited concurrently — we leave that exit in place and stop, rather than resurrecting it.
-func (e *AutomationExecutor) persistIfActive(ctx context.Context, workspaceID string, ca *domain.ContactAutomation) error {
-	updated, err := e.automationRepo.UpdateContactAutomationIfActive(ctx, workspaceID, ca)
-	if err != nil {
-		return err
-	}
-	if !updated {
-		e.logger.WithField("contact_automation_id", ca.ID).
-			Info("Contact automation no longer active (exited concurrently); skipping terminal/retry write")
-	}
 	return nil
 }
 
@@ -342,11 +336,15 @@ func (e *AutomationExecutor) markAsCompleted(ctx context.Context, workspaceID st
 		"reason":        reason,
 	}).Info("Contact automation completed")
 
+	updated, err := e.automationRepo.UpdateContactAutomationIfActive(ctx, workspaceID, ca)
+	if err != nil || !updated {
+		return err
+	}
 	_ = e.automationRepo.IncrementAutomationStat(ctx, workspaceID, ca.AutomationID, "completed")
 
 	e.createAutomationEndEvent(ctx, workspaceID, ca, reason)
 
-	return e.persistIfActive(ctx, workspaceID, ca)
+	return nil
 }
 
 // markAsExited marks a contact automation as exited
@@ -362,11 +360,15 @@ func (e *AutomationExecutor) markAsExited(ctx context.Context, workspaceID strin
 		"reason":        reason,
 	}).Info("Contact automation exited")
 
+	updated, err := e.automationRepo.UpdateContactAutomationIfActive(ctx, workspaceID, ca)
+	if err != nil || !updated {
+		return err
+	}
 	_ = e.automationRepo.IncrementAutomationStat(ctx, workspaceID, ca.AutomationID, "exited")
 
 	e.createAutomationEndEvent(ctx, workspaceID, ca, reason)
 
-	return e.persistIfActive(ctx, workspaceID, ca)
+	return nil
 }
 
 // createNodeExecution creates a new node execution entry for logging

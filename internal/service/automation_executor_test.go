@@ -2028,13 +2028,14 @@ func TestAutomationExecutor_Execute_ExitReasonPropagation(t *testing.T) {
 	mockAutomationRepo.EXPECT().CreateNodeExecution(gomock.Any(), workspaceID, gomock.Any()).Return(nil)
 	mockAutomationRepo.EXPECT().GetNodeExecutions(gomock.Any(), workspaceID, "ca1").Return([]*domain.NodeExecution{}, nil)
 	mockAutomationRepo.EXPECT().UpdateContactAutomationIfActive(gomock.Any(), workspaceID, gomock.Any()).
-		DoAndReturn(func(ctx context.Context, wsID string, ca *domain.ContactAutomation) (bool, error) {
-			// Verify ExitReason is set before persist
-			require.NotNil(t, ca.ExitReason)
-			assert.Equal(t, "unsubscribed", *ca.ExitReason)
-			assert.Equal(t, domain.ContactAutomationStatusExited, ca.Status)
-			return true, nil
-		})
+		Return(false, errors.New("temporary save failure"))
+	mockAutomationRepo.EXPECT().UpdateContactAutomationIfActive(gomock.Any(), workspaceID, gomock.Any()).DoAndReturn(func(ctx context.Context, wsID string, ca *domain.ContactAutomation) (bool, error) {
+		// Verify ExitReason is set before persist
+		require.NotNil(t, ca.ExitReason)
+		assert.Equal(t, "unsubscribed", *ca.ExitReason)
+		assert.Equal(t, domain.ContactAutomationStatusExited, ca.Status)
+		return true, nil
+	})
 	mockAutomationRepo.EXPECT().UpdateNodeExecution(gomock.Any(), workspaceID, gomock.Any()).Return(nil)
 	mockAutomationRepo.EXPECT().IncrementAutomationStat(gomock.Any(), workspaceID, "auto1", "exited").Return(nil)
 	mockTimelineRepo.EXPECT().Create(gomock.Any(), workspaceID, gomock.Any()).Return(nil)
@@ -2138,4 +2139,15 @@ func TestAutomationExecutor_HandleError_DoesNotResurrectConcurrentlyExitedJourne
 
 	err := executor.handleError(context.Background(), workspaceID, ca, errors.New("boom"), "node failed")
 	assert.NoError(t, err)
+}
+
+func TestConcurrentJourneyExitOwnsTerminalEffects(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repo := mocks.NewMockAutomationRepository(ctrl)
+	executor := &AutomationExecutor{automationRepo: repo, logger: setupMockLogger(ctrl), timelineRepo: mocks.NewMockContactTimelineRepository(ctrl)}
+	repo.EXPECT().UpdateContactAutomationIfActive(gomock.Any(), "ws", gomock.Any()).Return(false, nil).Times(3)
+	ctx := context.Background()
+	require.NoError(t, executor.markAsCompleted(ctx, "ws", &domain.ContactAutomation{}, "completed"))
+	require.NoError(t, executor.markAsExited(ctx, "ws", &domain.ContactAutomation{}, "filter"))
+	require.NoError(t, executor.handleError(ctx, "ws", &domain.ContactAutomation{MaxRetries: 1}, errors.New("failure"), "node"))
 }

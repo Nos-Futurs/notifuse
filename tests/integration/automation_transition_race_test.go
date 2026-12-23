@@ -209,6 +209,40 @@ func TestAutomationTransitionRace(t *testing.T) {
 
 	newEmail := func() string { return strings.ToLower(shortuuid.New()) + "@example.com" }
 
+	t.Run("UnknownAutomation", func(t *testing.T) {
+		draft := newAutomation("not stored")
+		id := draft["id"].(string)
+		req := map[string]any{"workspace_id": workspaceID, "automation_id": id}
+		check := func(resp *http.Response, err error) {
+			t.Helper()
+			require.NoError(t, err)
+			assert.Equal(t, http.StatusNotFound, resp.StatusCode, readBody(t, resp))
+		}
+		check(client.GetAutomation(id))
+		check(client.UpdateAutomation(map[string]any{"workspace_id": workspaceID, "automation": draft}))
+		check(client.DeleteAutomation(req))
+		check(client.ActivateAutomation(req))
+		check(client.PauseAutomation(req))
+	})
+	t.Run("CustomEventOnlyEnrolsOnInsert", func(t *testing.T) {
+		draft := newAutomation("purchase")
+		id := draft["id"].(string)
+		draft["trigger"] = map[string]any{"event_kind": "custom_event", "custom_event_name": "purchase", "frequency": "every_time"}
+		resp, err := client.CreateAutomation(map[string]any{"workspace_id": workspaceID, "automation": draft})
+		require.NoError(t, err)
+		require.Equal(t, 201, resp.StatusCode, readBody(t, resp))
+		resp, err = client.ActivateAutomation(map[string]any{"workspace_id": workspaceID, "automation_id": id})
+		require.NoError(t, err)
+		require.Equal(t, 200, resp.StatusCode, readBody(t, resp))
+		email := newEmail()
+		for i, op := range []string{"insert", "update", "delete", "update", "insert"} {
+			_, err = workspaceDB.Exec(`INSERT INTO contact_timeline(email,operation,entity_type,kind,changes,created_at)
+ VALUES($1,$2,'custom_event','custom_event.purchase','{}',now())`, email, op)
+			require.NoError(t, err)
+			require.Equal(t, []int{1, 1, 1, 1, 2}[i], enrolledStat(t, id))
+		}
+	})
+
 	// --- the residual states -----------------------------------------------------------
 
 	// Each case leaves the trigger installed and moves the row out from under it — exactly
@@ -274,6 +308,38 @@ func TestAutomationTransitionRace(t *testing.T) {
 		assert.Equal(t, 1, startEvents(t, automationID))
 		assert.Equal(t, 1, enrolledStat(t, automationID))
 		assert.Equal(t, 1, triggerLogRows(t, automationID), "frequency 'once' still records its dedup row")
+	})
+
+	t.Run("ConcurrentOnceAndReply", func(t *testing.T) {
+		id := activateLive(t, "simultaneous events")
+		email := newEmail()
+		_, err := workspaceDB.Exec("UPDATE automations SET exit_on_reply=true WHERE id=$1", id)
+		require.NoError(t, err)
+		done := make(chan error, 8)
+		for range 8 {
+			go func() {
+				_, err := workspaceDB.Exec("SELECT automation_enroll_contact(id,$2,root_node_id,'once') FROM automations WHERE id=$1", id, email)
+				done <- err
+			}()
+		}
+		for range 8 {
+			require.NoError(t, <-done)
+		}
+		require.Equal(t, 1, enrolledStat(t, id))
+		_, err = workspaceDB.Exec("UPDATE contact_automations SET context='[]' WHERE automation_id=$1", id)
+		require.NoError(t, err)
+		repo := repository.NewAutomationRepositoryWithDB(workspaceDB, nil)
+		ca, err := repo.GetContactAutomationByEmail(ctx, workspaceID, id, email)
+		require.NoError(t, err)
+		require.NotNil(t, ca.Context)
+		for _, expected := range []int{1, 0} {
+			n, err := repo.ExitContactJourneysOnReply(ctx, workspaceID, email, &id, "replied", time.Now().Add(time.Hour))
+			require.NoError(t, err)
+			require.Equal(t, expected, n)
+		}
+		var exited int
+		require.NoError(t, workspaceDB.QueryRow("SELECT (stats->>'exited')::int FROM automations WHERE id=$1", id).Scan(&exited))
+		require.Equal(t, 1, exited)
 	})
 
 	// --- the transitions ---------------------------------------------------------------

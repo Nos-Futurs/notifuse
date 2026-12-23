@@ -487,7 +487,7 @@ func (r *AutomationRepository) ExitContactJourneysOnReply(ctx context.Context, w
 	}
 
 	query := `
-		UPDATE contact_automations
+		WITH changed AS (UPDATE contact_automations
 		SET status = 'exited', scheduled_at = NULL, exit_reason = $1
 		WHERE contact_email = $2
 		  AND status = 'active'
@@ -501,12 +501,17 @@ func (r *AutomationRepository) ExitContactJourneysOnReply(ctx context.Context, w
 		args = append(args, *automationID)
 	}
 
-	res, err := db.ExecContext(ctx, query, args...)
-	if err != nil {
+	query += ` RETURNING automation_id), totals AS (
+ UPDATE automations a SET stats=coalesce(a.stats,'{}'::jsonb)||
+ jsonb_build_object('exited',coalesce((a.stats->>'exited')::bigint,0)+c.n)
+ FROM (SELECT automation_id,count(*) n FROM changed GROUP BY automation_id) c
+ WHERE a.id=c.automation_id)
+ SELECT count(*) FROM changed`
+	var n int
+	if err := db.QueryRowContext(ctx, query, args...).Scan(&n); err != nil {
 		return 0, fmt.Errorf("failed to exit contact journeys on reply: %w", err)
 	}
-	n, _ := res.RowsAffected()
-	return int(n), nil
+	return n, nil
 }
 
 // Delete soft-deletes an automation by setting deleted_at timestamp
@@ -736,11 +741,7 @@ func (r *AutomationRepository) GetContactAutomationTx(ctx context.Context, tx *s
 		return nil, fmt.Errorf("failed to get contact automation: %w", err)
 	}
 
-	if len(contextJSON) > 0 {
-		if err := json.Unmarshal(contextJSON, &ca.Context); err != nil {
-			return nil, fmt.Errorf("failed to unmarshal context: %w", err)
-		}
-	}
+	ca.Context = journeyContext(contextJSON)
 
 	return &ca, nil
 }
@@ -782,11 +783,7 @@ func (r *AutomationRepository) GetContactAutomationByEmail(ctx context.Context, 
 		return nil, fmt.Errorf("failed to get contact automation by email: %w", err)
 	}
 
-	if len(contextJSON) > 0 {
-		if err := json.Unmarshal(contextJSON, &ca.Context); err != nil {
-			return nil, fmt.Errorf("failed to unmarshal context: %w", err)
-		}
-	}
+	ca.Context = journeyContext(contextJSON)
 
 	return &ca, nil
 }
@@ -876,11 +873,7 @@ func (r *AutomationRepository) ListContactAutomations(ctx context.Context, works
 			return nil, 0, fmt.Errorf("failed to scan contact automation row: %w", err)
 		}
 
-		if len(contextJSON) > 0 {
-			if err := json.Unmarshal(contextJSON, &ca.Context); err != nil {
-				return nil, 0, fmt.Errorf("failed to unmarshal context: %w", err)
-			}
-		}
+		ca.Context = journeyContext(contextJSON)
 
 		cas = append(cas, &ca)
 	}
@@ -998,11 +991,7 @@ func (r *AutomationRepository) GetScheduledContactAutomations(ctx context.Contex
 			return nil, fmt.Errorf("failed to scan contact automation row: %w", err)
 		}
 
-		if len(contextJSON) > 0 {
-			if err := json.Unmarshal(contextJSON, &ca.Context); err != nil {
-				return nil, fmt.Errorf("failed to unmarshal context: %w", err)
-			}
-		}
+		ca.Context = journeyContext(contextJSON)
 
 		cas = append(cas, &ca)
 	}
@@ -1474,4 +1463,14 @@ func checkListUsage(ctx context.Context, tx *sql.Tx, workspaceID, id string) err
 		return blocked
 	}
 	return nil
+}
+
+// Legacy JSONB can contain null, scalars and arrays. Isolate that record
+// instead of failing the rest of the scheduled batch.
+func journeyContext(raw []byte) map[string]any {
+	var data map[string]any
+	if err := json.Unmarshal(raw, &data); err != nil || data == nil {
+		return map[string]any{}
+	}
+	return data
 }

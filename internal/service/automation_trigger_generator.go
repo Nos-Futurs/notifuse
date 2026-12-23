@@ -155,7 +155,8 @@ func (g *AutomationTriggerGenerator) buildWHENClause(automation *domain.Automati
 	// 1. Event kind filter (required)
 	// For custom_event, the kind is "custom_event.{name}" in the timeline
 	if trigger.EventKind == "custom_event" && trigger.CustomEventName != nil && *trigger.CustomEventName != "" {
-		// Custom event with specific name filter
+		// An edit or restoration is not another occurrence.
+		conditions = append(conditions, "NEW.operation = 'insert'")
 		conditions = append(conditions, fmt.Sprintf("NEW.kind = %s", sqlLiteral("custom_event."+*trigger.CustomEventName)))
 	} else {
 		// Every event kind (contact.*, list.*, segment.*, email.*) equals the
