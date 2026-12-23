@@ -41,6 +41,7 @@ export function RecipientFeedSettings({
   disabled = false
 }: RecipientFeedSettingsProps) {
   const { t } = useLingui()
+  const [urlVisited, setUrlVisited] = useState(false)
   const { message } = App.useApp()
   const [testEmail, setTestEmail] = useState('')
   const [testResult, setTestResult] = useState<TestRecipientFeedResponse | null>(null)
@@ -88,7 +89,10 @@ export function RecipientFeedSettings({
         <Text strong>{t`Per-Recipient Data Feed`}</Text>
         <Switch
           checked={settings.enabled}
-          onChange={(checked) => handleChange('enabled', checked)}
+          onChange={(checked) => {
+            setUrlVisited(false)
+            handleChange('enabled', checked)
+          }}
           disabled={disabled}
         />
       </div>
@@ -111,13 +115,14 @@ export function RecipientFeedSettings({
               </Space>
             }
             required
-            validateStatus={settings.enabled && !settings.url ? 'error' : undefined}
-            help={settings.enabled && !settings.url ? t`URL is required` : undefined}
+            validateStatus={urlVisited && !settings.url?.trim() ? 'error' : undefined}
+            help={urlVisited && !settings.url?.trim() ? t`URL is required` : undefined}
           >
             <Space.Compact className="w-full">
               <Input
                 placeholder="https://api.example.com/recipient-data"
                 value={settings.url}
+                onBlur={() => setUrlVisited(true)}
                 onChange={(e) => handleChange('url', e.target.value)}
                 disabled={disabled}
               />
@@ -125,7 +130,7 @@ export function RecipientFeedSettings({
                 type="primary"
                 ghost
                 onClick={() => setModalOpen(true)}
-                disabled={disabled || !settings.url || !broadcastId}
+                disabled={disabled || !settings.url?.trim() || !broadcastId}
               >
                 {t`Test`}
               </Button>

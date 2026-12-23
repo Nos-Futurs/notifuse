@@ -1324,7 +1324,7 @@ interface BroadcastsSearch {
 }
 
 // Valid Segmented status group values. Anything else falls back to 'all'.
-const STATUS_GROUP_VALUES = ['all', 'draft', 'scheduled', 'sending', 'sent', 'failed']
+const STATUS_GROUP_VALUES = ['all', 'draft', 'scheduled', 'sending', 'sent', 'failed', 'cancelled']
 
 export function BroadcastsPage() {
   const { t } = useLingui()
@@ -1660,7 +1660,8 @@ export function BroadcastsPage() {
               { label: t`Scheduled`, value: 'scheduled' },
               { label: t`Sending`, value: 'sending' },
               { label: t`Sent`, value: 'sent' },
-              { label: t`Failed`, value: 'failed' }
+              { label: t`Failed`, value: 'failed' },
+              { label: t`Cancelled`, value: 'cancelled' }
             ]}
           />
           <Input.Search

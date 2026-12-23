@@ -34,6 +34,7 @@ export function GlobalFeedSettings({
   disabled = false
 }: GlobalFeedSettingsProps) {
   const { t } = useLingui()
+  const [urlVisited, setUrlVisited] = useState(false)
   const { message } = App.useApp()
   const queryClient = useQueryClient()
   const [localFetchedData, setLocalFetchedData] = useState<Record<string, unknown> | null>(null)
@@ -85,7 +86,10 @@ export function GlobalFeedSettings({
         <Text strong>{t`Global Data Feed`}</Text>
         <Switch
           checked={settings.enabled}
-          onChange={(checked) => handleChange('enabled', checked)}
+          onChange={(checked) => {
+            setUrlVisited(false)
+            handleChange('enabled', checked)
+          }}
           disabled={disabled}
         />
       </div>
@@ -102,13 +106,14 @@ export function GlobalFeedSettings({
               </Space>
             }
             required
-            validateStatus={settings.enabled && !settings.url ? 'error' : undefined}
-            help={settings.enabled && !settings.url ? t`URL is required` : undefined}
+            validateStatus={urlVisited && !settings.url?.trim() ? 'error' : undefined}
+            help={urlVisited && !settings.url?.trim() ? t`URL is required` : undefined}
           >
             <Space.Compact className="w-full">
               <Input
                 placeholder="https://api.example.com/broadcast-data"
                 value={settings.url}
+                onBlur={() => setUrlVisited(true)}
                 onChange={(e) => handleChange('url', e.target.value)}
                 disabled={disabled}
               />
@@ -117,7 +122,7 @@ export function GlobalFeedSettings({
                 ghost
                 onClick={() => refreshMutation.mutate()}
                 loading={refreshMutation.isPending}
-                disabled={disabled || !settings.url || !broadcastId}
+                disabled={disabled || !settings.url?.trim() || !broadcastId}
               >
                 {t`Test`}
               </Button>

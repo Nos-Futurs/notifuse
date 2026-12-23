@@ -17,7 +17,8 @@ describe('getStatusesForGroup', () => {
       'winner_selected'
     ])
     expect(getStatusesForGroup('sent')).toEqual(['processed', 'test_completed'])
-    expect(getStatusesForGroup('failed')).toEqual(['failed', 'cancelled'])
+    expect(getStatusesForGroup('failed')).toEqual(['failed'])
+    expect(getStatusesForGroup('cancelled')).toEqual(['cancelled'])
   })
 
   it('returns undefined for an unknown group', () => {
