@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
@@ -10,7 +10,7 @@ import {
   TableColumnType,
   Card,
   Empty,
-  Segmented,
+  Segmented, Input, Grid,
   Popconfirm,
   Tooltip,
   Popover
@@ -44,6 +44,7 @@ export function PostsTable() {
   const navigate = useNavigate({ from: '/console/workspace/$workspaceId/blog' })
   const search = useSearch({ from: '/console/workspace/$workspaceId/blog' }) as PostsSearch
   const queryClient = useQueryClient()
+  const compact = !Grid.useBreakpoint().md
   const { permissions } = useWorkspacePermissions(workspaceId)
   const { workspaces } = useAuth()
 
@@ -66,14 +67,23 @@ export function PostsTable() {
     queryFn: () => blogCategoriesApi.list(workspaceId)
   })
 
+  const [page, setPage] = useState(1)
+  const [title, setTitle] = useState('')
+  const [query, setQuery] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery(title.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [title])
+  useEffect(() => setPage(1), [workspaceId, status, categoryId, query])
+  const pageSize = 50
   // Fetch posts
   const { data, isLoading } = useQuery({
-    queryKey: ['blog-posts', workspaceId, status, categoryId],
+    queryKey: ['blog-posts', workspaceId, status, categoryId, page, query],
     queryFn: () =>
       blogPostsApi.list(workspaceId, {
         status,
         category_id: categoryId,
-        limit: 100
+        limit: pageSize, offset: (page - 1) * pageSize, search: query
       })
   })
 
@@ -196,17 +206,18 @@ export function PostsTable() {
       render: (title: string, record: BlogPost) => (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
-            <div className="font-medium">{title}</div>
+            <div className="font-medium break-words">{title}</div>
+            {compact && <div className="my-1"><PostStatusTag post={record} /></div>}
             <div className="text-xs text-gray-500 mt-1">
-              <code>{record.slug}</code>
+              <code className="break-all">{record.slug}</code>
             </div>
           </div>
-          {record.settings.featured_image_url && (
+          {!compact && record.settings.featured_image_url && (
             <Popover
               content={
                 <img
                   src={record.settings.featured_image_url}
-                  alt="Featured"
+                  alt="" onError={e => { e.currentTarget.hidden = true }}
                   style={{ maxWidth: 400, maxHeight: 300, objectFit: 'contain' }}
                 />
               }
@@ -215,7 +226,7 @@ export function PostsTable() {
             >
               <img
                 src={record.settings.featured_image_url}
-                alt="Featured"
+                alt="" onError={e => { e.currentTarget.hidden = true }}
                 style={{
                   height: 40,
                   objectFit: 'cover',
@@ -295,9 +306,9 @@ export function PostsTable() {
     {
       title: t`Actions`,
       key: 'actions',
-      width: 150,
+      width: compact ? 106 : 150,
       render: (_: unknown, record: BlogPost) => (
-        <Space size="small">
+        <Space size={compact ? 0 : "small"} wrap>
           {record.published_at && (
             <Tooltip title={t`Open on web`} placement="left">
               <Button
@@ -308,7 +319,7 @@ export function PostsTable() {
               />
             </Tooltip>
           )}
-          {permissions?.workspace?.write && (
+          {permissions?.blog?.write && (
             <>
               {record.published_at ? (
                 <Popconfirm
@@ -361,9 +372,13 @@ export function PostsTable() {
     }
   ]
 
-  const hasPosts = !isLoading && data?.posts && data.posts.length > 0
+  useEffect(() => {
+    if (data && page > 1 && !data.posts?.length) setPage(Math.max(1, Math.ceil(data.total_count / pageSize)))
+  }, [data, page])
+  const hasPosts = isLoading || !!data?.posts?.length
 
   const getEmptyDescription = () => {
+    if (query || status === 'scheduled') return t`No results found`
     if (status === 'draft') return t`No draft posts`
     if (status === 'published') return t`No published posts`
     if (categoryId) return t`No posts in this category`
@@ -383,34 +398,39 @@ export function PostsTable() {
               : t`Create and manage your blog content`}
           </Paragraph>
         </div>
-        {permissions?.workspace?.write && (
+        {permissions?.blog?.write && (
           <Button type="primary" icon={<PlusOutlined />} onClick={handleCreateNew}>
             {t`New Post`}
           </Button>
         )}
       </div>
 
-      <div className="mb-4">
-        <Segmented
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="overflow-x-auto"><Segmented
           value={status}
           onChange={handleStatusChange}
           options={[
             { label: t`All Posts`, value: 'all' },
             { label: t`Drafts`, value: 'draft' },
+            { label: t`Scheduled`, value: 'scheduled' },
             { label: t`Published`, value: 'published' }
           ]}
-        />
+        /></div>
+        <Input aria-label={t`Search`} placeholder={t`Search`} value={title} allowClear maxLength={200}
+          onChange={event => setTitle(event.target.value)} style={{maxWidth:300}}/>
       </div>
 
       {hasPosts ? (
-        <Card>
+        <Card styles={{body: {padding: compact ? 6 : 20}}}>
           <Table
-            columns={columns}
+            columns={compact ? columns.filter(column => column.key === 'title' || column.key === 'actions') : columns}
+            size={compact ? 'small' : 'middle'}
             dataSource={data?.posts}
             loading={isLoading}
             rowKey="id"
+            scroll={compact ? undefined : {x:800}}
             pagination={{
-              pageSize: 50,
+              current:page, total:data?.total_count, pageSize, onChange:setPage, showSizeChanger:false,
               showTotal: (total) => t`Total ${total} posts`
             }}
           />

@@ -13,6 +13,14 @@
           type: string
         description: The ID of the workspace
         example: ws_1234567890
+      - name: with_status_counts
+        in: query
+        description: Counts matching the search and date across all statuses
+        schema: { type: boolean, default: false }
+      - name: started_after
+        in: query
+        description: Include broadcasts started at or after this instant
+        schema: { type: string, format: date-time }
       - name: status
         in: query
         required: false

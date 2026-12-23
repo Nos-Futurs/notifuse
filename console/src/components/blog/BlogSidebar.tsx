@@ -11,7 +11,7 @@ interface BlogSidebarProps {
   workspaceId: string
   activeCategoryId: string | null
   onCategoryChange: (categoryId: string | null) => void
-  onNewCategory: () => void
+  onNewCategory?: () => void
   onEditCategory?: (category: BlogCategory) => void
   onDeleteCategory?: (category: BlogCategory) => void
 }
@@ -103,11 +103,11 @@ export function BlogSidebar({
         style={{ borderRight: 0, backgroundColor: '#F9F9F9' }}
       />
       <Divider className="!my-4" />
-      <div className="px-6 pb-6">
+      {onNewCategory && <div className="px-6 pb-6">
         <Button type="primary" ghost icon={<PlusOutlined />} onClick={onNewCategory} block>
           {t`New Category`}
         </Button>
-      </div>
+      </div>}
     </div>
   )
 }

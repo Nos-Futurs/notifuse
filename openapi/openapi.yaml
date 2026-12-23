@@ -15,6 +15,14 @@ servers:
         description: Your unique Notifuse domain
         default: demo.notifuse.com
 paths:
+  /api/broadcasts.estimateAudience:
+    $ref: './paths/reports.json#/~1api~1broadcasts.estimateAudience'
+  /api/templates.usage:
+    $ref: './paths/reports.json#/~1api~1templates.usage'
+  /api/blogPosts.counts:
+    $ref: './paths/reports.json#/~1api~1blogPosts.counts'
+  /api/blogPosts.list:
+    $ref: './paths/reports.json#/~1api~1blogPosts.list'
   /api/messages.count:
     $ref: './paths/messages.yaml#/~1api~1messages.count'
   /api/messages.list:

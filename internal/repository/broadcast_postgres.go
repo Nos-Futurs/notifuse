@@ -375,6 +375,38 @@ func (r *broadcastRepository) ListBroadcastsTx(ctx context.Context, tx *sql.Tx, 
 	args := []interface{}{params.WorkspaceID}
 	argIdx := 2
 
+	// Search filter: case-insensitive substring match on the broadcast name.
+	if params.Search != "" {
+		conditions = append(conditions, fmt.Sprintf("name ILIKE $%d", argIdx))
+		args = append(args, "%"+escapeLikePattern(params.Search)+"%")
+		argIdx++
+	}
+
+	if params.StartedAfter != nil {
+		conditions = append(conditions, fmt.Sprintf("started_at >= $%d", argIdx))
+		args = append(args, *params.StartedAfter)
+		argIdx++
+	}
+	var counts map[domain.BroadcastStatus]int
+	if params.WithStatusCounts {
+		counts = map[domain.BroadcastStatus]int{}
+		rows, err := tx.QueryContext(ctx, "SELECT status,count(*) FROM broadcasts WHERE "+strings.Join(conditions, " AND ")+" GROUP BY status", args...)
+		if err != nil {
+			return nil, err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var status domain.BroadcastStatus
+			var n int
+			if err = rows.Scan(&status, &n); err != nil {
+				return nil, err
+			}
+			counts[status] = n
+		}
+		if err = rows.Err(); err != nil {
+			return nil, err
+		}
+	}
 	// Status filter: prefer the multi-status list, falling back to the single
 	// Status field for backward compatibility.
 	if len(params.Statuses) > 0 {
@@ -388,13 +420,6 @@ func (r *broadcastRepository) ListBroadcastsTx(ctx context.Context, tx *sql.Tx, 
 	} else if params.Status != "" {
 		conditions = append(conditions, fmt.Sprintf("status = $%d", argIdx))
 		args = append(args, params.Status)
-		argIdx++
-	}
-
-	// Search filter: case-insensitive substring match on the broadcast name.
-	if params.Search != "" {
-		conditions = append(conditions, fmt.Sprintf("name ILIKE $%d", argIdx))
-		args = append(args, "%"+escapeLikePattern(params.Search)+"%")
 		argIdx++
 	}
 
@@ -435,7 +460,7 @@ func (r *broadcastRepository) ListBroadcastsTx(ctx context.Context, tx *sql.Tx, 
 		return nil, fmt.Errorf("error iterating broadcast rows: %w", err)
 	}
 
-	return &domain.BroadcastListResponse{
+	return &domain.BroadcastListResponse{StatusCounts: counts,
 		Broadcasts: broadcasts,
 		TotalCount: totalCount,
 	}, nil

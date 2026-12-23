@@ -841,7 +841,9 @@ func (r *DeleteBroadcastRequest) Validate() error {
 
 // ListBroadcastsParams defines parameters for listing broadcasts with pagination
 type ListBroadcastsParams struct {
-	WorkspaceID string
+	StartedAfter     *time.Time `json:"started_after,omitempty"`
+	WithStatusCounts bool       `json:"with_status_counts,omitempty"`
+	WorkspaceID      string
 	// Status filters by a single status. Deprecated: prefer Statuses for
 	// multi-status filtering. Kept for backward compatibility.
 	Status BroadcastStatus
@@ -857,8 +859,9 @@ type ListBroadcastsParams struct {
 
 // BroadcastListResponse defines the response for listing broadcasts
 type BroadcastListResponse struct {
-	Broadcasts []*Broadcast `json:"broadcasts"`
-	TotalCount int          `json:"total_count"`
+	StatusCounts map[BroadcastStatus]int `json:"status_counts,omitempty"`
+	Broadcasts   []*Broadcast            `json:"broadcasts"`
+	TotalCount   int                     `json:"total_count"`
 }
 
 // SendToIndividualRequest defines the request to send a broadcast to an individual
@@ -888,7 +891,9 @@ func (r *SendToIndividualRequest) Validate() error {
 
 // GetBroadcastsRequest is used to extract query parameters for listing broadcasts
 type GetBroadcastsRequest struct {
-	WorkspaceID string `json:"workspace_id"`
+	StartedAfter     *time.Time `json:"started_after,omitempty"`
+	WithStatusCounts bool       `json:"with_status_counts,omitempty"`
+	WorkspaceID      string     `json:"workspace_id"`
 	// Status holds the raw "status" query parameter. A single status keeps
 	// backward compatibility; a comma-separated list is parsed into Statuses.
 	Status string `json:"status,omitempty"`
@@ -926,6 +931,16 @@ func (r *GetBroadcastRequest) FromURLParams(values url.Values) error {
 
 // FromURLParams parses URL query parameters into the request
 func (r *GetBroadcastsRequest) FromURLParams(values url.Values) error {
+	if err := parseTimeParam(values, "started_after", &r.StartedAfter); err != nil {
+		return err
+	}
+	if raw := values.Get("with_status_counts"); raw != "" {
+		v, e := ParseBoolParam(raw)
+		if e != nil {
+			return e
+		}
+		r.WithStatusCounts = v
+	}
 	r.WorkspaceID = values.Get("workspace_id")
 	if r.WorkspaceID == "" {
 		return fmt.Errorf("workspace_id is required")

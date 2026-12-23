@@ -1184,8 +1184,8 @@ func (s *WorkspaceService) GetWorkspaceMembersWithEmail(ctx context.Context, id 
 					CreatedAt:   now,
 					UpdatedAt:   now,
 				},
-				Email: rootEmail,
-				Type:  domain.UserTypeUser,
+				Name: rootUser.Name, Email: rootEmail,
+				Type: domain.UserTypeUser,
 			})
 			existingEmails[rootEmail] = struct{}{}
 		}

@@ -990,6 +990,7 @@ type UserWorkspace struct {
 
 // UserWorkspaceWithEmail extends UserWorkspace to include user email
 type UserWorkspaceWithEmail struct {
+	Name string `json:"name" db:"name"`
 	UserWorkspace
 	Email               string     `json:"email" db:"email"`
 	Type                UserType   `json:"type" db:"type"`

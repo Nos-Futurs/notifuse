@@ -513,7 +513,7 @@ func TestBlogHandler_HandleListPosts(t *testing.T) {
 		mockService.EXPECT().
 			ListPosts(gomock.Any(), gomock.Any()).
 			DoAndReturn(func(ctx context.Context, params *domain.ListBlogPostsRequest) (*domain.BlogPostListResponse, error) {
-				assert.Equal(t, "cat-1", params.CategoryID)
+				assert.Equal(t, "01234567-abcd-4123-aabb-0123456789ab", params.CategoryID)
 				assert.Equal(t, domain.BlogPostStatusPublished, params.Status)
 				assert.Equal(t, 10, params.Limit)
 				assert.Equal(t, 20, params.Offset)
@@ -523,7 +523,7 @@ func TestBlogHandler_HandleListPosts(t *testing.T) {
 				}, nil
 			})
 
-		req := httptest.NewRequest(http.MethodGet, "/api/blogPosts.list?workspace_id="+workspaceID+"&category_id=cat-1&status=published&limit=10&offset=20", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/blogPosts.list?workspace_id="+workspaceID+"&category_id=01234567-abcd-4123-aabb-0123456789ab&status=published&limit=10&offset=20", nil)
 		w := httptest.NewRecorder()
 
 		handler.HandleListPosts(w, req)

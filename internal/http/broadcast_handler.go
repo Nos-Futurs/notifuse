@@ -87,7 +87,7 @@ func (h *BroadcastHandler) HandleList(w http.ResponseWriter, r *http.Request) {
 		Search:        req.Search,
 		Limit:         req.Limit,
 		Offset:        req.Offset,
-		WithTemplates: req.WithTemplates,
+		WithTemplates: req.WithTemplates, StartedAfter: req.StartedAfter, WithStatusCounts: req.WithStatusCounts,
 	}
 	for _, s := range req.Statuses {
 		params.Statuses = append(params.Statuses, domain.BroadcastStatus(s))
@@ -111,10 +111,8 @@ func (h *BroadcastHandler) HandleList(w http.ResponseWriter, r *http.Request) {
 		broadcasts = []*domain.Broadcast{}
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"broadcasts":  broadcasts,
-		"total_count": response.TotalCount,
-	})
+	response.Broadcasts = broadcasts
+	writeJSON(w, http.StatusOK, response)
 }
 
 // HandleGet handles the broadcast get request

@@ -1271,8 +1271,8 @@ func TestBroadcastRepository_ListBroadcasts_WithStatusesAndSearch(t *testing.T) 
 
 	// Count query pins the full WHERE clause and placeholder numbering so a
 	// future reorder / off-by-one in the dynamic builder is caught.
-	mock.ExpectQuery(`SELECT COUNT\(\*\) FROM broadcasts WHERE workspace_id = \$1 AND status IN \(\$2, \$3\) AND name ILIKE \$4`).
-		WithArgs(workspaceID, statuses[0], statuses[1], "%promo%").
+	mock.ExpectQuery(`SELECT COUNT\(\*\) FROM broadcasts WHERE workspace_id = \$1 AND name ILIKE \$2 AND status IN \(\$3, \$4\)`).
+		WithArgs(workspaceID, "%promo%", statuses[0], statuses[1]).
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(1))
 
 	rows := sqlmock.NewRows(broadcastListColumnNames).
@@ -1284,8 +1284,8 @@ func TestBroadcastRepository_ListBroadcasts_WithStatusesAndSearch(t *testing.T) 
 		)
 
 	// Data query pins the same WHERE clause plus pagination placeholders.
-	mock.ExpectQuery(`FROM broadcasts WHERE workspace_id = \$1 AND status IN \(\$2, \$3\) AND name ILIKE \$4 ORDER BY created_at DESC, id DESC LIMIT \$5 OFFSET \$6`).
-		WithArgs(workspaceID, statuses[0], statuses[1], "%promo%", 10, 0).
+	mock.ExpectQuery(`FROM broadcasts WHERE workspace_id = \$1 AND name ILIKE \$2 AND status IN \(\$3, \$4\) ORDER BY created_at DESC, id DESC LIMIT \$5 OFFSET \$6`).
+		WithArgs(workspaceID, "%promo%", statuses[0], statuses[1], 10, 0).
 		WillReturnRows(rows)
 
 	mock.ExpectCommit()

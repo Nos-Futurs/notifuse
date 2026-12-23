@@ -3,9 +3,13 @@ package http
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"github.com/google/uuid"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/internal/http/middleware"
@@ -525,11 +529,24 @@ func (h *BlogHandler) HandleUnpublishPost(w http.ResponseWriter, r *http.Request
 
 // parseListBlogPostsParams parses URL query parameters into ListBlogPostsRequest
 func parseListBlogPostsParams(values url.Values) (domain.ListBlogPostsRequest, error) {
-	params := domain.ListBlogPostsRequest{
+	params := domain.ListBlogPostsRequest{Search: strings.TrimSpace(values.Get("search")),
 		CategoryID: values.Get("category_id"),
 		Status:     domain.BlogPostStatus(values.Get("status")),
 	}
 
+	if !utf8.ValidString(params.Search) || strings.ContainsRune(params.Search, 0) || utf8.RuneCountInString(params.Search) > 200 {
+		return params, fmt.Errorf("invalid search, use up to 200 characters")
+	}
+	if params.CategoryID != "" {
+		if _, err := uuid.Parse(params.CategoryID); err != nil {
+			return params, fmt.Errorf("invalid category_id")
+		}
+	}
+	switch params.Status {
+	case "", domain.BlogPostStatusAll, domain.BlogPostStatusDraft, domain.BlogPostStatusPublished, domain.BlogPostStatusScheduled:
+	default:
+		return params, fmt.Errorf("invalid status")
+	}
 	// Parse limit
 	if limitStr := values.Get("limit"); limitStr != "" {
 		limit, err := strconv.Atoi(limitStr)

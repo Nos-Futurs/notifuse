@@ -137,9 +137,10 @@ export interface GetBlogPostRequest {
   category_slug?: string
 }
 
-export type BlogPostStatus = 'all' | 'draft' | 'published'
+export type BlogPostStatus = 'all' | 'draft' | 'published' | 'scheduled'
 
 export interface ListBlogPostsRequest {
+  search?: string
   category_id?: string
   status?: BlogPostStatus
   limit?: number
@@ -281,6 +282,7 @@ export const blogPostsApi: BlogPostsApi = {
     if (params.category_id) {
       url += `&category_id=${params.category_id}`
     }
+    if (params.search) url += `&search=${encodeURIComponent(params.search)}`
     if (params.status) {
       url += `&status=${params.status}`
     }

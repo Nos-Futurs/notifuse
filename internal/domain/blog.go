@@ -587,6 +587,7 @@ func (r *GetBlogPostRequest) Validate() error {
 type BlogPostStatus string
 
 const (
+	BlogPostStatusScheduled BlogPostStatus = "scheduled"
 	BlogPostStatusAll       BlogPostStatus = "all"
 	BlogPostStatusDraft     BlogPostStatus = "draft"
 	BlogPostStatusPublished BlogPostStatus = "published"
@@ -594,6 +595,7 @@ const (
 
 // ListBlogPostsRequest defines the request to list blog posts
 type ListBlogPostsRequest struct {
+	Search     string         `json:"search,omitempty"`
 	CategoryID string         `json:"category_id,omitempty"`
 	Status     BlogPostStatus `json:"status,omitempty"`
 	Page       int            `json:"page,omitempty"`   // Page number (1-indexed)
@@ -611,12 +613,13 @@ func (r *ListBlogPostsRequest) Validate() error {
 
 	// Validate status
 	switch r.Status {
-	case BlogPostStatusAll, BlogPostStatusDraft, BlogPostStatusPublished:
+	case BlogPostStatusScheduled, BlogPostStatusAll, BlogPostStatusDraft, BlogPostStatusPublished:
 		// Valid
 	default:
 		return fmt.Errorf("invalid status: %s", r.Status)
 	}
 
+	explicitOffset := r.Page == 0 && r.Offset > 0
 	// Default page to 1 if not specified
 	if r.Page <= 0 {
 		r.Page = 1
@@ -632,6 +635,10 @@ func (r *ListBlogPostsRequest) Validate() error {
 		r.Limit = 100
 	}
 
+	if explicitOffset {
+		r.Page = 1 + r.Offset/r.Limit
+		return nil
+	}
 	// Calculate offset from page number
 	r.Offset = (r.Page - 1) * r.Limit
 

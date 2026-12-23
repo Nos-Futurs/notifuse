@@ -733,7 +733,14 @@ func (r *blogPostRepository) ListPosts(ctx context.Context, params domain.ListBl
 		argIndex++
 	}
 
+	if params.Search != "" {
+		whereConditions = append(whereConditions, fmt.Sprintf("strpos(lower(settings->>'title'),lower($%d))>0", argIndex))
+		args = append(args, params.Search)
+		argIndex++
+	}
 	switch params.Status {
+	case domain.BlogPostStatusScheduled:
+		whereConditions = append(whereConditions, "published_at > now() AT TIME ZONE 'UTC'")
 	case domain.BlogPostStatusDraft:
 		whereConditions = append(whereConditions, "published_at IS NULL")
 	case domain.BlogPostStatusPublished:
@@ -747,9 +754,12 @@ func (r *blogPostRepository) ListPosts(ctx context.Context, params domain.ListBl
 	}
 
 	// Determine ORDER BY clause based on status
-	orderByClause := "ORDER BY created_at DESC"
+	orderByClause := "ORDER BY coalesce(published_at,updated_at) DESC,id DESC"
 	if params.Status == domain.BlogPostStatusPublished {
-		orderByClause = "ORDER BY published_at DESC"
+		orderByClause = "ORDER BY published_at DESC,id DESC"
+	}
+	if params.Status == domain.BlogPostStatusScheduled {
+		orderByClause = "ORDER BY published_at ASC,id ASC"
 	}
 
 	// Count total
@@ -785,9 +795,10 @@ func (r *blogPostRepository) ListPosts(ctx context.Context, params domain.ListBl
 	var posts []*domain.BlogPost
 	for rows.Next() {
 		var post domain.BlogPost
+		var category sql.NullString
 		err := rows.Scan(
 			&post.ID,
-			&post.CategoryID,
+			&category,
 			&post.Slug,
 			&post.Settings,
 			&post.PublishedAt,
@@ -795,6 +806,7 @@ func (r *blogPostRepository) ListPosts(ctx context.Context, params domain.ListBl
 			&post.UpdatedAt,
 			&post.DeletedAt,
 		)
+		post.CategoryID = category.String
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan blog post: %w", err)
 		}

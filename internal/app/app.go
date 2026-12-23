@@ -1409,6 +1409,7 @@ func (a *App) InitHandlers() error {
 	settingsHandler.Branding = a.config.Branding
 	rootHandler.Branding = a.config.Branding
 	settingsHandler.RegisterRoutes(a.mux)
+	httpHandler.ReportHandler{Auth: a.authService, Workspaces: a.workspaceRepo, Contacts: a.contactRepo, Secret: getJWTSecret}.RegisterRoutes(a.mux)
 	httpHandler.StorageHandler{Auth: a.authService, Workspaces: a.workspaceRepo, Secret: getJWTSecret, Demo: a.config.IsDemo()}.RegisterRoutes(a.mux)
 	httpHandler.SigningHandler{Keys: signing.Manager{Workspaces: a.workspaceRepo}, Auth: a.authService, Secret: getJWTSecret, Demo: a.config.IsDemo()}.RegisterRoutes(a.mux)
 	httpHandler.AuditHandler{DB: a.db, Auth: a.authService, Secret: getJWTSecret}.RegisterRoutes(a.mux)

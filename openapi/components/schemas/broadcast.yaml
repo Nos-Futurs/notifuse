@@ -534,6 +534,9 @@ SelectWinnerRequest:
 BroadcastListResponse:
   type: object
   properties:
+    status_counts:
+      type: object
+      additionalProperties: { type: integer }
     broadcasts:
       type: array
       description: List of broadcasts

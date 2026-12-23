@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Layout, Button, Empty, App } from 'antd'
+import { Layout, Button, Empty, App, Drawer, Grid } from 'antd'
 import { useParams, useNavigate, useSearch } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { PlusOutlined } from '@ant-design/icons'
@@ -10,7 +10,7 @@ import { CategoryDrawer } from '../components/blog/CategoryDrawer'
 import { DeleteCategoryModal } from '../components/blog/DeleteCategoryModal'
 import { PostDrawer } from '../components/blog/PostDrawer'
 import { blogCategoriesApi, blogPostsApi, BlogCategory } from '../services/api/blog'
-import { useAuth } from '../contexts/AuthContext'
+import { useAuth, useWorkspacePermissions } from '../contexts/AuthContext'
 
 const { Sider, Content } = Layout
 
@@ -25,6 +25,9 @@ export function BlogPage() {
   const search = useSearch({ from: '/console/workspace/$workspaceId/blog' }) as BlogSearch
   const queryClient = useQueryClient()
   const { message } = App.useApp()
+  const compact = !Grid.useBreakpoint().lg
+  const [menu, setMenu] = useState(false)
+  const canWrite = useWorkspacePermissions(workspaceId).permissions?.blog?.write
   const { workspaces } = useAuth()
 
   // All hooks must be called before any conditional returns
@@ -113,8 +116,19 @@ export function BlogPage() {
     setPostDrawerOpen(false)
   }
 
+  const sidebar = (
+        <BlogSidebar
+          workspaceId={workspaceId}
+          activeCategoryId={activeCategoryId}
+          onCategoryChange={id => { setMenu(false); handleCategoryChange(id) }}
+          onNewCategory={canWrite ? handleNewCategory : undefined}
+          onEditCategory={canWrite ? handleEditCategory : undefined}
+          onDeleteCategory={canWrite ? handleDeleteCategory : undefined}
+        />
+  )
   return (
     <Layout style={{ minHeight: 'calc(100vh - 48px)' }}>
+      {compact ? <Drawer open={menu} onClose={() => setMenu(false)} placement="left" size={300}>{sidebar}</Drawer> :
       <Sider
         width={250}
         style={{
@@ -122,32 +136,27 @@ export function BlogPage() {
           overflow: 'auto'
         }}
       >
-        <BlogSidebar
-          workspaceId={workspaceId}
-          activeCategoryId={activeCategoryId}
-          onCategoryChange={handleCategoryChange}
-          onNewCategory={handleNewCategory}
-          onEditCategory={handleEditCategory}
-          onDeleteCategory={handleDeleteCategory}
-        />
-      </Sider>
+        {sidebar}
+      </Sider>}
+
       <Layout>
         <Content>
-          <div style={{ padding: '24px' }}>
+          <div style={{ padding: compact ? 12 : 24 }}>
+            {compact && <Button style={{marginBottom:16}} onClick={()=>setMenu(true)}>{t`Categories`}</Button>}
             {!hasCategories ? (
               <Empty description={t`No categories yet`} style={{ marginTop: '100px' }}>
-                <Button type="primary" icon={<PlusOutlined />} onClick={handleNewCategory}>
+                {canWrite && <Button type="primary" icon={<PlusOutlined />} onClick={handleNewCategory}>
                   {t`Create Your First Category`}
-                </Button>
+                </Button>}
               </Empty>
             ) : !hasPosts && !activeCategoryId ? (
               <Empty
                 description={t`Create your first blog post to get started`}
                 style={{ marginTop: '100px' }}
               >
-                <Button type="primary" icon={<PlusOutlined />} onClick={handleCreatePost}>
+                {canWrite && <Button type="primary" icon={<PlusOutlined />} onClick={handleCreatePost}>
                   {t`Create Your First Post`}
-                </Button>
+                </Button>}
               </Empty>
             ) : (
               <PostsTable />
