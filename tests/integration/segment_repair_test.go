@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/app"
+	"github.com/Notifuse/notifuse/internal/database/schema"
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/internal/migrations"
 	"github.com/Notifuse/notifuse/internal/service"
@@ -43,6 +44,28 @@ func TestSegmentRepair(t *testing.T) {
 	var remaining int
 	require.NoError(t, tenant.QueryRow("SELECT count(*) FROM contact_segments WHERE segment_id='recent'").Scan(&remaining))
 	require.Zero(t, remaining)
+	t.Run("silent cleanup", func(t *testing.T) {
+		tx, e := tenant.Begin()
+		require.NoError(t, e)
+		defer tx.Rollback()
+		_, e = tx.Exec(`INSERT INTO contact_segments(email,segment_id,version,matched_at) VALUES ('missing@example.org','recent',2,now()),('a@example.org','recent',2,now());
+ ALTER TABLE contact_segments DISABLE TRIGGER webhook_contact_segments;`)
+		require.NoError(t, e)
+		var before, after, count int
+		require.NoError(t, tx.QueryRow("SELECT count(*) FROM contact_timeline").Scan(&before))
+		for range 2 {
+			_, e = tx.Exec(schema.RemoveStaleMemberships)
+			require.NoError(t, e)
+		}
+		require.NoError(t, tx.QueryRow("SELECT count(*) FROM contact_timeline").Scan(&after))
+		require.Equal(t, before, after)
+		var email string
+		require.NoError(t, tx.QueryRow("SELECT count(*),min(email) FROM contact_segments WHERE segment_id='recent'").Scan(&count, &email))
+		require.Equal(t, 1, count)
+		require.Equal(t, "a@example.org", email)
+		require.NoError(t, tx.QueryRow("SELECT count(*) FROM pg_trigger WHERE tgrelid='contact_segments'::regclass AND ((tgname='webhook_contact_segments' AND tgenabled='D') OR (tgname='contact_segment_changes_trigger' AND tgenabled='O'))").Scan(&count))
+		require.Equal(t, 2, count)
+	})
 	_, err = tenant.Exec("DELETE FROM contacts WHERE email='a@example.org'")
 	require.NoError(t, err)
 	page, err = contacts.GetBatchForSegment(ctx, ws.ID, cursor, 2)

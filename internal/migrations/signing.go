@@ -27,7 +27,7 @@ func (*SigningMigration) UpdateWorkspace(ctx context.Context, _ *config.Config, 
 	if err != nil {
 		return err
 	}
-	if _, err = db.ExecContext(ctx, schema.MembershipTimeline+schema.WebhookContactListsTriggerFunction()); err != nil {
+	if _, err = db.ExecContext(ctx, schema.MessageEventIndexes+schema.RemoveStaleMemberships+schema.MembershipTimeline+schema.WebhookContactListsTriggerFunction()); err != nil {
 		return err
 	}
 	if err = RefreshSegmentFilters(ctx, db); err != nil {
