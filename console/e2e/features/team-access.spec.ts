@@ -19,6 +19,7 @@ test('invitation expiration and fork source are accessible', async ({
   )
   await page.goto('/console/workspace/test-workspace/settings/team')
   await expect(page.locator('time[datetime^="2027-01-14"]')).toBeVisible()
+  await expect(page.getByText('Invalid Date')).toHaveCount(0)
   await page.getByRole('button', { name: 'test@example.com' }).click()
   await expect(page.getByRole('link', { name: /Source code/ })).toHaveAttribute(
     'href',

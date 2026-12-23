@@ -188,7 +188,7 @@ export function WorkspaceMembers({
       title: t`Since`,
       dataIndex: 'created_at',
       key: 'created_at',
-      render: (date: string) => new Date(date).toLocaleDateString(document.documentElement.lang || undefined)
+      render: (date: string) => Number.isFinite(Date.parse(date)) ? new Date(date).toLocaleDateString(i18n.locale) : '—'
     },
     // Only add the action column if the user is an owner
     ...(isOwner
@@ -455,7 +455,8 @@ export function WorkspaceMembers({
         <Table
           dataSource={members}
           columns={columns}
-          rowKey="user_id"
+          rowKey={(row) => row.invitation_id || row.user_id || row.email}
+          scroll={{ x: 660 }}
           pagination={false}
           locale={{ emptyText: t`No members found` }}
           className="border border-gray-200 rounded-md"
