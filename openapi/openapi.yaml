@@ -15,6 +15,8 @@ servers:
         description: Your unique Notifuse domain
         default: demo.notifuse.com
 paths:
+  /api/messages.list:
+    $ref: './paths/messages.yaml#/~1api~1messages.list'
   /track:
     $ref: './paths/web-analytics.yaml#/~1track'
   /api/workspaces.setWebAnalyticsSettings:

@@ -45,7 +45,14 @@ export interface MessageHistory {
   updated_at: string
 }
 
+export type MessageDate = Exclude<Extract<keyof MessageHistory, `${string}_at`>, 'updated_at'>
 export interface MessageListParams {
+  order_by?: MessageDate
+  order?: 'asc' | 'desc'
+  created_after?: string
+  created_before?: string
+  automation_id?: string
+  transactional_notification_id?: string
   cursor?: string
   limit?: number
 
@@ -92,6 +99,16 @@ export function listMessages(
   queryParams.append('workspace_id', workspaceId)
 
   // Add all other params that are defined
+  for (const key of [
+    'order_by',
+    'order',
+    'created_after',
+    'created_before',
+    'automation_id',
+    'transactional_notification_id'
+  ] as const) {
+    if (params[key]) queryParams.set(key, params[key])
+  }
   if (params.cursor) queryParams.append('cursor', params.cursor)
   if (params.limit) queryParams.append('limit', String(params.limit))
   if (params.id) queryParams.append('id', params.id)

@@ -12,7 +12,9 @@ import {
 } from '@fortawesome/free-regular-svg-icons'
 import { faArrowPointer, faTriangleExclamation, faBan } from '@fortawesome/free-solid-svg-icons'
 import { getBroadcastStats } from '../../services/api/messages_history'
-import { useNavigate } from '@tanstack/react-router'
+import { useWorkspacePermissions } from '../../contexts/AuthContext'
+import { RecipientList } from './RecipientList'
+import type { MessageDate } from '../../services/api/messages_history'
 import type { Workspace } from '../../services/api/types'
 
 export interface ProgressStats {
@@ -41,7 +43,34 @@ export function BroadcastStats({
   onStatsUpdate
 }: BroadcastStatsProps) {
   const { t } = useLingui()
-  const navigate = useNavigate()
+  const { permissions } = useWorkspacePermissions(workspaceId)
+  const canRead = !!permissions?.message_history?.read
+  const [selected, setSelected] = React.useState<MessageDate>()
+  const labels = {
+    created_at: t`All`,
+    sent_at: t`Sent`,
+    opened_at: t`Opened`,
+    clicked_at: t`Clicked`,
+    delivered_at: t`Delivered`,
+    failed_at: t`Failed`,
+    bounced_at: t`Bounced`,
+    complained_at: t`Complained`,
+    unsubscribed_at: t`Unsubscribed`
+  }
+  function metric(column: MessageDate, unavailable = false) {
+    const disabled = unavailable || !canRead
+    return {
+      type: 'button' as const,
+      disabled,
+      'aria-pressed': selected === column,
+      onClick: () => setSelected(selected === column ? undefined : column),
+      className:
+        'block w-full text-left rounded p-2 transition-colors ' +
+        (disabled ? 'cursor-default' : 'cursor-pointer hover:bg-gray-50 ') +
+        (unavailable ? ' opacity-50' : '') +
+        (selected === column ? ' bg-violet-50 ring-1 ring-violet-300' : '')
+    }
+  }
 
   const { data, isLoading } = useQuery({
     queryKey: ['broadcast-stats', workspaceId, broadcastId],
@@ -49,8 +78,7 @@ export function BroadcastStats({
       return getBroadcastStats(workspaceId, broadcastId)
     },
     // Stop polling for terminal states where stats won't change.
-    refetchInterval:
-      broadcastStatus === 'cancelled' || broadcastStatus === 'failed' ? false : 5000
+    refetchInterval: broadcastStatus === 'cancelled' || broadcastStatus === 'failed' ? false : 5000
   })
 
   const stats = data?.stats || {
@@ -105,19 +133,6 @@ export function BroadcastStats({
     return `${percentage.toFixed(1)}%`
   }
 
-  // Function to navigate to logs page with specific filter
-  const navigateToLogs = (filterType: string) => {
-    const searchParams = new URLSearchParams()
-    searchParams.set('broadcast_id', broadcastId)
-
-    if (filterType !== 'sent') {
-      searchParams.set(filterType, 'true')
-    }
-
-    const url = `/console/workspace/${workspaceId}/logs?${searchParams.toString()}`
-    navigate({ to: url as string & {} })
-  }
-
   // Formatter function for statistics that handles loading state
   const formatStat = (value: number | string) => {
     if (isLoading) {
@@ -127,229 +142,218 @@ export function BroadcastStats({
   }
 
   return (
-    <Row gutter={[16, 16]} wrap>
-      <Col xs={12} sm={6} xl={3}>
-        <Tooltip title={t`${stats.total_sent} total emails sent - Click to view details`}>
-          <div
-            className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
-            onClick={() => navigateToLogs('sent')}
-          >
-            <Statistic
-              title={
-                <Space className="font-medium">
-                  <FontAwesomeIcon
-                    icon={faPaperPlane}
-                    style={{ opacity: 0.7 }}
-                    className="text-blue-500"
-                  />{' '}
-                  {t`Sent`}
-                </Space>
-              }
-              value={stats.total_sent}
-              styles={{ content: { fontSize: '16px' } }}
-              formatter={formatStat}
-            />
-          </div>
-        </Tooltip>
-      </Col>
-      <Col xs={12} sm={6} xl={3}>
-        <Tooltip
-          title={
-            isSmtpProvider
-              ? t`SMTP provider doesn't support delivery webhooks, so delivery status cannot be tracked`
-              : t`${stats.total_delivered} emails successfully delivered - Click to view details`
-          }
-        >
-          <div
-            className={`p-2 rounded transition-colors ${
+    <>
+      <Row gutter={[16, 16]} wrap>
+        <Col xs={12} sm={6} xl={3}>
+          <Tooltip title={t`${stats.total_sent} total emails sent - Click to view details`}>
+            <button {...metric('sent_at')}>
+              <Statistic
+                title={
+                  <Space className="font-medium">
+                    <FontAwesomeIcon
+                      icon={faPaperPlane}
+                      style={{ opacity: 0.7 }}
+                      className="text-blue-500"
+                    />{' '}
+                    {t`Sent`}
+                  </Space>
+                }
+                value={stats.total_sent}
+                styles={{ content: { fontSize: '16px' } }}
+                formatter={formatStat}
+              />
+            </button>
+          </Tooltip>
+        </Col>
+        <Col xs={12} sm={6} xl={3}>
+          <Tooltip
+            title={
               isSmtpProvider
-                ? 'cursor-not-allowed opacity-50'
-                : 'cursor-pointer hover:bg-gray-50'
-            }`}
-            onClick={isSmtpProvider ? undefined : () => navigateToLogs('is_delivered')}
+                ? t`SMTP provider doesn't support delivery webhooks, so delivery status cannot be tracked`
+                : t`${stats.total_delivered} emails successfully delivered - Click to view details`
+            }
           >
-            <Statistic
-              title={
-                <Space className="font-medium">
-                  <FontAwesomeIcon
-                    icon={faCircleCheck}
-                    style={{ opacity: 0.7 }}
-                    className="text-green-500"
-                  />{' '}
-                  {t`Delivered`}
-                </Space>
-              }
-              value={isSmtpProvider ? '-' : getRate(stats.total_delivered, stats.total_sent)}
-              styles={{ content: { fontSize: '16px' } }}
-              formatter={formatStat}
-            />
-          </div>
-        </Tooltip>
-      </Col>
-      <Col xs={12} sm={6} xl={3}>
-        <Tooltip title={opensBase < stats.total_sent ? t`${stats.total_opened} opens out of ${opensBase} tracked emails` : t`${stats.total_opened} total opens - Click to view details`}>
-          <div
-            className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
-            onClick={() => navigateToLogs('is_opened')}
+            <button {...metric('delivered_at', isSmtpProvider)}>
+              <Statistic
+                title={
+                  <Space className="font-medium">
+                    <FontAwesomeIcon
+                      icon={faCircleCheck}
+                      style={{ opacity: 0.7 }}
+                      className="text-green-500"
+                    />{' '}
+                    {t`Delivered`}
+                  </Space>
+                }
+                value={isSmtpProvider ? '-' : getRate(stats.total_delivered, stats.total_sent)}
+                styles={{ content: { fontSize: '16px' } }}
+                formatter={formatStat}
+              />
+            </button>
+          </Tooltip>
+        </Col>
+        <Col xs={12} sm={6} xl={3}>
+          <Tooltip
+            title={
+              opensBase < stats.total_sent
+                ? t`${stats.total_opened} opens out of ${opensBase} tracked emails`
+                : t`${stats.total_opened} total opens - Click to view details`
+            }
           >
-            <Statistic
-              title={
-                <Space className="font-medium">
-                  <FontAwesomeIcon
-                    icon={faEye}
-                    style={{ opacity: 0.7 }}
-                    className="text-purple-500"
-                  />{' '}
-                  {t`Opens`}
-                </Space>
-              }
-              value={getRate(stats.total_opened, opensBase)}
-              styles={{ content: { fontSize: '16px' } }}
-              formatter={formatStat}
-            />
-          </div>
-        </Tooltip>
-      </Col>
-      <Col xs={12} sm={6} xl={3}>
-        <Tooltip title={clicksBase < stats.total_sent ? t`${stats.total_clicked} clicks out of ${clicksBase} tracked emails` : t`${stats.total_clicked} total clicks - Click to view details`}>
-          <div
-            className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
-            onClick={() => navigateToLogs('is_clicked')}
+            <button {...metric('opened_at')}>
+              <Statistic
+                title={
+                  <Space className="font-medium">
+                    <FontAwesomeIcon
+                      icon={faEye}
+                      style={{ opacity: 0.7 }}
+                      className="text-purple-500"
+                    />{' '}
+                    {t`Opens`}
+                  </Space>
+                }
+                value={getRate(stats.total_opened, opensBase)}
+                styles={{ content: { fontSize: '16px' } }}
+                formatter={formatStat}
+              />
+            </button>
+          </Tooltip>
+        </Col>
+        <Col xs={12} sm={6} xl={3}>
+          <Tooltip
+            title={
+              clicksBase < stats.total_sent
+                ? t`${stats.total_clicked} clicks out of ${clicksBase} tracked emails`
+                : t`${stats.total_clicked} total clicks - Click to view details`
+            }
           >
-            <Statistic
-              title={
-                <Space className="font-medium">
-                  <FontAwesomeIcon
-                    icon={faArrowPointer}
-                    style={{ opacity: 0.7 }}
-                    className="text-cyan-500 mr-1"
-                  />{' '}
-                  {t`Clicks`}
-                </Space>
-              }
-              value={getRate(stats.total_clicked, clicksBase)}
-              styles={{ content: { fontSize: '16px' } }}
-              formatter={formatStat}
-            />
-          </div>
-        </Tooltip>
-      </Col>
-      <Col xs={12} sm={6} xl={3}>
-        <Tooltip title={t`${stats.total_failed} emails failed to send - Click to view details`}>
-          <div
-            className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
-            onClick={() => navigateToLogs('is_failed')}
-          >
-            <Statistic
-              title={
-                <Space className="font-medium">
-                  <FontAwesomeIcon
-                    icon={faCircleXmark}
-                    style={{ opacity: 0.7 }}
-                    className="text-orange-500"
-                  />{' '}
-                  {t`Failed`}
-                </Space>
-              }
-              value={getRate(stats.total_failed, stats.total_sent)}
-              styles={{ content: { fontSize: '16px' } }}
-              formatter={formatStat}
-            />
-          </div>
-        </Tooltip>
-      </Col>
-      <Col xs={12} sm={6} xl={3}>
-        <Tooltip
-          title={
-            isSmtpProvider
-              ? t`SMTP provider doesn't support bounce webhooks, so bounce status cannot be tracked`
-              : t`${stats.total_bounced} emails bounced back - Click to view details`
-          }
-        >
-          <div
-            className={`p-2 rounded transition-colors ${
+            <button {...metric('clicked_at')}>
+              <Statistic
+                title={
+                  <Space className="font-medium">
+                    <FontAwesomeIcon
+                      icon={faArrowPointer}
+                      style={{ opacity: 0.7 }}
+                      className="text-cyan-500 mr-1"
+                    />{' '}
+                    {t`Clicks`}
+                  </Space>
+                }
+                value={getRate(stats.total_clicked, clicksBase)}
+                styles={{ content: { fontSize: '16px' } }}
+                formatter={formatStat}
+              />
+            </button>
+          </Tooltip>
+        </Col>
+        <Col xs={12} sm={6} xl={3}>
+          <Tooltip title={t`${stats.total_failed} emails failed to send - Click to view details`}>
+            <button {...metric('failed_at')}>
+              <Statistic
+                title={
+                  <Space className="font-medium">
+                    <FontAwesomeIcon
+                      icon={faCircleXmark}
+                      style={{ opacity: 0.7 }}
+                      className="text-orange-500"
+                    />{' '}
+                    {t`Failed`}
+                  </Space>
+                }
+                value={getRate(stats.total_failed, stats.total_sent)}
+                styles={{ content: { fontSize: '16px' } }}
+                formatter={formatStat}
+              />
+            </button>
+          </Tooltip>
+        </Col>
+        <Col xs={12} sm={6} xl={3}>
+          <Tooltip
+            title={
               isSmtpProvider
-                ? 'cursor-not-allowed opacity-50'
-                : 'cursor-pointer hover:bg-gray-50'
-            }`}
-            onClick={isSmtpProvider ? undefined : () => navigateToLogs('is_bounced')}
+                ? t`SMTP provider doesn't support bounce webhooks, so bounce status cannot be tracked`
+                : t`${stats.total_bounced} emails bounced back - Click to view details`
+            }
           >
-            <Statistic
-              title={
-                <Space className="font-medium">
-                  <FontAwesomeIcon
-                    icon={faTriangleExclamation}
-                    style={{ opacity: 0.7 }}
-                    className="text-orange-500"
-                  />{' '}
-                  {t`Bounced`}
-                </Space>
-              }
-              value={isSmtpProvider ? '-' : getRate(stats.total_bounced, stats.total_sent)}
-              styles={{ content: { fontSize: '16px' } }}
-              formatter={formatStat}
-            />
-          </div>
-        </Tooltip>
-      </Col>
-      <Col xs={12} sm={6} xl={3}>
-        <Tooltip
-          title={
-            isSmtpProvider
-              ? t`SMTP provider doesn't support complaint webhooks, so spam complaints cannot be tracked`
-              : t`${stats.total_complained} total complaints - Click to view details`
-          }
-        >
-          <div
-            className={`p-2 rounded transition-colors ${
+            <button {...metric('bounced_at', isSmtpProvider)}>
+              <Statistic
+                title={
+                  <Space className="font-medium">
+                    <FontAwesomeIcon
+                      icon={faTriangleExclamation}
+                      style={{ opacity: 0.7 }}
+                      className="text-orange-500"
+                    />{' '}
+                    {t`Bounced`}
+                  </Space>
+                }
+                value={isSmtpProvider ? '-' : getRate(stats.total_bounced, stats.total_sent)}
+                styles={{ content: { fontSize: '16px' } }}
+                formatter={formatStat}
+              />
+            </button>
+          </Tooltip>
+        </Col>
+        <Col xs={12} sm={6} xl={3}>
+          <Tooltip
+            title={
               isSmtpProvider
-                ? 'cursor-not-allowed opacity-50'
-                : 'cursor-pointer hover:bg-gray-50'
-            }`}
-            onClick={isSmtpProvider ? undefined : () => navigateToLogs('is_complained')}
+                ? t`SMTP provider doesn't support complaint webhooks, so spam complaints cannot be tracked`
+                : t`${stats.total_complained} total complaints - Click to view details`
+            }
           >
-            <Statistic
-              title={
-                <Space className="font-medium">
-                  <FontAwesomeIcon
-                    icon={faFaceFrown}
-                    style={{ opacity: 0.7 }}
-                    className="text-orange-500"
-                  />{' '}
-                  {t`Complaints`}
-                </Space>
-              }
-              value={isSmtpProvider ? '-' : getRate(stats.total_complained, stats.total_sent)}
-              styles={{ content: { fontSize: '16px' } }}
-              formatter={formatStat}
-            />
-          </div>
-        </Tooltip>
-      </Col>
-      <Col xs={12} sm={6} xl={3}>
-        <Tooltip title={t`${stats.total_unsubscribed} total unsubscribes - Click to view details`}>
-          <div
-            className="cursor-pointer hover:bg-gray-50 p-2 rounded transition-colors"
-            onClick={() => navigateToLogs('is_unsubscribed')}
+            <button {...metric('complained_at', isSmtpProvider)}>
+              <Statistic
+                title={
+                  <Space className="font-medium">
+                    <FontAwesomeIcon
+                      icon={faFaceFrown}
+                      style={{ opacity: 0.7 }}
+                      className="text-orange-500"
+                    />{' '}
+                    {t`Complaints`}
+                  </Space>
+                }
+                value={isSmtpProvider ? '-' : getRate(stats.total_complained, stats.total_sent)}
+                styles={{ content: { fontSize: '16px' } }}
+                formatter={formatStat}
+              />
+            </button>
+          </Tooltip>
+        </Col>
+        <Col xs={12} sm={6} xl={3}>
+          <Tooltip
+            title={t`${stats.total_unsubscribed} total unsubscribes - Click to view details`}
           >
-            <Statistic
-              title={
-                <Space className="font-medium">
-                  <FontAwesomeIcon
-                    icon={faBan}
-                    style={{ opacity: 0.7 }}
-                    className="text-orange-500"
-                  />{' '}
-                  {t`Unsub.`}
-                </Space>
-              }
-              value={getRate(stats.total_unsubscribed, stats.total_sent)}
-              styles={{ content: { fontSize: '16px' } }}
-              formatter={formatStat}
-            />
-          </div>
-        </Tooltip>
-      </Col>
-    </Row>
+            <button {...metric('unsubscribed_at')}>
+              <Statistic
+                title={
+                  <Space className="font-medium">
+                    <FontAwesomeIcon
+                      icon={faBan}
+                      style={{ opacity: 0.7 }}
+                      className="text-orange-500"
+                    />{' '}
+                    {t`Unsub.`}
+                  </Space>
+                }
+                value={getRate(stats.total_unsubscribed, stats.total_sent)}
+                styles={{ content: { fontSize: '16px' } }}
+                formatter={formatStat}
+              />
+            </button>
+          </Tooltip>
+        </Col>
+      </Row>
+      {selected && canRead && (
+        <RecipientList
+          workspaceId={workspaceId}
+          broadcastId={broadcastId}
+          date={selected}
+          label={labels[selected]}
+          onClose={() => setSelected(undefined)}
+        />
+      )}
+    </>
   )
 }

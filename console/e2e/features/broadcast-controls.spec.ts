@@ -26,8 +26,8 @@ test('broadcast controls require confirmation and target the selected draft or s
   await expect(confirm.getByText('Return to draft?')).toBeVisible()
   await expect(confirm).toBeInViewport({ ratio: 0.98 })
   await expect(confirm).toHaveCSS('opacity', '1')
-  await confirm.evaluate(async element => {
-    await Promise.all(element.getAnimations().map(a => a.finished))
+  await confirm.evaluate(async (element) => {
+    await Promise.all(element.getAnimations().map((a) => a.finished))
   })
   await page.screenshot({
     path: info.outputPath('broadcast-confirmation.png')
@@ -41,13 +41,64 @@ test('broadcast controls require confirmation and target the selected draft or s
     ])
 })
 
-test('rates use separate tracked audiences', async ({authenticatedPageWithData: page}) => {
-  await page.route('**/api/messages.broadcastStats?**', route => route.fulfill({ json: {stats:{
-    total_sent: 100, total_delivered: 100, tracked_opens: 20, tracked_clicks: 10,
-    total_opened: 13, total_clicked: 3, total_complained: 0, total_unsubscribed: 0,
-    total_failed: 0, total_bounced: 0
-  }}}))
+test('rates use separate tracked audiences', async ({ authenticatedPageWithData: page }) => {
+  await page.route('**/api/messages.broadcastStats?**', (route) =>
+    route.fulfill({
+      json: {
+        stats: {
+          total_sent: 100,
+          total_delivered: 100,
+          tracked_opens: 20,
+          tracked_clicks: 10,
+          total_opened: 13,
+          total_clicked: 3,
+          total_complained: 0,
+          total_unsubscribed: 0,
+          total_failed: 0,
+          total_bounced: 0
+        }
+      }
+    })
+  )
   await page.goto('/console/workspace/test-workspace/broadcasts')
   await expect(page.getByText(/^65(?:\.0+)?%$/).first()).toBeVisible()
   await expect(page.getByText(/^30(?:\.0+)?%$/).first()).toBeVisible()
+})
+
+test('reads recipient events directly below the broadcast metrics', async ({
+  authenticatedPageWithData: page
+}, info) => {
+  await page.route(/\/api\/messages\.list\?/, async (route) => {
+    const q = new URL(route.request().url()).searchParams
+    const date = q.get('order_by')!
+    expect(q.get('order')).toBe('desc')
+    expect(q.get('broadcast_id')).toBe('bc-2')
+    const id = q.get('cursor') || 'first'
+    await route.fulfill({
+      json: {
+        messages: [
+          {
+            id,
+            contact_email: date + id + '@example.org',
+            [date]: '2026-03-01T10:00:00Z'
+          }
+        ],
+        next_cursor: id === 'first' ? 'next' : ''
+      }
+    })
+  })
+  await page.goto('/console/workspace/test-workspace/broadcasts')
+  const card = page.locator('.broadcast-card').filter({ hasText: 'Product Launch' })
+  await card.getByRole('button', { name: /Opens/ }).click()
+  await expect(card.getByText('opened_atfirst@example.org')).toBeVisible()
+  await card.getByRole('button', { name: 'Load More' }).click()
+  await expect(card.getByText('opened_atnext@example.org')).toBeVisible()
+  await card.getByRole('button', { name: /Clicks/ }).click()
+  await expect(card.getByText('clicked_atfirst@example.org')).toBeVisible()
+  await expect(card.getByText('opened_atnext@example.org')).toHaveCount(0)
+  await card.locator('section').scrollIntoViewIfNeeded()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: info.outputPath('recipients.png') })
+  await card.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(card.getByText('clicked_atfirst@example.org')).toHaveCount(0)
 })

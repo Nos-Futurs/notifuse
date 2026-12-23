@@ -1,11 +1,13 @@
 package integration
 
 import (
+	"encoding/json"
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/app"
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/tests/testutil"
 	"github.com/stretchr/testify/require"
+	"net/url"
 	"testing"
 	"time"
 )
@@ -96,6 +98,45 @@ func TestBroadcastTransitions(t *testing.T) {
 	require.NoError(t, err)
 	msg, err := f.CreateMessageHistory(ws.ID, testutil.WithMessageBroadcast(bc.ID), testutil.WithMessageTemplate(template.ID), testutil.WithMessageHistoryContactEmail(contact.Email))
 	require.NoError(t, err)
+	for i := 0; i < 4; i++ {
+		m, e := f.CreateMessageHistory(ws.ID, testutil.WithMessageBroadcast(bc.ID), testutil.WithMessageTemplate(template.ID), testutil.WithMessageHistoryContactEmail(contact.Email))
+		require.NoError(t, e)
+		_, e = db.Exec("UPDATE message_history SET opened_at=TIMESTAMPTZ '2026-04-04 01:00:00.123456Z'+$2 * interval '1 second' WHERE id=$1", m.ID, i/2)
+		require.NoError(t, e)
+	}
+	var orders [][]string
+	for _, order := range []string{"asc", "desc"} {
+		q := url.Values{"workspace_id": {ws.ID}, "broadcast_id": {bc.ID}, "order_by": {"opened_at"}, "order": {order}, "limit": {"1"}}
+		var ids []string
+		for {
+			res, e := client.Get("/api/messages.list?" + q.Encode())
+			require.NoError(t, e)
+			require.Equal(t, 200, res.StatusCode)
+			var page domain.MessageListResult
+			e = json.NewDecoder(res.Body).Decode(&page)
+			res.Body.Close()
+			require.NoError(t, e)
+			require.Len(t, page.Messages, 1)
+			require.NotNil(t, page.Messages[0].OpenedAt)
+			require.NotContains(t, ids, page.Messages[0].ID)
+			ids = append(ids, page.Messages[0].ID)
+			require.LessOrEqual(t, len(ids), 4)
+			if page.NextCursor == "" {
+				break
+			}
+			q.Set("cursor", page.NextCursor)
+		}
+		require.Len(t, ids, 4)
+		orders = append(orders, ids)
+		q.Set("order_by", "clicked_at")
+		res, e := client.Get("/api/messages.list?" + q.Encode())
+		require.NoError(t, e)
+		res.Body.Close()
+		require.Equal(t, 400, res.StatusCode)
+	}
+	for i, id := range orders[0] {
+		require.Equal(t, id, orders[1][3-i])
+	}
 	post("delete", 200)
 	require.NoError(t, db.QueryRow("SELECT count(*) FROM message_history WHERE id=$1", msg.ID).Scan(&n))
 	require.Equal(t, 1, n)

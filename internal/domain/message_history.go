@@ -222,6 +222,12 @@ type MessageHistoryService interface {
 
 // MessageListParams contains parameters for listing messages with pagination and filtering
 type MessageListParams struct {
+	OrderBy                     string     `json:"order_by,omitempty"`
+	Order                       string     `json:"order,omitempty"`
+	AutomationID                string     `json:"automation_id,omitempty"`
+	TransactionalNotificationID string     `json:"transactional_notification_id,omitempty"`
+	CreatedAfter                *time.Time `json:"created_after,omitempty"`
+	CreatedBefore               *time.Time `json:"created_before,omitempty"`
 	// Cursor-based pagination
 	Cursor string `json:"cursor,omitempty"`
 	Limit  int    `json:"limit,omitempty"`
@@ -253,6 +259,16 @@ type MessageListParams struct {
 func (p *MessageListParams) FromQuery(query url.Values) error {
 	// Parse cursor and basic string filters
 	p.Cursor = query.Get("cursor")
+	p.OrderBy = query.Get("order_by")
+	p.Order = query.Get("order")
+	p.AutomationID = query.Get("automation_id")
+	p.TransactionalNotificationID = query.Get("transactional_notification_id")
+	if err := parseTimeParam(query, "created_after", &p.CreatedAfter); err != nil {
+		return err
+	}
+	if err := parseTimeParam(query, "created_before", &p.CreatedBefore); err != nil {
+		return err
+	}
 	p.ID = query.Get("id")
 	p.ExternalID = query.Get("external_id")
 	p.ListID = query.Get("list_id")
@@ -368,6 +384,12 @@ func parseTimeParam(query url.Values, paramName string, target **time.Time) erro
 }
 
 func (p *MessageListParams) Validate() error {
+	if _, _, err := p.SortDates(); err != nil {
+		return err
+	}
+	if p.CreatedAfter != nil && p.CreatedBefore != nil && p.CreatedAfter.After(*p.CreatedBefore) {
+		return fmt.Errorf("created_after must precede created_before")
+	}
 	// Validate limit
 	if p.Limit < 0 {
 		return fmt.Errorf("limit cannot be negative")
@@ -422,3 +444,49 @@ type MessageListResult struct {
 type ExistingMessage struct{ ID string }
 
 func (*ExistingMessage) Error() string { return "message already reserved" }
+
+// SortDates validates the SQL identifiers even for callers outside HTTP.
+func (p MessageListParams) SortDates() (string, string, error) {
+	col := p.OrderBy
+	if col == "" {
+		col = "created_at"
+	}
+	switch col {
+	case "created_at", "sent_at", "delivered_at", "failed_at", "opened_at", "clicked_at", "bounced_at", "complained_at", "unsubscribed_at":
+	default:
+		return "", "", fmt.Errorf("order_by must be a message timestamp")
+	}
+	direction := "DESC"
+	if p.Order == "asc" {
+		direction = "ASC"
+	} else if p.Order != "" && p.Order != "desc" {
+		return "", "", fmt.Errorf("order must be asc or desc")
+	}
+	if (direction == "ASC" || col != "created_at") && p.CreatedAfter == nil && p.ID == "" && p.ContactEmail == "" && p.BroadcastID == "" && p.AutomationID == "" && p.TransactionalNotificationID == "" && p.TemplateID == "" {
+		return "", "", fmt.Errorf("narrow the message selection with created_after or an indexed identifier before sorting")
+	}
+	return col, direction, nil
+}
+func (m *MessageHistory) EventTime(column string) *time.Time {
+	switch column {
+	case "created_at":
+		return &m.CreatedAt
+	case "sent_at":
+		return &m.SentAt
+	case "delivered_at":
+		return m.DeliveredAt
+	case "failed_at":
+		return m.FailedAt
+	case "opened_at":
+		return m.OpenedAt
+	case "clicked_at":
+		return m.ClickedAt
+	case "bounced_at":
+		return m.BouncedAt
+	case "complained_at":
+		return m.ComplainedAt
+	case "unsubscribed_at":
+		return m.UnsubscribedAt
+	}
+	return nil
+}

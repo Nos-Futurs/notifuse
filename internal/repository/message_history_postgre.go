@@ -694,55 +694,49 @@ func (r *MessageHistoryRepository) ListMessages(ctx context.Context, workspaceID
 		queryBuilder = queryBuilder.Where(sq.LtOrEq{"updated_at": params.UpdatedBefore})
 	}
 
-	// Handle cursor-based pagination
-	if params.Cursor != "" {
-		// Decode the base64 cursor
-		decodedCursor, err := base64.StdEncoding.DecodeString(params.Cursor)
-		if err != nil {
-			// codecov:ignore:start
-			tracing.MarkSpanError(ctx, err)
-			// codecov:ignore:end
-			return nil, "", fmt.Errorf("invalid cursor encoding: %w", err)
-		}
-
-		// Parse the compound cursor (timestamp~id)
-		cursorStr := string(decodedCursor)
-		cursorParts := strings.Split(cursorStr, "~")
-		if len(cursorParts) != 2 {
-			// codecov:ignore:start
-			tracing.MarkSpanError(ctx, fmt.Errorf("invalid cursor format"))
-			// codecov:ignore:end
-			return nil, "", fmt.Errorf("invalid cursor format: expected timestamp~id")
-		}
-
-		cursorTime, err := time.Parse(time.RFC3339Nano, cursorParts[0])
-		if err != nil {
-			// codecov:ignore:start
-			tracing.MarkSpanError(ctx, err)
-			// codecov:ignore:end
-			return nil, "", fmt.Errorf("invalid cursor timestamp format: %w", err)
-		}
-
-		cursorID := cursorParts[1]
-
-		// Query for messages before the cursor (newer messages first)
-		// Either created_at is less than cursor time
-		// OR created_at equals cursor time AND id is less than cursor id
-		queryBuilder = queryBuilder.Where(
-			sq.Or{
-				sq.Lt{"created_at": cursorTime},
-				sq.And{
-					sq.Eq{"created_at": cursorTime},
-					sq.Lt{"id": cursorID},
-				},
-			},
-		)
-		queryBuilder = queryBuilder.OrderBy("created_at DESC", "id DESC")
-	} else {
-		// Default ordering when no cursor is provided - most recent first
-		queryBuilder = queryBuilder.OrderBy("created_at DESC", "id DESC")
+	column, direction, err := params.SortDates()
+	if err != nil {
+		return nil, "", domain.InvalidInput{Cause: err}
 	}
-
+	if params.CreatedAfter != nil {
+		queryBuilder = queryBuilder.Where(sq.GtOrEq{"created_at": params.CreatedAfter})
+	}
+	if params.CreatedBefore != nil {
+		queryBuilder = queryBuilder.Where(sq.LtOrEq{"created_at": params.CreatedBefore})
+	}
+	if params.AutomationID != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"automation_id": params.AutomationID})
+	}
+	if params.TransactionalNotificationID != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"transactional_notification_id": params.TransactionalNotificationID})
+	}
+	// Keep legacy cursors readable. All other cursors are bound to their sort.
+	prefix := ""
+	if column != "created_at" || direction != "DESC" {
+		prefix = column + ":" + direction + ":"
+		queryBuilder = queryBuilder.Where(sq.NotEq{column: nil})
+	}
+	if params.Cursor != "" {
+		raw, decodeErr := base64.StdEncoding.DecodeString(params.Cursor)
+		if decodeErr != nil {
+			return nil, "", domain.InvalidInput{Cause: fmt.Errorf("invalid cursor encoding: %w", decodeErr)}
+		}
+		token, matched := strings.CutPrefix(string(raw), prefix)
+		date, id, ok := strings.Cut(token, "~")
+		if !matched || !ok || id == "" {
+			return nil, "", domain.InvalidInput{Cause: fmt.Errorf("invalid cursor format")}
+		}
+		stamp, parseErr := time.Parse(time.RFC3339Nano, date)
+		if parseErr != nil {
+			return nil, "", domain.InvalidInput{Cause: fmt.Errorf("invalid cursor timestamp format: %w", parseErr)}
+		}
+		if direction == "ASC" {
+			queryBuilder = queryBuilder.Where(sq.Or{sq.Gt{column: stamp}, sq.And{sq.Eq{column: stamp}, sq.Gt{"id": id}}})
+		} else {
+			queryBuilder = queryBuilder.Where(sq.Or{sq.Lt{column: stamp}, sq.And{sq.Eq{column: stamp}, sq.Lt{"id": id}}})
+		}
+	}
+	queryBuilder = queryBuilder.OrderBy(column+" "+direction, "id "+direction)
 	// Add limit
 	queryBuilder = queryBuilder.Limit(uint64(limit + 1)) // Fetch one extra to determine if there are more results
 
@@ -884,7 +878,11 @@ func (r *MessageHistoryRepository) ListMessages(ctx context.Context, workspaceID
 		lastMessage := messages[len(messages)-1]
 		// Use RFC3339Nano to preserve sub-second precision and avoid skipping messages
 		// created within the same second (bulk broadcast sends share a created_at second)
-		cursorStr := fmt.Sprintf("%s~%s", lastMessage.CreatedAt.Format(time.RFC3339Nano), lastMessage.ID)
+		stamp := lastMessage.EventTime(column)
+		if stamp == nil {
+			return nil, "", fmt.Errorf("missing ordering timestamp")
+		}
+		cursorStr := prefix + stamp.Format(time.RFC3339Nano) + "~" + lastMessage.ID
 		nextCursor = base64.StdEncoding.EncodeToString([]byte(cursorStr))
 	}
 

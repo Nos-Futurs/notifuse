@@ -1454,3 +1454,13 @@ func TestChannelOptions_Scan_SQLErrors(t *testing.T) {
 		assert.Equal(t, sql.ErrNoRows, err)
 	})
 }
+
+func TestMessageOrderingBounds(t *testing.T) {
+	for _, p := range []MessageListParams{
+		{Order: "asc"}, {OrderBy: "opened_at"}, {BroadcastID: "b", OrderBy: "updated_at"}, {BroadcastID: "b", Order: "up"}, {OrderBy: "created_at DESC", TemplateID: "a"},
+	} {
+		if p.Validate() == nil {
+			t.Errorf("accepted invalid order: %+v", p)
+		}
+	}
+}
