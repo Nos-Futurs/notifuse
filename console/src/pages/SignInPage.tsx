@@ -1,3 +1,4 @@
+import {instance, Wordmark} from '../branding'
 import { Form, Input, Button, Card, App, Space, Divider } from 'antd'
 import { useAuth } from '../contexts/AuthContext'
 import { useNavigate, useSearch } from '@tanstack/react-router'
@@ -210,7 +211,7 @@ export function SignInPage() {
   return (
     <MainLayout>
       <div className="flex items-center justify-center h-[calc(100vh-48px)]">
-        <Card title={t`Sign In`} style={{ width: 400 }}>
+        <Card title={instance.custom ? <div className="flex items-center gap-3"><Wordmark/><span className="text-sm">{t`Sign In`}</span></div> : t`Sign In`} style={{ width: 400, maxWidth:'100%' }}>
           {!showCodeInput ? (
             <Form
               form={form}

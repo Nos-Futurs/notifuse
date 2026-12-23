@@ -15472,3 +15472,18 @@ msgstr "Leer lassen, um den bisherigen Schlüssel zu behalten."
 
 msgid "Some files could not be listed."
 msgstr "Einige Dateien konnten nicht aufgelistet werden."
+
+msgid "Branding"
+msgstr "Erscheinungsbild"
+
+msgid "Instance name"
+msgstr "Instanzname"
+
+msgid "Icon URL"
+msgstr "Symbol-URL"
+
+msgid "Sign-in background URL"
+msgstr "Hintergrund-URL für die Anmeldung"
+
+msgid "Hide Help menu"
+msgstr "Hilfemenü ausblenden"

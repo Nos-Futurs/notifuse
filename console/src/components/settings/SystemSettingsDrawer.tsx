@@ -220,7 +220,7 @@ export function SystemSettingsDrawer() {
   return (
     <>
       <Tooltip title={t`System Settings`}>
-        <Button
+        <Button aria-label={t`System Settings`}
           type="primary"
           ghost
           icon={<SettingOutlined />}
@@ -248,6 +248,29 @@ export function SystemSettingsDrawer() {
           </div>
         ) : (
           <Form form={form} layout="vertical" disabled={saving}>
+            <Title level={5}>{t`Branding`}</Title>
+            <Row gutter={16}>
+              <Col xs={24} sm={12}>
+                <Form.Item name="branding_name" label={t`Instance name`}>
+                  <Input maxLength={80} placeholder="Notifuse" />
+                </Form.Item>
+              </Col>
+              {([
+                ['branding_logo_url', t`Logo URL`],
+                ['branding_icon_url', t`Icon URL`],
+                ['branding_background_url', t`Sign-in background URL`]
+              ] as const).map(([field,label]) => (
+                <Col xs={24} sm={12} key={field}>
+                  <Form.Item name={field} label={label} rules={[{ type:'url', pattern:/^https:\/\//i }]}>
+                    <Input placeholder="https://" />
+                  </Form.Item>
+                </Col>
+              ))}
+            </Row>
+            <Form.Item name="branding_hide_help_menu" label={t`Hide Help menu`} valuePropName="checked">
+              <Switch />
+            </Form.Item>
+            <Divider />
             {/* General */}
             <Title level={5}>{t`General`}</Title>
             <Row gutter={16}>

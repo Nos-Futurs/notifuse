@@ -1,3 +1,4 @@
+import {instance, Wordmark} from '../branding'
 import { Grid, Drawer, Layout, Menu, Select, Space, Button, Dropdown, message, Avatar } from 'antd'
 import type { MenuProps } from 'antd'
 import { Outlet, Link, useParams, useMatches, useNavigate } from '@tanstack/react-router'
@@ -524,7 +525,7 @@ export function WorkspaceLayout() {
               placement="left"
               open={menuOpen}
               onClose={() => setMenuOpen(false)}
-              title="Notifuse"
+              title={instance.name}
               size={280}
               styles={{ body: { padding: 0 } }}
             >
@@ -568,15 +569,7 @@ export function WorkspaceLayout() {
                   borderBottom: '1px solid #f0f0f0'
                 }}
               >
-                <img
-                  src={collapsed ? '/console/icon.png' : '/console/logo.png'}
-                  alt=""
-                  style={{
-                    height: '31px',
-                    width: 'auto',
-                    transition: 'height 0.2s'
-                  }}
-                />
+                <Wordmark small={collapsed} />
               </div>
               <div className="workspace-sider-nav">
                 <Menu
@@ -697,7 +690,7 @@ export function WorkspaceLayout() {
               ]}
             />
             <Space size={mobile ? 2 : 'middle'}>
-              <Dropdown
+              {!instance.hideHelp && <Dropdown
                 trigger={['click']}
                 menu={{
                   items: [
@@ -738,7 +731,7 @@ export function WorkspaceLayout() {
                 >
                   {!mobile && t`Help`}
                 </Button>
-              </Dropdown>
+              </Dropdown>}
               <LanguageSwitcher />
               <Dropdown
                 menu={{

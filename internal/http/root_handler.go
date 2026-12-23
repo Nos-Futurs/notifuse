@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Notifuse/notifuse/config"
 	"net/http"
 	"sync"
 
@@ -18,6 +19,7 @@ import (
 )
 
 type RootHandler struct {
+	Branding              config.Branding
 	bundles               sync.Map
 	consoleDir            string
 	notificationCenterDir string
@@ -178,6 +180,10 @@ func (h *RootHandler) serveConfigJS(w http.ResponseWriter, r *http.Request) {
 		oidcEnabledStr,
 		oidcButtonLabel,
 	)
+	if h.Branding != (config.Branding{}) {
+		brand, _ := json.Marshal(h.Branding)
+		configJS += "\nwindow.INSTANCE_BRANDING = " + string(brand) + ";"
+	}
 	_, _ = w.Write([]byte(configJS))
 }
 

@@ -15472,3 +15472,18 @@ msgstr "Leave blank to keep the current secret."
 
 msgid "Some files could not be listed."
 msgstr "Some files could not be listed."
+
+msgid "Branding"
+msgstr "Branding"
+
+msgid "Instance name"
+msgstr "Instance name"
+
+msgid "Icon URL"
+msgstr "Icon URL"
+
+msgid "Sign-in background URL"
+msgstr "Sign-in background URL"
+
+msgid "Hide Help menu"
+msgstr "Hide Help menu"

@@ -2,6 +2,7 @@ package mailer
 
 import (
 	"fmt"
+	"html"
 	"log"
 	"strings"
 	"time"
@@ -24,15 +25,16 @@ type Mailer interface {
 
 // Config holds the configuration for the mailer
 type Config struct {
-	SMTPHost     string
-	SMTPPort     int
-	SMTPUsername string
-	SMTPPassword string
-	FromEmail    string
-	FromName     string
-	APIEndpoint  string
-	UseTLS       bool
-	EHLOHostname string
+	BrandName, BrandLogo string
+	SMTPHost             string
+	SMTPPort             int
+	SMTPUsername         string
+	SMTPPassword         string
+	FromEmail            string
+	FromName             string
+	APIEndpoint          string
+	UseTLS               bool
+	EHLOHostname         string
 }
 
 // SMTPMailer implements the Mailer interface using SMTP
@@ -59,7 +61,7 @@ func NewTestSMTPMailer(config *Config) *SMTPMailer {
 
 // SendWorkspaceInvitation sends an invitation email with the given token
 func (m *SMTPMailer) SendWorkspaceInvitation(email, workspaceName, inviterName, token, language string) error {
-	t := GetTranslations(language)
+	t := m.translations(language, false)
 
 	// Strip trailing slash from API endpoint to avoid double slashes in URL
 	endpoint := strings.TrimSuffix(m.config.APIEndpoint, "/")
@@ -81,7 +83,7 @@ func (m *SMTPMailer) SendWorkspaceInvitation(email, workspaceName, inviterName, 
 	subject := fmt.Sprintf(t.Invitation.Subject, workspaceName)
 	msg.Subject(subject)
 
-	// Create HTML content
+	t = m.translations(language, true)
 	htmlBody := fmt.Sprintf(`
 	<html lang="%s">
 		<body>
@@ -99,7 +101,7 @@ func (m *SMTPMailer) SendWorkspaceInvitation(email, workspaceName, inviterName, 
 		t.Lang,
 		t.Invitation.Heading,
 		t.Common.Greeting,
-		fmt.Sprintf(t.Invitation.Body, inviterName, "<strong>"+workspaceName+"</strong>"),
+		fmt.Sprintf(t.Invitation.Body, html.EscapeString(inviterName), "<strong>"+html.EscapeString(workspaceName)+"</strong>"),
 		t.Invitation.ClickPrompt,
 		inviteURL, t.Invitation.LinkText,
 		t.Invitation.FallbackURL,
@@ -107,7 +109,7 @@ func (m *SMTPMailer) SendWorkspaceInvitation(email, workspaceName, inviterName, 
 		t.Invitation.Expiry,
 		t.Invitation.SignOff, t.Common.TeamName)
 
-	// Set alternative body parts
+	t = m.translations(language, false)
 	plainBody := fmt.Sprintf("%s\n\n%s\n\n%s\n\n%s\n\n%s\n%s",
 		t.Common.Greeting,
 		fmt.Sprintf(t.Invitation.Body, inviterName, workspaceName),
@@ -115,7 +117,7 @@ func (m *SMTPMailer) SendWorkspaceInvitation(email, workspaceName, inviterName, 
 		t.Invitation.Expiry,
 		t.Invitation.SignOff, t.Common.TeamName)
 
-	msg.SetBodyString(mail.TypeTextHTML, htmlBody)
+	msg.SetBodyString(mail.TypeTextHTML, m.withLogo(htmlBody))
 	msg.AddAlternativeString(mail.TypeTextPlain, plainBody)
 
 	// Create SMTP client
@@ -143,7 +145,7 @@ func (m *SMTPMailer) SendWorkspaceInvitation(email, workspaceName, inviterName, 
 
 // SendMagicCode sends an authentication magic code email
 func (m *SMTPMailer) SendMagicCode(email, code, language string) error {
-	t := GetTranslations(language)
+	t := m.translations(language, false)
 
 	// Create a new message
 	msg := mail.NewMsg(mail.WithNoDefaultUserAgent())
@@ -161,7 +163,7 @@ func (m *SMTPMailer) SendMagicCode(email, code, language string) error {
 	subject := t.MagicCode.Subject
 	msg.Subject(subject)
 
-	// Create HTML content
+	t = m.translations(language, true)
 	htmlBody := fmt.Sprintf(`
 	<html lang="%s">
 		<body>
@@ -183,7 +185,7 @@ func (m *SMTPMailer) SendMagicCode(email, code, language string) error {
 		t.MagicCode.IgnoreNotice,
 		t.MagicCode.SignOff, t.Common.TeamName)
 
-	// Set alternative body parts
+	t = m.translations(language, false)
 	plainBody := fmt.Sprintf("%s\n\n%s %s\n\n%s\n\n%s\n\n%s\n%s",
 		t.Common.Greeting,
 		t.MagicCode.Intro, code,
@@ -191,7 +193,7 @@ func (m *SMTPMailer) SendMagicCode(email, code, language string) error {
 		t.MagicCode.IgnoreNotice,
 		t.MagicCode.SignOff, t.Common.TeamName)
 
-	msg.SetBodyString(mail.TypeTextHTML, htmlBody)
+	msg.SetBodyString(mail.TypeTextHTML, m.withLogo(htmlBody))
 	msg.AddAlternativeString(mail.TypeTextPlain, plainBody)
 
 	// Create SMTP client
@@ -219,7 +221,7 @@ func (m *SMTPMailer) SendMagicCode(email, code, language string) error {
 
 // SendCircuitBreakerAlert sends a notification when a broadcast is paused due to circuit breaker
 func (m *SMTPMailer) SendCircuitBreakerAlert(email, workspaceName, broadcastName, reason, language string) error {
-	t := GetTranslations(language)
+	t := m.translations(language, false)
 
 	// Create a new message
 	msg := mail.NewMsg(mail.WithNoDefaultUserAgent())
@@ -237,7 +239,7 @@ func (m *SMTPMailer) SendCircuitBreakerAlert(email, workspaceName, broadcastName
 	subject := fmt.Sprintf(t.CircuitBreaker.Subject, broadcastName)
 	msg.Subject(subject)
 
-	// Create HTML content
+	t = m.translations(language, true)
 	htmlBody := fmt.Sprintf(`
 	<html lang="%s">
 		<body>
@@ -261,7 +263,7 @@ func (m *SMTPMailer) SendCircuitBreakerAlert(email, workspaceName, broadcastName
 		reason,
 		t.CircuitBreaker.SignOff, t.Common.TeamName)
 
-	// Set alternative body parts
+	t = m.translations(language, false)
 	plainBody := fmt.Sprintf("%s\n\n%s\n\n%s\n\n%s %s\n\n%s\n%s",
 		t.CircuitBreaker.Heading,
 		t.Common.Greeting,
@@ -269,7 +271,7 @@ func (m *SMTPMailer) SendCircuitBreakerAlert(email, workspaceName, broadcastName
 		t.CircuitBreaker.ReasonLabel, reason,
 		t.CircuitBreaker.SignOff, t.Common.TeamName)
 
-	msg.SetBodyString(mail.TypeTextHTML, htmlBody)
+	msg.SetBodyString(mail.TypeTextHTML, m.withLogo(htmlBody))
 	msg.AddAlternativeString(mail.TypeTextPlain, plainBody)
 
 	// Create SMTP client
@@ -437,4 +439,28 @@ func (m *ConsoleMailer) SendCircuitBreakerAlert(email, workspaceName, broadcastN
 	fmt.Println("==============================================================")
 
 	return nil
+}
+
+func (m *SMTPMailer) translations(lang string, escape bool) Translations {
+	t := GetTranslations(lang)
+	name := m.config.BrandName
+	if name == "" {
+		return t
+	}
+	if escape {
+		name = html.EscapeString(name)
+	}
+	for _, field := range []*string{&t.Common.TeamName, &t.MagicCode.Subject, &t.MagicCode.Intro, &t.MagicCode.Heading, &t.Invitation.Heading} {
+		*field = strings.ReplaceAll(*field, "Notifuse", name)
+	}
+	for _, field := range []*string{&t.Invitation.Subject, &t.Invitation.Body} {
+		*field = strings.ReplaceAll(*field, "Notifuse", strings.ReplaceAll(name, "%", "%%"))
+	}
+	return t
+}
+func (m *SMTPMailer) withLogo(body string) string {
+	if m.config.BrandLogo == "" {
+		return body
+	}
+	return strings.Replace(body, "<body>", `<body><img width="144" alt="" src="`+html.EscapeString(m.config.BrandLogo)+`">`, 1)
 }

@@ -15472,3 +15472,18 @@ msgstr "Lascia vuoto per mantenere la chiave attuale."
 
 msgid "Some files could not be listed."
 msgstr "Impossibile elencare alcuni file."
+
+msgid "Branding"
+msgstr "Identità visiva"
+
+msgid "Instance name"
+msgstr "Nome istanza"
+
+msgid "Icon URL"
+msgstr "URL icona"
+
+msgid "Sign-in background URL"
+msgstr "URL dello sfondo di accesso"
+
+msgid "Hide Help menu"
+msgstr "Nascondi menu Aiuto"

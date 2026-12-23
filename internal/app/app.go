@@ -392,7 +392,7 @@ func (a *App) InitMailer() error {
 		a.logger.Info("Using console mailer for development")
 	} else {
 		// Use SMTP mailer in production
-		mailerConfig := &mailer.Config{
+		mailerConfig := &mailer.Config{BrandName: a.config.Branding.Name, BrandLogo: a.config.Branding.Logo,
 			SMTPHost:     a.config.SMTP.Host,
 			SMTPPort:     a.config.SMTP.Port,
 			SMTPUsername: a.config.SMTP.Username,
@@ -1401,6 +1401,8 @@ func (a *App) InitHandlers() error {
 
 	// Register routes
 	setupHandler.RegisterRoutes(a.mux) // Setup handler first (should be accessible without auth)
+	settingsHandler.Branding = a.config.Branding
+	rootHandler.Branding = a.config.Branding
 	settingsHandler.RegisterRoutes(a.mux)
 	httpHandler.StorageHandler{Auth: a.authService, Workspaces: a.workspaceRepo, Secret: getJWTSecret, Demo: a.config.IsDemo()}.RegisterRoutes(a.mux)
 	httpHandler.SigningHandler{Keys: signing.Manager{Workspaces: a.workspaceRepo}, Auth: a.authService, Secret: getJWTSecret, Demo: a.config.IsDemo()}.RegisterRoutes(a.mux)

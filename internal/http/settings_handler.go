@@ -22,6 +22,7 @@ const (
 
 // SystemSettingsData represents the editable system settings
 type SystemSettingsData struct {
+	config.Branding
 	RootEmail               string `json:"root_email"`
 	APIEndpoint             string `json:"api_endpoint"`
 	SMTPHost                string `json:"smtp_host"`
@@ -58,6 +59,7 @@ type SystemSettingsResponse struct {
 
 // SettingsHandler handles system settings endpoints (root user only)
 type SettingsHandler struct {
+	Branding       config.Branding
 	setupService   *service.SetupService
 	settingService *service.SettingService
 	userService    UserServiceInterface
@@ -142,7 +144,7 @@ func (h *SettingsHandler) handleGet(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Build response with masked sensitive fields
-	settings := SystemSettingsData{
+	settings := SystemSettingsData{Branding: h.Branding,
 		RootEmail:         sysConfig.RootEmail,
 		APIEndpoint:       sysConfig.APIEndpoint,
 		SMTPHost:          sysConfig.SMTPHost,
@@ -344,6 +346,7 @@ func (h *SettingsHandler) handleUpdate(w http.ResponseWriter, r *http.Request) {
 	//
 	// Clearing a field stays expressible: the key is present, carrying the empty value.
 	reqData := systemSettingsFromConfig(currentConfig)
+	reqData.Branding = h.Branding
 	if err := json.NewDecoder(r.Body).Decode(&reqData); err != nil {
 		WriteJSONError(w, "Invalid request body", http.StatusBadRequest)
 		return
@@ -426,6 +429,17 @@ func (h *SettingsHandler) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := reqData.Branding.Validate(); err != nil {
+		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	if reqData.Branding != h.Branding {
+		data, _ := json.Marshal(reqData.Branding)
+		if err := h.settingService.SetSetting(ctx, "instance_branding", string(data)); err != nil {
+			WriteJSONError(w, "Failed to save branding", 500)
+			return
+		}
+	}
 	if err := h.settingService.SetSystemConfig(ctx, newConfig, h.secretKey); err != nil {
 		h.logger.WithField("error", err).Error("Failed to save system settings")
 		WriteJSONError(w, fmt.Sprintf("Failed to save settings: %v", err), http.StatusInternalServerError)

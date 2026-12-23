@@ -15472,3 +15472,18 @@ msgstr "Deixeu-ho en blanc per conservar la clau actual."
 
 msgid "Some files could not be listed."
 msgstr "No s’han pogut mostrar tots els fitxers."
+
+msgid "Branding"
+msgstr "Identitat visual"
+
+msgid "Instance name"
+msgstr "Nom de la instància"
+
+msgid "Icon URL"
+msgstr "URL de la icona"
+
+msgid "Sign-in background URL"
+msgstr "URL del fons d’inici de sessió"
+
+msgid "Hide Help menu"
+msgstr "Amaga el menú Ajuda"

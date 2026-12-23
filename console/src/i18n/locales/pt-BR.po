@@ -15472,3 +15472,18 @@ msgstr "Deixe em branco para manter a chave atual."
 
 msgid "Some files could not be listed."
 msgstr "Alguns arquivos não puderam ser listados."
+
+msgid "Branding"
+msgstr "Identidade visual"
+
+msgid "Instance name"
+msgstr "Nome da instância"
+
+msgid "Icon URL"
+msgstr "URL do ícone"
+
+msgid "Sign-in background URL"
+msgstr "URL do fundo de login"
+
+msgid "Hide Help menu"
+msgstr "Ocultar menu de ajuda"

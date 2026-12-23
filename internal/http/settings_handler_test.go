@@ -545,6 +545,8 @@ func TestSettingsHandler_Update_Success(t *testing.T) {
 		TelemetryEnabled: true,
 		CheckForUpdates:  true,
 	}
+	updateData.Name = "Field Notes"
+	updateData.HideHelp = true
 	body, _ := json.Marshal(updateData)
 	req := httptest.NewRequest(http.MethodPost, "/api/settings.update", bytes.NewBuffer(body))
 	req = reqWithUserContext(req, "root-user-id")
@@ -559,6 +561,8 @@ func TestSettingsHandler_Update_Success(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, true, response["success"])
 
+	assert.Contains(t, settingRepo.settings["instance_branding"], `"branding_name":"Field Notes"`)
+	assert.Contains(t, settingRepo.settings["instance_branding"], `"branding_hide_help_menu":true`)
 	// Verify settings were persisted
 	assert.Equal(t, "https://new-api.example.com", settingRepo.settings["api_endpoint"])
 	assert.Equal(t, "new-smtp.example.com", settingRepo.settings["smtp_host"])

@@ -15472,3 +15472,18 @@ msgstr "現在のキーを保持するには空欄のままにしてください
 
 msgid "Some files could not be listed."
 msgstr "一部のファイルを表示できませんでした。"
+
+msgid "Branding"
+msgstr "ブランド設定"
+
+msgid "Instance name"
+msgstr "インスタンス名"
+
+msgid "Icon URL"
+msgstr "アイコンのURL"
+
+msgid "Sign-in background URL"
+msgstr "ログイン画面の背景画像URL"
+
+msgid "Hide Help menu"
+msgstr "ヘルプメニューを非表示にする"

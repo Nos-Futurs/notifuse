@@ -15472,3 +15472,18 @@ msgstr "Laissez ce champ vide pour conserver la clé actuelle."
 
 msgid "Some files could not be listed."
 msgstr "Certains fichiers ne peuvent pas être affichés."
+
+msgid "Branding"
+msgstr "Identité visuelle"
+
+msgid "Instance name"
+msgstr "Nom de l’instance"
+
+msgid "Icon URL"
+msgstr "URL de l’icône"
+
+msgid "Sign-in background URL"
+msgstr "URL du fond de connexion"
+
+msgid "Hide Help menu"
+msgstr "Masquer le menu Aide"

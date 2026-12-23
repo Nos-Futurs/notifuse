@@ -1,4 +1,14 @@
-export interface SystemSettingsData {
+export interface InstanceBranding {
+  branding_name?: string
+  branding_logo_url?: string
+  branding_icon_url?: string
+  branding_background_url?: string
+  branding_hide_help_menu?: boolean
+}
+declare global {
+  interface Window { INSTANCE_BRANDING?: InstanceBranding }
+}
+export interface SystemSettingsData extends InstanceBranding {
   root_email: string
   api_endpoint: string
   smtp_host: string

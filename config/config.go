@@ -18,6 +18,7 @@ import (
 const VERSION = "45.0-agpl.1"
 
 type Config struct {
+	Branding            Branding
 	Server              ServerConfig
 	Database            DatabaseConfig
 	Security            SecurityConfig
@@ -223,6 +224,7 @@ type LoadOptions struct {
 
 // SystemSettings holds configuration loaded from database
 type SystemSettings struct {
+	Branding                Branding
 	IsInstalled             bool
 	RootEmail               string
 	APIEndpoint             string
@@ -326,6 +328,7 @@ func loadSystemSettings(db *sql.DB, secretKey string) (*SystemSettings, error) {
 
 	// Load other settings if installed
 	if settings.IsInstalled {
+		settings.Branding = readBrand(settingsMap["instance_branding"])
 		settings.RootEmail = settingsMap["root_email"]
 		settings.APIEndpoint = settingsMap["api_endpoint"]
 
@@ -1006,6 +1009,9 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 		config.WebhookEndpoint = config.APIEndpoint
 	}
 
+	if systemSettings != nil {
+		config.Branding = systemSettings.Branding
+	}
 	return config, nil
 }
 

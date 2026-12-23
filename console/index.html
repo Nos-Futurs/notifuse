@@ -73,7 +73,28 @@
 <body>
   <div id="root">
     <div class="preload-splash">
-      <img src="/logo.png" alt="Notifuse" class="preload-splash-logo">
+      <div class="preload-splash-logo"></div>
+      <script>
+        (() => {
+          const brand = window.INSTANCE_BRANDING || {}
+          const name = brand.branding_name || 'Notifuse'
+          document.title = 'Console | ' + name
+          document.querySelector('meta[name=apple-mobile-web-app-title]').content = name
+          if (brand.branding_icon_url)
+            document.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]').forEach(link => {
+              link.href = brand.branding_icon_url
+              link.removeAttribute('type')
+            })
+          const mark = document.querySelector('.preload-splash-logo')
+          if (brand.branding_name && !brand.branding_logo_url) mark.textContent = name
+          else {
+            const logo = new Image(150)
+            logo.alt = name
+            logo.src = brand.branding_logo_url || '/console/logo.png'
+            mark.append(logo)
+          }
+        })()
+      </script>
 
       <div class="preload-splash-content">
         <i aria-label="icon: loading" class="preload-icon preload-icon-loading"><svg viewBox="0 0 1024 1024"

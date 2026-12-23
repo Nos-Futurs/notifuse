@@ -1,3 +1,4 @@
+import {instance} from '../branding'
 import { Layout } from 'antd'
 import { useLingui } from '@lingui/react/macro'
 import { ReactNode } from 'react'
@@ -15,13 +16,13 @@ export function MainLayout({ children }: MainLayoutProps) {
     <Layout
       style={{
         minHeight: '100vh',
-        backgroundImage: 'url(/console/splash.jpg)',
+        backgroundImage: instance.background ? `url("${instance.background}")` : 'url(/console/splash.jpg)',
         backgroundSize: 'cover',
         backgroundPosition: 'center'
       }}
     >
       <Content style={{ padding: '24px' }}>{children}</Content>
-      <div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur-md px-2 py-1 rounded-sm text-[9px]">
+      {!instance.background && <div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur-md px-2 py-1 rounded-sm text-[9px]">
         <a
           href="https://unsplash.com/fr/@zetong"
           target="_blank"
@@ -30,7 +31,7 @@ export function MainLayout({ children }: MainLayoutProps) {
         >
           {t`Photo by Zetong Li`}
         </a>
-      </div>
+      </div>}
     </Layout>
   )
 }
