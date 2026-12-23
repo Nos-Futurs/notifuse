@@ -105,7 +105,7 @@ func (s *SegmentService) CreateSegment(ctx context.Context, req *domain.CreateSe
 	// Validate the request
 	segment, workspaceID, err := req.Validate()
 	if err != nil {
-		return nil, fmt.Errorf("invalid request: %w", err)
+		return nil, domain.InvalidInput{Cause: fmt.Errorf("invalid request: %w", err)}
 	}
 
 	// Generate ID if not provided
@@ -127,7 +127,7 @@ func (s *SegmentService) CreateSegment(ctx context.Context, req *domain.CreateSe
 	// Validate and generate SQL from the tree
 	sqlQuery, args, err := s.queryBuilder.BuildSQL(segment.Tree)
 	if err != nil {
-		return nil, fmt.Errorf("failed to build SQL from tree: %w", err)
+		return nil, domain.InvalidInput{Cause: fmt.Errorf("failed to build SQL from tree: %w", err)}
 	}
 
 	// Store generated SQL and args for debugging and reuse
@@ -265,7 +265,7 @@ func (s *SegmentService) UpdateSegment(ctx context.Context, req *domain.UpdateSe
 	// Validate the request
 	updates, workspaceID, err := req.Validate()
 	if err != nil {
-		return nil, fmt.Errorf("invalid request: %w", err)
+		return nil, domain.InvalidInput{Cause: fmt.Errorf("invalid request: %w", err)}
 	}
 
 	// Fetch the existing segment
@@ -296,7 +296,7 @@ func (s *SegmentService) UpdateSegment(ctx context.Context, req *domain.UpdateSe
 		// Regenerate SQL and args
 		sqlQuery, args, err := s.queryBuilder.BuildSQL(existing.Tree)
 		if err != nil {
-			return nil, fmt.Errorf("failed to build SQL from updated tree: %w", err)
+			return nil, domain.InvalidInput{Cause: fmt.Errorf("failed to build SQL from updated tree: %w", err)}
 		}
 		existing.GeneratedSQL = &sqlQuery
 		existing.GeneratedArgs = domain.JSONArray(args)
@@ -405,7 +405,7 @@ func (s *SegmentService) DeleteSegment(ctx context.Context, req *domain.DeleteSe
 
 	workspaceID, id, err := req.Validate()
 	if err != nil {
-		return fmt.Errorf("invalid request: %w", err)
+		return domain.InvalidInput{Cause: fmt.Errorf("invalid request: %w", err)}
 	}
 
 	if err := s.segmentRepo.DeleteSegment(ctx, workspaceID, id); err != nil {
@@ -510,7 +510,7 @@ func (s *SegmentService) PreviewSegment(ctx context.Context, workspaceID string,
 		return nil, fmt.Errorf("workspace_id is required")
 	}
 	if tree == nil {
-		return nil, fmt.Errorf("tree is required")
+		return nil, domain.InvalidInput{Cause: fmt.Errorf("tree is required")}
 	}
 	if limit <= 0 || limit > 100 {
 		limit = 20 // Default preview limit
@@ -518,13 +518,13 @@ func (s *SegmentService) PreviewSegment(ctx context.Context, workspaceID string,
 
 	// Validate the tree
 	if err := tree.Validate(); err != nil {
-		return nil, fmt.Errorf("invalid tree: %w", err)
+		return nil, domain.InvalidInput{Cause: fmt.Errorf("invalid tree: %w", err)}
 	}
 
 	// Build SQL from tree
 	sqlQuery, args, err := s.queryBuilder.BuildSQL(tree)
 	if err != nil {
-		return nil, fmt.Errorf("failed to build SQL: %w", err)
+		return nil, domain.InvalidInput{Cause: fmt.Errorf("failed to build SQL: %w", err)}
 	}
 
 	s.logger.WithFields(map[string]interface{}{

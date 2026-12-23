@@ -56,7 +56,7 @@ func (s *AutomationService) Create(ctx context.Context, workspaceID string, auto
 	automation.Status = domain.AutomationStatusDraft
 
 	if err := automation.Validate(); err != nil {
-		return fmt.Errorf("invalid automation: %w", err)
+		return domain.InvalidInput{Cause: fmt.Errorf("invalid automation: %w", err)}
 	}
 
 	if err := s.repo.Create(ctx, workspaceID, automation); err != nil {
@@ -138,7 +138,7 @@ func (s *AutomationService) Update(ctx context.Context, workspaceID string, auto
 	}
 
 	if err := automation.Validate(); err != nil {
-		return fmt.Errorf("invalid automation: %w", err)
+		return domain.InvalidInput{Cause: fmt.Errorf("invalid automation: %w", err)}
 	}
 
 	existing, err := s.repo.GetByID(ctx, workspaceID, automation.ID)
@@ -166,7 +166,7 @@ func (s *AutomationService) Update(ctx context.Context, workspaceID string, auto
 		// The pair has not been checked together yet: the check above ran against an empty
 		// set, which is precisely the case Validate lets through.
 		if err := automation.Validate(); err != nil {
-			return fmt.Errorf("invalid automation: %w", err)
+			return domain.InvalidInput{Cause: fmt.Errorf("invalid automation: %w", err)}
 		}
 	}
 
@@ -201,7 +201,7 @@ func (s *AutomationService) Update(ctx context.Context, workspaceID string, auto
 	// removal the caller actually asked for reaches it.
 	if automation.HasEmailNodeRestriction() {
 		if domain.HasEmailNodes(automation.Nodes) {
-			return fmt.Errorf("cannot remove list_id from automation with email nodes - remove email nodes first")
+			return domain.Conflict("cannot remove list_id from automation with email nodes - remove email nodes first")
 		}
 	}
 
@@ -339,13 +339,13 @@ func (s *AutomationService) Activate(ctx context.Context, workspaceID, automatio
 
 	// Check if already live
 	if automation.Status == domain.AutomationStatusLive {
-		return fmt.Errorf("automation is already live")
+		return domain.Conflict("automation is already live")
 	}
 
 	// If no list_id, check that there are no email nodes in the embedded nodes
 	if automation.HasEmailNodeRestriction() {
 		if domain.HasEmailNodes(automation.Nodes) {
-			return fmt.Errorf("cannot activate automation with email nodes when list_id is not set")
+			return domain.Conflict("cannot activate automation with email nodes when list_id is not set")
 		}
 	}
 
@@ -420,7 +420,7 @@ func (s *AutomationService) Pause(ctx context.Context, workspaceID, automationID
 	// is the state an interrupted pause leaves behind, and refusing it here would make the
 	// leftover trigger undroppable except by activating the automation again first.
 	if automation.Status != domain.AutomationStatusLive && automation.Status != domain.AutomationStatusPaused {
-		return fmt.Errorf("automation is not live")
+		return domain.Conflict("automation is not live")
 	}
 
 	// The status is written before the trigger is dropped, not after.

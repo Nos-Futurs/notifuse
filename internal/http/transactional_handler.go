@@ -73,7 +73,7 @@ func (h *TransactionalNotificationHandler) handleList(w http.ResponseWriter, r *
 		req.Offset,
 	)
 	if err != nil {
-		if writePermissionError(w, err) {
+		if writeServiceError(w, err, "Access denied") {
 			return
 		}
 		h.logger.WithField("error", err.Error()).Error("Failed to list transactional notifications")
@@ -101,7 +101,7 @@ func (h *TransactionalNotificationHandler) handleGet(w http.ResponseWriter, r *h
 
 	notification, err := h.service.GetNotification(r.Context(), req.WorkspaceID, req.ID)
 	if err != nil {
-		if writePermissionError(w, err) {
+		if writeServiceError(w, err, "Access denied") {
 			return
 		}
 		if strings.Contains(err.Error(), "not found") {
@@ -138,7 +138,7 @@ func (h *TransactionalNotificationHandler) handleCreate(w http.ResponseWriter, r
 
 	notification, err := h.service.CreateNotification(r.Context(), req.WorkspaceID, req.Notification)
 	if err != nil {
-		if writePermissionError(w, err) {
+		if writeServiceError(w, err, "Access denied") {
 			return
 		}
 
@@ -178,7 +178,7 @@ func (h *TransactionalNotificationHandler) handleUpdate(w http.ResponseWriter, r
 
 	notification, err := h.service.UpdateNotification(r.Context(), req.WorkspaceID, req.ID, req.Updates)
 	if err != nil {
-		if writePermissionError(w, err) {
+		if writeServiceError(w, err, "Access denied") {
 			return
 		}
 		if strings.Contains(err.Error(), "not found") {
@@ -218,7 +218,7 @@ func (h *TransactionalNotificationHandler) handleDelete(w http.ResponseWriter, r
 	}
 
 	if err := h.service.DeleteNotification(r.Context(), req.WorkspaceID, req.ID); err != nil {
-		if writePermissionError(w, err) {
+		if writeServiceError(w, err, "Access denied") {
 			return
 		}
 		if strings.Contains(err.Error(), "not found") {
@@ -255,7 +255,7 @@ func (h *TransactionalNotificationHandler) handleSend(w http.ResponseWriter, r *
 
 	messageID, err := h.service.SendNotification(r.Context(), req.WorkspaceID, req.Notification)
 	if err != nil {
-		if writePermissionError(w, err) {
+		if writeServiceError(w, err, "Access denied") {
 			return
 		}
 
@@ -318,7 +318,7 @@ func (h *TransactionalNotificationHandler) handleTestTemplate(w http.ResponseWri
 
 	// If there's an error, include it in the response
 	if err != nil {
-		if writePermissionError(w, err) {
+		if writeServiceError(w, err, "Access denied") {
 			return
 		}
 

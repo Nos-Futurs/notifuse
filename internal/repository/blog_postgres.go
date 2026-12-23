@@ -146,7 +146,7 @@ func (r *blogCategoryRepository) getCategoryByField(ctx context.Context, db *sql
 		&category.DeletedAt,
 	)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("blog category not found")
+		return nil, domain.MissingResource("blog category not found")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to get blog category: %w", err)
@@ -233,7 +233,7 @@ func (r *blogCategoryRepository) getCategoryByFieldTx(ctx context.Context, tx *s
 		&category.DeletedAt,
 	)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("blog category not found")
+		return nil, domain.MissingResource("blog category not found")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to get blog category: %w", err)
@@ -280,7 +280,7 @@ func (r *blogCategoryRepository) UpdateCategoryTx(ctx context.Context, tx *sql.T
 	}
 
 	if rowsAffected == 0 {
-		return fmt.Errorf("blog category not found")
+		return domain.MissingResource("blog category not found")
 	}
 
 	return nil
@@ -317,7 +317,7 @@ func (r *blogCategoryRepository) DeleteCategoryTx(ctx context.Context, tx *sql.T
 	}
 
 	if rowsAffected == 0 {
-		return fmt.Errorf("blog category not found")
+		return domain.MissingResource("blog category not found")
 	}
 
 	return nil
@@ -481,7 +481,7 @@ func (r *blogPostRepository) GetPost(ctx context.Context, id string) (*domain.Bl
 		&post.DeletedAt,
 	)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("blog post not found")
+		return nil, domain.MissingResource("blog post not found")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to get blog post: %w", err)
@@ -510,7 +510,7 @@ func (r *blogPostRepository) GetPostTx(ctx context.Context, tx *sql.Tx, id strin
 		&post.DeletedAt,
 	)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("blog post not found")
+		return nil, domain.MissingResource("blog post not found")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to get blog post: %w", err)
@@ -549,7 +549,7 @@ func (r *blogPostRepository) GetPostBySlug(ctx context.Context, slug string) (*d
 		&post.DeletedAt,
 	)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("blog post not found")
+		return nil, domain.MissingResource("blog post not found")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to get blog post: %w", err)
@@ -578,7 +578,7 @@ func (r *blogPostRepository) GetPostBySlugTx(ctx context.Context, tx *sql.Tx, sl
 		&post.DeletedAt,
 	)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("blog post not found")
+		return nil, domain.MissingResource("blog post not found")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to get blog post: %w", err)
@@ -618,7 +618,7 @@ func (r *blogPostRepository) GetPostByCategoryAndSlug(ctx context.Context, categ
 		&post.DeletedAt,
 	)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("blog post not found")
+		return nil, domain.MissingResource("blog post not found")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to get blog post: %w", err)
@@ -667,7 +667,7 @@ func (r *blogPostRepository) UpdatePostTx(ctx context.Context, tx *sql.Tx, post 
 	}
 
 	if rowsAffected == 0 {
-		return fmt.Errorf("blog post not found")
+		return domain.MissingResource("blog post not found")
 	}
 
 	return nil
@@ -704,7 +704,7 @@ func (r *blogPostRepository) DeletePostTx(ctx context.Context, tx *sql.Tx, id st
 	}
 
 	if rowsAffected == 0 {
-		return fmt.Errorf("blog post not found")
+		return domain.MissingResource("blog post not found")
 	}
 
 	return nil
@@ -989,7 +989,14 @@ func (r *blogPostRepository) PublishPostTx(ctx context.Context, tx *sql.Tx, id s
 	}
 
 	if rowsAffected == 0 {
-		return fmt.Errorf("blog post not found or already published")
+		var exists bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM blog_posts WHERE id=$1 AND deleted_at IS NULL)", id).Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			return domain.MissingResource("blog post not found")
+		}
+		return domain.Conflict("blog post is published")
 	}
 
 	return nil
@@ -1027,7 +1034,14 @@ func (r *blogPostRepository) UnpublishPostTx(ctx context.Context, tx *sql.Tx, id
 	}
 
 	if rowsAffected == 0 {
-		return fmt.Errorf("blog post not found or not published")
+		var exists bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM blog_posts WHERE id=$1 AND deleted_at IS NULL)", id).Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			return domain.MissingResource("blog post not found")
+		}
+		return domain.Conflict("blog post is draft")
 	}
 
 	return nil

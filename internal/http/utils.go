@@ -64,6 +64,14 @@ func writePermissionError(w http.ResponseWriter, err error) bool {
 		WriteJSONError(w, "API key has been revoked", http.StatusUnauthorized)
 		return true
 	}
+	if errors.Is(err, domain.ErrSessionExpired) || errors.Is(err, domain.ErrMissingIdentity) {
+		WriteJSONError(w, "Unauthorized", http.StatusUnauthorized)
+		return true
+	}
+	if errors.Is(err, domain.ErrUserNotInWorkspace) {
+		WriteJSONError(w, "You do not have access to this workspace", http.StatusForbidden)
+		return true
+	}
 	var permErr *domain.PermissionError
 	if errors.As(err, &permErr) {
 		writeJSON(w, http.StatusForbidden, map[string]interface{}{
@@ -95,6 +103,28 @@ func writeServiceError(w http.ResponseWriter, err error, fallback string) bool {
 	if writePermissionError(w, err) {
 		return true
 	}
+	var missing domain.MissingResource
+	var conflict domain.Conflict
+	var invalid domain.InvalidInput
+	var broadcast *domain.ErrBroadcastNotFound
+	var db interface{ SQLState() string }
+	switch {
+	case errors.As(err, &missing):
+		WriteJSONError(w, missing.Error(), 404)
+	case errors.As(err, &broadcast):
+		WriteJSONError(w, "Broadcast not found", 404)
+	case errors.As(err, &conflict):
+		WriteJSONError(w, conflict.Error(), 409)
+	case errors.As(err, &invalid):
+		WriteJSONError(w, "Invalid input", 400)
+	case errors.As(err, &db) && db.SQLState() == "23505":
+		WriteJSONError(w, "Identifier or slug already in use", 409)
+	default:
+		return writeResourceError(w, err, fallback)
+	}
+	return true
+}
+func writeResourceError(w http.ResponseWriter, err error, fallback string) bool {
 	var notFound *domain.ErrWorkspaceNotFound
 	if errors.As(err, &notFound) {
 		WriteJSONError(w, "Workspace not found", http.StatusNotFound)

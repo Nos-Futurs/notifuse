@@ -88,13 +88,13 @@ func (s *BlogService) CreateCategory(ctx context.Context, request *domain.Create
 	// Validate the request
 	if err := request.Validate(); err != nil {
 		s.logger.Error("Failed to validate category creation request")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	// Check if slug already exists
 	existing, err := s.categoryRepo.GetCategoryBySlug(ctx, request.Slug)
 	if err == nil && existing != nil {
-		return nil, fmt.Errorf("category with slug '%s' already exists", request.Slug)
+		return nil, domain.Conflict(fmt.Sprintf("category with slug '%s' already exists", request.Slug))
 	}
 
 	// Generate a unique ID
@@ -116,7 +116,7 @@ func (s *BlogService) CreateCategory(ctx context.Context, request *domain.Create
 	// Validate the category
 	if err := category.Validate(); err != nil {
 		s.logger.Error("Failed to validate category")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	// Persist the category
@@ -216,7 +216,7 @@ func (s *BlogService) UpdateCategory(ctx context.Context, request *domain.Update
 	// Validate the request
 	if err := request.Validate(); err != nil {
 		s.logger.Error("Failed to validate category update request")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	// Get the existing category
@@ -230,7 +230,7 @@ func (s *BlogService) UpdateCategory(ctx context.Context, request *domain.Update
 	if category.Slug != request.Slug {
 		existing, err := s.categoryRepo.GetCategoryBySlug(ctx, request.Slug)
 		if err == nil && existing != nil && existing.ID != request.ID {
-			return nil, fmt.Errorf("category with slug '%s' already exists", request.Slug)
+			return nil, domain.Conflict(fmt.Sprintf("category with slug '%s' already exists", request.Slug))
 		}
 	}
 
@@ -244,7 +244,7 @@ func (s *BlogService) UpdateCategory(ctx context.Context, request *domain.Update
 	// Validate the updated category
 	if err := category.Validate(); err != nil {
 		s.logger.Error("Failed to validate updated category")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	// Persist the changes
@@ -283,7 +283,7 @@ func (s *BlogService) DeleteCategory(ctx context.Context, request *domain.Delete
 	// Validate the request
 	if err := request.Validate(); err != nil {
 		s.logger.Error("Failed to validate category deletion request")
-		return err
+		return domain.InvalidInput{Cause: err}
 	}
 
 	// Use a transaction to cascade delete all posts and the category atomically
@@ -383,13 +383,13 @@ func (s *BlogService) CreatePost(ctx context.Context, request *domain.CreateBlog
 	// Validate the request
 	if err := request.Validate(); err != nil {
 		s.logger.Error("Failed to validate post creation request")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	// Check if slug already exists
 	existing, err := s.postRepo.GetPostBySlug(ctx, request.Slug)
 	if err == nil && existing != nil {
-		return nil, fmt.Errorf("post with slug '%s' already exists", request.Slug)
+		return nil, domain.Conflict(fmt.Sprintf("post with slug '%s' already exists", request.Slug))
 	}
 
 	// Verify category exists
@@ -426,7 +426,7 @@ func (s *BlogService) CreatePost(ctx context.Context, request *domain.CreateBlog
 	// Validate the post
 	if err := post.Validate(); err != nil {
 		s.logger.Error("Failed to validate post")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	// Persist the post
@@ -553,7 +553,7 @@ func (s *BlogService) UpdatePost(ctx context.Context, request *domain.UpdateBlog
 	// Validate the request
 	if err := request.Validate(); err != nil {
 		s.logger.Error("Failed to validate post update request")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	// Get the existing post
@@ -567,7 +567,7 @@ func (s *BlogService) UpdatePost(ctx context.Context, request *domain.UpdateBlog
 	if post.Slug != request.Slug {
 		existing, err := s.postRepo.GetPostBySlug(ctx, request.Slug)
 		if err == nil && existing != nil && existing.ID != request.ID {
-			return nil, fmt.Errorf("post with slug '%s' already exists", request.Slug)
+			return nil, domain.Conflict(fmt.Sprintf("post with slug '%s' already exists", request.Slug))
 		}
 	}
 
@@ -593,7 +593,7 @@ func (s *BlogService) UpdatePost(ctx context.Context, request *domain.UpdateBlog
 	// Validate the updated post
 	if err := post.Validate(); err != nil {
 		s.logger.Error("Failed to validate updated post")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	// Persist the changes
@@ -640,7 +640,7 @@ func (s *BlogService) DeletePost(ctx context.Context, request *domain.DeleteBlog
 	// Validate the request
 	if err := request.Validate(); err != nil {
 		s.logger.Error("Failed to validate post deletion request")
-		return err
+		return domain.InvalidInput{Cause: err}
 	}
 
 	// Verify post exists before deleting
@@ -689,7 +689,7 @@ func (s *BlogService) ListPosts(ctx context.Context, params *domain.ListBlogPost
 	// Validate the request
 	if err := params.Validate(); err != nil {
 		s.logger.Error("Failed to validate post list request")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	return s.postRepo.ListPosts(ctx, *params)
@@ -722,7 +722,7 @@ func (s *BlogService) PublishPost(ctx context.Context, request *domain.PublishBl
 	// Validate the request
 	if err := request.Validate(); err != nil {
 		s.logger.Error("Failed to validate post publish request")
-		return err
+		return domain.InvalidInput{Cause: err}
 	}
 
 	// Verify post exists
@@ -771,7 +771,7 @@ func (s *BlogService) UnpublishPost(ctx context.Context, request *domain.Unpubli
 	// Validate the request
 	if err := request.Validate(); err != nil {
 		s.logger.Error("Failed to validate post unpublish request")
-		return err
+		return domain.InvalidInput{Cause: err}
 	}
 
 	// Verify post exists
@@ -815,7 +815,7 @@ func (s *BlogService) ListPublicPosts(ctx context.Context, params *domain.ListBl
 
 	// Validate the request
 	if err := params.Validate(); err != nil {
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	return s.postRepo.ListPosts(ctx, *params)
@@ -852,7 +852,7 @@ func (s *BlogService) CreateTheme(ctx context.Context, request *domain.CreateBlo
 	// Validate the request
 	if err := request.Validate(); err != nil {
 		s.logger.Error("Failed to validate theme creation request")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	// Create the theme (version will be auto-generated by the repository)
@@ -954,7 +954,7 @@ func (s *BlogService) UpdateTheme(ctx context.Context, request *domain.UpdateBlo
 	// Validate the request
 	if err := request.Validate(); err != nil {
 		s.logger.Error("Failed to validate theme update request")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	// Get the existing theme
@@ -966,7 +966,7 @@ func (s *BlogService) UpdateTheme(ctx context.Context, request *domain.UpdateBlo
 
 	// Check if theme is already published
 	if theme.IsPublished() {
-		return nil, fmt.Errorf("cannot update published theme")
+		return nil, domain.Conflict("cannot update published theme")
 	}
 
 	// Update the theme fields. Files the request did not name keep what is stored, and so
@@ -986,7 +986,7 @@ func (s *BlogService) UpdateTheme(ctx context.Context, request *domain.UpdateBlo
 	// Validate the updated theme
 	if err := theme.Validate(); err != nil {
 		s.logger.Error("Failed to validate updated theme")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	// Persist the changes
@@ -1025,7 +1025,7 @@ func (s *BlogService) PublishTheme(ctx context.Context, request *domain.PublishB
 	// Validate the request
 	if err := request.Validate(); err != nil {
 		s.logger.Error("Failed to validate theme publish request")
-		return err
+		return domain.InvalidInput{Cause: err}
 	}
 
 	// Publish the theme (this will atomically unpublish others)
@@ -1067,7 +1067,7 @@ func (s *BlogService) ListThemes(ctx context.Context, params *domain.ListBlogThe
 	// Validate the request
 	if err := params.Validate(); err != nil {
 		s.logger.Error("Failed to validate theme list request")
-		return nil, err
+		return nil, domain.InvalidInput{Cause: err}
 	}
 
 	return s.themeRepo.ListThemes(ctx, *params)

@@ -297,7 +297,7 @@ func TestBlogHandler_HandleCreateCategory(t *testing.T) {
 
 		handler.HandleCreateCategory(w, req)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, w.Code)
 	})
 
 	t.Run("Method not allowed", func(t *testing.T) {
@@ -448,7 +448,7 @@ func TestBlogHandler_HandleDeleteCategory(t *testing.T) {
 
 		handler.HandleDeleteCategory(w, req)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, w.Code)
 	})
 
 	t.Run("Method not allowed", func(t *testing.T) {
@@ -834,7 +834,7 @@ func TestBlogHandler_HandleCreatePost(t *testing.T) {
 
 		handler.HandleCreatePost(w, req)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, w.Code)
 	})
 
 	t.Run("Method not allowed", func(t *testing.T) {
@@ -992,7 +992,7 @@ func TestBlogHandler_HandleDeletePost(t *testing.T) {
 
 		handler.HandleDeletePost(w, req)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, w.Code)
 	})
 
 	t.Run("Method not allowed", func(t *testing.T) {
@@ -1073,7 +1073,7 @@ func TestBlogHandler_HandlePublishPost(t *testing.T) {
 
 		handler.HandlePublishPost(w, req)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, w.Code)
 	})
 
 	t.Run("Method not allowed", func(t *testing.T) {
@@ -1154,7 +1154,7 @@ func TestBlogHandler_HandleUnpublishPost(t *testing.T) {
 
 		handler.HandleUnpublishPost(w, req)
 
-		assert.Equal(t, http.StatusBadRequest, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, w.Code)
 	})
 
 	t.Run("Method not allowed", func(t *testing.T) {

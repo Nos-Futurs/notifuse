@@ -194,7 +194,7 @@ func TestContactTimelineHandler_handleList(t *testing.T) {
 
 		handler.handleList(w, req)
 
-		assert.Equal(t, http.StatusUnauthorized, w.Code)
+		assert.Equal(t, http.StatusInternalServerError, w.Code)
 	})
 
 	t.Run("Error - Service error", func(t *testing.T) {

@@ -326,7 +326,7 @@ func (s *BroadcastService) ScheduleBroadcast(ctx context.Context, request *domai
 
 		// Only draft broadcasts can be scheduled
 		if bcast.Status != domain.BroadcastStatusDraft {
-			err := fmt.Errorf("only broadcasts with draft status can be scheduled, current status: %s", bcast.Status)
+			err := domain.Conflict(fmt.Sprintf("only broadcasts with draft status can be scheduled, current status: %s", bcast.Status))
 			s.logger.Error("Cannot schedule broadcast with non-draft status")
 			return err
 		}
@@ -508,7 +508,7 @@ func (s *BroadcastService) PauseBroadcast(ctx context.Context, request *domain.P
 		// A/B intermediate states (testing/test_completed/winner_selected) are out of scope.
 		if broadcast.Status != domain.BroadcastStatusProcessing &&
 			broadcast.Status != domain.BroadcastStatusProcessed {
-			err := fmt.Errorf("only broadcasts with sending or processed status can be paused, current status: %s", broadcast.Status)
+			err := domain.Conflict(fmt.Sprintf("only broadcasts with sending or processed status can be paused, current status: %s", broadcast.Status))
 			s.logger.Error("Cannot pause broadcast with invalid status")
 			return err
 		}
@@ -625,7 +625,7 @@ func (s *BroadcastService) ResumeBroadcast(ctx context.Context, request *domain.
 
 		// Only paused broadcasts can be resumed
 		if broadcast.Status != domain.BroadcastStatusPaused {
-			err := fmt.Errorf("only broadcasts with paused status can be resumed, current status: %s", broadcast.Status)
+			err := domain.Conflict(fmt.Sprintf("only broadcasts with paused status can be resumed, current status: %s", broadcast.Status))
 			s.logger.Error("Cannot resume broadcast with invalid status")
 			return err
 		}
@@ -788,7 +788,7 @@ func (s *BroadcastService) CancelBroadcast(ctx context.Context, request *domain.
 			domain.BroadcastStatusProcessed:
 			// Allowed.
 		default:
-			err := fmt.Errorf("only broadcasts with scheduled, paused, processing, or processed status can be cancelled, current status: %s", broadcast.Status)
+			err := domain.Conflict(fmt.Sprintf("only broadcasts with scheduled, paused, processing, or processed status can be cancelled, current status: %s", broadcast.Status))
 			s.logger.Error("Cannot cancel broadcast with invalid status")
 			return err
 		}
@@ -1195,7 +1195,7 @@ func (s *BroadcastService) GetTestResults(ctx context.Context, workspaceID, broa
 		broadcast.Status != domain.BroadcastStatusProcessed &&
 		broadcast.Status != domain.BroadcastStatusProcessing &&
 		broadcast.Status != domain.BroadcastStatusTesting {
-		return nil, fmt.Errorf("broadcast test results not available for status: %s", broadcast.Status)
+		return nil, domain.Conflict(fmt.Sprintf("broadcast test results not available for status: %s", broadcast.Status))
 	}
 
 	// Calculate metrics for each variation using message_history aggregation
@@ -1293,7 +1293,7 @@ func (s *BroadcastService) SelectWinner(ctx context.Context, workspaceID, broadc
 		}
 
 		if !validForWinnerSelection {
-			return fmt.Errorf("broadcast is not in test completed state")
+			return domain.Conflict("broadcast is not in test completed state")
 		}
 
 		// Validate template ID

@@ -555,3 +555,21 @@ func TestRedactWorkspaceForCaller(t *testing.T) {
 		assert.NotPanics(t, func() { redactWorkspaceForCaller(apiKey, nil) })
 	})
 }
+
+func TestRefusalCodes(t *testing.T) {
+	for _, tc := range []struct {
+		err    error
+		status int
+	}{
+		{domain.ErrSessionExpired, 401}, {domain.ErrUserNotInWorkspace, 403}, {domain.MissingResource("post not found"), 404},
+		{domain.Conflict("already published"), 409}, {domain.InvalidInput{Cause: errors.New("private")}, 400}, {errors.New("private"), 500},
+	} {
+		w := httptest.NewRecorder()
+		if !writeServiceError(w, fmt.Errorf("private: %w", tc.err), "Access denied") {
+			WriteJSONError(w, "Internal error", 500)
+		}
+		if w.Code != tc.status || strings.Contains(w.Body.String(), "private") {
+			t.Errorf("%v: %d %s", tc.err, w.Code, w.Body.String())
+		}
+	}
+}

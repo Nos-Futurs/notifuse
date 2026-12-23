@@ -875,11 +875,12 @@ func TestBlogPostRepository(t *testing.T) {
 			sqlMock.ExpectBegin()
 			sqlMock.ExpectExec(regexp.QuoteMeta(`UPDATE blog_posts`)).
 				WillReturnResult(sqlmock.NewResult(0, 0))
+			sqlMock.ExpectQuery("SELECT EXISTS").WithArgs(testPost.ID).WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
 			sqlMock.ExpectRollback()
 
 			err := repo.PublishPost(ctx, testPost.ID, nil)
 			require.Error(t, err)
-			assert.Contains(t, err.Error(), "not found or already published")
+			assert.Contains(t, err.Error(), "blog post is published")
 		})
 	})
 
@@ -911,11 +912,12 @@ func TestBlogPostRepository(t *testing.T) {
 			sqlMock.ExpectBegin()
 			sqlMock.ExpectExec(regexp.QuoteMeta(`UPDATE blog_posts`)).
 				WillReturnResult(sqlmock.NewResult(0, 0))
+			sqlMock.ExpectQuery("SELECT EXISTS").WithArgs(testPost.ID).WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(true))
 			sqlMock.ExpectRollback()
 
 			err := repo.UnpublishPost(ctx, testPost.ID)
 			require.Error(t, err)
-			assert.Contains(t, err.Error(), "not found or not published")
+			assert.Contains(t, err.Error(), "blog post is draft")
 		})
 	})
 

@@ -140,12 +140,12 @@ func TestMessageHistoryHandler_handleList_AuthenticationError(t *testing.T) {
 	handler.handleList(w, req)
 
 	// Check response
-	assert.Equal(t, http.StatusUnauthorized, w.Code)
+	assert.Equal(t, http.StatusInternalServerError, w.Code)
 
 	var response map[string]string
 	err := json.NewDecoder(w.Body).Decode(&response)
 	require.NoError(t, err)
-	assert.Equal(t, "Unauthorized", response["error"])
+	assert.Equal(t, "Failed to verify access", response["error"])
 }
 
 func TestMessageHistoryHandler_handleList_ValidationError(t *testing.T) {

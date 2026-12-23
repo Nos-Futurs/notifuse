@@ -72,8 +72,19 @@ func TestBroadcastTransitions(t *testing.T) {
 		require.NoError(t, err)
 		post("delete", 409)
 	}
-	_, err = db.Exec("UPDATE broadcasts SET status='cancelled' WHERE id=$1", bc.ID)
-	require.NoError(t, err)
+	results := make(chan int, 2)
+	for range 2 {
+		go func() {
+			res, e := client.Post("/api/broadcasts.cancel", map[string]string{"workspace_id": ws.ID, "id": bc.ID})
+			if e != nil {
+				results <- 0
+				return
+			}
+			res.Body.Close()
+			results <- res.StatusCode
+		}()
+	}
+	require.ElementsMatch(t, []int{200, 409}, []int{<-results, <-results})
 	_, err = db.Exec(`INSERT INTO email_queue(id,status,source_type,source_id,integration_id,provider_kind,contact_email,message_id,template_id,payload) VALUES ('q','processing','broadcast',$1,'i','smtp','test@example.org','m','t','{}')`, bc.ID)
 	require.NoError(t, err)
 	post("delete", 409)

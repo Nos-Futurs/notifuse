@@ -230,7 +230,7 @@ func (r *broadcastRepository) GetBroadcastTx(ctx context.Context, tx *sql.Tx, wo
 			pause_reason,
 			data_feed
 		FROM broadcasts
-		WHERE id = $1 AND workspace_id = $2
+		WHERE id = $1 AND workspace_id = $2 FOR UPDATE
 	`
 
 	row := tx.QueryRowContext(ctx, query, id, workspaceID)

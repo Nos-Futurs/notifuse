@@ -14,8 +14,8 @@ import (
 )
 
 var (
-	ErrSessionExpired = errors.New("session expired")
-	ErrUserNotFound   = errors.New("user not found")
+	ErrSessionExpired = domain.ErrSessionExpired
+	ErrUserNotFound   = domain.ErrMissingIdentity
 )
 
 // UserClaims for user session tokens

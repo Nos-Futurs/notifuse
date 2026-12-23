@@ -98,7 +98,9 @@ func (h *MessageHistoryHandler) handleList(w http.ResponseWriter, r *http.Reques
 			h.tracer.MarkSpanError(ctx, err)
 		}
 		// codecov:ignore:end
-		WriteJSONError(w, "Unauthorized", http.StatusUnauthorized)
+		if !writeServiceError(w, err, "Access denied") {
+			WriteJSONError(w, "Failed to verify access", http.StatusInternalServerError)
+		}
 		return
 	}
 

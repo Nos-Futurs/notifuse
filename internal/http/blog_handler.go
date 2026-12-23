@@ -74,6 +74,9 @@ func (h *BlogHandler) HandleListCategories(w http.ResponseWriter, r *http.Reques
 
 	response, err := h.service.ListCategories(ctx)
 	if err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to list categories")
 		WriteJSONError(w, "Failed to list categories", http.StatusInternalServerError)
 		return
@@ -119,6 +122,9 @@ func (h *BlogHandler) HandleGetCategory(w http.ResponseWriter, r *http.Request) 
 	}
 
 	if err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to get category")
 		WriteJSONError(w, "Failed to get category", http.StatusInternalServerError)
 		return
@@ -153,8 +159,11 @@ func (h *BlogHandler) HandleCreateCategory(w http.ResponseWriter, r *http.Reques
 
 	category, err := h.service.CreateCategory(ctx, &req)
 	if err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to create category")
-		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		WriteJSONError(w, "Failed to create category", http.StatusInternalServerError)
 		return
 	}
 
@@ -187,8 +196,11 @@ func (h *BlogHandler) HandleUpdateCategory(w http.ResponseWriter, r *http.Reques
 
 	category, err := h.service.UpdateCategory(ctx, &req)
 	if err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to update category")
-		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		WriteJSONError(w, "Failed to update category", http.StatusInternalServerError)
 		return
 	}
 
@@ -220,8 +232,11 @@ func (h *BlogHandler) HandleDeleteCategory(w http.ResponseWriter, r *http.Reques
 	ctx := context.WithValue(r.Context(), domain.WorkspaceIDKey, workspace_id)
 
 	if err := h.service.DeleteCategory(ctx, &req); err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to delete category")
-		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		WriteJSONError(w, "Failed to delete category", http.StatusInternalServerError)
 		return
 	}
 
@@ -258,6 +273,9 @@ func (h *BlogHandler) HandleListPosts(w http.ResponseWriter, r *http.Request) {
 
 	response, err := h.service.ListPosts(ctx, &params)
 	if err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to list posts")
 		WriteJSONError(w, "Failed to list posts", http.StatusInternalServerError)
 		return
@@ -306,6 +324,9 @@ func (h *BlogHandler) HandleGetPost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to get post")
 		WriteJSONError(w, "Failed to get post", http.StatusInternalServerError)
 		return
@@ -340,8 +361,11 @@ func (h *BlogHandler) HandleCreatePost(w http.ResponseWriter, r *http.Request) {
 
 	post, err := h.service.CreatePost(ctx, &req)
 	if err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to create post")
-		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		WriteJSONError(w, "Failed to create post", http.StatusInternalServerError)
 		return
 	}
 
@@ -374,8 +398,11 @@ func (h *BlogHandler) HandleUpdatePost(w http.ResponseWriter, r *http.Request) {
 
 	post, err := h.service.UpdatePost(ctx, &req)
 	if err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to update post")
-		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		WriteJSONError(w, "Failed to update post", http.StatusInternalServerError)
 		return
 	}
 
@@ -407,8 +434,11 @@ func (h *BlogHandler) HandleDeletePost(w http.ResponseWriter, r *http.Request) {
 	ctx := context.WithValue(r.Context(), domain.WorkspaceIDKey, workspace_id)
 
 	if err := h.service.DeletePost(ctx, &req); err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to delete post")
-		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		WriteJSONError(w, "Failed to delete post", http.StatusInternalServerError)
 		return
 	}
 
@@ -440,8 +470,11 @@ func (h *BlogHandler) HandlePublishPost(w http.ResponseWriter, r *http.Request) 
 	ctx := context.WithValue(r.Context(), domain.WorkspaceIDKey, workspace_id)
 
 	if err := h.service.PublishPost(ctx, &req); err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to publish post")
-		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		WriteJSONError(w, "Failed to publish post", http.StatusInternalServerError)
 		return
 	}
 
@@ -473,8 +506,11 @@ func (h *BlogHandler) HandleUnpublishPost(w http.ResponseWriter, r *http.Request
 	ctx := context.WithValue(r.Context(), domain.WorkspaceIDKey, workspace_id)
 
 	if err := h.service.UnpublishPost(ctx, &req); err != nil {
+		if writeServiceError(w, err, "Access denied") {
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to unpublish post")
-		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+		WriteJSONError(w, "Failed to unpublish post", http.StatusInternalServerError)
 		return
 	}
 

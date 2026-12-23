@@ -110,7 +110,7 @@ func (r *TransactionalNotificationRepository) Update(ctx context.Context, worksp
 	}
 
 	if rowsAffected == 0 {
-		return fmt.Errorf("transactional notification not found: %s", notification.ID)
+		return fmt.Errorf("%w: %s", domain.MissingResource("transactional notification not found"), notification.ID)
 	}
 
 	return nil
@@ -146,7 +146,7 @@ func (r *TransactionalNotificationRepository) Get(ctx context.Context, workspace
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, fmt.Errorf("transactional notification not found: %s", id)
+			return nil, fmt.Errorf("%w: %s", domain.MissingResource("transactional notification not found"), id)
 		}
 		return nil, fmt.Errorf("failed to get transactional notification: %w", err)
 	}
@@ -256,7 +256,7 @@ func (r *TransactionalNotificationRepository) Delete(ctx context.Context, worksp
 	}
 
 	if rowsAffected == 0 {
-		return fmt.Errorf("transactional notification not found: %s", id)
+		return fmt.Errorf("%w: %s", domain.MissingResource("transactional notification not found"), id)
 	}
 
 	return nil

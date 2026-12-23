@@ -170,7 +170,7 @@ func (r *AutomationRepository) GetByIDTx(ctx context.Context, tx *sql.Tx, worksp
 		&nodesJSON, &statsJSON, &automation.CreatedAt, &automation.UpdatedAt, &deletedAt, &automation.ExitOnReply,
 	)
 	if err == sql.ErrNoRows {
-		return nil, fmt.Errorf("automation not found: %s", id)
+		return nil, fmt.Errorf("%w: %s", domain.MissingResource("automation not found"), id)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to get automation: %w", err)
@@ -383,7 +383,7 @@ func (r *AutomationRepository) UpdateTx(ctx context.Context, tx *sql.Tx, workspa
 		return fmt.Errorf("failed to get rows affected: %w", err)
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("automation not found: %s", automation.ID)
+		return fmt.Errorf("%w: %s", domain.MissingResource("automation not found"), automation.ID)
 	}
 
 	return nil
@@ -566,7 +566,7 @@ func (r *AutomationRepository) DeleteTx(ctx context.Context, tx *sql.Tx, workspa
 		return fmt.Errorf("failed to get rows affected: %w", err)
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("automation not found or already deleted: %s", id)
+		return fmt.Errorf("%w: %s", domain.MissingResource("automation not found or already deleted"), id)
 	}
 
 	return nil
@@ -1308,7 +1308,7 @@ func (r *AutomationRepository) UpdateAutomationStatsTx(ctx context.Context, tx *
 		return fmt.Errorf("failed to get rows affected: %w", err)
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("automation not found: %s", automationID)
+		return fmt.Errorf("%w: %s", domain.MissingResource("automation not found"), automationID)
 	}
 
 	return nil
@@ -1352,7 +1352,7 @@ func (r *AutomationRepository) IncrementAutomationStat(ctx context.Context, work
 		return fmt.Errorf("failed to get rows affected: %w", err)
 	}
 	if rowsAffected == 0 {
-		return fmt.Errorf("automation not found: %s", automationID)
+		return fmt.Errorf("%w: %s", domain.MissingResource("automation not found"), automationID)
 	}
 
 	return nil
