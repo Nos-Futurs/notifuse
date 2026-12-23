@@ -140,8 +140,8 @@ func WebhookContactListsTriggerFunction() string {
             -- Get list name for payload enrichment
 			SELECT name INTO list_name FROM lists WHERE id = NEW.list_id;
 
-			-- Determine event kind based on status transitions
-			IF TG_OP = 'INSERT' THEN
+			-- Restoration starts a new membership even if the status is unchanged.
+ IF TG_OP = 'INSERT' OR (OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL AND NEW.status IN ('active','pending')) THEN
 				CASE NEW.status
 					WHEN 'active' THEN event_kind := 'list.subscribed';
 					WHEN 'pending' THEN event_kind := 'list.pending';
@@ -157,8 +157,10 @@ func WebhookContactListsTriggerFunction() string {
 						event_kind := 'list.confirmed';
 					ELSIF OLD.status IN ('unsubscribed', 'bounced', 'complained') AND NEW.status = 'active' THEN
 						event_kind := 'list.resubscribed';
-					ELSIF NEW.status = 'unsubscribed' THEN
-						event_kind := 'list.unsubscribed';
+					ELSIF NEW.status = 'pending' THEN
+                        event_kind := 'list.pending';
+                    ELSIF NEW.status = 'unsubscribed' THEN
+                        event_kind := 'list.unsubscribed';
 					ELSIF NEW.status = 'bounced' THEN
 						event_kind := 'list.bounced';
 					ELSIF NEW.status = 'complained' THEN

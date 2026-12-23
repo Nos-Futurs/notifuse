@@ -7,7 +7,7 @@ const MembershipTimeline = `CREATE OR REPLACE FUNCTION track_contact_list_change
 			op VARCHAR(20);
 			kind_value VARCHAR(50);
 		BEGIN
-			IF TG_OP = 'INSERT' THEN
+			IF TG_OP = 'INSERT' OR (OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL AND NEW.status IN ('active','pending')) THEN
 				op := 'insert';
 
 				-- Map initial status to semantic event kind (dotted format)

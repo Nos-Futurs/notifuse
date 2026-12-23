@@ -226,3 +226,55 @@ func TestUndoMembership(t *testing.T) {
 	require.NoError(t, f.UpdateContactListStatus(ws.ID, c.Email, list.ID, "complained"))
 	require.Equal(t, 409, undo(second))
 }
+
+func TestRestoredMembershipEvents(t *testing.T) {
+	testutil.SkipIfShort(t)
+	testutil.SetupTestEnvironment()
+	defer testutil.CleanupTestEnvironment()
+	suite := testutil.NewIntegrationTestSuite(t, func(cfg *config.Config) testutil.AppInterface { return app.NewApp(cfg) })
+	defer suite.Cleanup()
+	f := suite.DataFactory
+	ws, err := f.CreateWorkspace()
+	require.NoError(t, err)
+	list, err := f.CreateList(ws.ID)
+	require.NoError(t, err)
+	repo := suite.ServerManager.GetApp().GetContactListRepository()
+	db, err := suite.DBManager.GetWorkspaceDB(ws.ID)
+	require.NoError(t, err)
+
+	c, err := f.CreateContact(ws.ID)
+	require.NoError(t, err)
+	_, err = db.Exec(`INSERT INTO webhook_subscriptions(id,name,url,secret,settings,enabled)
+ VALUES('returning','membership','https://example.invalid','local','{"event_types":["list.subscribed","list.removed","list.pending"]}',true)`)
+	require.NoError(t, err)
+	add := func(status domain.ContactListStatus) {
+		require.NoError(t, repo.BulkAddContactsToLists(t.Context(), ws.ID, []string{c.Email}, []string{list.ID}, status))
+	}
+	remove := func() {
+		_, err := db.Exec("UPDATE contact_lists SET deleted_at=clock_timestamp() WHERE email=$1", c.Email)
+		require.NoError(t, err)
+	}
+	add("active")
+	remove()
+	remove()
+	add("active")
+	add("active")
+	remove()
+	add("pending")
+	remove()
+	add("pending")
+	for _, status := range []string{"unsubscribed", "pending"} {
+		_, err = db.Exec("UPDATE contact_lists SET status=$2 WHERE email=$1", c.Email, status)
+		require.NoError(t, err)
+	}
+	for kind, want := range map[string]int{"list.removed": 3, "list.subscribed": 2, "list.pending": 3} {
+		var timeline, deliveries int
+		require.NoError(t, db.QueryRow("SELECT count(*) FROM contact_timeline WHERE email=$1 AND kind=$2", c.Email, kind).Scan(&timeline))
+		require.NoError(t, db.QueryRow("SELECT count(*) FROM webhook_deliveries WHERE subscription_id='returning' AND event_type=$1", kind).Scan(&deliveries))
+		require.Equal(t, want, timeline, kind)
+		require.Equal(t, want, deliveries, kind)
+	}
+	var previous int
+	require.NoError(t, db.QueryRow("SELECT count(*) FROM webhook_deliveries WHERE event_type='list.pending' AND payload->>'previous_status'='unsubscribed'").Scan(&previous))
+	require.Equal(t, 1, previous)
+}
