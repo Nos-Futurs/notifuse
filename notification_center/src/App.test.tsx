@@ -35,6 +35,7 @@ vi.mock('./api/notification_center', () => ({
     website_url: 'https://example.com',
   }),
   subscribeToLists: vi.fn().mockResolvedValue({ success: true }),
+  restoreSubscription: vi.fn().mockResolvedValue({ success: true }),
   unsubscribeOneClick: vi.fn().mockResolvedValue({ success: true }),
   updateContactPreferences: vi.fn().mockResolvedValue({ success: true }),
   parseNotificationCenterParams: vi.fn(),
@@ -43,6 +44,32 @@ vi.mock('./api/notification_center', () => ({
 describe('Notification Center App', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+  })
+
+  it('only offers private list undo for a fresh unsubscribe receipt', async () => {
+    const user = userEvent.setup()
+    const params = { ...testData.validParams, action: undefined }
+    vi.mocked(notificationCenterApi.parseNotificationCenterParams).mockReturnValue(params)
+    vi.mocked(notificationCenterApi.getContactPreferences).mockResolvedValueOnce({
+      contact: { id: 'one', email: params.email },
+      public_lists: [],
+      contact_lists: [
+        { list_id:'private',list_name:'Team',status:'active',email:params.email,created_at:'',updated_at:'' },
+        { list_id:'old',list_name:'Old private',status:'unsubscribed',email:params.email,created_at:'',updated_at:'' }
+      ]
+    })
+    vi.mocked(notificationCenterApi.unsubscribeOneClick).mockResolvedValueOnce({
+      success:true,unsubscribed_lists:[{id:'private',name:'Team',resubscribe_token:'once'}]
+    })
+    render(<App />)
+    await user.click(await screen.findByRole('button',{name:'Unsubscribe'}))
+    expect(screen.queryByText('Old private')).toBeNull()
+    const undo = await screen.findAllByRole('button',{name:'Resubscribe'})
+    expect(undo).toHaveLength(2)
+    await user.click(undo[1])
+    expect(notificationCenterApi.restoreSubscription).toHaveBeenCalledWith(params,'private','once')
+    expect(notificationCenterApi.subscribeToLists).not.toHaveBeenCalled()
+    await screen.findByRole('button',{name:'Unsubscribe'})
   })
 
   describe('Confirm unsubscribe action', () => {

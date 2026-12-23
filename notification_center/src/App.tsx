@@ -4,6 +4,7 @@ import {
   parseNotificationCenterParams,
   subscribeToLists,
   unsubscribeOneClick,
+  restoreSubscription,
   updateContactPreferences
 } from './api/notification_center'
 import type { ContactPreferencesResponse, List } from './api/notification_center'
@@ -36,6 +37,18 @@ function App() {
   const [notificationData, setNotificationData] = useState<ContactPreferencesResponse | null>(null)
   const [subscriptions, setSubscriptions] = useState<Record<string, boolean>>({})
   const [processingLists, setProcessingLists] = useState<Record<string, boolean>>({})
+  const [undo, setUndo] = useState<Map<string, { token: string; until: number }>>(new Map())
+  useEffect(() => {
+    if (!undo.size) return
+    const next = Math.min(...Array.from(undo.values(), (item) => item.until))
+    const timer = window.setTimeout(
+      () => {
+        setUndo((prev) => new Map([...prev].filter(([, item]) => item.until > Date.now())))
+      },
+      Math.max(0, next - Date.now())
+    )
+    return () => window.clearTimeout(timer)
+  }, [undo])
   const [allLists, setAllLists] = useState<Array<List & { status?: string }>>([])
   const [language, setLanguage] = useState<Language>(getLanguage())
   const [showLanguageMenu, setShowLanguageMenu] = useState(false)
@@ -260,22 +273,37 @@ function App() {
     setProcessingLists((prev) => ({ ...prev, [listId]: true }))
     setConfirmationResult(null)
     try {
-      const result = join
-        ? await subscribeToLists({
-            workspace_id: params.wid,
-            contact: fromLink
-              ? { id: '', email: params.email, email_hmac: params.email_hmac }
-              : { ...notificationData.contact, email_hmac: params.email_hmac },
-            list_ids: [listId]
-          })
-        : await unsubscribeOneClick({
-            wid: params.wid,
-            email: params.email,
-            email_hmac: params.email_hmac,
-            lids: [listId],
-            mid: params.mid
-          })
+      const receipt = undo.get(listId)
+      const result =
+        join && receipt
+          ? await restoreSubscription(params, listId, receipt.token)
+          : join
+            ? await subscribeToLists({
+                workspace_id: params.wid,
+                contact: fromLink
+                  ? { id: '', email: params.email, email_hmac: params.email_hmac }
+                  : { ...notificationData.contact, email_hmac: params.email_hmac },
+                list_ids: [listId]
+              })
+            : await unsubscribeOneClick({
+                wid: params.wid,
+                email: params.email,
+                email_hmac: params.email_hmac,
+                lids: [listId],
+                mid: params.mid
+              })
       if (!result.success) throw new Error('Membership change rejected')
+      const token =
+        'unsubscribed_lists' in result && Array.isArray(result.unsubscribed_lists)
+          ? result.unsubscribed_lists.find((item) => item.id === listId)?.resubscribe_token
+          : undefined
+      const until = Date.now() + 30 * 60 * 1000
+      setUndo((prev) => {
+        const updated = new Map(prev)
+        updated.delete(listId)
+        if (!join && token) updated.set(listId, { token, until })
+        return updated
+      })
       setSubscriptions((prev) => ({ ...prev, [listId]: join }))
       setAllLists((prev) =>
         prev.map((item) =>
@@ -299,7 +327,12 @@ function App() {
   }
 
   const target = allLists.find((list) => list.id === question?.id)
-  const otherLists = allLists.filter((list) => list.id !== question?.id)
+  const publicIDs = new Set(notificationData?.public_lists?.map((list) => list.id))
+  const otherLists = allLists.filter(
+    (list) =>
+      list.id !== question?.id &&
+      (list.status !== 'unsubscribed' || publicIDs.has(list.id) || undo.has(list.id))
+  )
 
   if (loading) {
     return (
@@ -499,12 +532,28 @@ function App() {
                   <div className="font-medium">
                     {confirmationResult.success ? t('successHeader') : t('errorHeader')}
                   </div>
-                  <div className="mt-1 text-sm">{t(confirmationResult.messageKey)}</div>
+                  <div className="mt-1 text-sm" role="status">
+                    {t(confirmationResult.messageKey)}
+                  </div>
                   {confirmationResult.listId && (
-                    <strong>
+                    <strong className="[overflow-wrap:anywhere]">
                       {allLists.find((list) => list.id === confirmationResult.listId)?.name}
                     </strong>
                   )}
+                  {confirmationResult.listId &&
+                    confirmationResult.messageKey === 'unsubscribeSuccess' &&
+                    (undo.has(confirmationResult.listId) ||
+                      publicIDs.has(confirmationResult.listId)) && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-3 block cursor-pointer"
+                        disabled={processingLists[confirmationResult.listId]}
+                        onClick={() => changeSubscription(confirmationResult.listId!, true)}
+                      >
+                        {t('resubscribe')}
+                      </Button>
+                    )}
                 </div>
               )}
 
@@ -524,8 +573,8 @@ function App() {
                             isActive ? 'bg-white' : 'bg-gray-50'
                           }`}
                         >
-                          <div className="flex items-center justify-between">
-                            <div className="flex-1">
+                          <div className="flex flex-wrap gap-y-2 items-center justify-between">
+                            <div className="min-w-28 flex-1 [overflow-wrap:anywhere]">
                               <div className="font-medium">
                                 {list.name}
                                 {list.status &&
@@ -540,7 +589,7 @@ function App() {
                                 <p className="text-sm text-gray-600 mt-1">{list.description}</p>
                               )}
                             </div>
-                            <div className="ml-4">
+                            <div className="sm:ml-4 shrink-0">
                               <Button
                                 variant="outline"
                                 onClick={() => changeSubscription(list.id, !isSubscribed)}
@@ -560,7 +609,7 @@ function App() {
                                     ? list.status
                                     : isSubscribed
                                       ? t('unsubscribe')
-                                      : t('subscribe')}
+                                      : t(undo.has(list.id) ? 'resubscribe' : 'subscribe')}
                               </Button>
                             </div>
                           </div>

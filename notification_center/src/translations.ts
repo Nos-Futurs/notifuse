@@ -234,6 +234,21 @@ export const translations: TranslationObject = {
     sk: 'Prihlásiť sa',
     pl: 'Subskrybuj'
   },
+  resubscribe: {
+    en: 'Resubscribe',
+    fr: 'Se réabonner',
+    es: 'Volver a suscribirse',
+    de: 'Erneut abonnieren',
+    zh: '重新订阅',
+    hi: 'फिर से सदस्यता लें',
+    ar: 'إعادة الاشتراك',
+    pt: 'Assinar novamente',
+    ru: 'Подписаться снова',
+    ja: '再登録する',
+    cs: 'Znovu se přihlásit',
+    sk: 'Znova sa prihlásiť',
+    pl: 'Subskrybuj ponownie'
+  },
   unsubscribe: {
     en: 'Unsubscribe',
     fr: 'Se désabonner',

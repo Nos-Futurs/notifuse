@@ -57,6 +57,7 @@ func (h *NotificationCenterHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /signup.js", serveSignup)
 	// first-party notification center unsubscribe (widget + console), JSON body
 	mux.HandleFunc("/unsubscribe", h.handleUnsubscribe)
+	mux.HandleFunc("POST /resubscribe", h.handleUndo)
 	// RFC 8058 one-click unsubscribe target baked into the List-Unsubscribe email header
 	mux.HandleFunc("/unsubscribe-oneclick", h.handleUnsubscribeOneClick)
 	// public health endpoint with connection stats
@@ -241,15 +242,45 @@ func (h *NotificationCenterHandler) handleUnsubscribe(w http.ResponseWriter, r *
 		return
 	}
 
+	var receipts []domain.UnsubscribeReceipt
+	req.Receipts = &receipts
+	w.Header().Set("Cache-Control", "no-store")
 	if err := h.listService.UnsubscribeFromLists(r.Context(), &req, false); err != nil {
 		h.logger.WithField("error", err.Error()).Error("Failed to unsubscribe from lists")
 		WriteJSONError(w, "Failed to unsubscribe from lists", http.StatusInternalServerError)
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]interface{}{
-		"success": true,
-	})
+	response := map[string]any{"success": true}
+	if len(receipts) > 0 {
+		response["unsubscribed_lists"] = receipts
+	}
+	writeJSON(w, http.StatusOK, response)
+}
+func (h *NotificationCenterHandler) handleUndo(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	var request domain.UndoRequest
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, maxUnsubscribeBodyBytes)).Decode(&request) != nil || request.WorkspaceID == "" || request.Email == "" || request.ListID == "" || request.EmailHMAC == "" || request.Token == "" {
+		WriteJSONError(w, "Missing or invalid resubscription details", 400)
+		return
+	}
+	if h.rateLimiter != nil {
+		for bucket, key := range map[string]string{"subscribe:ip": getClientIP(r), "subscribe:email": strings.ToLower(request.Email)} {
+			if !h.rateLimiter.Allow(bucket, key) {
+				w.Header().Set("Retry-After", fmt.Sprint(h.rateLimiter.GetRemainingWindow(bucket, key)))
+				WriteJSONError(w, "Too many requests", 429)
+				return
+			}
+		}
+	}
+	list, err := h.listService.UndoUnsubscribe(r.Context(), request)
+	if err != nil {
+		if !writeServiceError(w, err, "Access denied") {
+			WriteJSONError(w, "Unable to restore subscription", 500)
+		}
+		return
+	}
+	writeJSON(w, 200, map[string]any{"success": true, "list": map[string]string{"id": list.ID, "name": list.Name}})
 }
 
 func (h *NotificationCenterHandler) handleUnsubscribeOneClick(w http.ResponseWriter, r *http.Request) {

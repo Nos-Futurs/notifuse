@@ -122,6 +122,21 @@ func (mr *MockListServiceMockRecorder) SubscribeToLists(arg0, arg1, arg2 interfa
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SubscribeToLists", reflect.TypeOf((*MockListService)(nil).SubscribeToLists), arg0, arg1, arg2)
 }
 
+// UndoUnsubscribe mocks base method.
+func (m *MockListService) UndoUnsubscribe(arg0 context.Context, arg1 domain.UndoRequest) (*domain.List, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UndoUnsubscribe", arg0, arg1)
+	ret0, _ := ret[0].(*domain.List)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UndoUnsubscribe indicates an expected call of UndoUnsubscribe.
+func (mr *MockListServiceMockRecorder) UndoUnsubscribe(arg0, arg1 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UndoUnsubscribe", reflect.TypeOf((*MockListService)(nil).UndoUnsubscribe), arg0, arg1)
+}
+
 // UnsubscribeFromLists mocks base method.
 func (m *MockListService) UnsubscribeFromLists(arg0 context.Context, arg1 *domain.UnsubscribeFromListsRequest, arg2 bool) error {
 	m.ctrl.T.Helper()

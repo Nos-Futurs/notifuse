@@ -359,6 +359,8 @@ type ContactListService interface {
 }
 
 type ContactListRepository interface {
+	LeaveActiveList(ctx context.Context, workspaceID, email, listID string) (time.Time, error)
+	RestoreMembership(ctx context.Context, workspaceID, email, listID string, changed time.Time) (bool, error)
 	// SubscriptionHistory includes removed rows so rejoining cannot bypass suppression.
 	SubscriptionHistory(ctx context.Context, workspaceID, email, listID string) (*ContactList, error)
 	ReserveConfirmation(ctx context.Context, workspaceID, email, listID string) (bool, error)

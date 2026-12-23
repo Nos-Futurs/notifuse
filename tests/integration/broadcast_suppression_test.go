@@ -108,3 +108,72 @@ func TestBroadcastSuppression(t *testing.T) {
 		require.Len(t, contacts, want)
 	}
 }
+
+func TestUndoMembership(t *testing.T) {
+	testutil.SkipIfShort(t)
+	testutil.SetupTestEnvironment()
+	defer testutil.CleanupTestEnvironment()
+	suite := testutil.NewIntegrationTestSuite(t, func(cfg *config.Config) testutil.AppInterface { return app.NewApp(cfg) })
+	defer suite.Cleanup()
+	f := suite.DataFactory
+	ws, err := f.CreateWorkspace()
+	require.NoError(t, err)
+	list, err := f.CreateList(ws.ID)
+	require.NoError(t, err)
+	require.False(t, list.IsPublic)
+	c, err := f.CreateContact(ws.ID)
+	require.NoError(t, err)
+	_, err = f.CreateContactList(ws.ID, func(m *domain.ContactList) { m.ListID = list.ID; m.Email = c.Email; m.Status = "active" })
+	require.NoError(t, err)
+	db, err := suite.DBManager.GetWorkspaceDB(ws.ID)
+	require.NoError(t, err)
+	_, err = db.Exec(`INSERT INTO webhook_subscriptions (id,name,url,secret,settings,enabled)
+ VALUES ('undo','undo','https://example.invalid','local','{"event_types":["list.resubscribed"]}',true)`)
+	require.NoError(t, err)
+	client := suite.APIClient
+	proof := domain.ComputeEmailHMAC(c.Email, ws.Settings.SecretKey)
+	leave := func() string {
+		res, e := client.Post("/unsubscribe", map[string]any{"wid": ws.ID, "email": c.Email, "email_hmac": proof, "lids": []string{list.ID}})
+		require.NoError(t, e)
+		defer res.Body.Close()
+		require.Equal(t, 200, res.StatusCode)
+		var body struct {
+			Receipts []domain.UnsubscribeReceipt `json:"unsubscribed_lists"`
+		}
+		require.NoError(t, json.NewDecoder(res.Body).Decode(&body))
+		if len(body.Receipts) == 0 {
+			return ""
+		}
+		require.Equal(t, list.Name, body.Receipts[0].Name)
+		return body.Receipts[0].Token
+	}
+	undo := func(token string) int {
+		res, e := client.Post("/resubscribe", domain.UndoRequest{WorkspaceID: ws.ID, Email: c.Email, EmailHMAC: proof, ListID: list.ID, Token: token})
+		require.NoError(t, e)
+		defer res.Body.Close()
+		return res.StatusCode
+	}
+	first := leave()
+	require.NotEmpty(t, first)
+	require.Equal(t, 400, undo(first+"x"))
+	require.Equal(t, 200, undo(first))
+	require.Equal(t, 409, undo(first))
+	var n int
+	for _, query := range []string{"SELECT count(*) FROM contact_timeline WHERE kind='list.resubscribed'", "SELECT count(*) FROM webhook_deliveries WHERE event_type='list.resubscribed'"} {
+		require.NoError(t, db.QueryRow(query).Scan(&n))
+		require.Equal(t, 1, n)
+	}
+	second := leave()
+	require.NotEqual(t, first, second)
+	require.Equal(t, 400, undo(first))
+	_, err = db.Exec("UPDATE contact_lists SET updated_at=now()-interval '31 minutes' WHERE list_id=$1", list.ID)
+	require.NoError(t, err)
+	var past time.Time
+	require.NoError(t, db.QueryRow("SELECT updated_at FROM contact_lists WHERE list_id=$1", list.ID).Scan(&past))
+	restored, err := suite.ServerManager.GetApp().GetContactListRepository().RestoreMembership(t.Context(), ws.ID, c.Email, list.ID, past)
+	require.NoError(t, err)
+	require.False(t, restored)
+	require.Empty(t, leave())
+	require.NoError(t, f.UpdateContactListStatus(ws.ID, c.Email, list.ID, "complained"))
+	require.Equal(t, 409, undo(second))
+}

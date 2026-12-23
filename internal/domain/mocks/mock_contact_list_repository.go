@@ -7,6 +7,7 @@ package mocks
 import (
 	context "context"
 	reflect "reflect"
+	time "time"
 
 	domain "github.com/Notifuse/notifuse/internal/domain"
 	gomock "github.com/golang/mock/gomock"
@@ -122,6 +123,21 @@ func (mr *MockContactListRepositoryMockRecorder) GetListsByEmail(arg0, arg1, arg
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetListsByEmail", reflect.TypeOf((*MockContactListRepository)(nil).GetListsByEmail), arg0, arg1, arg2)
 }
 
+// LeaveActiveList mocks base method.
+func (m *MockContactListRepository) LeaveActiveList(arg0 context.Context, arg1, arg2, arg3 string) (time.Time, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LeaveActiveList", arg0, arg1, arg2, arg3)
+	ret0, _ := ret[0].(time.Time)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LeaveActiveList indicates an expected call of LeaveActiveList.
+func (mr *MockContactListRepositoryMockRecorder) LeaveActiveList(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LeaveActiveList", reflect.TypeOf((*MockContactListRepository)(nil).LeaveActiveList), arg0, arg1, arg2, arg3)
+}
+
 // RemoveContactFromList mocks base method.
 func (m *MockContactListRepository) RemoveContactFromList(arg0 context.Context, arg1, arg2, arg3 string) error {
 	m.ctrl.T.Helper()
@@ -149,6 +165,21 @@ func (m *MockContactListRepository) ReserveConfirmation(arg0 context.Context, ar
 func (mr *MockContactListRepositoryMockRecorder) ReserveConfirmation(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReserveConfirmation", reflect.TypeOf((*MockContactListRepository)(nil).ReserveConfirmation), arg0, arg1, arg2, arg3)
+}
+
+// RestoreMembership mocks base method.
+func (m *MockContactListRepository) RestoreMembership(arg0 context.Context, arg1, arg2, arg3 string, arg4 time.Time) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RestoreMembership", arg0, arg1, arg2, arg3, arg4)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RestoreMembership indicates an expected call of RestoreMembership.
+func (mr *MockContactListRepositoryMockRecorder) RestoreMembership(arg0, arg1, arg2, arg3, arg4 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RestoreMembership", reflect.TypeOf((*MockContactListRepository)(nil).RestoreMembership), arg0, arg1, arg2, arg3, arg4)
 }
 
 // SubscriptionHistory mocks base method.

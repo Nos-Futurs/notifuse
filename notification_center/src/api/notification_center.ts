@@ -51,7 +51,7 @@ export interface TransactionalNotification {
 }
 
 export interface ContactPreferencesResponse {
-  email_tracking?: { opens_enabled: boolean, clicks_enabled: boolean, unknown_consent: string }
+  email_tracking?: { opens_enabled: boolean; clicks_enabled: boolean; unknown_consent: string }
   contact: Contact
   public_lists?: List[] | null
   contact_lists?: ContactList[] | null
@@ -154,7 +154,16 @@ export interface UnsubscribeFromListsRequest {
   mid?: string
 }
 
+export function restoreSubscription(
+  { wid, email, email_hmac }: NotificationCenterParams,
+  lid: string,
+  token: string
+) {
+  return api.post<{ success: boolean }>('/resubscribe', { wid, email, email_hmac, lid, token })
+}
+
 export interface UnsubscribeResponse {
+  unsubscribed_lists?: { id: string; name: string; resubscribe_token?: string }[]
   success: boolean
 }
 

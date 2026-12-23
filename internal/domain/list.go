@@ -352,12 +352,26 @@ func (r *SubscribeToListsRequest) Validate() (err error) {
 	return nil
 }
 
+type UnsubscribeReceipt struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Token string `json:"resubscribe_token,omitempty"`
+}
+type UndoRequest struct {
+	WorkspaceID string `json:"wid"`
+	Email       string `json:"email"`
+	EmailHMAC   string `json:"email_hmac"`
+	ListID      string `json:"lid"`
+	Token       string `json:"token"`
+}
 type UnsubscribeFromListsRequest struct {
-	WorkspaceID string   `json:"wid"`
-	Email       string   `json:"email"`
-	EmailHMAC   string   `json:"email_hmac"`
-	ListIDs     []string `json:"lids"`
-	MessageID   string   `json:"mid"`
+	// Only the interactive notification center requests receipts.
+	Receipts    *[]UnsubscribeReceipt `json:"-"`
+	WorkspaceID string                `json:"wid"`
+	Email       string                `json:"email"`
+	EmailHMAC   string                `json:"email_hmac"`
+	ListIDs     []string              `json:"lids"`
+	MessageID   string                `json:"mid"`
 }
 
 // from url params
@@ -453,6 +467,7 @@ func (r *UnsubscribeFromListsRequest) FromJSONBody(body io.Reader) error {
 
 // ListService provides operations for managing lists
 type ListService interface {
+	UndoUnsubscribe(context.Context, UndoRequest) (*List, error)
 	// SubscribeToLists subscribes a contact to a list
 	SubscribeToLists(ctx context.Context, payload *SubscribeToListsRequest, hasBearerToken bool) error
 

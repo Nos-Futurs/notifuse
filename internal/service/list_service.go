@@ -636,6 +636,17 @@ func (s *ListService) UnsubscribeFromLists(ctx context.Context, payload *domain.
 			return fmt.Errorf("list not found")
 		}
 
+		if payload.Receipts != nil && !hasBearerToken {
+			changed, e := s.contactListRepo.LeaveActiveList(ctx, workspace.ID, payload.Email, listID)
+			if e != nil {
+				return e
+			}
+			if !changed.IsZero() {
+				token := undoCode(workspace.Settings.SecretKey, workspace.ID, payload.Email, listID, changed)
+				*payload.Receipts = append(*payload.Receipts, domain.UnsubscribeReceipt{ID: listID, Name: list.Name, Token: token})
+				continue
+			}
+		}
 		// Update contact's status to unsubscribed for this list
 		err = s.contactListRepo.UpdateContactListStatus(ctx, workspace.ID, payload.Email, listID, domain.ContactListStatusUnsubscribed)
 		if err != nil {

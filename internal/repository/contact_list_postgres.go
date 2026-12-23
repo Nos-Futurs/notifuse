@@ -372,3 +372,35 @@ func (r *contactListRepository) DeleteForEmail(ctx context.Context, workspaceID,
 
 	return nil
 }
+
+func (r *contactListRepository) LeaveActiveList(ctx context.Context, workspaceID, email, listID string) (time.Time, error) {
+	db, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
+	if err != nil {
+		return time.Time{}, err
+	}
+	var changed time.Time
+	err = db.QueryRowContext(ctx, `UPDATE contact_lists SET status='unsubscribed',updated_at=clock_timestamp()
+ WHERE email=$1 AND list_id=$2 AND deleted_at IS NULL AND status='active'
+ RETURNING updated_at`, email, listID).Scan(&changed)
+	if err == sql.ErrNoRows {
+		return time.Time{}, nil
+	}
+	return changed, err
+}
+
+func (r *contactListRepository) RestoreMembership(ctx context.Context, workspaceID, email, listID string, changed time.Time) (bool, error) {
+	db, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
+	if err != nil {
+		return false, err
+	}
+	result, err := db.ExecContext(ctx, `UPDATE contact_lists SET status='active',updated_at=clock_timestamp()
+ WHERE email=$1 AND list_id=$2 AND status='unsubscribed' AND deleted_at IS NULL
+ AND updated_at=$3 AND updated_at BETWEEN now()-interval '30 minutes' AND clock_timestamp()
+ AND EXISTS (SELECT 1 FROM lists WHERE id=$2 AND deleted_at IS NULL)
+ AND EXISTS (SELECT 1 FROM contacts WHERE email=$1)`, email, listID, changed)
+	if err != nil {
+		return false, err
+	}
+	n, err := result.RowsAffected()
+	return n == 1, err
+}
