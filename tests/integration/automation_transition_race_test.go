@@ -250,6 +250,10 @@ func TestAutomationTransitionRace(t *testing.T) {
 		var item string
 		require.NoError(t, workspaceDB.QueryRow(`SELECT context #>> '{trigger,properties,items,0,name}' FROM contact_automations WHERE automation_id=$1 AND context #>> '{trigger,external_id}'='sale-1'`, id).Scan(&item))
 		require.Equal(t, "oak", item)
+		_, err = workspaceDB.Exec(`INSERT INTO custom_events(event_name,external_id,email,properties,occurred_at)
+ SELECT 'purchase','batch-'||n,$1,'{}',now() FROM generate_series(1,100) n`, email)
+		require.NoError(t, err)
+		require.Equal(t, 103, enrolledStat(t, id))
 	})
 
 	// --- the residual states -----------------------------------------------------------

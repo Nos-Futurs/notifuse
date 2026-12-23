@@ -438,6 +438,19 @@ func TestContactSegmentQueueProcessor_ProcessQueue_RemoveFromSegment(t *testing.
 	assert.NoError(t, err)
 	assert.Equal(t, 1, count)
 	assert.NoError(t, mock.ExpectationsWereMet())
+	mockLogger.EXPECT().Error(gomock.Any()).AnyTimes()
+	mock.ExpectBegin()
+	mock.ExpectQuery("DELETE FROM contact_segment_queue").WillReturnRows(sqlmock.NewRows([]string{"email"}).AddRow("test@test.com"))
+	mock.ExpectCommit()
+	mock.ExpectQuery("SELECT 'segment1' as segment_id").WillReturnRows(sqlmock.NewRows([]string{"segment_id"}))
+	mockWorkspaceRepo.EXPECT().GetConnection(ctx, "workspace1").Return(db, nil)
+	mockSegmentRepo.EXPECT().GetSegments(ctx, "workspace1", false).Return([]*domain.Segment{segment}, nil)
+	mockSegmentRepo.EXPECT().RemoveContactFromSegment(ctx, "workspace1", "test@test.com", "segment1").Return(context.DeadlineExceeded)
+	mock.ExpectExec("INSERT INTO contact_segment_queue").WillReturnResult(sqlmock.NewResult(0, 1))
+	count, err = processor.ProcessQueue(ctx, "workspace1")
+	assert.NoError(t, err)
+	assert.Zero(t, count)
+	assert.NoError(t, mock.ExpectationsWereMet())
 }
 
 // TestContactSegmentQueueProcessor_ProcessQueue_ProcessContactError verifies that

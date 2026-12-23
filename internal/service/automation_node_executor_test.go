@@ -2447,15 +2447,15 @@ func TestAddToListNodeExecutor_Execute_Success(t *testing.T) {
 	assert.NotContains(t, result.Output, "error")
 }
 
-func TestAddToListNodeExecutor_Execute_AlreadyInList(t *testing.T) {
+func TestAddToListNodeExecutor_Execute_WriteFailure(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()
 
 	mockContactListRepo := mocks.NewMockContactListRepository(ctrl)
-	// Returns error (contact already in list) but executor should not fail
+	failure := errors.New("connection lost")
 	mockContactListRepo.EXPECT().
 		AddContactToList(gomock.Any(), "ws1", gomock.Any()).
-		Return(errors.New("contact already exists in list"))
+		Return(failure)
 
 	executor := NewAddToListNodeExecutor(mockContactListRepo)
 
@@ -2477,13 +2477,8 @@ func TestAddToListNodeExecutor_Execute_AlreadyInList(t *testing.T) {
 	}
 
 	result, err := executor.Execute(context.Background(), params)
-	require.NoError(t, err) // Should not return error
-	require.NotNil(t, result)
-
-	assert.Equal(t, "next_node", *result.NextNodeID)
-	assert.Equal(t, domain.ContactAutomationStatusActive, result.Status)
-	assert.Equal(t, "list123", result.Output["list_id"])
-	assert.Contains(t, result.Output, "error") // Error logged in output
+	require.ErrorIs(t, err, failure)
+	require.Nil(t, result)
 }
 
 func TestAddToListNodeExecutor_Execute_InvalidConfig(t *testing.T) {
@@ -2571,7 +2566,7 @@ func TestRemoveFromListNodeExecutor_Execute_NotInList(t *testing.T) {
 	// Returns error (contact not in list) but executor should not fail
 	mockContactListRepo.EXPECT().
 		RemoveContactFromList(gomock.Any(), "ws1", "test@example.com", "list123").
-		Return(errors.New("contact not found in list"))
+		Return(&domain.ErrContactListNotFound{Message: "absent"})
 
 	executor := NewRemoveFromListNodeExecutor(mockContactListRepo)
 
@@ -2598,7 +2593,11 @@ func TestRemoveFromListNodeExecutor_Execute_NotInList(t *testing.T) {
 	assert.Equal(t, "next_node", *result.NextNodeID)
 	assert.Equal(t, domain.ContactAutomationStatusActive, result.Status)
 	assert.Equal(t, "list123", result.Output["list_id"])
-	assert.Contains(t, result.Output, "error") // Error logged in output
+	failure := errors.New("database unreachable")
+	mockContactListRepo.EXPECT().RemoveContactFromList(gomock.Any(), "ws1", "test@example.com", "list123").Return(failure)
+	result, err = executor.Execute(t.Context(), params)
+	require.ErrorIs(t, err, failure)
+	require.Nil(t, result)
 }
 
 func TestRemoveFromListNodeExecutor_Execute_InvalidConfig(t *testing.T) {

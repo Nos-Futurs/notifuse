@@ -824,16 +824,7 @@ func (e *AddToListNodeExecutor) Execute(ctx context.Context, params NodeExecutio
 		return &NodeExecutionResult{NextNodeID: params.Node.NextNodeID, Status: domain.ContactAutomationStatusActive, Output: buildNodeOutput(domain.NodeTypeAddToList, map[string]any{"list_id": config.ListID, "skipped": true, "reason": "suppressed"})}, nil
 	}
 	if err != nil {
-		// Log but don't fail - contact might already be in list
-		return &NodeExecutionResult{
-			NextNodeID: params.Node.NextNodeID,
-			Status:     domain.ContactAutomationStatusActive,
-			Output: buildNodeOutput(domain.NodeTypeAddToList, map[string]interface{}{
-				"list_id": config.ListID,
-				"status":  config.Status,
-				"error":   err.Error(),
-			}),
-		}, nil
+		return nil, fmt.Errorf("add contact to list: %w", err)
 	}
 
 	return &NodeExecutionResult{
@@ -891,16 +882,9 @@ func (e *RemoveFromListNodeExecutor) Execute(ctx context.Context, params NodeExe
 
 	// Remove contact from list
 	err = e.contactListRepo.RemoveContactFromList(ctx, params.WorkspaceID, params.Contact.ContactEmail, config.ListID)
-	if err != nil {
-		// Log but don't fail - contact might not be in list
-		return &NodeExecutionResult{
-			NextNodeID: params.Node.NextNodeID,
-			Status:     domain.ContactAutomationStatusActive,
-			Output: buildNodeOutput(domain.NodeTypeRemoveFromList, map[string]interface{}{
-				"list_id": config.ListID,
-				"error":   err.Error(),
-			}),
-		}, nil
+	var absent *domain.ErrContactListNotFound
+	if err != nil && !errors.As(err, &absent) {
+		return nil, fmt.Errorf("remove contact from list: %w", err)
 	}
 
 	return &NodeExecutionResult{

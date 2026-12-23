@@ -382,20 +382,12 @@ func (p *ContactSegmentQueueProcessor) processContact(ctx context.Context, works
 		if matchingSegments[segment.ID] {
 			// Contact matches - add to segment
 			if err := p.segmentRepo.AddContactToSegment(ctx, workspaceID, email, segment.ID, segment.Version); err != nil {
-				p.logger.WithFields(map[string]interface{}{
-					"segment_id": segment.ID,
-					"email":      email,
-					"error":      err.Error(),
-				}).Warn("Failed to add contact to segment")
+				return fmt.Errorf("join segment %s: %w", segment.ID, err)
 			}
 		} else {
 			// Contact doesn't match - remove from segment if exists
 			if err := p.segmentRepo.RemoveContactFromSegment(ctx, workspaceID, email, segment.ID); err != nil {
-				// It's OK if the contact wasn't in the segment, ignore the error
-				p.logger.WithFields(map[string]interface{}{
-					"segment_id": segment.ID,
-					"email":      email,
-				}).Debug("Contact not in segment or already removed")
+				return fmt.Errorf("leave segment %s: %w", segment.ID, err)
 			}
 		}
 	}
