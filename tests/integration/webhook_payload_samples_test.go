@@ -6,6 +6,7 @@ package integration
 import (
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -20,6 +21,8 @@ import (
 
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/app"
+	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/service"
 	"github.com/Notifuse/notifuse/tests/testutil"
 )
 
@@ -384,17 +387,23 @@ func sendZapierProbeDelivery(t *testing.T, suite *testutil.IntegrationTestSuite,
 	defer receiver.Close()
 
 	suite.APIClient.SetWorkspaceID(workspaceID)
-	subscriptionID := createZapierSubscription(t, suite, workspaceID, "Envelope shape probe",
-		receiver.URL, []string{"contact.created"}, nil, nil)
-
-	resp, err := suite.APIClient.Post("/api/webhookSubscriptions.test", map[string]interface{}{
+	// Production subscriptions must reject the loopback test receiver.
+	resp, err := suite.APIClient.Post("/api/webhookSubscriptions.create", map[string]any{
 		"workspace_id": workspaceID,
-		"id":           subscriptionID,
-		"event_type":   "contact.created",
+		"name":         "Envelope shape probe",
+		"url":          receiver.URL,
+		"event_types":  []string{"contact.created"},
 	})
 	require.NoError(t, err)
-	defer func() { _ = resp.Body.Close() }()
-	require.Equal(t, http.StatusOK, resp.StatusCode)
+	resp.Body.Close()
+	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+
+	// Exercise the delivery serializer with a client confined to this test.
+	worker := service.NewWebhookDeliveryWorker(nil, nil, nil, nil, receiver.Client())
+	sub := &domain.WebhookSubscription{URL: receiver.URL, Secret: "whsec_" + base64.StdEncoding.EncodeToString(make([]byte, 32))}
+	status, _, err := worker.SendTestWebhook(context.Background(), workspaceID, sub, "contact.created")
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, status)
 
 	select {
 	case body := <-received:

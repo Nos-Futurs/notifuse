@@ -365,33 +365,37 @@ func (r *TaskRepository) List(ctx context.Context, workspace string, filter doma
 	// First, build a query to get the total count
 	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 
-	// Base query conditions
-	countQuery := psql.Select("COUNT(*)").
-		From("tasks").
-		Where(sq.Eq{"workspace_id": workspace})
-
-	// Apply filters
-	if len(filter.Status) > 0 {
-		// Convert domain.TaskStatus to strings for SQL
-		statusStrings := make([]string, len(filter.Status))
-		for i, s := range filter.Status {
-			statusStrings[i] = string(s)
+	// Keep pagination totals and rows scoped to exactly the same tasks.
+	scope := func(query sq.SelectBuilder) sq.SelectBuilder {
+		query = query.Where(sq.Eq{"workspace_id": workspace})
+		if filter.BroadcastID != "" {
+			query = query.Where(sq.Eq{"broadcast_id": filter.BroadcastID})
 		}
-		countQuery = countQuery.Where(sq.Eq{"status": statusStrings})
-	}
+		// Apply filters
+		if len(filter.Status) > 0 {
+			// Convert domain.TaskStatus to strings for SQL
+			statusStrings := make([]string, len(filter.Status))
+			for i, s := range filter.Status {
+				statusStrings[i] = string(s)
+			}
+			query = query.Where(sq.Eq{"status": statusStrings})
+		}
 
-	if len(filter.Type) > 0 {
-		countQuery = countQuery.Where(sq.Eq{"type": filter.Type})
-	}
+		if len(filter.Type) > 0 {
+			query = query.Where(sq.Eq{"type": filter.Type})
+		}
 
-	if filter.CreatedAfter != nil {
-		countQuery = countQuery.Where(sq.GtOrEq{"created_at": filter.CreatedAfter})
-	}
+		if filter.CreatedAfter != nil {
+			query = query.Where(sq.GtOrEq{"created_at": filter.CreatedAfter})
+		}
 
-	if filter.CreatedBefore != nil {
-		countQuery = countQuery.Where(sq.LtOrEq{"created_at": filter.CreatedBefore})
-	}
+		if filter.CreatedBefore != nil {
+			query = query.Where(sq.LtOrEq{"created_at": filter.CreatedBefore})
+		}
 
+		return query
+	}
+	countQuery := scope(psql.Select("COUNT(*)").From("tasks"))
 	// Execute count query
 	countSQL, countArgs, err := countQuery.ToSql()
 	if err != nil {
@@ -412,30 +416,9 @@ func (r *TaskRepository) List(ctx context.Context, workspace string, filter doma
 		"max_runtime", "max_retries", "retry_count", "retry_interval",
 		"broadcast_id", "recurring_interval", "integration_id",
 	).
-		From("tasks").
-		Where(sq.Eq{"workspace_id": workspace})
+		From("tasks")
 
-	// Apply the same filters
-	if len(filter.Status) > 0 {
-		statusStrings := make([]string, len(filter.Status))
-		for i, s := range filter.Status {
-			statusStrings[i] = string(s)
-		}
-		dataQuery = dataQuery.Where(sq.Eq{"status": statusStrings})
-	}
-
-	if len(filter.Type) > 0 {
-		dataQuery = dataQuery.Where(sq.Eq{"type": filter.Type})
-	}
-
-	if filter.CreatedAfter != nil {
-		dataQuery = dataQuery.Where(sq.GtOrEq{"created_at": filter.CreatedAfter})
-	}
-
-	if filter.CreatedBefore != nil {
-		dataQuery = dataQuery.Where(sq.LtOrEq{"created_at": filter.CreatedBefore})
-	}
-
+	dataQuery = scope(dataQuery)
 	// Add order, limit and offset
 	dataQuery = dataQuery.
 		OrderBy("created_at DESC").

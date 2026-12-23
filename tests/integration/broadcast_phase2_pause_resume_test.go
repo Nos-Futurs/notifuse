@@ -64,6 +64,7 @@ func setupPhase2(t *testing.T, contactCount int, rateLimitPerMinute int) *phase2
 	t.Helper()
 	testutil.SkipIfShort(t)
 	testutil.SetupTestEnvironment()
+	t.Cleanup(testutil.CleanupTestEnvironment)
 
 	suite := testutil.NewIntegrationTestSuite(t, func(cfg *config.Config) testutil.AppInterface {
 		return app.NewApp(cfg)
@@ -932,10 +933,7 @@ func TestBroadcastPhase2_PauseWhenQueueEmpty(t *testing.T) {
 	assert.Equal(t, 3, final, "no duplicate sends from empty-queue pause/resume")
 }
 
-// TestBroadcastPhase2_PauseIdempotency verifies that double-pause and
-// double-resume are rejected at the HTTP layer with 5xx status. The handler
-// only surfaces a generic message to clients; we verify the rejection happens
-// at all (the specific guard message lives in service-level unit tests).
+// TestBroadcastPhase2_PauseIdempotency checks that duplicate operations report a conflict and leave the broadcast unchanged.
 func TestBroadcastPhase2_PauseIdempotency(t *testing.T) {
 	h := setupPhase2(t, 20, 60)
 	defer h.Cleanup()
@@ -953,15 +951,16 @@ func TestBroadcastPhase2_PauseIdempotency(t *testing.T) {
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	h.waitForBroadcastStatus(t, []string{"paused"}, statusFlipTimeout)
 
-	// Second pause must fail — the handler maps the service guard to 5xx.
+	// The second pause conflicts with the current state.
 	resp2, err := h.client.PauseBroadcast(map[string]interface{}{
 		"workspace_id": h.workspaceID,
 		"id":           h.broadcastID,
 	})
 	require.NoError(t, err)
 	defer resp2.Body.Close()
-	assert.Equal(t, http.StatusInternalServerError, resp2.StatusCode,
+	assert.Equal(t, http.StatusConflict, resp2.StatusCode,
 		"double-pause must be rejected")
+	h.waitForBroadcastStatus(t, []string{"paused"}, statusFlipTimeout)
 
 	// Resume, then double-resume rejection.
 	resumeResp, err := h.client.ResumeBroadcast(map[string]interface{}{
@@ -979,8 +978,9 @@ func TestBroadcastPhase2_PauseIdempotency(t *testing.T) {
 	})
 	require.NoError(t, err)
 	defer resumeResp2.Body.Close()
-	assert.Equal(t, http.StatusInternalServerError, resumeResp2.StatusCode,
+	assert.Equal(t, http.StatusConflict, resumeResp2.StatusCode,
 		"double-resume must be rejected")
+	h.waitForBroadcastStatus(t, []string{"processed"}, statusFlipTimeout)
 }
 
 // TestBroadcastPause_IsolatesBySourceID creates two broadcasts in the same
@@ -989,6 +989,7 @@ func TestBroadcastPhase2_PauseIdempotency(t *testing.T) {
 func TestBroadcastPause_IsolatesBySourceID(t *testing.T) {
 	testutil.SkipIfShort(t)
 	testutil.SetupTestEnvironment()
+	t.Cleanup(testutil.CleanupTestEnvironment)
 
 	suite := testutil.NewIntegrationTestSuite(t, func(cfg *config.Config) testutil.AppInterface {
 		return app.NewApp(cfg)
@@ -1084,12 +1085,15 @@ func TestBroadcastPause_IsolatesBySourceID(t *testing.T) {
 		var taskID string
 		deadline := time.Now().Add(10 * time.Second)
 		for time.Now().Before(deadline) {
-			tr, _ := client.ListTasks(map[string]string{"broadcast_id": broadcastID})
+			tr, err := client.ListTasks(map[string]string{"broadcast_id": broadcastID, "limit": "1"})
+			require.NoError(t, err)
 			body, _ := io.ReadAll(tr.Body)
 			tr.Body.Close()
 			var res map[string]interface{}
 			if json.Unmarshal(body, &res) == nil {
 				if ts, ok := res["tasks"].([]interface{}); ok && len(ts) > 0 {
+					require.Equal(t, broadcastID, ts[0].(map[string]interface{})["broadcast_id"])
+					require.EqualValues(t, 1, res["total_count"])
 					if id, ok := ts[0].(map[string]interface{})["id"].(string); ok {
 						taskID = id
 						break

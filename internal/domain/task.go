@@ -263,6 +263,7 @@ type TaskRepository interface {
 
 // TaskFilter defines the filtering criteria for task listing
 type TaskFilter struct {
+	BroadcastID   string
 	Status        []TaskStatus
 	Type          []string
 	CreatedAfter  *time.Time
@@ -419,6 +420,7 @@ func (r *DeleteTaskRequest) FromURLParams(values url.Values) error {
 
 // ListTasksRequest is used to extract query parameters for listing tasks
 type ListTasksRequest struct {
+	BroadcastID   string   `json:"broadcast_id,omitempty"`
 	WorkspaceID   string   `json:"workspace_id"`
 	Status        []string `json:"status,omitempty"`
 	Type          []string `json:"type,omitempty"`
@@ -430,6 +432,7 @@ type ListTasksRequest struct {
 
 // FromURLParams parses URL query parameters into the request
 func (r *ListTasksRequest) FromURLParams(values url.Values) error {
+	r.BroadcastID = values.Get("broadcast_id")
 	r.WorkspaceID = values.Get("workspace_id")
 	if r.WorkspaceID == "" {
 		return fmt.Errorf("workspace_id is required")
@@ -467,7 +470,7 @@ func (r *ListTasksRequest) FromURLParams(values url.Values) error {
 
 // ToFilter converts the request to a TaskFilter
 func (r *ListTasksRequest) ToFilter() TaskFilter {
-	filter := TaskFilter{
+	filter := TaskFilter{BroadcastID: r.BroadcastID,
 		Limit:  r.Limit,
 		Offset: r.Offset,
 	}

@@ -65,6 +65,7 @@ export interface DeleteTaskRequest {
 }
 
 export interface ListTasksRequest {
+  broadcast_id?: string
   workspace_id: string
   status?: TaskStatus | TaskStatus[]
   type?: string | string[]
@@ -107,6 +108,7 @@ export const taskApi = {
     const searchParams = new URLSearchParams()
     searchParams.append('workspace_id', params.workspace_id)
 
+    if (params.broadcast_id) searchParams.append('broadcast_id', params.broadcast_id)
     if (params.status) {
       const statusList = Array.isArray(params.status) ? params.status : [params.status]
       searchParams.append('status', statusList.join(','))
@@ -136,13 +138,12 @@ export const taskApi = {
 
   // Utility method to find a task by broadcast ID (uses list with filter)
   findByBroadcastId: async (workspace_id: string, broadcast_id: string): Promise<Task | null> => {
-    // We'll use the list endpoint and implement client-side filtering
-    // since there's no specific getByBroadcastId endpoint
+    if (!broadcast_id) return null
     try {
       const response = await taskApi.list({
         workspace_id,
-        // Use a large limit to ensure we find the task
-        limit: 100
+        broadcast_id,
+        limit: 1
       })
 
       // Find the task with the matching broadcast_id
