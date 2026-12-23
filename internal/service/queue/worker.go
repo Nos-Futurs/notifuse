@@ -339,7 +339,7 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 	}
 
 	// Stop-on-reply just-in-time guard: for automation sends flagged with a
-	// contact_automation_id, re-check the journey is still active right before
+	// contact_automation_id, allow natural completion but check for early exit before
 	// sending. If a reply exited it after this email was enqueued, cancel the send.
 	//
 	// This check belongs HERE, at the actual provider call, and moving it earlier
@@ -361,12 +361,12 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 				"contact_automation_id": *entry.Payload.ContactAutomationID,
 				"error":                 lookupErr.Error(),
 			}).Warn("Stop-on-reply JIT guard lookup failed; proceeding with send (fail-open)")
-		} else if ca != nil && ca.Status != domain.ContactAutomationStatusActive {
+		} else if ca != nil && ca.Status != domain.ContactAutomationStatusActive && ca.Status != domain.ContactAutomationStatusCompleted {
 			w.logger.WithFields(map[string]interface{}{
 				"entry_id":              entry.ID,
 				"contact_automation_id": *entry.Payload.ContactAutomationID,
 				"status":                string(ca.Status),
-			}).Info("Skipping automation email: journey no longer active (stop-on-reply)")
+			}).Info("Skipping automation email: journey exited or failed")
 			// Remove the entry from the queue without sending.
 			if delErr := w.queueRepo.MarkAsSent(w.ctx, workspace.ID, entry.ID); delErr != nil {
 				w.logger.WithFields(map[string]interface{}{

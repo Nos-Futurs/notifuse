@@ -1579,16 +1579,18 @@ func jitGuardWorker(t *testing.T) (*EmailQueueWorker, *mocks.MockEmailQueueRepos
 // cancel test: when the journey is still active, the email MUST be sent. Together they pin
 // the guard's behavior so a mutation that always-cancels OR never-cancels fails.
 func TestEmailQueueWorker_ProcessEntry_JITGuardActiveJourneyProceeds(t *testing.T) {
-	worker, mockQueueRepo, mockEmailService, mockMessageHistoryRepo, mockAutomationRepo, workspace, entry := jitGuardWorker(t)
-	caID := *entry.Payload.ContactAutomationID
+	for _, status := range []domain.ContactAutomationStatus{domain.ContactAutomationStatusActive, domain.ContactAutomationStatusCompleted} {
+		worker, mockQueueRepo, mockEmailService, mockMessageHistoryRepo, mockAutomationRepo, workspace, entry := jitGuardWorker(t)
+		caID := *entry.Payload.ContactAutomationID
 
-	mockAutomationRepo.EXPECT().GetContactAutomation(gomock.Any(), workspace.ID, caID).
-		Return(&domain.ContactAutomation{ID: caID, Status: domain.ContactAutomationStatusActive}, nil)
-	mockEmailService.EXPECT().SendEmail(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).Times(1)
-	mockQueueRepo.EXPECT().MarkAsSent(gomock.Any(), workspace.ID, entry.ID).Return(nil)
-	mockMessageHistoryRepo.EXPECT().Upsert(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+		mockAutomationRepo.EXPECT().GetContactAutomation(gomock.Any(), workspace.ID, caID).
+			Return(&domain.ContactAutomation{ID: caID, Status: status}, nil)
+		mockEmailService.EXPECT().SendEmail(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).Times(1)
+		mockQueueRepo.EXPECT().MarkAsSent(gomock.Any(), workspace.ID, entry.ID).Return(nil)
+		mockMessageHistoryRepo.EXPECT().Upsert(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
-	worker.processEntry(workspace, entry)
+		worker.processEntry(workspace, entry)
+	}
 }
 
 // TestEmailQueueWorker_ProcessEntry_JITGuardLookupErrorFailsOpen documents the fail-open

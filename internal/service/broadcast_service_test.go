@@ -2466,8 +2466,8 @@ func TestBroadcastService_SendToIndividual_WithContact(t *testing.T) {
 	lastName := &domain.NullableString{String: "Doe", IsNull: false}
 	contact := &domain.Contact{
 		Email:     req.RecipientEmail,
-		FirstName: firstName,
-		LastName:  lastName,
+		FirstName: firstName, TrackingClicksConsent: &domain.NullableString{String: "denied"},
+		LastName: lastName,
 	}
 	d.contactRepo.EXPECT().GetContactByEmail(ctx, req.WorkspaceID, req.RecipientEmail).Return(contact, nil).AnyTimes()
 
@@ -2490,15 +2490,20 @@ func TestBroadcastService_SendToIndividual_WithContact(t *testing.T) {
 			contactData, ok := compileReq.TemplateData["contact"]
 			assert.True(t, ok)
 			assert.NotNil(t, contactData)
+			assert.True(t, compileReq.TrackingSettings.SuppressClick)
 			return &domain.CompileTemplateResponse{Success: true, HTML: &compiledHTML}, nil
 		},
 	)
 
-	d.emailSvc.EXPECT().SendEmail(gomock.Any(), gomock.Any(), true).Return(nil)
+	d.emailSvc.EXPECT().SendEmail(gomock.Any(), gomock.Any(), true).Do(func(_ context.Context, send domain.SendEmailProviderRequest, _ bool) {
+		assert.Equal(t, "Hello John", send.Subject)
+	}).Return(nil)
 
 	d.messageHistoryRepo.EXPECT().Create(gomock.Any(), req.WorkspaceID, gomock.Any(), gomock.Any()).Do(
 		func(_ context.Context, _ string, _ string, msg *domain.MessageHistory) {
 			// Verify list_id is populated from broadcast audience
+			assert.Nil(t, msg.BroadcastID)
+			assert.False(t, msg.Tracking.Clicks)
 			assert.NotNil(t, msg.ListID)
 			assert.Equal(t, b.Audience.List, *msg.ListID)
 		},

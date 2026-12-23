@@ -1122,7 +1122,7 @@ func (s *BroadcastService) SendToIndividual(ctx context.Context, request *domain
 		TrackingSettings: trackingSettings,
 	}
 	// Wires the resolved variant's tree/source + its inbox-preview override.
-	workspace.Settings.EmailTracking.Restrict(&compileReq.TrackingSettings)
+	workspace.Settings.EmailTracking.ForContact(&compileReq.TrackingSettings, contact)
 	compileReq.TrackingSettings.TrackingMode = broadcast.TrackingMode
 	emailContent.ApplyToCompileRequest(&compileReq, nil)
 	compiledTemplate, err := s.templateSvc.CompileTemplate(ctx, compileReq)
@@ -1140,6 +1140,11 @@ func (s *BroadcastService) SendToIndividual(ctx context.Context, request *domain
 		return fmt.Errorf("template compilation failed: %s", errMsg)
 	}
 
+	subject, err := notifuse_mjml.ProcessLiquidTemplate(emailContent.Subject, templateData, "email_subject")
+	if err != nil {
+		return fmt.Errorf("render test subject: %w", err)
+	}
+
 	// Create SendEmailProviderRequest
 	emailRequest := domain.SendEmailProviderRequest{
 		WorkspaceID:   request.WorkspaceID,
@@ -1148,7 +1153,7 @@ func (s *BroadcastService) SendToIndividual(ctx context.Context, request *domain
 		FromAddress:   emailSender.Email,
 		FromName:      emailSender.Name,
 		To:            request.RecipientEmail,
-		Subject:       emailContent.Subject,
+		Subject:       subject,
 		Content:       *compiledTemplate.HTML,
 		Provider:      emailProvider,
 		EmailOptions: domain.EmailOptions{
@@ -1171,9 +1176,10 @@ func (s *BroadcastService) SendToIndividual(ctx context.Context, request *domain
 	now := time.Now().UTC()
 	listID := broadcast.Audience.List
 	message := &domain.MessageHistory{
-		ID:              messageID,
-		ContactEmail:    request.RecipientEmail,
-		BroadcastID:     &request.BroadcastID,
+		ID:           messageID,
+		ContactEmail: request.RecipientEmail,
+		// Keep the test in message history without counting it as a campaign delivery.
+		Tracking:        domain.Coverage(compileReq.TrackingSettings),
 		ListID:          &listID,
 		TemplateID:      template.ID,
 		TemplateVersion: template.Version,
