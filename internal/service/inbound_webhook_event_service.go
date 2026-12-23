@@ -397,6 +397,10 @@ func (s *InboundWebhookEventService) ProcessWebhook(ctx context.Context, workspa
 					Debug("ignoring message-level soft bounce")
 			}
 
+		case domain.EmailEventUnsubscribe:
+			if event.MessageID != nil && *event.MessageID != "" {
+				updates = append(updates, domain.MessageEventUpdate{ID: *event.MessageID, Event: domain.MessageEventUnsubscribed, Timestamp: event.Timestamp})
+			}
 		case domain.EmailEventComplaint:
 			if event.MessageID != nil && *event.MessageID != "" {
 				reason := event.ComplaintFeedbackType
@@ -1122,9 +1126,7 @@ func (s *InboundWebhookEventService) processSingleMailjetEvent(integrationID str
 			complaintFeedbackType = payload.Source
 		}
 	case "unsub":
-		// Unsubscribe events can be treated as complaints for tracking purposes
-		eventType = domain.EmailEventComplaint
-		complaintFeedbackType = "unsubscribe"
+		eventType = domain.EmailEventUnsubscribe
 	default:
 		return nil, fmt.Errorf("unsupported Mailjet event type: %s", payload.Event)
 	}

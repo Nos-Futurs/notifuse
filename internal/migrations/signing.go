@@ -19,7 +19,7 @@ func (*SigningMigration) UpdateSystem(ctx context.Context, _ *config.Config, db 
 	return err
 }
 func (*SigningMigration) UpdateWorkspace(ctx context.Context, _ *config.Config, _ *domain.Workspace, db DBExecutor) error {
-	_, err := db.ExecContext(ctx, schema.SigningDDL)
+	_, err := db.ExecContext(ctx, schema.SigningDDL+";"+schema.FeedbackDDL)
 	return err
 }
 func init() { Register(&SigningMigration{}) }

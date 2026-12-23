@@ -1858,8 +1858,8 @@ func TestProcessMailjetWebhook(t *testing.T) {
 		// Assert
 		assert.NoError(t, err)
 		assert.NotNil(t, events)
-		assert.Equal(t, domain.EmailEventComplaint, events[0].Type)
-		assert.Equal(t, "unsubscribe", events[0].ComplaintFeedbackType)
+		assert.Equal(t, domain.EmailEventUnsubscribe, events[0].Type)
+		assert.Empty(t, events[0].ComplaintFeedbackType)
 	})
 }
 

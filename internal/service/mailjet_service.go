@@ -266,7 +266,7 @@ func (s *MailjetService) RegisterWebhooks(
 			registeredEvents = append(registeredEvents, domain.EmailEventBounce)
 			registeredEvents = append(registeredEvents, domain.EmailEventBounce) // One entry for each webhook
 		case domain.EmailEventComplaint:
-			// Register both spam and unsubscribe events for complaint tracking
+			// Keep existing subscriptions for both feedback events.
 			mailjetEvents = append(mailjetEvents, domain.MailjetEventSpam)
 			mailjetEvents = append(mailjetEvents, domain.MailjetEventUnsub)
 			registeredEvents = append(registeredEvents, domain.EmailEventComplaint)
@@ -400,10 +400,14 @@ func (s *MailjetService) GetWebhookStatus(
 					Active:    webhook.Status == "alive",
 				})
 			case domain.MailjetEventSpam, domain.MailjetEventUnsub:
+				kind := domain.EmailEventComplaint
+				if webhook.EventType == string(domain.MailjetEventUnsub) {
+					kind = domain.EmailEventUnsubscribe
+				}
 				status.Endpoints = append(status.Endpoints, domain.WebhookEndpointStatus{
 					WebhookID: strconv.FormatInt(webhook.ID, 10),
 					URL:       webhook.Endpoint,
-					EventType: domain.EmailEventComplaint,
+					EventType: kind,
 					Active:    webhook.Status == "alive",
 				})
 			}

@@ -39,7 +39,8 @@ const (
 	EmailEventBounce EmailEventType = "bounce"
 
 	// EmailEventComplaint indicates a complaint was filed for the email
-	EmailEventComplaint EmailEventType = "complaint"
+	EmailEventComplaint   EmailEventType = "complaint"
+	EmailEventUnsubscribe EmailEventType = "unsubscribe"
 
 	// EmailEventReply indicates the contact replied to an email we sent. Unlike the
 	// other (outbound-tracking) event types, a reply is an inbound message: the
@@ -227,7 +228,7 @@ func (p *InboundWebhookEventListParams) Validate() error {
 		validEventTypes := []string{
 			string(EmailEventDelivered),
 			string(EmailEventBounce),
-			string(EmailEventComplaint),
+			string(EmailEventComplaint), string(EmailEventUnsubscribe),
 			string(EmailEventReply),
 			string(EmailEventAutoReply),
 		}

@@ -134,6 +134,28 @@ func TestBroadcastSuppression(t *testing.T) {
 		}
 		require.Len(t, seen, expected)
 	}
+	t.Run("FeedbackCreatesMissingMembership", func(t *testing.T) {
+		temp, err := f.CreateList(ws.ID)
+		require.NoError(t, err)
+		tpl, err := f.CreateTemplate(ws.ID)
+		require.NoError(t, err)
+		c, err := f.CreateContact(ws.ID)
+		require.NoError(t, err)
+		for i, choice := range []string{"unsubscribed", "bounced", "complained", "unsubscribed"} {
+			msg, err := f.CreateMessageHistory(ws.ID, testutil.WithMessageHistoryContactEmail(c.Email), testutil.WithMessageTemplate(tpl.ID), func(m *domain.MessageHistory) { m.ListID = &temp.ID })
+			require.NoError(t, err)
+			_, err = db.Exec("UPDATE message_history SET "+choice+"_at=now() WHERE id=$1", msg.ID)
+			require.NoError(t, err)
+			var got string
+			require.NoError(t, db.QueryRow("SELECT status FROM contact_lists WHERE email=$1 AND list_id=$2", c.Email, temp.ID).Scan(&got))
+			if i == 3 {
+				choice = "complained"
+			}
+			require.Equal(t, choice, got)
+		}
+
+	})
+
 }
 
 func TestUndoMembership(t *testing.T) {

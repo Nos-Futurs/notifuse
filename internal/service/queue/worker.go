@@ -554,11 +554,11 @@ func (w *EmailQueueWorker) upsertMessageHistory(
 	// Set source (broadcast or automation)
 	if entry.SourceType == domain.EmailQueueSourceBroadcast {
 		message.BroadcastID = &entry.SourceID
-		if entry.Payload.ListID != "" {
-			message.ListID = &entry.Payload.ListID
-		}
 	} else if entry.SourceType == domain.EmailQueueSourceAutomation {
 		message.AutomationID = &entry.SourceID
+	}
+	if entry.Payload.ListID != "" {
+		message.ListID = &entry.Payload.ListID
 	}
 
 	// Record the recipient-visible Message-ID for ALL automation sends on providers

@@ -401,6 +401,7 @@ func (e *EmailNodeExecutor) Execute(ctx context.Context, params NodeExecutionPar
 		MessageID:     messageID,
 		TemplateID:    config.TemplateID,
 		Payload: domain.EmailQueuePayload{
+			ListID:              listID,
 			Tracking:            domain.Coverage(trackingSettings),
 			TemplateVersion:     int(template.Version),
 			TemplateData:        templateData,

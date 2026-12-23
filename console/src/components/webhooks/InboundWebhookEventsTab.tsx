@@ -71,6 +71,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
       color: 'orange',
       label: t`Bounce`
     },
+    unsubscribe: { icon: null, color: 'default', label: t`Unsubscribed` },
     complaint: {
       icon: <FontAwesomeIcon className="!mr-1 opacity-70" icon={faCircleXmark} />,
       color: 'red',

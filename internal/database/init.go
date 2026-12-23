@@ -766,38 +766,6 @@ func initializeSchema(db interface {
 			RETURN NEW;
 		END;
 		$$ LANGUAGE plpgsql;`,
-		// Contact list status update on bounce/complaint trigger function
-		`CREATE OR REPLACE FUNCTION update_contact_lists_on_status_change()
-		RETURNS TRIGGER AS $$
-		BEGIN
-			-- Handle complaint events (worst status - can upgrade from any status)
-			IF NEW.complained_at IS NOT NULL AND OLD.complained_at IS NULL THEN
-				IF NEW.list_id IS NOT NULL THEN
-					UPDATE contact_lists
-					SET status = 'complained',
-						updated_at = NEW.complained_at
-					WHERE email = NEW.contact_email
-					AND list_id = NEW.list_id
-					AND status != 'complained';
-				END IF;
-			END IF;
-
-			-- Handle bounce events (ONLY HARD BOUNCES - can only update if not already complained or bounced)
-			-- Note: Application layer should only set bounced_at for hard/permanent bounces
-			IF NEW.bounced_at IS NOT NULL AND OLD.bounced_at IS NULL THEN
-				IF NEW.list_id IS NOT NULL THEN
-					UPDATE contact_lists
-					SET status = 'bounced',
-						updated_at = NEW.bounced_at
-					WHERE email = NEW.contact_email
-					AND list_id = NEW.list_id
-					AND status NOT IN ('complained', 'bounced');
-				END IF;
-			END IF;
-
-			RETURN NEW;
-		END;
-		$$ LANGUAGE plpgsql;`,
 		// Custom event changes trigger function
 		`CREATE OR REPLACE FUNCTION track_custom_event_timeline()
 		RETURNS TRIGGER AS $$
@@ -887,8 +855,7 @@ func initializeSchema(db interface {
 		`CREATE TRIGGER contact_segment_changes_trigger AFTER INSERT OR DELETE ON contact_segments FOR EACH ROW EXECUTE FUNCTION track_contact_segment_changes()`,
 		`DROP TRIGGER IF EXISTS contact_timeline_queue_trigger ON contact_timeline`,
 		`CREATE TRIGGER contact_timeline_queue_trigger AFTER INSERT ON contact_timeline FOR EACH ROW EXECUTE FUNCTION queue_contact_for_segment_recomputation()`,
-		`DROP TRIGGER IF EXISTS message_history_status_trigger ON message_history`,
-		`CREATE TRIGGER message_history_status_trigger AFTER UPDATE ON message_history FOR EACH ROW EXECUTE FUNCTION update_contact_lists_on_status_change()`,
+		schema.FeedbackDDL,
 		`DROP TRIGGER IF EXISTS custom_event_timeline_trigger ON custom_events`,
 		`CREATE TRIGGER custom_event_timeline_trigger AFTER INSERT OR UPDATE ON custom_events FOR EACH ROW EXECUTE FUNCTION track_custom_event_timeline()`,
 		// Webhook trigger functions for outgoing webhooks

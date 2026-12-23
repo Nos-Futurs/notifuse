@@ -103,6 +103,7 @@ export function ContactTimeline({
       deleted: 'red',
       removed: 'red',
       bounce: 'volcano',
+      unsubscribe: 'default',
       complaint: 'magenta',
       // Engagement actions
       opened: 'cyan',
@@ -651,6 +652,7 @@ export function ContactTimeline({
         const webhookEventLabels: Record<string, string> = {
           delivered: t`Delivered`,
           bounce: t`Bounce`,
+          unsubscribe: t`Unsubscribed`,
           complaint: t`Complaint`,
           reply: t`Replied`,
           auto_reply: t`Auto-reply`,
