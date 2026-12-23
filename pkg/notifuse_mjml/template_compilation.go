@@ -134,9 +134,10 @@ func ValidateTrackingMode(mode string) error {
 }
 
 type TrackingSettings struct {
-	SuppressOpen   bool `json:"-"`
-	SuppressClick  bool `json:"-"`
-	EnableTracking bool `json:"enable_tracking"`
+	ClickSigningKey string `json:"-"`
+	SuppressOpen    bool   `json:"-"`
+	SuppressClick   bool   `json:"-"`
+	EnableTracking  bool   `json:"enable_tracking"`
 	// TrackingMode is the per-notification tri-state tracking preference; see
 	// the TrackingMode* constants. Stored canonically: inherit is the absent value.
 	TrackingMode string `json:"tracking_mode,omitempty"`
@@ -164,7 +165,7 @@ type TrackingSettings struct {
 // settings supplied" from a real change; IdentifyAllowedHosts makes the struct
 // non-comparable, so `== TrackingSettings{}` is not available for that check.
 func (t TrackingSettings) IsZero() bool {
-	return !t.EnableTracking && !t.SuppressClick && !t.SuppressOpen &&
+	return t.ClickSigningKey == "" && !t.EnableTracking && !t.SuppressClick && !t.SuppressOpen &&
 		t.TrackingMode == "" &&
 		t.Endpoint == "" &&
 		t.UTMSource == "" &&
@@ -1049,6 +1050,9 @@ func TrackLinks(htmlString string, trackingSettings TrackingSettings) (updatedHT
 			// token, so the redirect target preserves the UTM parameters.
 			sentTimestamp := time.Now().Unix()
 			trackedURL = GenerateEmailRedirectionEndpoint(trackingSettings.WorkspaceID, trackingSettings.MessageID, trackingSettings.Endpoint, destinationURL, sentTimestamp)
+			if token, ok := strings.CutPrefix(trackedURL, trackingSettings.Endpoint+"/r/"); ok && trackingSettings.ClickSigningKey != "" {
+				trackedURL += "." + crypto.ClickProof(trackingSettings.ClickSigningKey, token)
+			}
 		}
 
 		// Return the updated tag

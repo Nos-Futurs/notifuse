@@ -513,6 +513,7 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 	}
 
 	workspace.Settings.EmailTracking.ForContact(&trackingSettings, request.Contact)
+	trackingSettings.ClickSigningKey = workspace.Settings.SecretKey
 	compileTemplateRequest := domain.CompileTemplateRequest{
 		WorkspaceID:      request.WorkspaceID,
 		MessageID:        request.MessageID,

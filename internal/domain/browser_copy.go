@@ -47,6 +47,7 @@ func (b BrowserLink) Valid(token, secret string) bool {
 // CompileMarketingEmail keeps a copy only when the rendered message
 // actually links to it. Message history encrypts the data at rest.
 func CompileMarketingEmail(req notifuse_mjml.CompileTemplateRequest, secret string) (*notifuse_mjml.CompileTemplateResponse, error) {
+	req.TrackingSettings.ClickSigningKey = secret
 	data := req.TemplateData
 	delete(data, BrowserCopyKey)
 	delete(data, "view_in_browser_url")

@@ -285,7 +285,7 @@ func TestEmailHandler_HandleClickRedirection(t *testing.T) {
 					VisitLink(gomock.Any(), "message-123", "workspace-123", "", gomock.Any()).
 					Return(nil)
 			},
-			expectedStatusCode: http.StatusSeeOther,
+			expectedStatusCode: http.StatusOK,
 			expectedRedirectTo: "https://example.com",
 		},
 		{
@@ -294,7 +294,7 @@ func TestEmailHandler_HandleClickRedirection(t *testing.T) {
 				"url": "https://example.com",
 			},
 			setupExpectations:  func(*mocks.MockEmailServiceInterface) {},
-			expectedStatusCode: http.StatusSeeOther,
+			expectedStatusCode: http.StatusOK,
 			expectedRedirectTo: "https://example.com",
 		},
 		{
@@ -335,7 +335,8 @@ func TestEmailHandler_HandleClickRedirection(t *testing.T) {
 
 			if tt.expectedRedirectTo != "" {
 				location := w.Header().Get("Location")
-				assert.Equal(t, tt.expectedRedirectTo, location)
+				assert.Empty(t, location)
+				assert.Contains(t, w.Body.String(), tt.expectedRedirectTo)
 			}
 
 			if tt.expectedBody != "" {
@@ -366,7 +367,7 @@ func TestEmailHandler_HandleEncryptedClick(t *testing.T) {
 					VisitLink(gomock.Any(), "message-123", "workspace-123", "https://example.com/product", gomock.Any()).
 					Return(nil)
 			},
-			expectedStatusCode: http.StatusSeeOther,
+			expectedStatusCode: http.StatusOK,
 			expectedRedirectTo: "https://example.com/product",
 		},
 		{
@@ -374,7 +375,7 @@ func TestEmailHandler_HandleEncryptedClick(t *testing.T) {
 			tokenPayload:       "message-123\nworkspace-123\n" + oldTimestamp + "\nhttps://example.com/product",
 			userAgent:          "Googlebot/2.1 (+http://www.google.com/bot.html)",
 			setupExpectations:  func(*mocks.MockEmailServiceInterface) {},
-			expectedStatusCode: http.StatusSeeOther,
+			expectedStatusCode: http.StatusOK,
 			expectedRedirectTo: "https://example.com/product",
 		},
 		{
@@ -382,7 +383,7 @@ func TestEmailHandler_HandleEncryptedClick(t *testing.T) {
 			tokenPayload:       "message-123\nworkspace-123\n" + freshTimestamp + "\nhttps://example.com/product",
 			userAgent:          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0",
 			setupExpectations:  func(*mocks.MockEmailServiceInterface) {},
-			expectedStatusCode: http.StatusSeeOther,
+			expectedStatusCode: http.StatusOK,
 			expectedRedirectTo: "https://example.com/product",
 		},
 	}
@@ -404,7 +405,8 @@ func TestEmailHandler_HandleEncryptedClick(t *testing.T) {
 
 			assert.Equal(t, tt.expectedStatusCode, w.Code)
 			if tt.expectedRedirectTo != "" {
-				assert.Equal(t, tt.expectedRedirectTo, w.Header().Get("Location"))
+				assert.Empty(t, w.Header().Get("Location"))
+				assert.Contains(t, w.Body.String(), tt.expectedRedirectTo)
 			}
 		})
 	}
@@ -561,4 +563,36 @@ func TestEmailHandler_HandleTestEmailProvider_PermissionDenied(t *testing.T) {
 	require.NoError(t, json.NewDecoder(w.Body).Decode(&response))
 	assert.Equal(t, string(domain.PermissionResourceTransactional), response["resource"])
 	assert.Equal(t, string(domain.PermissionTypeWrite), response["permission"])
+}
+
+func TestClickProofAndDestination(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	mail := mocks.NewMockEmailServiceInterface(ctrl)
+	workspaces := mocks.NewMockWorkspaceRepository(ctrl)
+	workspaces.EXPECT().GetByID(gomock.Any(), "ws").Return(&domain.Workspace{Settings: domain.WorkspaceSettings{SecretKey: "workspace-key"}}, nil).Times(2)
+	h := NewEmailHandler(mail, nil, pkgmocks.NewMockLogger(ctrl), "")
+	h.ConfigureLinks(workspaces, "https://api.example.org")
+	token, err := crypto.EncryptTrackingToken("msg\nws\n1234567890\nhttps://shop.example.org/cart")
+	require.NoError(t, err)
+	for _, key := range []string{"other-key", "workspace-key"} {
+		verified := key == "workspace-key"
+		mail.EXPECT().VisitLink(gomock.Any(), "msg", "ws", "https://shop.example.org/cart", gomock.Any()).Do(func(ctx context.Context, _, _, _, _ string) {
+			require.Equal(t, verified, domain.IsVerifiedClick(ctx))
+		}).Return(nil)
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest("GET", "/r/"+token+"."+crypto.ClickProof(key, token), nil)
+		r.Header.Set("User-Agent", "Mozilla/5.0 Chrome/120.0.0.0")
+		h.handleEncryptedClick(w, r)
+		if verified {
+			require.Equal(t, 303, w.Code)
+		} else {
+			require.Equal(t, 200, w.Code)
+			require.Empty(t, w.Header().Get("Location"))
+		}
+	}
+	for target, code := range map[string]int{"https://api.example.org/notification-center": 303, "https://api.example.org.evil.invalid/notification-center": 200, "javascript:alert(1)": 400, "https://example.org@bad.invalid/": 400} {
+		w := httptest.NewRecorder()
+		h.followLink(w, httptest.NewRequest("GET", "/", nil), target, false, nil)
+		require.Equal(t, code, w.Code)
+	}
 }

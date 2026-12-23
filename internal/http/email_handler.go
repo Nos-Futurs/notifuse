@@ -29,6 +29,8 @@ var trackingPixel = func() []byte {
 
 // EmailHandler handles HTTP requests for email operations
 type EmailHandler struct {
+	workspaces   domain.WorkspaceRepository
+	apiEndpoint  string
 	emailService domain.EmailServiceInterface
 	getJWTSecret func() ([]byte, error)
 	logger       logger.Logger
@@ -118,7 +120,7 @@ func (h *EmailHandler) handleClickRedirection(w http.ResponseWriter, r *http.Req
 
 	// redirect to the url if mid and wid are present
 	if messageID == "" || workspaceID == "" {
-		http.Redirect(w, r, redirectTo, http.StatusSeeOther)
+		h.followLink(w, r, redirectTo, false, nil)
 		return
 	}
 
@@ -159,7 +161,7 @@ func (h *EmailHandler) handleClickRedirection(w http.ResponseWriter, r *http.Req
 	}
 
 	// Always redirect regardless of whether we recorded
-	http.Redirect(w, r, redirectTo, http.StatusSeeOther)
+	h.followLink(w, r, redirectTo, false, nil)
 }
 
 func (h *EmailHandler) handleOpens(w http.ResponseWriter, r *http.Request) {
@@ -279,7 +281,7 @@ func (h *EmailHandler) handleEncryptedOpen(w http.ResponseWriter, r *http.Reques
 
 // handleEncryptedClick handles click tracking via encrypted path tokens: GET /r/{token}
 func (h *EmailHandler) handleEncryptedClick(w http.ResponseWriter, r *http.Request) {
-	token := strings.TrimPrefix(r.URL.Path, "/r/")
+	token, proof, _ := strings.Cut(strings.TrimPrefix(r.URL.Path, "/r/"), ".")
 	if token == "" {
 		http.Error(w, "Missing token", http.StatusBadRequest)
 		return
@@ -331,9 +333,17 @@ func (h *EmailHandler) handleEncryptedClick(w http.ResponseWriter, r *http.Reque
 		}
 	}
 
-	if shouldRecord {
-		_ = h.emailService.VisitLink(r.Context(), messageID, workspaceID, redirectTo, r.Host)
+	var workspace *domain.Workspace
+	if h.workspaces != nil && workspaceID != "" {
+		workspace, _ = h.workspaces.GetByID(r.Context(), workspaceID)
 	}
-
-	http.Redirect(w, r, redirectTo, http.StatusSeeOther)
+	verified := workspace != nil && crypto.ValidClick(workspace.Settings.SecretKey, token, proof)
+	if shouldRecord {
+		ctx := r.Context()
+		if verified {
+			ctx = domain.VerifiedClick(ctx)
+		}
+		_ = h.emailService.VisitLink(ctx, messageID, workspaceID, redirectTo, r.Host)
+	}
+	h.followLink(w, r, redirectTo, verified, workspace)
 }

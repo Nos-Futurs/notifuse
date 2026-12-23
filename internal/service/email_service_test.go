@@ -2316,7 +2316,9 @@ func TestSanitizeClickedURL_StripsWhatTrackLinksWrites(t *testing.T) {
 		require.NotNil(t, m, "expected a /r/{token} tracking link, got: %s", trackedHTML)
 
 		// Payload format: messageID\nworkspaceID\ntimestamp\ndestinationURL
-		plaintext, err := crypto.DecryptTrackingToken(m[1])
+		opaque, proof, ok := strings.Cut(m[1], ".")
+		require.True(t, ok && crypto.ValidClick(secretKey, opaque, proof))
+		plaintext, err := crypto.DecryptTrackingToken(opaque)
 		require.NoError(t, err)
 		parts := strings.Split(plaintext, "\n")
 		require.Len(t, parts, 4, "unexpected token payload: %q", plaintext)
