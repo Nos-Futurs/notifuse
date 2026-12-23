@@ -247,7 +247,9 @@ func (e *EmailNodeExecutor) Execute(ctx context.Context, params NodeExecutionPar
 
 	// 4b. Check subscription status for marketing/blog emails
 	if isSubscriptionSensitiveCategory(template.Category) && params.Automation.ListID != "" {
-		contactList, clErr := e.contactListRepo.GetContactListByIDs(
+		// Removed memberships are invisible to condition nodes, but an opt-out
+		// still prevents delivery when the contact is outside the list.
+		contactList, clErr := e.contactListRepo.SubscriptionHistory(
 			ctx,
 			params.WorkspaceID,
 			params.ContactData.Email,

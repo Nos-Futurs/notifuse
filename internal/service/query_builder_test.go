@@ -844,6 +844,7 @@ func TestQueryBuilder_ContactLists(t *testing.T) {
 		assert.Contains(t, sql, "WHERE cl.email = contacts.email")
 		assert.Contains(t, sql, "cl.list_id = $1")
 		assert.Contains(t, sql, "l.deleted_at IS NULL")
+		assert.Contains(t, sql, "cl.deleted_at IS NULL")
 		assert.Equal(t, []interface{}{"list123"}, args)
 	})
 

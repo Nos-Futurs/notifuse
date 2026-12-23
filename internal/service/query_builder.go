@@ -1251,7 +1251,7 @@ func (qb *QueryBuilder) parseContactListConditionsWithEmailRef(contactList *doma
 	}
 
 	// Add check for non-deleted lists
-	conditions = append(conditions, "l.deleted_at IS NULL")
+	conditions = append(conditions, "l.deleted_at IS NULL", "cl.deleted_at IS NULL")
 
 	// Build the EXISTS clause with custom email reference
 	whereClause := strings.Join(conditions, " AND ")

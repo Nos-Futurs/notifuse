@@ -1419,7 +1419,7 @@ func TestEmailNodeExecutor_Execute_MarketingEmail_UnsubscribedContact(t *testing
 	mockWorkspaceRepo.EXPECT().GetByID(gomock.Any(), "ws1").Return(workspace, nil)
 	mockTemplateRepo.EXPECT().GetTemplateByID(gomock.Any(), "ws1", "tpl123", int64(0)).Return(template, nil)
 	mockContactListRepo.EXPECT().
-		GetContactListByIDs(gomock.Any(), "ws1", "recipient@example.com", "list1").
+		SubscriptionHistory(gomock.Any(), "ws1", "recipient@example.com", "list1").
 		Return(&domain.ContactList{
 			Email:  "recipient@example.com",
 			ListID: "list1",
@@ -1469,7 +1469,7 @@ func TestEmailNodeExecutor_Execute_MarketingEmail_BouncedContact(t *testing.T) {
 	mockWorkspaceRepo.EXPECT().GetByID(gomock.Any(), "ws1").Return(workspace, nil)
 	mockTemplateRepo.EXPECT().GetTemplateByID(gomock.Any(), "ws1", "tpl123", int64(0)).Return(template, nil)
 	mockContactListRepo.EXPECT().
-		GetContactListByIDs(gomock.Any(), "ws1", "recipient@example.com", "list1").
+		SubscriptionHistory(gomock.Any(), "ws1", "recipient@example.com", "list1").
 		Return(&domain.ContactList{
 			Email:  "recipient@example.com",
 			ListID: "list1",
@@ -1516,7 +1516,7 @@ func TestEmailNodeExecutor_Execute_MarketingEmail_ComplainedContact(t *testing.T
 	mockWorkspaceRepo.EXPECT().GetByID(gomock.Any(), "ws1").Return(workspace, nil)
 	mockTemplateRepo.EXPECT().GetTemplateByID(gomock.Any(), "ws1", "tpl123", int64(0)).Return(template, nil)
 	mockContactListRepo.EXPECT().
-		GetContactListByIDs(gomock.Any(), "ws1", "recipient@example.com", "list1").
+		SubscriptionHistory(gomock.Any(), "ws1", "recipient@example.com", "list1").
 		Return(&domain.ContactList{
 			Email:  "recipient@example.com",
 			ListID: "list1",
@@ -1563,7 +1563,7 @@ func TestEmailNodeExecutor_Execute_MarketingEmail_ActiveContact(t *testing.T) {
 	mockWorkspaceRepo.EXPECT().GetByID(gomock.Any(), "ws1").Return(workspace, nil)
 	mockTemplateRepo.EXPECT().GetTemplateByID(gomock.Any(), "ws1", "tpl123", int64(0)).Return(template, nil)
 	mockContactListRepo.EXPECT().
-		GetContactListByIDs(gomock.Any(), "ws1", "recipient@example.com", "list1").
+		SubscriptionHistory(gomock.Any(), "ws1", "recipient@example.com", "list1").
 		Return(&domain.ContactList{
 			Email:  "recipient@example.com",
 			ListID: "list1",
@@ -1614,7 +1614,7 @@ func TestEmailNodeExecutor_Execute_MarketingEmail_ContactNotInList(t *testing.T)
 	mockWorkspaceRepo.EXPECT().GetByID(gomock.Any(), "ws1").Return(workspace, nil)
 	mockTemplateRepo.EXPECT().GetTemplateByID(gomock.Any(), "ws1", "tpl123", int64(0)).Return(template, nil)
 	mockContactListRepo.EXPECT().
-		GetContactListByIDs(gomock.Any(), "ws1", "recipient@example.com", "list1").
+		SubscriptionHistory(gomock.Any(), "ws1", "recipient@example.com", "list1").
 		Return(nil, &domain.ErrContactListNotFound{Message: "not found"})
 	mockListRepo.EXPECT().GetListByID(gomock.Any(), "ws1", "list1").
 		Return(&domain.List{ID: "list1", Name: "Test List"}, nil)
@@ -1788,7 +1788,7 @@ func TestEmailNodeExecutor_Execute_BlogEmail_UnsubscribedContact(t *testing.T) {
 	mockWorkspaceRepo.EXPECT().GetByID(gomock.Any(), "ws1").Return(workspace, nil)
 	mockTemplateRepo.EXPECT().GetTemplateByID(gomock.Any(), "ws1", "tpl123", int64(0)).Return(template, nil)
 	mockContactListRepo.EXPECT().
-		GetContactListByIDs(gomock.Any(), "ws1", "recipient@example.com", "list1").
+		SubscriptionHistory(gomock.Any(), "ws1", "recipient@example.com", "list1").
 		Return(&domain.ContactList{
 			Email:  "recipient@example.com",
 			ListID: "list1",
@@ -1835,7 +1835,7 @@ func TestEmailNodeExecutor_Execute_MarketingEmail_ContactListRepoError(t *testin
 	mockWorkspaceRepo.EXPECT().GetByID(gomock.Any(), "ws1").Return(workspace, nil)
 	mockTemplateRepo.EXPECT().GetTemplateByID(gomock.Any(), "ws1", "tpl123", int64(0)).Return(template, nil)
 	mockContactListRepo.EXPECT().
-		GetContactListByIDs(gomock.Any(), "ws1", "recipient@example.com", "list1").
+		SubscriptionHistory(gomock.Any(), "ws1", "recipient@example.com", "list1").
 		Return(nil, errors.New("database connection error"))
 
 	params := NodeExecutionParams{

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"github.com/Notifuse/notifuse/internal/migrations"
+	"github.com/Notifuse/notifuse/internal/service"
 	"testing"
 	"time"
 
@@ -88,6 +89,17 @@ func TestBroadcastSuppression(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, isolated.DeletedAt)
 	require.Equal(t, domain.ContactListStatusUnsubscribed, isolated.Status)
+	visible, e := repo.GetContactByEmail(ctx, ws.ID, contact.Email)
+	require.NoError(t, e)
+	require.Empty(t, visible.ContactLists)
+	for op, expected := range map[string]bool{"in": false, "not_in": true} {
+		tree := &domain.TreeNode{Kind: "leaf", Leaf: &domain.TreeNodeLeaf{Source: "contact_lists", ContactList: &domain.ContactListCondition{Operator: op, ListID: list.ID}}}
+		query, args, e := service.NewQueryBuilder().BuildMembershipSQL(tree)
+		require.NoError(t, e)
+		var found bool
+		require.NoError(t, db.QueryRow("SELECT EXISTS(SELECT FROM ("+query+") candidates WHERE email=$2)", append(args, contact.Email)...).Scan(&found))
+		require.Equal(t, expected, found)
+	}
 	checkReservation := func(allowed bool) {
 		_, err = db.Exec("UPDATE contact_lists SET confirmation_requested_at=NULL WHERE email=$1", contact.Email)
 		require.NoError(t, err)

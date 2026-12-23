@@ -168,6 +168,7 @@ func (r *contactRepository) fetchContact(ctx context.Context, workspaceID string
 		From("contact_lists cl").
 		Join("lists l ON cl.list_id = l.id").
 		Where(sq.Eq{"cl.email": contact.Email}).
+		Where(sq.Eq{"cl.deleted_at": nil}).
 		Where(sq.Eq{"l.deleted_at": nil}).
 		ToSql()
 	if err != nil {
