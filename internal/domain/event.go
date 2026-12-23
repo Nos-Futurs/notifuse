@@ -29,7 +29,13 @@ const (
 )
 
 // EventPayload represents the data associated with an event
+type ScheduleResult struct {
+	TaskID string
+	Err    error
+}
+
 type EventPayload struct {
+	Scheduled   chan<- ScheduleResult  `json:"-"`
 	Type        EventType              `json:"type"`
 	WorkspaceID string                 `json:"workspace_id"`
 	EntityID    string                 `json:"entity_id"`

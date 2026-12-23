@@ -1085,7 +1085,7 @@ func (s *TaskService) handleBroadcastScheduled(ctx context.Context, payload doma
 	status, _ := payload.Data["status"].(string)
 
 	// Track whether we should trigger immediate execution after commit
-	shouldExecuteImmediately := false
+	var taskID string
 
 	// Use a transaction for checking and potentially updating/creating task
 	err := s.WithTransaction(ctx, func(tx *sql.Tx) error {
@@ -1096,9 +1096,11 @@ func (s *TaskService) handleBroadcastScheduled(ctx context.Context, payload doma
 		tracing.AddAttribute(txCtx, "broadcast_status", status)
 
 		// Try to find the task for this broadcast ID directly
-		existingTask, err := s.repo.GetTaskByBroadcastID(txCtx, payload.WorkspaceID, broadcastID)
+		existingTask, err := s.repo.GetTaskByBroadcastIDTx(txCtx, tx, payload.WorkspaceID, broadcastID)
 		if err != nil {
-			// If no task exists, we'll create one later
+			if !errors.Is(err, sql.ErrNoRows) {
+				return err
+			}
 			tracing.AddAttribute(txCtx, "task_exists", false)
 			s.logger.WithField("broadcast_id", broadcastID).
 				WithField("error", err.Error()).
@@ -1107,6 +1109,7 @@ func (s *TaskService) handleBroadcastScheduled(ctx context.Context, payload doma
 
 		// Update existing task if found
 		if existingTask != nil {
+			taskID = existingTask.ID
 			tracing.AddAttribute(txCtx, "task_exists", true)
 			tracing.AddAttribute(txCtx, "task_id", existingTask.ID)
 			tracing.AddAttribute(txCtx, "current_status", string(existingTask.Status))
@@ -1128,7 +1131,7 @@ func (s *TaskService) handleBroadcastScheduled(ctx context.Context, payload doma
 					existingTask.BroadcastID = &broadcastIDCopy
 				}
 
-				if updateErr := s.repo.Update(txCtx, payload.WorkspaceID, existingTask); updateErr != nil {
+				if updateErr := s.repo.UpdateTx(txCtx, tx, payload.WorkspaceID, existingTask); updateErr != nil {
 					tracing.MarkSpanError(txCtx, updateErr)
 					s.logger.WithFields(map[string]interface{}{
 						"broadcast_id": broadcastID,
@@ -1138,8 +1141,6 @@ func (s *TaskService) handleBroadcastScheduled(ctx context.Context, payload doma
 					return updateErr
 				}
 
-				// Flag for immediate execution after transaction commits
-				shouldExecuteImmediately = true
 			}
 
 			return nil
@@ -1193,7 +1194,7 @@ func (s *TaskService) handleBroadcastScheduled(ctx context.Context, payload doma
 			}
 		}
 
-		if createErr := s.CreateTask(txCtx, payload.WorkspaceID, task); createErr != nil {
+		if createErr := s.repo.CreateTx(txCtx, tx, payload.WorkspaceID, task); createErr != nil {
 			tracing.MarkSpanError(txCtx, createErr)
 			s.logger.WithFields(map[string]interface{}{
 				"broadcast_id": broadcastID,
@@ -1207,34 +1208,19 @@ func (s *TaskService) handleBroadcastScheduled(ctx context.Context, payload doma
 			"workspace_id": payload.WorkspaceID,
 		}).Info("Successfully created task for scheduled broadcast")
 
-		// Flag for immediate execution if this is a send-now broadcast
-		if sendNow && status == string(domain.BroadcastStatusProcessing) {
-			shouldExecuteImmediately = true
-		}
-
+		taskID = task.ID
 		return nil
 	})
-
-	if err != nil {
-		tracing.MarkSpanError(ctx, err)
-		s.logger.WithFields(map[string]interface{}{
-			"broadcast_id": broadcastID,
-			"workspace_id": payload.WorkspaceID,
-			"error":        err.Error(),
-		}).Error("Failed to handle broadcast scheduled event")
+	if payload.Scheduled != nil {
+		payload.Scheduled <- domain.ScheduleResult{TaskID: taskID, Err: err}
 		return
 	}
-
-	// Trigger immediate task execution after transaction commits (no sleep needed)
-	if shouldExecuteImmediately && s.autoExecuteImmediate {
-		go func() {
-			if execErr := s.ExecutePendingTasks(context.Background(), 1); execErr != nil {
-				s.logger.WithFields(map[string]interface{}{
-					"broadcast_id": broadcastID,
-					"error":        execErr.Error(),
-				}).Error("Failed to trigger immediate task execution")
-			}
-		}()
+	if err != nil {
+		s.logger.WithField("error", err.Error()).Error("Failed to schedule broadcast")
+		return
+	}
+	if sendNow {
+		dispatchBroadcast(s, payload.WorkspaceID, taskID, s.logger)
 	}
 }
 

@@ -34,6 +34,12 @@ CREATE OR REPLACE TRIGGER apply_list_feedback AFTER UPDATE OF complained_at,boun
  FOR EACH ROW EXECUTE FUNCTION update_contact_lists_on_status_change();
 `
 
+const BroadcastStartBackfill = `
+UPDATE broadcasts b SET started_at=h.first_delivery
+FROM (SELECT broadcast_id,min(sent_at) AS first_delivery FROM message_history
+ WHERE broadcast_id IS NOT NULL GROUP BY broadcast_id) h
+WHERE b.id=h.broadcast_id AND b.started_at IS NULL AND b.status NOT IN ('draft','scheduled');`
+
 const BroadcastClaimsDDL = `
 CREATE TABLE IF NOT EXISTS broadcast_claims(
  broadcast_id varchar(255) REFERENCES broadcasts(id) ON DELETE CASCADE,

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/app"
+	"github.com/Notifuse/notifuse/internal/database/schema"
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/tests/testutil"
 	"github.com/stretchr/testify/require"
@@ -268,6 +269,18 @@ func TestBatchClaims(t *testing.T) {
 	require.Len(t, page.Broadcasts, 1)
 	require.Equal(t, 1, page.Broadcasts[0].WinnerPhaseRecipientCount)
 	require.Equal(t, domain.BroadcastStatusPaused, page.Broadcasts[0].Status)
+	_, err = db.Exec("UPDATE broadcasts SET started_at=NULL WHERE id=$1", bc.ID)
+	require.NoError(t, err)
+	_, err = db.Exec(`INSERT INTO message_history(id,contact_email,broadcast_id,template_id,template_version,channel,message_data,sent_at)
+ SELECT gen_random_uuid(),'fixture@example.org',$1,'green',1,'email','{}',d::timestamptz FROM unnest(ARRAY['2024-01-03T00:00:00Z','2024-01-01T00:00:00Z']) d`, bc.ID)
+	require.NoError(t, err)
+	for range 2 {
+		_, err = db.Exec(schema.BroadcastStartBackfill)
+		require.NoError(t, err)
+	}
+	var start time.Time
+	require.NoError(t, db.QueryRow("SELECT started_at FROM broadcasts WHERE id=$1", bc.ID).Scan(&start))
+	require.Equal(t, "2024-01-01", start.UTC().Format("2006-01-02"))
 	_, err = db.Exec("UPDATE broadcasts SET status='cancelled' WHERE id=$1", bc.ID)
 	require.NoError(t, err)
 	require.NoError(t, db.QueryRow("SELECT count(*) FROM broadcast_claims WHERE broadcast_id=$1", bc.ID).Scan(&n))

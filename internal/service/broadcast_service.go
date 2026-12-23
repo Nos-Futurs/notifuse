@@ -314,6 +314,8 @@ func (s *BroadcastService) ScheduleBroadcast(ctx context.Context, request *domai
 
 	// Using a channel to wait for the event callback
 	done := make(chan error, 1)
+	scheduled := make(chan domain.ScheduleResult, 1)
+	var taskID string
 
 	// Use transaction to retrieve, update the broadcast, and publish the event
 	err = s.repo.WithTransaction(ctx, request.WorkspaceID, func(tx *sql.Tx) error {
@@ -424,6 +426,7 @@ func (s *BroadcastService) ScheduleBroadcast(ctx context.Context, request *domai
 
 		eventPayload := domain.EventPayload{
 			Type:        domain.EventBroadcastScheduled,
+			Scheduled:   scheduled,
 			WorkspaceID: request.WorkspaceID,
 			EntityID:    request.ID,
 			Data:        payloadData,
@@ -456,13 +459,27 @@ func (s *BroadcastService) ScheduleBroadcast(ctx context.Context, request *domai
 				// If the event processing failed, roll back the transaction by returning an error
 				return eventErr
 			}
-			// If event processing succeeded, commit the transaction
+			select {
+			case result := <-scheduled:
+				if result.Err != nil {
+					return fmt.Errorf("schedule broadcast task: %w", result.Err)
+				}
+				taskID = result.TaskID
+			default:
+			}
+			if taskID == "" {
+				return fmt.Errorf("scheduler did not confirm a broadcast task")
+			}
 			return nil
 		case <-ctx.Done():
 			// If context is cancelled, roll back transaction by returning an error
 			return ctx.Err()
 		}
 	})
+
+	if err == nil && request.SendNow {
+		dispatchBroadcast(s.taskService, request.WorkspaceID, taskID, s.logger)
+	}
 
 	return err
 }
@@ -1279,7 +1296,8 @@ func (s *BroadcastService) SelectWinner(ctx context.Context, workspaceID, broadc
 		)
 	}
 
-	return s.repo.WithTransaction(ctx, workspaceID, func(tx *sql.Tx) error {
+	var taskID string
+	err = s.repo.WithTransaction(ctx, workspaceID, func(tx *sql.Tx) error {
 		// Get broadcast
 		broadcast, err := s.repo.GetBroadcastTx(ctx, tx, workspaceID, broadcastID)
 		if err != nil {
@@ -1345,25 +1363,25 @@ func (s *BroadcastService) SelectWinner(ctx context.Context, workspaceID, broadc
 			return updateErr
 		}
 
-		// Immediately trigger task execution after winner selection (if auto-execution is enabled)
-		// Note: We always trigger here since winner selection should immediately resume sending
-		// In tests, this is disabled to prevent race conditions
-		if s.taskService.IsAutoExecuteEnabled() {
-			go func() {
-				// Small delay to ensure transaction is committed
-				time.Sleep(100 * time.Millisecond)
-				if execErr := s.taskService.ExecutePendingTasks(context.Background(), 1); execErr != nil {
-					s.logger.WithFields(map[string]interface{}{
-						"broadcast_id": broadcastID,
-						"task_id":      task.ID,
-						"error":        execErr.Error(),
-					}).Error("Failed to trigger immediate task execution after winner selection")
-				}
-			}()
-		}
-
+		taskID = task.ID
 		return nil
 	})
+	if err == nil {
+		dispatchBroadcast(s.taskService, workspaceID, taskID, s.logger)
+	}
+	return err
+}
+
+// Dispatch only the scheduled task once its broadcast is visible to workers.
+func dispatchBroadcast(tasks domain.TaskService, workspace, taskID string, log logger.Logger) {
+	if taskID == "" || tasks == nil || !tasks.IsAutoExecuteEnabled() {
+		return
+	}
+	go func() {
+		if err := tasks.ExecuteTask(context.Background(), workspace, taskID, time.Now().Add(50*time.Second)); err != nil {
+			log.WithFields(map[string]interface{}{"task_id": taskID, "error": err.Error()}).Error("Could not start broadcast task")
+		}
+	}()
 }
 
 // RefreshGlobalFeed refreshes the global feed data for a broadcast

@@ -162,44 +162,78 @@ func TestBroadcastService_CreateBroadcast_Success(t *testing.T) {
 	assert.NotEmpty(t, b.ID)
 }
 
-func TestBroadcastService_ScheduleBroadcast_SendNow_Success(t *testing.T) {
-	d := setupBroadcastSvc(t)
-	defer d.ctrl.Finish()
+func TestBroadcastService_ScheduleBroadcast_SendNow(t *testing.T) {
+	for _, scenario := range []string{"success", "failure", "no subscriber", "commit error"} {
+		t.Run(scenario, func(t *testing.T) {
+			committed := false
+			started := make(chan struct{}, 1)
+			d := setupBroadcastSvc(t)
+			defer d.ctrl.Finish()
 
-	ctx := context.Background()
-	req := &domain.ScheduleBroadcastRequest{WorkspaceID: "w1", ID: "b1", SendNow: true}
-	authOK(d.authService, ctx, req.WorkspaceID)
+			ctx := context.Background()
+			req := &domain.ScheduleBroadcastRequest{WorkspaceID: "w1", ID: "b1", SendNow: true}
+			authOK(d.authService, ctx, req.WorkspaceID)
 
-	// workspace with marketing email provider configured
-	workspace := &domain.Workspace{
-		ID:       "w1",
-		Settings: domain.WorkspaceSettings{MarketingEmailProviderID: "mkt"},
-		Integrations: domain.Integrations{
-			{ID: "mkt", Type: domain.IntegrationTypeEmail, EmailProvider: domain.EmailProvider{Kind: domain.EmailProviderKindSMTP, Senders: []domain.EmailSender{domain.NewEmailSender("from@example.com", "From")}}},
-		},
+			// workspace with marketing email provider configured
+			workspace := &domain.Workspace{
+				ID:       "w1",
+				Settings: domain.WorkspaceSettings{MarketingEmailProviderID: "mkt"},
+				Integrations: domain.Integrations{
+					{ID: "mkt", Type: domain.IntegrationTypeEmail, EmailProvider: domain.EmailProvider{Kind: domain.EmailProviderKindSMTP, Senders: []domain.EmailSender{domain.NewEmailSender("from@example.com", "From")}}},
+				},
+			}
+			d.workspaceRepo.EXPECT().GetByID(ctx, req.WorkspaceID).Return(workspace, nil)
+
+			// Transaction flow
+			d.repo.EXPECT().WithTransaction(ctx, req.WorkspaceID, gomock.Any()).DoAndReturn(
+				func(_ context.Context, _ string, fn func(*sql.Tx) error) error {
+					if err := fn(nil); err != nil {
+						return err
+					}
+					if scenario == "commit error" {
+						return errors.New("commit failed")
+					}
+					committed = true
+					return nil
+				},
+			)
+
+			// Inside tx: get -> update -> publish ack -> wait
+			draft := testBroadcast(req.WorkspaceID, req.ID)
+			d.repo.EXPECT().GetBroadcastTx(gomock.Any(), gomock.Any(), req.WorkspaceID, req.ID).Return(draft, nil)
+			d.repo.EXPECT().UpdateBroadcastTx(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+
+			d.eventBus.EXPECT().PublishWithAck(gomock.Any(), gomock.Any(), gomock.Any()).Do(
+				func(_ context.Context, event domain.EventPayload, ack domain.EventAckCallback) {
+					switch scenario {
+					case "failure":
+						event.Scheduled <- domain.ScheduleResult{Err: errors.New("cannot insert task")}
+					case "no subscriber":
+					default:
+						event.Scheduled <- domain.ScheduleResult{TaskID: "scheduled-task"}
+					}
+					ack(nil)
+				},
+			)
+
+			if scenario == "success" {
+				d.taskService.EXPECT().IsAutoExecuteEnabled().DoAndReturn(func() bool { require.True(t, committed); return true })
+				d.taskService.EXPECT().ExecuteTask(gomock.Any(), "w1", "scheduled-task", gomock.Any()).DoAndReturn(func(context.Context, string, string, time.Time) error { started <- struct{}{}; return nil })
+			}
+			err := d.svc.ScheduleBroadcast(ctx, req)
+			if scenario != "success" {
+				require.Error(t, err)
+				require.False(t, committed)
+				return
+			}
+			require.NoError(t, err)
+			select {
+			case <-started:
+			case <-time.After(time.Second):
+				t.Fatal("broadcast never started")
+			}
+		})
 	}
-	d.workspaceRepo.EXPECT().GetByID(ctx, req.WorkspaceID).Return(workspace, nil)
-
-	// Transaction flow
-	d.repo.EXPECT().WithTransaction(ctx, req.WorkspaceID, gomock.Any()).DoAndReturn(
-		func(_ context.Context, _ string, fn func(*sql.Tx) error) error {
-			return fn(nil)
-		},
-	)
-
-	// Inside tx: get -> update -> publish ack -> wait
-	draft := testBroadcast(req.WorkspaceID, req.ID)
-	d.repo.EXPECT().GetBroadcastTx(gomock.Any(), gomock.Any(), req.WorkspaceID, req.ID).Return(draft, nil)
-	d.repo.EXPECT().UpdateBroadcastTx(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
-
-	d.eventBus.EXPECT().PublishWithAck(gomock.Any(), gomock.Any(), gomock.Any()).Do(
-		func(_ context.Context, _ domain.EventPayload, ack domain.EventAckCallback) {
-			ack(nil)
-		},
-	)
-
-	err := d.svc.ScheduleBroadcast(ctx, req)
-	require.NoError(t, err)
 }
 
 func TestBroadcastService_PauseBroadcast_Success(t *testing.T) {
@@ -475,7 +509,7 @@ func TestBroadcastService_SelectWinner_SetsWinnerAndResumesTask(t *testing.T) {
 
 	// Expect IsAutoExecuteEnabled check and ExecutePendingTasks to be called in goroutine (may happen after test completes)
 	d.taskService.EXPECT().IsAutoExecuteEnabled().Return(true).AnyTimes()
-	d.taskService.EXPECT().ExecutePendingTasks(gomock.Any(), 1).Return(nil).AnyTimes()
+	d.taskService.EXPECT().ExecuteTask(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
 	err := d.svc.SelectWinner(ctx, workspaceID, broadcastID, winner)
 	require.NoError(t, err)
@@ -1126,7 +1160,9 @@ func TestBroadcastService_ScheduleWithGlobalFeed_Success(t *testing.T) {
 	)
 
 	d.eventBus.EXPECT().PublishWithAck(gomock.Any(), gomock.Any(), gomock.Any()).Do(
-		func(_ context.Context, _ domain.EventPayload, ack domain.EventAckCallback) {
+		func(_ context.Context, event domain.EventPayload, ack domain.EventAckCallback) {
+			event.Scheduled <- domain.ScheduleResult{TaskID: "scheduled-task"}
+			d.taskService.EXPECT().IsAutoExecuteEnabled().Return(false).AnyTimes()
 			ack(nil)
 		},
 	)
@@ -1219,7 +1255,9 @@ func TestBroadcastService_ScheduleWithoutGlobalFeed(t *testing.T) {
 	d.repo.EXPECT().UpdateBroadcastTx(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
 
 	d.eventBus.EXPECT().PublishWithAck(gomock.Any(), gomock.Any(), gomock.Any()).Do(
-		func(_ context.Context, _ domain.EventPayload, ack domain.EventAckCallback) {
+		func(_ context.Context, event domain.EventPayload, ack domain.EventAckCallback) {
+			event.Scheduled <- domain.ScheduleResult{TaskID: "scheduled-task"}
+			d.taskService.EXPECT().IsAutoExecuteEnabled().Return(false).AnyTimes()
 			ack(nil)
 		},
 	)
@@ -1270,7 +1308,9 @@ func TestBroadcastService_ScheduleWithGlobalFeed_Disabled(t *testing.T) {
 	d.repo.EXPECT().UpdateBroadcastTx(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
 
 	d.eventBus.EXPECT().PublishWithAck(gomock.Any(), gomock.Any(), gomock.Any()).Do(
-		func(_ context.Context, _ domain.EventPayload, ack domain.EventAckCallback) {
+		func(_ context.Context, event domain.EventPayload, ack domain.EventAckCallback) {
+			event.Scheduled <- domain.ScheduleResult{TaskID: "scheduled-task"}
+			d.taskService.EXPECT().IsAutoExecuteEnabled().Return(false).AnyTimes()
 			ack(nil)
 		},
 	)
@@ -1331,7 +1371,9 @@ func TestBroadcastService_ScheduleWithGlobalFeed_ListNotFound(t *testing.T) {
 	d.repo.EXPECT().UpdateBroadcastTx(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
 
 	d.eventBus.EXPECT().PublishWithAck(gomock.Any(), gomock.Any(), gomock.Any()).Do(
-		func(_ context.Context, _ domain.EventPayload, ack domain.EventAckCallback) {
+		func(_ context.Context, event domain.EventPayload, ack domain.EventAckCallback) {
+			event.Scheduled <- domain.ScheduleResult{TaskID: "scheduled-task"}
+			d.taskService.EXPECT().IsAutoExecuteEnabled().Return(false).AnyTimes()
 			ack(nil)
 		},
 	)
@@ -2765,6 +2807,8 @@ func TestBroadcastService_ScheduleBroadcast_ScheduledTimeInPayload(t *testing.T)
 					scheduledTime, exists := payload.Data["scheduled_time"]
 					assert.True(t, exists)
 					assert.NotNil(t, scheduledTime)
+					payload.Scheduled <- domain.ScheduleResult{TaskID: "scheduled-task"}
+					d.taskService.EXPECT().IsAutoExecuteEnabled().Return(false).AnyTimes()
 					ack(nil)
 				},
 			)

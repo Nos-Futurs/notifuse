@@ -1093,7 +1093,7 @@ func (r *TaskRepository) GetTaskByBroadcastIDTx(ctx context.Context, tx *sql.Tx,
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, fmt.Errorf("task not found for broadcast ID %s", broadcastID)
+			return nil, fmt.Errorf("task not found for broadcast ID %s: %w", broadcastID, sql.ErrNoRows)
 		}
 		return nil, fmt.Errorf("failed to get task by broadcast ID: %w", err)
 	}

@@ -898,8 +898,8 @@ func TestTaskService_BroadcastEventHandlers(t *testing.T) {
 
 		// Configure mock repository to return no existing task
 		mockRepo.EXPECT().
-			GetTaskByBroadcastID(gomock.Any(), workspaceID, broadcastID).
-			Return(nil, errors.New("not found"))
+			GetTaskByBroadcastIDTx(gomock.Any(), gomock.Any(), workspaceID, broadcastID).
+			Return(nil, sql.ErrNoRows)
 
 		// Configure the transaction
 		mockRepo.EXPECT().
@@ -910,8 +910,8 @@ func TestTaskService_BroadcastEventHandlers(t *testing.T) {
 
 		// Expect task creation
 		mockRepo.EXPECT().
-			Create(gomock.Any(), workspaceID, gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, task *domain.Task) error {
+			CreateTx(gomock.Any(), gomock.Any(), workspaceID, gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ *sql.Tx, _ string, task *domain.Task) error {
 				// Verify task properties
 				assert.Equal(t, workspaceID, task.WorkspaceID)
 				assert.Equal(t, "send_broadcast", task.Type)
@@ -2066,13 +2066,13 @@ func TestTaskService_HandleBroadcastScheduledExtended(t *testing.T) {
 
 		// Configure mock repository to return the existing task
 		mockRepo.EXPECT().
-			GetTaskByBroadcastID(gomock.Any(), workspaceID, broadcastID).
+			GetTaskByBroadcastIDTx(gomock.Any(), gomock.Any(), workspaceID, broadcastID).
 			Return(existingTask, nil)
 
 		// Expect task to be updated
 		mockRepo.EXPECT().
-			Update(gomock.Any(), workspaceID, gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, updatedTask *domain.Task) error {
+			UpdateTx(gomock.Any(), gomock.Any(), workspaceID, gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ *sql.Tx, _ string, updatedTask *domain.Task) error {
 				// Verify task updates
 				assert.Equal(t, domain.TaskStatusPending, updatedTask.Status)
 				assert.NotNil(t, updatedTask.NextRunAfter)
@@ -2115,13 +2115,13 @@ func TestTaskService_HandleBroadcastScheduledExtended(t *testing.T) {
 
 		// Configure mock repository to return no existing task
 		mockRepo.EXPECT().
-			GetTaskByBroadcastID(gomock.Any(), workspaceID, broadcastID).
-			Return(nil, errors.New("not found"))
+			GetTaskByBroadcastIDTx(gomock.Any(), gomock.Any(), workspaceID, broadcastID).
+			Return(nil, sql.ErrNoRows)
 
 		// Expect task creation
 		mockRepo.EXPECT().
-			Create(gomock.Any(), workspaceID, gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, task *domain.Task) error {
+			CreateTx(gomock.Any(), gomock.Any(), workspaceID, gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ *sql.Tx, _ string, task *domain.Task) error {
 				// Verify task properties
 				assert.Equal(t, workspaceID, task.WorkspaceID)
 				assert.Equal(t, "send_broadcast", task.Type)
@@ -2167,17 +2167,19 @@ func TestTaskService_HandleBroadcastScheduledExtended(t *testing.T) {
 
 		// Configure mock repository to return no existing task
 		mockRepo.EXPECT().
-			GetTaskByBroadcastID(gomock.Any(), workspaceID, broadcastID).
-			Return(nil, errors.New("not found"))
+			GetTaskByBroadcastIDTx(gomock.Any(), gomock.Any(), workspaceID, broadcastID).
+			Return(nil, sql.ErrNoRows)
 
 		// Expect task creation to fail
 		mockRepo.EXPECT().
-			Create(gomock.Any(), workspaceID, gomock.Any()).
+			CreateTx(gomock.Any(), gomock.Any(), workspaceID, gomock.Any()).
 			Return(errors.New("database error"))
 
-		// Call the event handler
+			// Call the event handler
+		result := make(chan domain.ScheduleResult, 1)
+		payload.Scheduled = result
 		taskService.handleBroadcastScheduled(ctx, payload)
-		// No assertions needed - if no panic, the test passes
+		assert.EqualError(t, (<-result).Err, "database error")
 	})
 
 	t.Run("Handles update error for existing task", func(t *testing.T) {
@@ -2215,12 +2217,12 @@ func TestTaskService_HandleBroadcastScheduledExtended(t *testing.T) {
 
 		// Configure mock repository to return the existing task
 		mockRepo.EXPECT().
-			GetTaskByBroadcastID(gomock.Any(), workspaceID, broadcastID).
+			GetTaskByBroadcastIDTx(gomock.Any(), gomock.Any(), workspaceID, broadcastID).
 			Return(existingTask, nil)
 
 		// Expect update to fail
 		mockRepo.EXPECT().
-			Update(gomock.Any(), workspaceID, gomock.Any()).
+			UpdateTx(gomock.Any(), gomock.Any(), workspaceID, gomock.Any()).
 			Return(errors.New("update failed"))
 
 		// Call the event handler
@@ -2306,13 +2308,13 @@ func TestTaskService_HandleBroadcastScheduled_ScheduledTime(t *testing.T) {
 
 		// Configure mock repository to return nil (no existing task)
 		mockRepo.EXPECT().
-			GetTaskByBroadcastID(gomock.Any(), workspaceID, broadcastID).
-			Return(nil, errors.New("not found"))
+			GetTaskByBroadcastIDTx(gomock.Any(), gomock.Any(), workspaceID, broadcastID).
+			Return(nil, sql.ErrNoRows)
 
 		// Expect new task to be created
 		mockRepo.EXPECT().
-			Create(gomock.Any(), workspaceID, gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, newTask *domain.Task) error {
+			CreateTx(gomock.Any(), gomock.Any(), workspaceID, gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ *sql.Tx, _ string, newTask *domain.Task) error {
 				// Verify task uses the scheduled time from payload
 				assert.NotNil(t, newTask.NextRunAfter)
 				// Should be exactly the scheduled time (within 1 second tolerance)
@@ -2352,13 +2354,13 @@ func TestTaskService_HandleBroadcastScheduled_ScheduledTime(t *testing.T) {
 
 		// Configure mock repository to return nil (no existing task)
 		mockRepo.EXPECT().
-			GetTaskByBroadcastID(gomock.Any(), workspaceID, broadcastID).
-			Return(nil, errors.New("not found"))
+			GetTaskByBroadcastIDTx(gomock.Any(), gomock.Any(), workspaceID, broadcastID).
+			Return(nil, sql.ErrNoRows)
 
 		// Expect new task to be created without NextRunAfter when no scheduled_time
 		mockRepo.EXPECT().
-			Create(gomock.Any(), workspaceID, gomock.Any()).
-			DoAndReturn(func(_ context.Context, _ string, newTask *domain.Task) error {
+			CreateTx(gomock.Any(), gomock.Any(), workspaceID, gomock.Any()).
+			DoAndReturn(func(_ context.Context, _ *sql.Tx, _ string, newTask *domain.Task) error {
 				// Verify task doesn't have NextRunAfter set when no scheduled_time in payload
 				assert.Nil(t, newTask.NextRunAfter, "NextRunAfter should be nil when no scheduled_time is provided")
 				return nil
