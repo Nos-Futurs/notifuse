@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -602,7 +603,12 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 				return nil, err
 			}
 		} else if opts.PrepareSecrets {
-			return nil, fmt.Errorf("connect to system database: %w", pingErr)
+			// The application creates the database after configuration loads.
+			// Only invalid_catalog_name on a fresh install may skip key checks.
+			var pg interface{ SQLState() string }
+			if dbConfig.ExpectExisting || !errors.As(pingErr, &pg) || pg.SQLState() != "3D000" {
+				return nil, fmt.Errorf("connect to system database: %w", pingErr)
+			}
 		}
 	} else if opts.PrepareSecrets {
 		return nil, err
