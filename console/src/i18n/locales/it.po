@@ -16027,3 +16027,9 @@ msgstr "Messaggi rimessi in coda: {requeued}"
 
 msgid "Retry failed deliveries from the last seven days?"
 msgstr "Riprovare gli invii non riusciti negli ultimi sette giorni?"
+
+msgid "Pin sidebar"
+msgstr "Fissa barra laterale"
+
+msgid "Unpin sidebar"
+msgstr "Sblocca barra laterale"

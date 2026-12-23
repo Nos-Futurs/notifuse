@@ -4,7 +4,9 @@ import { authService } from '../services/api/auth'
 import type { Locale } from '../i18n'
 import type { MenuProps } from 'antd'
 
-export function LanguageSwitcher() {
+export function LanguageSwitcher({
+  onOpenChange,
+}: { onOpenChange?: (open: boolean) => void } = {}) {
   const { locale, setLocale, locales, localeNames } = useLocale()
 
   const handleSelect = (l: Locale) => {
@@ -20,11 +22,16 @@ export function LanguageSwitcher() {
   const items: MenuProps['items'] = locales.map((l) => ({
     key: l,
     label: localeNames[l],
-    onClick: () => handleSelect(l)
+    onClick: () => handleSelect(l),
   }))
 
   return (
-    <Dropdown trigger={['click']} menu={{ items, selectedKeys: [locale] }} placement="bottomRight">
+    <Dropdown
+      onOpenChange={onOpenChange}
+      trigger={['click']}
+      menu={{ items, selectedKeys: [locale] }}
+      placement="bottomRight"
+    >
       <Button color="default" variant="filled">
         {locale.toUpperCase()}
       </Button>

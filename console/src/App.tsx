@@ -42,6 +42,8 @@ const queryClient = new QueryClient({
 
 const theme: ThemeConfig = {
   token: {
+    fontFamily: '"Inter Variable", Inter, system-ui, sans-serif',
+    fontSize: 13,
     colorPrimary: '#7763F1',
     colorLink: '#7763F1'
   },

@@ -1,5 +1,5 @@
-import {instance, Wordmark} from '../branding'
-import {Navigate} from '@tanstack/react-router'
+import { instance, Wordmark } from '../branding'
+import { Navigate } from '@tanstack/react-router'
 import { Grid, Drawer, Layout, Menu, Select, Space, Button, Dropdown, message, Avatar } from 'antd'
 import type { MenuProps } from 'antd'
 import { Outlet, Link, useParams, useMatches, useNavigate } from '@tanstack/react-router'
@@ -13,10 +13,10 @@ import {
   faTerminal,
   faBarsStaggered,
   faAngleLeft,
-  faAngleRight
+  faAngleRight,
 } from '@fortawesome/free-solid-svg-icons'
 import { useAuth, useWorkspacePermissions } from '../contexts/AuthContext'
-import {AccountSecurity} from '../components/AccountSecurity'
+import { AccountSecurity } from '../components/AccountSecurity'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { Workspace, UserPermissions } from '../services/api/types'
 import { ContactsCsvUploadProvider } from '../components/contacts/ContactsCsvUploadProvider'
@@ -31,7 +31,7 @@ import {
   LineChartOutlined,
   SettingOutlined,
   WarningOutlined,
-  DownOutlined
+  DownOutlined,
 } from '@ant-design/icons'
 
 const { Content, Sider, Header } = Layout
@@ -42,7 +42,7 @@ const WEB_ANALYTICS_SECTIONS = ['dashboard', 'live', 'explore', 'goals', 'filter
 /** Collapsible sidebar groups, and the path fragments living inside each. */
 const MENU_GROUPS: Record<string, string[]> = {
   'web-analytics': ['/web-analytics'],
-  content: ['/templates', '/blog', '/file-manager']
+  content: ['/templates', '/blog', '/file-manager'],
 }
 
 type MenuItem = NonNullable<MenuProps['items']>[number]
@@ -54,17 +54,22 @@ const getGravatarUrl = (email: string | undefined, size: number = 32): string =>
   return `https://www.gravatar.com/avatar/${hash}?s=${size}&d=identicon`
 }
 
-const PhoneWorkspace = lazy(() => import('./PhoneWorkspace').then(m => ({ default: m.PhoneWorkspace })))
+const PhoneWorkspace = lazy(() =>
+  import('./PhoneWorkspace').then((m) => ({ default: m.PhoneWorkspace })),
+)
 
 export function WorkspaceLayout() {
   const { t } = useLingui()
   const { workspaceId } = useParams({
-    from: '/console/workspace/$workspaceId'
+    from: '/console/workspace/$workspaceId',
   })
   const { signout, workspaces, user, refreshWorkspaces } = useAuth()
   const navigate = useNavigate()
   const screens = Grid.useBreakpoint()
-  const mobile = screens.xs === undefined ? window.matchMedia('(max-width: 767px)').matches : !!(screens.xs || (screens.sm && !screens.md))
+  const mobile =
+    screens.xs === undefined
+      ? window.matchMedia('(max-width: 767px)').matches
+      : !!(screens.xs || (screens.sm && !screens.md))
   const [full, setFull] = useState(() => sessionStorage.getItem('notifuse.fullConsole') === '1')
   const phone = mobile && !full
   const toggleConsole = () => {
@@ -73,13 +78,29 @@ export function WorkspaceLayout() {
     setMenuOpen(false)
   }
   const [menuOpen, setMenuOpen] = useState(false)
-  const [compact, setCollapsed] = useState(false)
-  const collapsed = !mobile && compact
-  const { permissions: userPermissions, loading: loadingPermissions, isOwner } = useWorkspacePermissions(workspaceId)
+  const [hover, setHover] = useState(false)
+  const [focus, setFocus] = useState(false)
+  const [popup, setPopup] = useState(false)
+  const [pins, setPins] = useState<Record<string, boolean>>({})
+  const {
+    permissions: userPermissions,
+    loading: loadingPermissions,
+    isOwner,
+  } = useWorkspacePermissions(workspaceId)
 
   // Use useMatches to determine the current route path
   const matches = useMatches()
   const currentPath = matches[matches.length - 1]?.pathname || ''
+  const area = currentPath.split('/')[4] || 'home'
+  const pinKey = 'notifuse.pinned.' + area
+  const pinned =
+    pins[area] ??
+    (localStorage.getItem(pinKey) ?? String(!['contacts', 'broadcasts'].includes(area))) === 'true'
+  const collapsed = !mobile && !pinned && !hover && !focus && !popup
+  const togglePin = () => {
+    localStorage.setItem(pinKey, String(!pinned))
+    setPins({ ...pins, [area]: !pinned })
+  }
   const isSettingsPage = currentPath.includes('/settings') || currentPath.includes('/blog')
 
   // The web analytics settings live at /settings/web-analytics and belong to
@@ -87,7 +108,7 @@ export function WorkspaceLayout() {
   const activeGroup = currentPath.includes('/settings')
     ? null
     : (Object.entries(MENU_GROUPS).find(([, fragments]) =>
-        fragments.some((fragment) => currentPath.includes(fragment))
+        fragments.some((fragment) => currentPath.includes(fragment)),
       )?.[0] ?? null)
   const inWebAnalytics = activeGroup === 'web-analytics'
 
@@ -123,19 +144,19 @@ export function WorkspaceLayout() {
     if (opened === 'web-analytics') {
       navigate({
         to: '/console/workspace/$workspaceId/web-analytics/$tab',
-        params: { workspaceId, tab: 'dashboard' }
+        params: { workspaceId, tab: 'dashboard' },
       })
     } else if (opened === 'content') {
       // Mirrors the first child the group actually renders.
       if (hasAccess('templates')) {
         navigate({
           to: '/console/workspace/$workspaceId/templates',
-          params: { workspaceId }
+          params: { workspaceId },
         })
       } else {
         navigate({
           to: '/console/workspace/$workspaceId/blog',
-          params: { workspaceId }
+          params: { workspaceId },
         })
       }
     }
@@ -183,7 +204,7 @@ export function WorkspaceLayout() {
 
     navigate({
       to: '/console/workspace/$workspaceId',
-      params: { workspaceId }
+      params: { workspaceId },
     })
   }
 
@@ -202,8 +223,8 @@ export function WorkspaceLayout() {
         name: workspace.name,
         settings: {
           ...workspace.settings,
-          file_manager: settings
-        }
+          file_manager: settings,
+        },
       })
 
       // Refresh workspaces from context
@@ -229,32 +250,28 @@ export function WorkspaceLayout() {
         <Link to="/console/workspace/$workspaceId/templates" params={{ workspaceId }}>
           {t`Templates`}
         </Link>
-      )
+      ),
     })
   }
   if (hasAccess('workspace') || hasAccess('blog')) {
-    contentChildren.push(
-      {
-        key: 'blog',
-        label: (
-          <Link to="/console/workspace/$workspaceId/blog" params={{ workspaceId }}>
-            {t`Blog`}
-          </Link>
-        )
-      }
-    )
+    contentChildren.push({
+      key: 'blog',
+      label: (
+        <Link to="/console/workspace/$workspaceId/blog" params={{ workspaceId }}>
+          {t`Blog`}
+        </Link>
+      ),
+    })
   }
   if (hasAccess('templates') || hasAccess('blog')) {
-    contentChildren.push(
-      {
-        key: 'file-manager',
-        label: (
-          <Link to="/console/workspace/$workspaceId/file-manager" params={{ workspaceId }}>
-            {t`File Manager`}
-          </Link>
-        )
-      }
-    )
+    contentChildren.push({
+      key: 'file-manager',
+      label: (
+        <Link to="/console/workspace/$workspaceId/file-manager" params={{ workspaceId }}>
+          {t`File Manager`}
+        </Link>
+      ),
+    })
   }
 
   const menuItems = [
@@ -266,7 +283,7 @@ export function WorkspaceLayout() {
         <Link to="/console/workspace/$workspaceId" params={{ workspaceId }}>
           {t`Dashboard`}
         </Link>
-      )
+      ),
     },
     hasAccess('web_analytics') && {
       key: 'web-analytics',
@@ -284,7 +301,7 @@ export function WorkspaceLayout() {
             >
               {t`Dashboard`}
             </Link>
-          )
+          ),
         },
         {
           key: 'web-analytics-live',
@@ -292,7 +309,7 @@ export function WorkspaceLayout() {
             <Link to="/console/workspace/$workspaceId/web-analytics/live" params={{ workspaceId }}>
               {t`Live`}
             </Link>
-          )
+          ),
         },
         {
           key: 'web-analytics-explore',
@@ -303,7 +320,7 @@ export function WorkspaceLayout() {
             >
               {t`Explore`}
             </Link>
-          )
+          ),
         },
         {
           key: 'web-analytics-goals',
@@ -314,7 +331,7 @@ export function WorkspaceLayout() {
             >
               {t`Goals`}
             </Link>
-          )
+          ),
         },
         {
           key: 'web-analytics-filters',
@@ -325,7 +342,7 @@ export function WorkspaceLayout() {
             >
               {t`Filters`}
             </Link>
-          )
+          ),
         },
         {
           key: 'web-analytics-annotations',
@@ -336,9 +353,9 @@ export function WorkspaceLayout() {
             >
               {t`Annotations`}
             </Link>
-          )
-        }
-      ]
+          ),
+        },
+      ],
     },
     hasAccess('contacts') && {
       key: 'contacts',
@@ -365,18 +382,19 @@ export function WorkspaceLayout() {
         <Link to="/console/workspace/$workspaceId/contacts" params={{ workspaceId }}>
           {t`Contacts`}
         </Link>
-      )
+      ),
     },
-    !hasAccess('contacts') && hasAccess('lists') && {
-      key: 'lists',
-      // icon: <FontAwesomeIcon icon={faFolderOpen} size="sm" style={{ opacity: 0.7 }} />,
-      icon: <FolderOpenOutlined />,
-      label: (
-        <Link to="/console/workspace/$workspaceId/lists" params={{ workspaceId }}>
-          {t`Lists`}
-        </Link>
-      )
-    },
+    !hasAccess('contacts') &&
+      hasAccess('lists') && {
+        key: 'lists',
+        // icon: <FontAwesomeIcon icon={faFolderOpen} size="sm" style={{ opacity: 0.7 }} />,
+        icon: <FolderOpenOutlined />,
+        label: (
+          <Link to="/console/workspace/$workspaceId/lists" params={{ workspaceId }}>
+            {t`Lists`}
+          </Link>
+        ),
+      },
     hasAccess('broadcasts') && {
       key: 'broadcasts',
       icon: <FontAwesomeIcon icon={faPaperPlane} size="sm" style={{ opacity: 0.7 }} />,
@@ -384,7 +402,7 @@ export function WorkspaceLayout() {
         <Link to="/console/workspace/$workspaceId/broadcasts" params={{ workspaceId }}>
           {t`Broadcasts`}
         </Link>
-      )
+      ),
     },
     hasAccess('automations') && {
       key: 'automations',
@@ -410,7 +428,7 @@ export function WorkspaceLayout() {
         <Link to="/console/workspace/$workspaceId/automations" params={{ workspaceId }}>
           {t`Automations`}
         </Link>
-      )
+      ),
     },
     hasAccess('transactional') && {
       key: 'transactional-notifications',
@@ -422,7 +440,7 @@ export function WorkspaceLayout() {
         >
           {t`Transactional`}
         </Link>
-      )
+      ),
     },
     contentChildren.length > 0 && {
       key: 'content',
@@ -445,16 +463,18 @@ export function WorkspaceLayout() {
         </svg>
       ),
       label: t`Content`,
-      children: contentChildren
+      children: contentChildren,
     },
-    (['message_history', 'webhook_events', 'webhook_subscriptions', 'audit_logs'] as const).some(key=>userPermissions?.[key]?.read) && {
+    (['message_history', 'webhook_events', 'webhook_subscriptions', 'audit_logs'] as const).some(
+      (key) => userPermissions?.[key]?.read,
+    ) && {
       key: 'logs',
       icon: <FontAwesomeIcon icon={faBarsStaggered} size="sm" style={{ opacity: 0.7 }} />,
       label: (
         <Link to="/console/workspace/$workspaceId/logs" params={{ workspaceId }}>
           {t`Logs`}
         </Link>
-      )
+      ),
     },
     hasAccess('workspace') && {
       key: 'settings',
@@ -463,26 +483,157 @@ export function WorkspaceLayout() {
         <Link to="/console/workspace/$workspaceId/settings" params={{ workspaceId }}>
           {t`Settings`}
         </Link>
-      )
-    }
+      ),
+    },
   ].filter((item) => Boolean(item)) as Array<{
     key: string
     icon: React.ReactNode
     label: React.ReactNode
   }>
 
-  const home='/console/workspace/'+workspaceId
-  const path=currentPath.replace(/\/$/,'')
-  if((path===home || path===home+'/analytics') && !hasAccess('message_history')){
-    if(loadingPermissions || !userPermissions)return null
-    const first=[
-      ['web_analytics','web-analytics/dashboard'],['contacts','contacts'],['lists','lists'],['broadcasts','broadcasts'],
-      ['automations','automations'],['transactional','transactional-notifications'],['templates','templates'],
-      ['blog','blog'],['webhook_events','logs'],['webhook_subscriptions','logs'],['audit_logs','logs'],['workspace','settings']
-    ].find(([resource])=>userPermissions[resource as keyof typeof userPermissions]?.read)
-    if(first)return <Navigate to={home+'/'+first[1]} replace/>
+  const home = '/console/workspace/' + workspaceId
+  const path = currentPath.replace(/\/$/, '')
+  if ((path === home || path === home + '/analytics') && !hasAccess('message_history')) {
+    if (loadingPermissions || !userPermissions) return null
+    const first = [
+      ['web_analytics', 'web-analytics/dashboard'],
+      ['contacts', 'contacts'],
+      ['lists', 'lists'],
+      ['broadcasts', 'broadcasts'],
+      ['automations', 'automations'],
+      ['transactional', 'transactional-notifications'],
+      ['templates', 'templates'],
+      ['blog', 'blog'],
+      ['webhook_events', 'logs'],
+      ['webhook_subscriptions', 'logs'],
+      ['audit_logs', 'logs'],
+      ['workspace', 'settings'],
+    ].find(([resource]) => userPermissions[resource as keyof typeof userPermissions]?.read)
+    if (first) return <Navigate to={home + '/' + first[1]} replace />
   }
 
+  const switcher = (
+    <Select
+      value={workspaceId}
+      variant="filled"
+      aria-label={t`Select workspace`}
+      onOpenChange={setPopup}
+      onChange={handleWorkspaceChange}
+      style={{ width: mobile ? '38vw' : '100%' }}
+      placeholder={t`Select workspace`}
+      options={[
+        ...workspaces.map((workspace: Workspace) => ({
+          label: (
+            <Space size="small">
+              {workspace.settings.logo_url && (
+                <img
+                  src={workspace.settings.logo_url}
+                  alt=""
+                  style={{
+                    height: '14px',
+                    width: '14px',
+                    objectFit: 'contain',
+                    verticalAlign: 'middle',
+                    display: 'inline-block',
+                  }}
+                />
+              )}
+              {workspace.name}
+            </Space>
+          ),
+          value: workspace.id,
+        })),
+        ...(isRootUser(user?.email)
+          ? [
+              {
+                label: (
+                  <Space className="text-indigo-500">
+                    <FontAwesomeIcon icon={faPlus} /> {t`New workspace`}
+                  </Space>
+                ),
+                value: 'new-workspace',
+              },
+            ]
+          : []),
+      ]}
+    />
+  )
+  const account = (
+    <Space size={mobile ? 2 : 8}>
+      {!instance.hideHelp && (
+        <Dropdown
+          onOpenChange={setPopup}
+          trigger={['click']}
+          menu={{
+            items: [
+              {
+                key: 'docs',
+                label: (
+                  <a href="https://docs.notifuse.com/" target="_blank" rel="noopener noreferrer">
+                    <FontAwesomeIcon icon={faFileLines} className="mr-2" /> {t`Documentation`}
+                  </a>
+                ),
+              },
+              {
+                key: 'report-issue',
+                label: (
+                  <a
+                    href="https://github.com/notifuse/notifuse/issues"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <WarningOutlined className="mr-2" />
+                    {t`Report An Issue`}
+                  </a>
+                ),
+              },
+            ],
+          }}
+          placement="bottomRight"
+        >
+          <Button
+            color="default"
+            variant="filled"
+            aria-label={t`Help`}
+            icon={<FontAwesomeIcon icon={faQuestionCircle} />}
+          >
+            {!mobile && t`Help`}
+          </Button>
+        </Dropdown>
+      )}
+      <LanguageSwitcher onOpenChange={setPopup} />
+      <Dropdown
+        onOpenChange={setPopup}
+        menu={{
+          items: [
+            {
+              key: 'account-security',
+              label: <AccountSecurity />,
+            },
+            {
+              key: 'logout',
+              label: (
+                <Space>
+                  <FontAwesomeIcon icon={faPowerOff} size="sm" style={{ opacity: 0.7 }} />
+                  {t`Logout`}
+                </Space>
+              ),
+              onClick: () => signout(),
+            },
+          ],
+        }}
+        trigger={['click']}
+        placement="bottomRight"
+      >
+        <Button type="text" aria-label={user?.email}>
+          <Space size="small">
+            <Avatar src={getGravatarUrl(user?.email)} size={24} />
+            <DownOutlined style={{ fontSize: '10px' }} />
+          </Space>
+        </Button>
+      </Dropdown>
+    </Space>
+  )
   return (
     <ContactsCsvUploadProvider>
       <Layout style={{ minHeight: '100vh', backgroundColor: '#F9F9F9' }}>
@@ -497,7 +648,9 @@ export function WorkspaceLayout() {
               styles={{ body: { padding: 0 } }}
             >
               <div className="p-3">
-                <Button block onClick={toggleConsole}>{full ? t`Mobile view` : t`Open full console`}</Button>
+                <Button block onClick={toggleConsole}>
+                  {full ? t`Mobile view` : t`Open full console`}
+                </Button>
               </div>
               <Menu
                 mode="inline"
@@ -505,12 +658,51 @@ export function WorkspaceLayout() {
                 openKeys={openKeys}
                 onOpenChange={handleOpenChange}
                 onClick={() => setMenuOpen(false)}
-                items={loadingPermissions ? [] : phone ? menuItems.filter(item => ['analytics','contacts','broadcasts','automations','transactional-notifications','logs'].includes(item.key) || item.key === 'web-analytics').map(item => item.key === 'web-analytics' ? {...item, children:undefined, label:<Link to="/console/workspace/$workspaceId/web-analytics/$tab" params={{workspaceId,tab:'dashboard'}}>{t`Web Analytics`}</Link>} : item) : menuItems}
+                items={
+                  loadingPermissions
+                    ? []
+                    : phone
+                      ? menuItems
+                          .filter(
+                            (item) =>
+                              [
+                                'analytics',
+                                'contacts',
+                                'broadcasts',
+                                'automations',
+                                'transactional-notifications',
+                                'logs',
+                              ].includes(item.key) || item.key === 'web-analytics',
+                          )
+                          .map((item) =>
+                            item.key === 'web-analytics'
+                              ? {
+                                  ...item,
+                                  children: undefined,
+                                  label: (
+                                    <Link
+                                      to="/console/workspace/$workspaceId/web-analytics/$tab"
+                                      params={{ workspaceId, tab: 'dashboard' }}
+                                    >{t`Web Analytics`}</Link>
+                                  ),
+                                }
+                              : item,
+                          )
+                      : menuItems
+                }
               />
             </Drawer>
           ) : (
             <Sider
               width={250}
+              onMouseEnter={() => setHover(true)}
+              onMouseLeave={() => setHover(false)}
+              onFocus={(event) => {
+                if (event.target.matches(':focus-visible')) setFocus(true)
+              }}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setFocus(false)
+              }}
               theme="light"
               style={{
                 position: 'fixed',
@@ -520,8 +712,9 @@ export function WorkspaceLayout() {
                 // The nav inside owns the scrolling; the panel must not also
                 // scroll, or the logo and the collapse button travel with it.
                 overflow: 'hidden',
-                zIndex: 10,
-                backgroundColor: '#F9F9F9'
+                zIndex: 20,
+                boxShadow: !pinned && !collapsed ? '6px 0 18px #25244114' : undefined,
+                backgroundColor: '#fff',
               }}
               collapsible
               collapsed={collapsed}
@@ -531,12 +724,15 @@ export function WorkspaceLayout() {
               <div
                 style={{
                   flex: '0 0 auto',
-                  padding: '16px 0 16px 27px',
+                  padding: '14px 0 14px 24px',
                   textAlign: 'center',
-                  borderBottom: '1px solid #f0f0f0'
+                  borderBottom: '1px solid #f0f0f0',
                 }}
               >
                 <Wordmark small={collapsed} />
+              </div>
+              <div hidden={collapsed} style={{ padding: '8px 12px' }}>
+                {switcher}
               </div>
               <div className="workspace-sider-nav">
                 <Menu
@@ -546,12 +742,12 @@ export function WorkspaceLayout() {
                   onOpenChange={handleOpenChange}
                   style={{
                     borderRight: 0,
-                    backgroundColor: '#F9F9F9',
+                    backgroundColor: '#fff',
                     fontSize: '13px',
                     // Item labels are <Link> anchors, which index.css pins to 500.
                     // Submenu titles are plain text and inherit this instead, so it
                     // has to match or the group rows read heavier than the rest.
-                    fontWeight: 500
+                    fontWeight: 500,
                   }}
                   items={loadingPermissions ? [] : menuItems}
                   theme="light"
@@ -560,200 +756,92 @@ export function WorkspaceLayout() {
               <div
                 style={{
                   flex: '0 0 auto',
-                  padding: '16px',
+                  padding: '10px',
+                  textAlign: 'center',
                   borderTop: '1px solid #f0f0f0',
-                  backgroundColor: '#F9F9F9'
+                  backgroundColor: '#F9F9F9',
                 }}
               >
-                <div
-                  style={{
-                    textAlign: 'center',
-                    fontSize: '9px',
-                    color: '#000',
-                    opacity: 0.7,
-                    marginBottom: '8px'
-                  }}
-                >
-                  v{window.VERSION || '1.0'}
-                </div>
+                <div hidden={collapsed}>{account}</div>
                 <Button
                   type="text"
                   block
-                  icon={<FontAwesomeIcon icon={collapsed ? faAngleRight : faAngleLeft} />}
-                  onClick={() => setCollapsed(!collapsed)}
+                  aria-pressed={pinned}
+                  aria-label={pinned ? t`Unpin sidebar` : t`Pin sidebar`}
+                  icon={<FontAwesomeIcon icon={pinned ? faAngleLeft : faAngleRight} />}
+                  onClick={togglePin}
                 >
-                  {!collapsed && t`Collapse`}
+                  {!collapsed && (pinned ? t`Unpin sidebar` : t`Pin sidebar`)}
                 </Button>
+                <small style={{ color: '#646872' }}>v{window.VERSION || '1.0'}</small>
               </div>
             </Sider>
           )}
-          <Header
-            style={{
-              position: 'fixed',
-              top: 0,
-              right: 0,
-              width: mobile ? '100%' : `calc(100% - ${collapsed ? '80px' : '250px'})`,
-              height: '64px',
-              backgroundColor: '#F9F9F9',
-              borderBottom: '1px solid #f0f0f0',
-              padding: mobile ? '0 8px' : '0 24px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              zIndex: 9,
-              transition: 'width 0.2s'
-            }}
-          >
-            {mobile && !phone && (
-              <Button
-                type="text"
-                aria-label="Menu"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen(true)}
-              >
-                ☰
-              </Button>
-            )}
-            <Select
-              value={workspaceId}
-              variant="filled"
-              onChange={handleWorkspaceChange}
-              style={{ width: mobile ? '38vw' : '200px' }}
-              placeholder={t`Select workspace`}
-              options={[
-                ...workspaces.map((workspace: Workspace) => ({
-                  label: (
-                    <Space size="small">
-                      {workspace.settings.logo_url && (
-                        <img
-                          src={workspace.settings.logo_url}
-                          alt=""
-                          style={{
-                            height: '14px',
-                            width: '14px',
-                            objectFit: 'contain',
-                            verticalAlign: 'middle',
-                            display: 'inline-block'
-                          }}
-                        />
-                      )}
-                      {workspace.name}
-                    </Space>
-                  ),
-                  value: workspace.id
-                })),
-                ...(isRootUser(user?.email)
-                  ? [
-                      {
-                        label: (
-                          <Space className="text-indigo-500">
-                            <FontAwesomeIcon icon={faPlus} /> {t`New workspace`}
-                          </Space>
-                        ),
-                        value: 'new-workspace'
-                      }
-                    ]
-                  : [])
-              ]}
-            />
-            <Space size={mobile ? 2 : 'middle'}>
-              {!instance.hideHelp && <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: [
-                    {
-                      key: 'docs',
-                      label: (
-                        <a
-                          href="https://docs.notifuse.com/"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <FontAwesomeIcon icon={faFileLines} className="mr-2" /> {t`Documentation`}
-                        </a>
-                      )
-                    },
-                    {
-                      key: 'report-issue',
-                      label: (
-                        <a
-                          href="https://github.com/notifuse/notifuse/issues"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <WarningOutlined className="mr-2" />
-                          {t`Report An Issue`}
-                        </a>
-                      )
-                    }
-                  ]
-                }}
-                placement="bottomRight"
-              >
+          {mobile && (
+            <Header
+              style={{
+                position: 'fixed',
+                top: 0,
+                right: 0,
+                width: mobile ? '100%' : `calc(100% - ${collapsed ? '80px' : '250px'})`,
+                height: '64px',
+                backgroundColor: '#F9F9F9',
+                borderBottom: '1px solid #f0f0f0',
+                padding: mobile ? '0 8px' : '0 24px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                zIndex: 9,
+                transition: 'width 0.2s',
+              }}
+            >
+              {mobile && !phone && (
                 <Button
-                  color="default"
-                  variant="filled"
-                  aria-label={t`Help`}
-                  icon={<FontAwesomeIcon icon={faQuestionCircle} />}
+                  type="text"
+                  aria-label="Menu"
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen(true)}
                 >
-                  {!mobile && t`Help`}
+                  ☰
                 </Button>
-              </Dropdown>}
-              <LanguageSwitcher />
-              <Dropdown
-                menu={{
-                  items: [
-                    {
-                      key:'account-security',label:<AccountSecurity/>
-                    },
-                    {
-                      key: 'logout',
-                      label: (
-                        <Space>
-                          <FontAwesomeIcon icon={faPowerOff} size="sm" style={{ opacity: 0.7 }} />
-                          {t`Logout`}
-                        </Space>
-                      ),
-                      onClick: () => signout()
-                    }
-                  ]
-                }}
-                trigger={['click']}
-                placement="bottomRight"
-              >
-                <Button type="text" aria-label={user?.email}>
-                  <Space size="small">
-                    <Avatar src={getGravatarUrl(user?.email)} size={24} />
-                    {!mobile && user?.email}
-                    <DownOutlined style={{ fontSize: '10px' }} />
-                  </Space>
-                </Button>
-              </Dropdown>
-            </Space>
-          </Header>
+              )}
+              {switcher}
+              {account}
+            </Header>
+          )}
+
           <Layout
             style={{
-              marginLeft: mobile ? 0 : collapsed ? '80px' : '250px',
-              marginTop: '64px',
+              marginLeft: mobile ? 0 : pinned ? '250px' : '80px',
+              marginTop: mobile ? '64px' : 0,
               padding: phone ? '18px 16px 100px' : isSettingsPage ? '0' : mobile ? '12px' : '24px',
               transition: 'margin-left 0.2s',
-              backgroundColor: '#F9F9F9'
+              backgroundColor: '#F9F9F9',
             }}
           >
             <Content style={{ backgroundColor: '#F9F9F9' }}>
               {phone ? (
-                <Suspense fallback={null}><PhoneWorkspace key={workspaceId + currentPath} id={workspaceId}
-                 path={currentPath} permissions={loadingPermissions ? null : userPermissions}
-                 onFull={toggleConsole} onMenu={()=>setMenuOpen(true)} /></Suspense>
-              ) : <FileManagerProvider
-                key={`fm-${workspaceId}-${!userPermissions?.templates?.write}`}
-                settings={workspaces.find((w) => w.id === workspaceId)?.settings.file_manager}
-                onUpdateSettings={handleUpdateWorkspaceSettings}
-                canConfigure={isOwner}
-                readOnly={!userPermissions?.templates?.write && !userPermissions?.blog?.write}
-              >
-                <Outlet />
-              </FileManagerProvider>}
+                <Suspense fallback={null}>
+                  <PhoneWorkspace
+                    key={workspaceId + currentPath}
+                    id={workspaceId}
+                    path={currentPath}
+                    permissions={loadingPermissions ? null : userPermissions}
+                    onFull={toggleConsole}
+                    onMenu={() => setMenuOpen(true)}
+                  />
+                </Suspense>
+              ) : (
+                <FileManagerProvider
+                  key={`fm-${workspaceId}-${!userPermissions?.templates?.write}`}
+                  settings={workspaces.find((w) => w.id === workspaceId)?.settings.file_manager}
+                  onUpdateSettings={handleUpdateWorkspaceSettings}
+                  canConfigure={isOwner}
+                  readOnly={!userPermissions?.templates?.write && !userPermissions?.blog?.write}
+                >
+                  <Outlet />
+                </FileManagerProvider>
+              )}
             </Content>
           </Layout>
         </Layout>

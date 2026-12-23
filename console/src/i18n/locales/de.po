@@ -16027,3 +16027,9 @@ msgstr "Erneut eingereiht: {requeued} Nachrichten"
 
 msgid "Retry failed deliveries from the last seven days?"
 msgstr "Fehlgeschlagene Zustellungen der letzten sieben Tage wiederholen?"
+
+msgid "Pin sidebar"
+msgstr "Seitenleiste anheften"
+
+msgid "Unpin sidebar"
+msgstr "Seitenleiste lösen"

@@ -16027,3 +16027,9 @@ msgstr "Requeued {requeued} messages"
 
 msgid "Retry failed deliveries from the last seven days?"
 msgstr "Retry failed deliveries from the last seven days?"
+
+msgid "Pin sidebar"
+msgstr "Pin sidebar"
+
+msgid "Unpin sidebar"
+msgstr "Unpin sidebar"

@@ -16027,3 +16027,9 @@ msgstr "Messages remis en file d’attente : {requeued}"
 
 msgid "Retry failed deliveries from the last seven days?"
 msgstr "Réessayer les envois échoués des sept derniers jours ?"
+
+msgid "Pin sidebar"
+msgstr "Épingler le menu"
+
+msgid "Unpin sidebar"
+msgstr "Détacher le menu"

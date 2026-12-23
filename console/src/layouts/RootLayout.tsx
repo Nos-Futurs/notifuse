@@ -1,12 +1,13 @@
 import { Outlet, useNavigate, useMatch } from '@tanstack/react-router'
 import { Spin } from 'antd'
 import { useLingui } from '@lingui/react/macro'
+import { isRootUser } from '../services/api/auth'
 import { useAuth } from '../contexts/AuthContext'
 import { useEffect } from 'react'
 
 export function RootLayout() {
   const { t } = useLingui()
-  const { isAuthenticated, loading, workspaces } = useAuth()
+  const { isAuthenticated, loading, workspaces, user } = useAuth()
   const navigate = useNavigate()
 
   const isSigninRoute = useMatch({ from: '/console/signin', shouldThrow: false })
@@ -32,7 +33,7 @@ export function RootLayout() {
 
   // If authenticated and has no workspaces, redirect to workspace creation
   const shouldRedirectToCreateWorkspace =
-    isAuthenticated && workspaces.length === 0 && !isWorkspaceCreateRoute && !isLogoutRoute
+    isAuthenticated && isRootUser(user?.email) && workspaces.length === 0 && !isWorkspaceCreateRoute && !isPublicRoute
 
   // console.log('isAuthenticated', isAuthenticated)
   // handle redirection...

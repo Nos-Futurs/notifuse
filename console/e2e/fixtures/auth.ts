@@ -512,8 +512,7 @@ export const test = base.extend<{
     // Set auth token and force English locale in localStorage via page context
     // Also clear any cached locale to ensure fresh start
     await page.addInitScript(() => {
-      // Clear storage first
-      localStorage.clear()
+      // Each test has a new context. Preserve preferences on page reload.
       // Set required values
       localStorage.setItem('auth_token', 'test-token-for-e2e')
       localStorage.setItem('locale', 'en')
@@ -534,8 +533,7 @@ export const test = base.extend<{
     // Set auth token and force English locale in localStorage via page context
     // Also clear any cached locale to ensure fresh start
     await page.addInitScript(() => {
-      // Clear storage first
-      localStorage.clear()
+      // Each test has a new context. Preserve preferences on page reload.
       // Set required values
       localStorage.setItem('auth_token', 'test-token-for-e2e')
       localStorage.setItem('locale', 'en')

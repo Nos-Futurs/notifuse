@@ -16027,3 +16027,9 @@ msgstr "{requeued} 件を再登録しました"
 
 msgid "Retry failed deliveries from the last seven days?"
 msgstr "過去7日間に失敗した配信を再試行しますか？"
+
+msgid "Pin sidebar"
+msgstr "サイドバーを固定"
+
+msgid "Unpin sidebar"
+msgstr "固定を解除"

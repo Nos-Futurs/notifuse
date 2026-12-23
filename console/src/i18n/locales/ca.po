@@ -16027,3 +16027,9 @@ msgstr "Missatges afegits de nou a la cua: {requeued}"
 
 msgid "Retry failed deliveries from the last seven days?"
 msgstr "Vols tornar a provar els enviaments fallits dels últims set dies?"
+
+msgid "Pin sidebar"
+msgstr "Fixa la barra lateral"
+
+msgid "Unpin sidebar"
+msgstr "Desfixa la barra lateral"
