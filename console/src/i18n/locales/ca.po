@@ -15586,3 +15586,30 @@ msgstr "La supressió començarà d’aquí a set dies com a mínim."
 
 msgid "Scheduled for deletion due to inactivity within"
 msgstr "Supressió per inactivitat en un termini de"
+
+msgid "MCP is unavailable on this server."
+msgstr "MCP no està disponible en aquest servidor."
+
+msgid "Connect an assistant with a workspace API key. It can read or change data and send email only as allowed by that key."
+msgstr "Connecta un assistent amb una clau API de l’espai. Només pot llegir o canviar dades i enviar correus segons els permisos de la clau."
+
+msgid "Turning MCP off pauses all connections. Your API keys continue to work outside MCP."
+msgstr "Desactivar MCP pausa les connexions. Les claus API continuen funcionant fora de MCP."
+
+msgid "Connected apps"
+msgstr "Aplicacions connectades"
+
+msgid "No connected apps"
+msgstr "Cap aplicació connectada"
+
+msgid "Disconnect this app?"
+msgstr "Vols desconnectar aquesta aplicació?"
+
+msgid "Disconnect"
+msgstr "Desconnecta"
+
+msgid "Connection failed"
+msgstr "Ha fallat la connexió"
+
+msgid "Server URL"
+msgstr "URL del servidor"

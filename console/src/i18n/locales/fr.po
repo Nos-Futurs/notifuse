@@ -15586,3 +15586,30 @@ msgstr "La suppression débutera au plus tôt dans sept jours."
 
 msgid "Scheduled for deletion due to inactivity within"
 msgstr "Suppression prévue pour inactivité sous"
+
+msgid "MCP is unavailable on this server."
+msgstr "MCP est indisponible sur ce serveur."
+
+msgid "Connect an assistant with a workspace API key. It can read or change data and send email only as allowed by that key."
+msgstr "Connectez un assistant avec une clé API de cet espace. Ses droits de lecture, de modification et d’envoi dépendent de la clé."
+
+msgid "Turning MCP off pauses all connections. Your API keys continue to work outside MCP."
+msgstr "Désactiver MCP suspend toutes les connexions. Les clés API restent valides en dehors de MCP."
+
+msgid "Connected apps"
+msgstr "Applications connectées"
+
+msgid "No connected apps"
+msgstr "Aucune application connectée"
+
+msgid "Disconnect this app?"
+msgstr "Déconnecter cette application ?"
+
+msgid "Disconnect"
+msgstr "Déconnecter"
+
+msgid "Connection failed"
+msgstr "Échec de la connexion"
+
+msgid "Server URL"
+msgstr "URL du serveur"

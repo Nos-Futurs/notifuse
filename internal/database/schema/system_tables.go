@@ -36,6 +36,7 @@ var TableDefinitions = []string{
 		updated_at TIMESTAMP NOT NULL
 	)`,
 	`CREATE OR REPLACE TRIGGER forget_workspace_retention AFTER DELETE ON workspaces FOR EACH ROW EXECUTE FUNCTION forget_workspace_retention()`,
+	`CREATE TABLE IF NOT EXISTS assistant_controls(workspace_id varchar(20) PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE, disabled boolean NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS user_workspaces (
 		user_id UUID NOT NULL,
 		workspace_id VARCHAR(20) NOT NULL,
@@ -45,6 +46,17 @@ var TableDefinitions = []string{
 		updated_at TIMESTAMP NOT NULL,
 		PRIMARY KEY (user_id, workspace_id)
 	)`,
+	`CREATE TABLE IF NOT EXISTS assistant_clients(
+ id text PRIMARY KEY,callbacks text[] NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS assistant_requests(
+ id text PRIMARY KEY,browser text NOT NULL,client text NOT NULL REFERENCES assistant_clients(id),
+ callback text NOT NULL,state text NOT NULL,challenge text NOT NULL,expires_at timestamptz NOT NULL DEFAULT now()+interval '10 minutes');
+CREATE TABLE IF NOT EXISTS assistant_grants(
+ id text PRIMARY KEY,workspace_id varchar(20) NOT NULL,key_id uuid NOT NULL,
+ client text NOT NULL REFERENCES assistant_clients(id),callback text NOT NULL,challenge text NOT NULL,
+ code text UNIQUE,access_hash text UNIQUE,refresh_hash text UNIQUE,created_at timestamptz NOT NULL DEFAULT now(),expires_at timestamptz,valid_until timestamptz,
+ FOREIGN KEY(key_id,workspace_id) REFERENCES user_workspaces(user_id,workspace_id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS assistant_spent(hash text PRIMARY KEY,grant_id text NOT NULL REFERENCES assistant_grants(id) ON DELETE CASCADE);`,
 	`CREATE TABLE IF NOT EXISTS workspace_invitations (
 		id UUID PRIMARY KEY,
 		workspace_id VARCHAR(20) NOT NULL,

@@ -15586,3 +15586,30 @@ msgstr "Deletion starts in seven days at the earliest."
 
 msgid "Scheduled for deletion due to inactivity within"
 msgstr "Scheduled for deletion due to inactivity within"
+
+msgid "MCP is unavailable on this server."
+msgstr "MCP is unavailable on this server."
+
+msgid "Connect an assistant with a workspace API key. It can read or change data and send email only as allowed by that key."
+msgstr "Connect an assistant with a workspace API key. It can read or change data and send email only as allowed by that key."
+
+msgid "Turning MCP off pauses all connections. Your API keys continue to work outside MCP."
+msgstr "Turning MCP off pauses all connections. Your API keys continue to work outside MCP."
+
+msgid "Connected apps"
+msgstr "Connected apps"
+
+msgid "No connected apps"
+msgstr "No connected apps"
+
+msgid "Disconnect this app?"
+msgstr "Disconnect this app?"
+
+msgid "Disconnect"
+msgstr "Disconnect"
+
+msgid "Connection failed"
+msgstr "Connection failed"
+
+msgid "Server URL"
+msgstr "Server URL"

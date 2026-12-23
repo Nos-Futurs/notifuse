@@ -15586,3 +15586,30 @@ msgstr "A exclusão começa em pelo menos sete dias."
 
 msgid "Scheduled for deletion due to inactivity within"
 msgstr "Exclusão por inatividade dentro de"
+
+msgid "MCP is unavailable on this server."
+msgstr "MCP indisponível neste servidor."
+
+msgid "Connect an assistant with a workspace API key. It can read or change data and send email only as allowed by that key."
+msgstr "Conecte um assistente com uma chave de API do espaço. A chave define se ele pode ler ou alterar dados e enviar e-mails."
+
+msgid "Turning MCP off pauses all connections. Your API keys continue to work outside MCP."
+msgstr "Desativar o MCP pausa as conexões. As chaves de API continuam válidas fora do MCP."
+
+msgid "Connected apps"
+msgstr "Aplicativos conectados"
+
+msgid "No connected apps"
+msgstr "Nenhum aplicativo conectado"
+
+msgid "Disconnect this app?"
+msgstr "Desconectar este aplicativo?"
+
+msgid "Disconnect"
+msgstr "Desconectar"
+
+msgid "Connection failed"
+msgstr "Falha na conexão"
+
+msgid "Server URL"
+msgstr "URL do servidor"

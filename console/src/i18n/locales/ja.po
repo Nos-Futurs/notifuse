@@ -15586,3 +15586,30 @@ msgstr "削除開始は最短で7日後です。"
 
 msgid "Scheduled for deletion due to inactivity within"
 msgstr "非アクティブのため削除されるまでの日数"
+
+msgid "MCP is unavailable on this server."
+msgstr "このサーバーではMCPを利用できません。"
+
+msgid "Connect an assistant with a workspace API key. It can read or change data and send email only as allowed by that key."
+msgstr "ワークスペースのAPIキーでアシスタントを接続します。データの読み取りと変更、メール送信にはキーの権限が適用されます。"
+
+msgid "Turning MCP off pauses all connections. Your API keys continue to work outside MCP."
+msgstr "MCPをオフにするとすべての接続が停止します。MCP以外では引き続きAPIキーを使用できます。"
+
+msgid "Connected apps"
+msgstr "接続済みのアプリ"
+
+msgid "No connected apps"
+msgstr "接続済みのアプリはありません"
+
+msgid "Disconnect this app?"
+msgstr "このアプリを切断しますか？"
+
+msgid "Disconnect"
+msgstr "切断"
+
+msgid "Connection failed"
+msgstr "接続に失敗しました"
+
+msgid "Server URL"
+msgstr "サーバーURL"

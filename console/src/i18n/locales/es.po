@@ -15586,3 +15586,30 @@ msgstr "El borrado comenzará dentro de al menos siete días."
 
 msgid "Scheduled for deletion due to inactivity within"
 msgstr "Eliminación por inactividad en un plazo de"
+
+msgid "MCP is unavailable on this server."
+msgstr "MCP no está disponible en este servidor."
+
+msgid "Connect an assistant with a workspace API key. It can read or change data and send email only as allowed by that key."
+msgstr "Conecta un asistente con una clave API del espacio. Solo puede leer o modificar datos y enviar correos según los permisos de la clave."
+
+msgid "Turning MCP off pauses all connections. Your API keys continue to work outside MCP."
+msgstr "Desactivar MCP pausa las conexiones. Las claves API siguen funcionando fuera de MCP."
+
+msgid "Connected apps"
+msgstr "Aplicaciones conectadas"
+
+msgid "No connected apps"
+msgstr "No hay aplicaciones conectadas"
+
+msgid "Disconnect this app?"
+msgstr "¿Desconectar esta aplicación?"
+
+msgid "Disconnect"
+msgstr "Desconectar"
+
+msgid "Connection failed"
+msgstr "Error de conexión"
+
+msgid "Server URL"
+msgstr "URL del servidor"

@@ -23,6 +23,7 @@ export const SETTINGS_SECTIONS = [
   'general',
   'security',
   'retention',
+  'mcp',
   'blog',
   'web-analytics',
   'danger-zone'
@@ -140,6 +141,7 @@ export function SettingsSidebar({ activeSection, onSectionChange, isOwner, compa
     menuItems.push({
       key: 'security', icon: <SafetyOutlined />, label: t`Security`
     })
+    menuItems.push({key: 'mcp', icon: <SettingOutlined />, label: 'MCP'})
     menuItems.push({key: 'retention', icon: <SettingOutlined />, label: t`Data retention`})
     menuItems.push({
       key: 'danger-zone',
