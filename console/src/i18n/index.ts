@@ -1,3 +1,4 @@
+import { setDateLocale } from "../lib/dayjs"
 import { i18n } from "@lingui/core"
 
 // Keep this list in sync with the backend's canonical set:
@@ -70,9 +71,10 @@ export async function loadLocale(
       // I18nProvider renders null for an empty locale, and App wraps the whole
       // router in it, so the console becomes a blank page with no error. The
       // superseded language beats nothing.
-      if (!i18n.locale) i18n.activate(locale)
+      if (!i18n.locale) { setDateLocale(locale); i18n.activate(locale) }
       return null
     }
+    setDateLocale(locale)
     i18n.activate(locale)
     if (persist) storeLocale(locale)
     return locale

@@ -245,7 +245,7 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
                       {describe(e)}
                       <div>{e.actor_name || e.actor_id}</div>
                       <Typography.Text type="secondary">
-                        {new Date(e.occurred_at).toLocaleString()}
+                        {new Date(e.occurred_at).toLocaleString(document.documentElement.lang || undefined)}
                       </Typography.Text>
                     </div>
                   ),
@@ -255,7 +255,7 @@ export function AuditTab({ workspaceId, canWrite }: { workspaceId: string; canWr
                 {
                   title: t`Time`,
                   dataIndex: 'occurred_at',
-                  render: (v) => new Date(v).toLocaleString(),
+                  render: (v) => new Date(v).toLocaleString(document.documentElement.lang || undefined),
                 },
                 {
                   title: t`Actor`,

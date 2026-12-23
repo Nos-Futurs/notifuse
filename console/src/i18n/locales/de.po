@@ -16048,3 +16048,36 @@ msgstr "Vor dem Update"
 
 msgid "Show release notices from this server"
 msgstr "Update-Hinweise dieses Servers anzeigen"
+
+msgid "AI Email Designer"
+msgstr "KI-E-Mail-Designer"
+
+msgid "Describe the email you want to create"
+msgstr "Beschreiben Sie die gewünschte E-Mail"
+
+msgid "Block updated"
+msgstr "Block aktualisiert"
+
+msgid "Block added"
+msgstr "Block hinzugefügt"
+
+msgid "Block moved"
+msgstr "Block verschoben"
+
+msgid "Block deleted"
+msgstr "Block gelöscht"
+
+msgid "Block selected"
+msgstr "Block ausgewählt"
+
+msgid "Invalid email structure"
+msgstr "Ungültige E-Mail-Struktur"
+
+msgid "Email template updated"
+msgstr "E-Mail-Vorlage aktualisiert"
+
+msgid "Subject updated"
+msgstr "Betreff aktualisiert"
+
+msgid "Preview text updated"
+msgstr "Vorschautext aktualisiert"

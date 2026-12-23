@@ -83,7 +83,7 @@ export function Connections({ workspaceId }: { workspaceId: string }) {
               <div style={{ overflowWrap: 'anywhere', minWidth: 0 }}>
                 <Typography.Text strong>{g.client_name}</Typography.Text>
                 <div>
-                  {g.api_key_name} · {new Date(g.created_at).toLocaleDateString()}
+                  {g.api_key_name} · {new Date(g.created_at).toLocaleDateString(document.documentElement.lang || undefined)}
                 </div>
               </div>
               <Popconfirm

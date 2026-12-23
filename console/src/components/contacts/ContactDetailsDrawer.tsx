@@ -22,7 +22,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Contact } from '../../services/api/contacts'
 import { List, Workspace } from '../../services/api/types'
 import { Segment } from '../../services/api/segment'
-import dayjs from '../../lib/dayjs'
+import dayjs, { localTimestamp } from '../../lib/dayjs'
 import { InlineEditableField } from './InlineEditableField'
 import { getFieldType } from './fieldTypes'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -440,7 +440,7 @@ export function ContactDetailsDrawer({
   // Format date using dayjs
   const formatDate = (dateString: string | undefined): string => {
     if (!dateString) return '-'
-    return `${dayjs(dateString).format('lll')} in ${workspace.settings.timezone}`
+    return localTimestamp(dateString, contact?.timezone || workspace.settings.timezone)
   }
 
   // Get color for list status
@@ -1024,7 +1024,7 @@ export function ContactDetailsDrawer({
 
                       return (
                         <Tooltip
-                          title={`${dayjs(date).format('LLLL')} in ${workspace.settings.timezone}`}
+                          title={localTimestamp(date, contact?.timezone || workspace.settings.timezone)}
                         >
                           <span>{dayjs(date).fromNow()}</span>
                         </Tooltip>

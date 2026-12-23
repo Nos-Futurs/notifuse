@@ -173,7 +173,7 @@ export function AcceptInvitationPage() {
             </div>
             <div>
               <Text strong>{t`Expires:`}</Text>{' '}
-              {new Date(invitationData.invitation.expires_at).toLocaleDateString()}
+              {new Date(invitationData.invitation.expires_at).toLocaleDateString(document.documentElement.lang || undefined)}
             </div>
           </div>
 

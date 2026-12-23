@@ -29,7 +29,7 @@ import {
 } from '../../services/api/contact_timeline'
 import type { Workspace } from '../../services/api/types'
 import type { Segment } from '../../services/api/segment'
-import dayjs from '../../lib/dayjs'
+import dayjs, { localTimestamp } from '../../lib/dayjs'
 import TemplatePreviewDrawer from '../templates/TemplatePreviewDrawer'
 import { getProviderIcon } from '../integrations/EmailProviders'
 import { formatValue, formatEventName, getSourceBadge } from '../../utils/formatters'
@@ -257,7 +257,7 @@ export function ContactTimeline({
           </Tag>
         )}
         {suffixContent}
-        <Tooltip title={`${dayjs(entry.created_at).format('LLLL')} in ${timezone}`}>
+        <Tooltip title={localTimestamp(entry.created_at, timezone)}>
           <span>
             <Text type="secondary" className="text-xs cursor-help">
               {dayjs(entry.created_at).fromNow()}
@@ -494,7 +494,7 @@ export function ContactTimeline({
                   } else if (typeof value === 'string' && value.match(/^\d{4}-\d{2}-\d{2}T/)) {
                     // Likely a date string
                     displayValue = (
-                      <Tooltip title={`${dayjs(value).format('LLLL')} in ${timezone}`}>
+                      <Tooltip title={localTimestamp(value, timezone)}>
                         <span>
                           <Text>{dayjs(value).fromNow()}</Text>
                         </span>
@@ -753,7 +753,7 @@ export function ContactTimeline({
                   {t`updated`}
                 </Tag>
               )}
-              <Tooltip title={`${dayjs(entry.created_at).format('LLLL')} in ${timezone}`}>
+              <Tooltip title={localTimestamp(entry.created_at, timezone)}>
                 <span>
                   <Text type="secondary" className="text-xs cursor-help">
                     {dayjs(entry.created_at).fromNow()}
@@ -782,7 +782,7 @@ export function ContactTimeline({
               {customEventData?.occurred_at && customEventData.occurred_at !== entry.created_at && (
                 <div className="text-sm">
                   <Tooltip
-                    title={`${dayjs(customEventData.occurred_at).format('LLLL')} in ${timezone}`}
+                    title={localTimestamp(customEventData.occurred_at, timezone)}
                   >
                     <span>
                       <Text type="secondary" className="cursor-help">

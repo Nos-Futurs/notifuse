@@ -1,7 +1,7 @@
 import React from 'react'
 import { Tag, Tooltip } from 'antd'
 import numbro from 'numbro'
-import dayjs from '../lib/dayjs'
+import dayjs, { localTimestamp } from '../lib/dayjs'
 
 /**
  * Smart formatting for all JSON types
@@ -41,9 +41,8 @@ export const formatValue = (value: unknown, timezone?: string): React.ReactNode 
   ) {
     const date = dayjs(value)
     if (date.isValid()) {
-      const timezoneSuffix = timezone ? ` in ${timezone}` : ''
       return (
-        <Tooltip title={`${date.format('LLLL')}${timezoneSuffix}`}>
+        <Tooltip title={localTimestamp(value, timezone)}>
           <span style={{ cursor: 'help', borderBottom: '1px dotted #999' }}>
             {date.fromNow()}
           </span>

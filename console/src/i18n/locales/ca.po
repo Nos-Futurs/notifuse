@@ -16048,3 +16048,36 @@ msgstr "Abans d’actualitzar"
 
 msgid "Show release notices from this server"
 msgstr "Mostra els avisos d’actualització d’aquest servidor"
+
+msgid "AI Email Designer"
+msgstr "Dissenyador de correus amb IA"
+
+msgid "Describe the email you want to create"
+msgstr "Descriu el correu que vols crear"
+
+msgid "Block updated"
+msgstr "Bloc actualitzat"
+
+msgid "Block added"
+msgstr "Bloc afegit"
+
+msgid "Block moved"
+msgstr "Bloc mogut"
+
+msgid "Block deleted"
+msgstr "Bloc suprimit"
+
+msgid "Block selected"
+msgstr "Bloc seleccionat"
+
+msgid "Invalid email structure"
+msgstr "Estructura de correu no vàlida"
+
+msgid "Email template updated"
+msgstr "Plantilla de correu actualitzada"
+
+msgid "Subject updated"
+msgstr "Assumpte actualitzat"
+
+msgid "Preview text updated"
+msgstr "Text de previsualització actualitzat"

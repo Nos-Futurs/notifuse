@@ -572,7 +572,7 @@ msgstr "ID「{id}」のセグメントはすでに存在します"
 
 #: src/services/api/permissions.ts:629
 msgid "A send-only key really is send-only, and this is new in 39.0: /api/transactional.send still creates the recipient contact, but without Contacts write it stores nothing beyond the email address, and without Contacts read it refuses cc and bcc outright — the subject line is rendered against each recipient's whole record. The SMTP bridge is a second front door to the same switch, so this is also exactly what the SMTP username can do. Note that the write verb sends real mail from three separate endpoints, including one that only claims to \"test\" a provider."
-msgstr "送信専用キーは本当に送信専用です。これは39.0からの新しい挙動です: /api/transactional.sendは引き続き受信者のコンタクトを作成しますが、コンタクトの書き込みがなければメールアドレス以外は一切保存せず、コンタクトの読み取りがなければccとbccを完全に拒否します — 件名は各受信者のレコード全体を使ってレンダリングされるためです。SMTPブリッジは同じスイッチへのもう一つの入り口であり、SMTPユーザー名にできることもまさにこれと同じです。書き込みの動詞は3つの異なるエンドポイントから実際のメールを送信することにご注意ください。そのうち1つはプロバイダーを「テスト」すると称しているだけのものです。"
+msgstr "送信専用キーは本当に送信専用です。これは39.0からの新しい挙動です: /api/transactional.sendは引き続き受信者のコンタクトを作成しますが、コンタクトの書き込みがなければメールアドレス以外は一切保存せず、コンタクトの読み取りがなければccとbccを完全に拒否します — 件名は各受信者のレコード全体を使ってレンダリングされるためです。SMTPリレーは同じスイッチへのもう一つの入り口であり、SMTPユーザー名にできることもまさにこれと同じです。書き込みの動詞は3つの異なるエンドポイントから実際のメールを送信することにご注意ください。そのうち1つはプロバイダーを「テスト」すると称しているだけのものです。"
 
 #: src/components/segment/button_upsert.tsx:759
 msgid "A tree is required"
@@ -16005,7 +16005,7 @@ msgid "Invalid regular expression"
 msgstr "無効な正規表現"
 
 msgid "Goal pages"
-msgstr "目標ページ"
+msgstr "ゴールページ"
 
 msgid "Deprecated"
 msgstr "非推奨"
@@ -16048,3 +16048,36 @@ msgstr "更新前の注意事項"
 
 msgid "Show release notices from this server"
 msgstr "このサーバーの更新情報を表示"
+
+msgid "AI Email Designer"
+msgstr "AIメールデザイナー"
+
+msgid "Describe the email you want to create"
+msgstr "作成したいメールの内容を入力してください"
+
+msgid "Block updated"
+msgstr "ブロックを更新しました"
+
+msgid "Block added"
+msgstr "ブロックを追加しました"
+
+msgid "Block moved"
+msgstr "ブロックを移動しました"
+
+msgid "Block deleted"
+msgstr "ブロックを削除しました"
+
+msgid "Block selected"
+msgstr "ブロックを選択しました"
+
+msgid "Invalid email structure"
+msgstr "メールの構造が無効です"
+
+msgid "Email template updated"
+msgstr "メールテンプレートを更新しました"
+
+msgid "Subject updated"
+msgstr "件名を更新しました"
+
+msgid "Preview text updated"
+msgstr "プレビューテキストを更新しました"

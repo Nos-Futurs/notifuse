@@ -54,7 +54,7 @@ export const ChartVisualization: React.FC<ChartVisualizationProps> = ({
     if (!dateString) return dateString
     try {
       const date = new Date(dateString)
-      return date.toLocaleDateString('en-US', {
+      return date.toLocaleDateString(document.documentElement.lang || undefined, {
         month: 'short',
         day: 'numeric',
         year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined

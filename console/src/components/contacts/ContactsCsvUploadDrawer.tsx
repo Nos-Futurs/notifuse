@@ -435,7 +435,7 @@ export function ContactsCsvUploadDrawer({
           ) {
             Modal.confirm({
               title: t`Resume Previous Upload`,
-              content: t`A previous upload for "${file.name}" was found (${new Date(savedProgress.timestamp).toLocaleString()}). Would you like to resume from where you left off?`,
+              content: t`A previous upload for "${file.name}" was found (${new Date(savedProgress.timestamp).toLocaleString(document.documentElement.lang || undefined)}). Would you like to resume from where you left off?`,
               okText: t`Resume`,
               cancelText: t`Start New`,
               onOk: () => {

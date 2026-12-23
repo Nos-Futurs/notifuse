@@ -16048,3 +16048,36 @@ msgstr "Before upgrading"
 
 msgid "Show release notices from this server"
 msgstr "Show release notices from this server"
+
+msgid "AI Email Designer"
+msgstr "AI Email Designer"
+
+msgid "Describe the email you want to create"
+msgstr "Describe the email you want to create"
+
+msgid "Block updated"
+msgstr "Block updated"
+
+msgid "Block added"
+msgstr "Block added"
+
+msgid "Block moved"
+msgstr "Block moved"
+
+msgid "Block deleted"
+msgstr "Block deleted"
+
+msgid "Block selected"
+msgstr "Block selected"
+
+msgid "Invalid email structure"
+msgstr "Invalid email structure"
+
+msgid "Email template updated"
+msgstr "Email template updated"
+
+msgid "Subject updated"
+msgstr "Subject updated"
+
+msgid "Preview text updated"
+msgstr "Preview text updated"

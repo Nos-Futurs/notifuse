@@ -99,7 +99,7 @@ const generateSupabaseWebhookURL = (
 // stringifies to the literal "Invalid Date" rather than throwing.
 const formatConnectedOn = (value?: string): string => {
   const at = value ? new Date(value) : null
-  return at && !Number.isNaN(at.getTime()) ? at.toLocaleDateString() : '\u2014'
+  return at && !Number.isNaN(at.getTime()) ? at.toLocaleDateString(document.documentElement.lang || undefined) : '\u2014'
 }
 
 import {SigningDomains} from './SigningDomains'

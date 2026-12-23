@@ -288,7 +288,7 @@ export function PostDrawer({ open, onClose, post, workspace, initialCategoryId }
             const { content, formValues, savedAt } = JSON.parse(savedDraft)
             modal.confirm({
               title: t`Restore Draft?`,
-              content: t`Found unsaved changes from ${new Date(savedAt).toLocaleString()}`,
+              content: t`Found unsaved changes from ${new Date(savedAt).toLocaleString(document.documentElement.lang || undefined)}`,
               okText: t`Yes`,
               cancelText: t`No`,
               onOk: () => {

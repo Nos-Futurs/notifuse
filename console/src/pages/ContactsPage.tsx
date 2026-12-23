@@ -929,7 +929,7 @@ export function ContactsPage() {
       dataIndex: 'custom_datetime_1',
       key: 'custom_datetime_1',
       render: (_: unknown, record: Contact) =>
-        record.custom_datetime_1 ? new Date(record.custom_datetime_1).toLocaleDateString() : '-',
+        record.custom_datetime_1 ? new Date(record.custom_datetime_1).toLocaleDateString(document.documentElement.lang || undefined) : '-',
       hidden: !visibleColumns.custom_datetime_1,
     },
     {
@@ -937,7 +937,7 @@ export function ContactsPage() {
       dataIndex: 'custom_datetime_2',
       key: 'custom_datetime_2',
       render: (_: unknown, record: Contact) =>
-        record.custom_datetime_2 ? new Date(record.custom_datetime_2).toLocaleDateString() : '-',
+        record.custom_datetime_2 ? new Date(record.custom_datetime_2).toLocaleDateString(document.documentElement.lang || undefined) : '-',
       hidden: !visibleColumns.custom_datetime_2,
     },
     {
@@ -945,7 +945,7 @@ export function ContactsPage() {
       dataIndex: 'custom_datetime_3',
       key: 'custom_datetime_3',
       render: (_: unknown, record: Contact) =>
-        record.custom_datetime_3 ? new Date(record.custom_datetime_3).toLocaleDateString() : '-',
+        record.custom_datetime_3 ? new Date(record.custom_datetime_3).toLocaleDateString(document.documentElement.lang || undefined) : '-',
       hidden: !visibleColumns.custom_datetime_3,
     },
     {
@@ -953,7 +953,7 @@ export function ContactsPage() {
       dataIndex: 'custom_datetime_4',
       key: 'custom_datetime_4',
       render: (_: unknown, record: Contact) =>
-        record.custom_datetime_4 ? new Date(record.custom_datetime_4).toLocaleDateString() : '-',
+        record.custom_datetime_4 ? new Date(record.custom_datetime_4).toLocaleDateString(document.documentElement.lang || undefined) : '-',
       hidden: !visibleColumns.custom_datetime_4,
     },
     {
@@ -961,7 +961,7 @@ export function ContactsPage() {
       dataIndex: 'custom_datetime_5',
       key: 'custom_datetime_5',
       render: (_: unknown, record: Contact) =>
-        record.custom_datetime_5 ? new Date(record.custom_datetime_5).toLocaleDateString() : '-',
+        record.custom_datetime_5 ? new Date(record.custom_datetime_5).toLocaleDateString(document.documentElement.lang || undefined) : '-',
       hidden: !visibleColumns.custom_datetime_5,
     },
     {

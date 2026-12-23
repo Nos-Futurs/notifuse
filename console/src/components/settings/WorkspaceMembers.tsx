@@ -182,7 +182,7 @@ export function WorkspaceMembers({
       title: t`Since`,
       dataIndex: 'created_at',
       key: 'created_at',
-      render: (date: string) => new Date(date).toLocaleDateString()
+      render: (date: string) => new Date(date).toLocaleDateString(document.documentElement.lang || undefined)
     },
     // Only add the action column if the user is an owner
     ...(isOwner

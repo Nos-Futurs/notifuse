@@ -182,7 +182,7 @@ export function RetentionSettings({ workspaceId: id }: { workspaceId?: string })
         <Alert
           showIcon
           type="warning"
-          message={t`Scheduled for ${new Date(date).toLocaleString()}`}
+          message={t`Scheduled for ${new Date(date).toLocaleString(document.documentElement.lang || undefined)}`}
           description={
             <>
               {Object.entries(v.pending_days ?? pending?.policy.categories ?? {}).map(([k, n]) => (
@@ -282,7 +282,7 @@ export function RetentionSettings({ workspaceId: id }: { workspaceId?: string })
           <Collapse
             items={v.runs.map((r) => ({
               key: r.id,
-              label: new Date(r.started_at).toLocaleString(),
+              label: new Date(r.started_at).toLocaleString(document.documentElement.lang || undefined),
               children: rows(r.results),
             }))}
           />

@@ -12,7 +12,7 @@ import {
   faRefresh,
 } from '@fortawesome/free-solid-svg-icons'
 import { faEye, faFaceFrown } from '@fortawesome/free-regular-svg-icons'
-import dayjs from '../../lib/dayjs'
+import dayjs, { localTimestamp } from '../../lib/dayjs'
 import { MessageHistory } from '../../services/api/messages_history'
 import TemplatePreviewDrawer from '../templates/TemplatePreviewDrawer'
 import { templatesApi } from '../../services/api/template'
@@ -142,9 +142,7 @@ export function MessageHistoryTable({
   // Format date using dayjs
   const formatDate = (dateString: string | undefined): string => {
     if (!dateString) return '-'
-    return `${dayjs(dateString)
-      .tz(workspace.settings.timezone || 'UTC')
-      .format('lll')} in ${workspace.settings.timezone}`
+    return localTimestamp(dateString, workspace.settings.timezone)
   }
 
   // All available columns with their metadata for the selector
