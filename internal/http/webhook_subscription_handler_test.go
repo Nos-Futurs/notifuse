@@ -473,7 +473,7 @@ func TestWebhookSubscriptionHandler_HandleGetDeliveries_ValidationErrors(t *test
 			expectedStatus: http.StatusBadRequest,
 			expectedError:  "workspace_id is required",
 		},
-		// Note: subscription_id is now optional, so "Missing Subscription ID" is no longer an error
+		{name: "Unsupported status", method: http.MethodGet, queryParams: "workspace_id=w&status=unknown", expectedStatus: 400, expectedError: "invalid delivery status"},
 	}
 
 	for _, tc := range testCases {

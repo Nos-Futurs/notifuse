@@ -413,7 +413,14 @@ func (h *WebhookSubscriptionHandler) handleGetDeliveries(w http.ResponseWriter, 
 		}
 	}
 
-	deliveries, total, err := h.service.GetDeliveries(r.Context(), workspaceID, subscriptionIDPtr, limit, offset)
+	status := r.URL.Query().Get("status")
+	switch status {
+	case "", domain.WebhookDeliveryStatusFailed, domain.WebhookDeliveryStatusDelivered, domain.WebhookDeliveryStatusDelivering, domain.WebhookDeliveryStatusPending:
+	default:
+		WriteJSONError(w, "invalid delivery status", http.StatusBadRequest)
+		return
+	}
+	deliveries, total, err := h.service.GetDeliveries(r.Context(), workspaceID, subscriptionIDPtr, status, limit, offset)
 	if err != nil {
 		h.logger.WithField("error", err.Error()).Error("Failed to get webhook deliveries")
 		if writeServiceError(w, err, "You do not have permission to read webhook subscriptions") {

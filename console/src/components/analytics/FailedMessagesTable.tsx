@@ -46,7 +46,7 @@ export const FailedMessagesTable: React.FC<FailedMessagesTableProps> = ({ worksp
     navigate({
       to: '/console/workspace/$workspaceId/logs',
       params: { workspaceId: workspace.id },
-      search: { is_failed: 'true' }
+      search: { tab: 'messages', is_failed: 'true' }
     })
   }
 

@@ -372,6 +372,12 @@
           type: string
         description: The ID of the webhook subscription (optional - if not provided, returns all deliveries for the workspace)
         example: whsub_a1b2c3d4e5f6
+      - name: status
+        in: query
+        description: Restrict the page and total to one delivery status.
+        schema:
+          type: string
+          enum: [pending, delivering, delivered, failed]
       - name: limit
         in: query
         required: false

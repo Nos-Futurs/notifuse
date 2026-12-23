@@ -144,7 +144,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
 
   // Update URL when filters change
   React.useEffect(() => {
-    const searchParams = new URLSearchParams()
+    const searchParams = new URLSearchParams({ tab: 'incoming-webhooks' })
 
     activeFilters.forEach((filter) => {
       searchParams.set(filter.field, filter.value)
@@ -153,7 +153,7 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
     const newUrl =
       window.location.pathname + (searchParams.toString() ? `?${searchParams.toString()}` : '')
 
-    window.history.pushState({ path: newUrl }, '', newUrl)
+    window.history.replaceState(window.history.state, '', newUrl)
   }, [activeFilters])
 
   // Fetch webhook events
@@ -241,7 +241,6 @@ export const InboundWebhookEventsTab: React.FC<InboundWebhookEventsTabProps> = (
     setActiveFilters([])
     setTempFilterValues({})
     // Clear URL params
-    window.history.pushState({ path: window.location.pathname }, '', window.location.pathname)
   }
 
   // Render filter buttons

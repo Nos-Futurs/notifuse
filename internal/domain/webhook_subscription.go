@@ -240,7 +240,7 @@ type WebhookDeliveryRepository interface {
 	// The returned time is the new claimed_at, which the caller must carry into
 	// its next renewal of the same row.
 	RenewClaim(ctx context.Context, workspaceID, id string, claimedAt *time.Time) (bool, *time.Time, error)
-	ListAll(ctx context.Context, workspaceID string, subscriptionID *string, limit, offset int) ([]*WebhookDelivery, int, error)
+	ListAll(ctx context.Context, workspaceID string, subscriptionID *string, status string, limit, offset int) ([]*WebhookDelivery, int, error)
 	UpdateStatus(ctx context.Context, workspaceID, id string, status string, attempts int, responseStatus *int, responseBody, lastError *string) error
 	MarkDelivered(ctx context.Context, workspaceID, id string, responseStatus int, responseBody string) error
 	ScheduleRetry(ctx context.Context, workspaceID, id string, nextAttempt time.Time, attempts int, responseStatus *int, responseBody, lastError *string) error

@@ -920,7 +920,7 @@ func TestWebhookSubscriptionService_GetDeliveries(t *testing.T) {
 			offset:         0,
 			setupMocks: func(mockDeliveryRepo *mocks.MockWebhookDeliveryRepository) {
 				mockDeliveryRepo.EXPECT().
-					ListAll(gomock.Any(), "workspace123", gomock.Any(), 10, 0).
+					ListAll(gomock.Any(), "workspace123", gomock.Any(), "", 10, 0).
 					Return([]*domain.WebhookDelivery{
 						{
 							ID:             "delivery1",
@@ -950,7 +950,7 @@ func TestWebhookSubscriptionService_GetDeliveries(t *testing.T) {
 			offset:         0,
 			setupMocks: func(mockDeliveryRepo *mocks.MockWebhookDeliveryRepository) {
 				mockDeliveryRepo.EXPECT().
-					ListAll(gomock.Any(), "workspace123", gomock.Any(), 10, 0).
+					ListAll(gomock.Any(), "workspace123", gomock.Any(), "", 10, 0).
 					Return([]*domain.WebhookDelivery{}, 0, nil)
 			},
 			expectError:   false,
@@ -965,7 +965,7 @@ func TestWebhookSubscriptionService_GetDeliveries(t *testing.T) {
 			offset:         10,
 			setupMocks: func(mockDeliveryRepo *mocks.MockWebhookDeliveryRepository) {
 				mockDeliveryRepo.EXPECT().
-					ListAll(gomock.Any(), "workspace123", gomock.Any(), 5, 10).
+					ListAll(gomock.Any(), "workspace123", gomock.Any(), "", 5, 10).
 					Return([]*domain.WebhookDelivery{
 						{ID: "delivery11", SubscriptionID: "sub123"},
 						{ID: "delivery12", SubscriptionID: "sub123"},
@@ -983,7 +983,7 @@ func TestWebhookSubscriptionService_GetDeliveries(t *testing.T) {
 			offset:         0,
 			setupMocks: func(mockDeliveryRepo *mocks.MockWebhookDeliveryRepository) {
 				mockDeliveryRepo.EXPECT().
-					ListAll(gomock.Any(), "workspace123", nil, 10, 0).
+					ListAll(gomock.Any(), "workspace123", nil, "", 10, 0).
 					Return([]*domain.WebhookDelivery{
 						{ID: "delivery1", SubscriptionID: "sub123"},
 						{ID: "delivery2", SubscriptionID: "sub456"},
@@ -1001,7 +1001,7 @@ func TestWebhookSubscriptionService_GetDeliveries(t *testing.T) {
 			offset:         0,
 			setupMocks: func(mockDeliveryRepo *mocks.MockWebhookDeliveryRepository) {
 				mockDeliveryRepo.EXPECT().
-					ListAll(gomock.Any(), "workspace123", gomock.Any(), 10, 0).
+					ListAll(gomock.Any(), "workspace123", gomock.Any(), "", 10, 0).
 					Return(nil, 0, errors.New("database error"))
 			},
 			expectError: true,
@@ -1018,7 +1018,7 @@ func TestWebhookSubscriptionService_GetDeliveries(t *testing.T) {
 			deliveries, total, err := service.GetDeliveries(
 				context.Background(),
 				tc.workspaceID,
-				tc.subscriptionID,
+				tc.subscriptionID, "",
 				tc.limit,
 				tc.offset,
 			)
@@ -1473,7 +1473,7 @@ func TestWebhookSubscriptionService_RejectsNonMembers(t *testing.T) {
 			return err
 		}},
 		{"GetDeliveries", func(ctx context.Context, s *WebhookSubscriptionService) error {
-			_, _, err := s.GetDeliveries(ctx, victimWorkspace, nil, 10, 0)
+			_, _, err := s.GetDeliveries(ctx, victimWorkspace, nil, "", 10, 0)
 			return err
 		}},
 	}
@@ -1716,7 +1716,7 @@ func TestWebhookSubscriptionService_PermissionEnforcement(t *testing.T) {
 			return err
 		}},
 		{"GetDeliveries", domain.PermissionTypeRead, func(ctx context.Context, s *WebhookSubscriptionService) error {
-			_, _, err := s.GetDeliveries(ctx, workspaceID, nil, 10, 0)
+			_, _, err := s.GetDeliveries(ctx, workspaceID, nil, "", 10, 0)
 			return err
 		}},
 		{"GetForTestDelivery", domain.PermissionTypeWrite, func(ctx context.Context, s *WebhookSubscriptionService) error {

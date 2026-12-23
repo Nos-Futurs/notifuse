@@ -372,7 +372,7 @@ func TestWebhookDeliveryRepository_ListAll(t *testing.T) {
 			WithArgs(limit, offset).
 			WillReturnRows(rows)
 
-		deliveries, total, err := repo.ListAll(ctx, workspaceID, nil, limit, offset)
+		deliveries, total, err := repo.ListAll(ctx, workspaceID, nil, "", limit, offset)
 		assert.NoError(t, err)
 		assert.Equal(t, 25, total)
 		assert.Len(t, deliveries, 2)
@@ -394,8 +394,8 @@ func TestWebhookDeliveryRepository_ListAll(t *testing.T) {
 
 		// Mock count query (with WHERE clause)
 		countRows := sqlmock.NewRows([]string{"count"}).AddRow(10)
-		mock.ExpectQuery(`SELECT COUNT\(\*\) FROM webhook_deliveries WHERE subscription_id`).
-			WithArgs(subscriptionID).
+		mock.ExpectQuery(`SELECT COUNT\(\*\) FROM webhook_deliveries WHERE subscription_id = \$1 AND status = \$2`).
+			WithArgs(subscriptionID, "failed").
 			WillReturnRows(countRows)
 
 		// Mock data query (with WHERE clause)
@@ -410,11 +410,11 @@ func TestWebhookDeliveryRepository_ListAll(t *testing.T) {
 				1, 5, now, now, now, 200, "OK", nil, nil, now,
 			)
 
-		mock.ExpectQuery(`SELECT .+ FROM webhook_deliveries\s+WHERE subscription_id`).
-			WithArgs(subscriptionID, limit, offset).
+		mock.ExpectQuery(`SELECT .+ FROM webhook_deliveries\s+WHERE subscription_id = \$1 AND status = \$2`).
+			WithArgs(subscriptionID, "failed", limit, offset).
 			WillReturnRows(rows)
 
-		deliveries, total, err := repo.ListAll(ctx, workspaceID, &subscriptionID, limit, offset)
+		deliveries, total, err := repo.ListAll(ctx, workspaceID, &subscriptionID, "failed", limit, offset)
 		assert.NoError(t, err)
 		assert.Equal(t, 10, total)
 		assert.Len(t, deliveries, 1)
@@ -428,7 +428,7 @@ func TestWebhookDeliveryRepository_ListAll(t *testing.T) {
 			GetConnection(gomock.Any(), workspaceID).
 			Return(nil, expectedErr)
 
-		deliveries, total, err := repo.ListAll(ctx, workspaceID, nil, limit, offset)
+		deliveries, total, err := repo.ListAll(ctx, workspaceID, nil, "", limit, offset)
 		assert.Error(t, err)
 		assert.Nil(t, deliveries)
 		assert.Equal(t, 0, total)
@@ -448,7 +448,7 @@ func TestWebhookDeliveryRepository_ListAll(t *testing.T) {
 		mock.ExpectQuery(`SELECT COUNT\(\*\) FROM webhook_deliveries$`).
 			WillReturnError(expectedErr)
 
-		deliveries, total, err := repo.ListAll(ctx, workspaceID, nil, limit, offset)
+		deliveries, total, err := repo.ListAll(ctx, workspaceID, nil, "", limit, offset)
 		assert.Error(t, err)
 		assert.Nil(t, deliveries)
 		assert.Equal(t, 0, total)

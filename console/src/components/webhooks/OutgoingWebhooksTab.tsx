@@ -128,7 +128,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
 
   // Update URL when filters change
   useEffect(() => {
-    const searchParams = new URLSearchParams()
+    const searchParams = new URLSearchParams({ tab: 'outgoing-webhooks' })
 
     activeFilters.forEach((filter) => {
       searchParams.set(filter.field, filter.value)
@@ -137,7 +137,7 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
     const newUrl =
       window.location.pathname + (searchParams.toString() ? `?${searchParams.toString()}` : '')
 
-    window.history.pushState({ path: newUrl }, '', newUrl)
+    window.history.replaceState(window.history.state, '', newUrl)
   }, [activeFilters])
 
   // Fetch deliveries
@@ -154,7 +154,8 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
         workspaceId,
         apiFilters.subscription_id,
         pageSize,
-        offset
+        offset,
+        apiFilters.status
       )
     },
     staleTime: 5000,
@@ -228,7 +229,6 @@ export function OutgoingWebhooksTab({ workspaceId }: OutgoingWebhooksTabProps) {
   const clearAllFilters = () => {
     setActiveFilters([])
     setTempFilterValues({})
-    window.history.pushState({ path: window.location.pathname }, '', window.location.pathname)
   }
 
   const getStatusTag = (status: string) => {

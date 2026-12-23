@@ -40,6 +40,12 @@ export function LogsPage() {
       </div>
 
       <Tabs
+        destroyOnHidden
+        onChange={(tab) => {
+          const url = new URL(window.location.href)
+          url.search = new URLSearchParams({ tab }).toString()
+          window.history.replaceState(window.history.state, '', url)
+        }}
         defaultActiveKey={search.tab && allowed[search.tab] ? search.tab : undefined}
         items={[
           {
