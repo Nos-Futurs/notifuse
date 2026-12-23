@@ -15865,3 +15865,21 @@ msgstr "Umbruchpunkt"
 
 msgid "Liquid"
 msgstr "Liquid"
+
+msgid "Email column"
+msgstr "E-Mail-Spalte"
+
+msgid "Retry failed"
+msgstr "Fehlgeschlagene wiederholen"
+
+msgid "Duplicates"
+msgstr "Duplikate"
+
+msgid "Invalid"
+msgstr "Ungültig"
+
+msgid "Download failed rows"
+msgstr "Fehlerhafte Zeilen herunterladen"
+
+msgid "Rows shown"
+msgstr "Angezeigte Zeilen"

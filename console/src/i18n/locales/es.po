@@ -15865,3 +15865,21 @@ msgstr "Punto de ruptura"
 
 msgid "Liquid"
 msgstr "Liquid"
+
+msgid "Email column"
+msgstr "Columna de correo"
+
+msgid "Retry failed"
+msgstr "Reintentar fallidos"
+
+msgid "Duplicates"
+msgstr "Duplicados"
+
+msgid "Invalid"
+msgstr "No válidos"
+
+msgid "Download failed rows"
+msgstr "Descargar filas fallidas"
+
+msgid "Rows shown"
+msgstr "Filas mostradas"

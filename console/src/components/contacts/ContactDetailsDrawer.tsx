@@ -40,7 +40,10 @@ import { computeCustomFieldLabel } from '../../hooks/useCustomFieldLabel'
 
 const { Title, Text } = Typography
 
+import { useWorkspacePermissions } from '../../contexts/AuthContext'
+
 interface ContactDetailsDrawerProps {
+  navigation?: React.ReactNode
   workspace: Workspace
   contactEmail: string
   visible?: boolean
@@ -48,7 +51,7 @@ interface ContactDetailsDrawerProps {
   lists?: List[]
   segments?: Segment[]
   onContactUpdate?: (contact: Contact) => void
-  buttonProps: {
+  buttonProps?: {
     type?: 'primary' | 'default' | 'dashed' | 'link' | 'text'
     icon?: React.ReactNode
     buttonContent?: React.ReactNode
@@ -90,9 +93,13 @@ export function ContactDetailsDrawer({
   lists = [],
   segments = [],
   onContactUpdate,
+  navigation,
   buttonProps
 }: ContactDetailsDrawerProps) {
   const { t } = useLingui()
+  const { permissions } = useWorkspacePermissions(workspace.id)
+  const canEdit = !!permissions?.contacts?.write
+  const canSeeMessages = !!permissions?.message_history?.read
   // Internal drawer visibility state
   const [internalVisible, setInternalVisible] = React.useState(false)
   const [gravatarUrl, setGravatarUrl] = React.useState<string>('')
@@ -153,7 +160,7 @@ export function ContactDetailsDrawer({
         limit: 5,
         cursor: currentCursor
       }),
-    enabled: isVisible && !!contactEmail
+    enabled: isVisible && canSeeMessages && !!contactEmail
   })
 
   // Load timeline for this contact
@@ -235,7 +242,7 @@ export function ContactDetailsDrawer({
     // Refetch all queries
     refetchContact()
     refetchTimeline()
-    refetchMessages()
+    if (canSeeMessages) refetchMessages()
   }
 
   // Fetch the single contact to ensure we have the latest data
@@ -248,11 +255,11 @@ export function ContactDetailsDrawer({
     queryFn: async () => {
       const response = await contactsApi.list({
         workspace_id: workspace.id,
-        email: contactEmail,
+        exact_email: contactEmail,
         with_contact_lists: true,
         limit: 1
       })
-      return response.contacts[0]
+      return response.contacts.find(row=>row.email.toLowerCase()===contactEmail.toLowerCase()) ?? null
     },
     enabled: isVisible && !!contactEmail,
     refetchOnWindowFocus: true
@@ -357,7 +364,7 @@ export function ContactDetailsDrawer({
     // Fetch updated contact data
     const listResponse = await contactsApi.list({
       workspace_id: workspace.id,
-      email: contact.email,
+      exact_email: contact.email,
       with_contact_lists: true,
       limit: 1
     })
@@ -617,11 +624,11 @@ export function ContactDetailsDrawer({
     danger,
     ghost,
     block
-  } = buttonProps
+  } = buttonProps ?? {}
 
   return (
     <>
-      <Button
+      {buttonProps && <Button
         type={type}
         icon={icon}
         className={className}
@@ -635,7 +642,7 @@ export function ContactDetailsDrawer({
         onClick={handleOpen}
       >
         {buttonContent}
-      </Button>
+      </Button>}
 
       <Drawer
         title={t`Contact Details`}
@@ -643,8 +650,8 @@ export function ContactDetailsDrawer({
         placement="right"
         className="drawer-body-no-padding"
         onClose={handleClose}
-        open={internalVisible}
-        extra={
+        open={isVisible}
+        extra={<Space>{navigation}
           <Tooltip title={t`Refresh`}>
             <Button
               type="text"
@@ -652,7 +659,7 @@ export function ContactDetailsDrawer({
               onClick={handleRefreshAll}
               loading={isLoadingContact || loadingTimeline || loadingMessages}
             />
-          </Tooltip>
+          </Tooltip></Space>
         }
       >
         <div className={compact ? 'h-full overflow-y-auto' : 'flex h-full'}>
@@ -672,7 +679,7 @@ export function ContactDetailsDrawer({
                 <Title level={4} style={{ margin: 0, marginBottom: '4px' }}>
                   {fullName}
                 </Title>
-                <Text type="secondary">{contact?.email}</Text>
+                <Text type="secondary">{contact?.email ?? contactEmail}</Text>
                 {/* Contact segments */}
                 {contact?.contact_segments && contact.contact_segments.length > 0 && (
                   <Space size={4} wrap style={{ marginTop: '8px' }}>
@@ -713,7 +720,7 @@ export function ContactDetailsDrawer({
                   value={field.value}
                   workspace={workspace}
                   onSave={handleFieldUpdate}
-                  isLoading={isLoadingContact}
+                  isLoading={isLoadingContact} disabled={!canEdit || !contact}
                 />
               ))}
 
@@ -732,7 +739,7 @@ export function ContactDetailsDrawer({
                   value={field.value}
                   workspace={workspace}
                   onSave={handleFieldUpdate}
-                  isLoading={isLoadingContact}
+                  isLoading={isLoadingContact} disabled={!canEdit || !contact}
                 />
               ))}
 
@@ -751,7 +758,7 @@ export function ContactDetailsDrawer({
                   value={field.value as string | number | object | null | undefined}
                   workspace={workspace}
                   onSave={handleFieldUpdate}
-                  isLoading={isLoadingContact}
+                  isLoading={isLoadingContact} disabled={!canEdit || !contact}
                 />
               ))}
 
@@ -774,7 +781,7 @@ export function ContactDetailsDrawer({
                   value={field.value}
                   workspace={workspace}
                   onSave={handleFieldUpdate}
-                  isLoading={isLoadingContact}
+                  isLoading={isLoadingContact} disabled={!canEdit || !contact}
                 />
               ))}
 
@@ -796,7 +803,7 @@ export function ContactDetailsDrawer({
                   value={field.value as string | number | object | null | undefined}
                   workspace={workspace}
                   onSave={handleFieldUpdate}
-                  isLoading={isLoadingContact}
+                  isLoading={isLoadingContact} disabled={!canEdit || !contact}
                 />
               ))}
 
@@ -826,7 +833,7 @@ export function ContactDetailsDrawer({
                   value={field.value}
                   workspace={workspace}
                   onSave={handleFieldUpdate}
-                  isLoading={isLoadingContact}
+                  isLoading={isLoadingContact} disabled={!canEdit || !contact}
                 />
               ))}
 
@@ -872,7 +879,7 @@ export function ContactDetailsDrawer({
                         value={field.value}
                         workspace={workspace}
                         onSave={handleFieldUpdate}
-                        isLoading={isLoadingContact}
+                        isLoading={isLoadingContact} disabled={!canEdit || !contact}
                       />
                     ))
                   })
@@ -894,7 +901,7 @@ export function ContactDetailsDrawer({
                         value={field.value}
                         workspace={workspace}
                         onSave={handleFieldUpdate}
-                        isLoading={isLoadingContact}
+                        isLoading={isLoadingContact} disabled={!canEdit || !contact}
                       />
                     ))
                   })
@@ -916,7 +923,7 @@ export function ContactDetailsDrawer({
                         value={field.value}
                         workspace={workspace}
                         onSave={handleFieldUpdate}
-                        isLoading={isLoadingContact}
+                        isLoading={isLoadingContact} disabled={!canEdit || !contact}
                       />
                     ))
                   })
@@ -938,7 +945,7 @@ export function ContactDetailsDrawer({
                         value={field.value as string | number | object | null | undefined}
                         workspace={workspace}
                         onSave={handleFieldUpdate}
-                        isLoading={isLoadingContact}
+                        isLoading={isLoadingContact} disabled={!canEdit || !contact}
                       />
                     ))
                   })
@@ -971,7 +978,7 @@ export function ContactDetailsDrawer({
                 size="small"
                 icon={<FontAwesomeIcon icon={faPlus} />}
                 onClick={openSubscribeModal}
-                disabled={availableLists.length === 0}
+                disabled={!canEdit || !contact || availableLists.length === 0}
               >
                 {t`Subscribe to List`}
               </Button>
@@ -1031,7 +1038,7 @@ export function ContactDetailsDrawer({
                     render: (_: unknown, record: ContactListWithName) => (
                       <Button
                         size="small"
-                        disabled={record.status === 'complained'}
+                        disabled={!canEdit || record.status === 'complained'}
                         onClick={() => openStatusModal(record)}
                         loading={
                           updateStatusMutation.isPending && selectedList?.list_id === record.list_id
@@ -1054,7 +1061,7 @@ export function ContactDetailsDrawer({
                 <Button
                   type="primary"
                   onClick={openSubscribeModal}
-                  disabled={availableLists.length === 0}
+                  disabled={!canEdit || !contact || availableLists.length === 0}
                   icon={<FontAwesomeIcon icon={faPlus} />}
                 >
                   {t`Subscribe to List`}
@@ -1106,7 +1113,7 @@ export function ContactDetailsDrawer({
                       </div>
                     )
                   }
-                ]}
+                ].filter(tab => tab.key !== 'messages' || canSeeMessages)}
               />
             </div>
           </div>

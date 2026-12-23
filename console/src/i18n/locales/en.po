@@ -15865,3 +15865,21 @@ msgstr "Breakpoint"
 
 msgid "Liquid"
 msgstr "Liquid"
+
+msgid "Email column"
+msgstr "Email column"
+
+msgid "Retry failed"
+msgstr "Retry failed"
+
+msgid "Duplicates"
+msgstr "Duplicates"
+
+msgid "Invalid"
+msgstr "Invalid"
+
+msgid "Download failed rows"
+msgstr "Download failed rows"
+
+msgid "Rows shown"
+msgstr "Rows shown"

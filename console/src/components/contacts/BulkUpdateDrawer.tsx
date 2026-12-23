@@ -59,6 +59,8 @@ interface CSVData {
   rows: string[][]
   emailColumnIndex: number
   emails: string[]
+  invalid: number
+  duplicates: number
   fileName: string
 }
 
@@ -140,34 +142,27 @@ export function BulkUpdateDrawer({
         header.toLowerCase().includes('mail'),
     )
 
-    if (emailColumnIndex === -1) {
-      messageApi.error(
-        t`No email column found. Please ensure your CSV has a column with "email" in the name`,
-      )
-      return null
-    }
+    const rows = parseResult.data.slice(1)
+    return selectColumn(headers, rows, fileName, emailColumnIndex)
+  }
 
-    // Parse data rows
-    const rows = parseResult.data
-      .slice(1)
-      .map((line) => line.map((cell) => cell.trim().replace(/['"]/g, '')))
-
-    // Extract emails
-    const emails = rows
-      .map((row) => row[emailColumnIndex])
-      .filter((email) => email && email.includes('@'))
-      .map((email) => email.toLowerCase().trim())
-
-    // Remove duplicates
-    const uniqueEmails = [...new Set(emails)]
-
-    return {
-      headers,
-      rows,
-      emailColumnIndex,
-      emails: uniqueEmails,
-      fileName,
-    }
+  function selectColumn(
+    headers: string[],
+    rows: string[][],
+    fileName: string,
+    emailColumnIndex: number,
+  ): CSVData {
+    const seen = new Set<string>()
+    let duplicates = 0,
+      invalid = 0
+    if (emailColumnIndex >= 0)
+      for (const row of rows) {
+        const email = row[emailColumnIndex]?.trim().toLowerCase()
+        if (!email || !/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email)) invalid++
+        else if (seen.has(email)) duplicates++
+        else seen.add(email)
+      }
+    return { headers, rows, fileName, emailColumnIndex, emails: [...seen], invalid, duplicates }
   }
 
   // Save progress to localStorage
@@ -203,6 +198,7 @@ export function BulkUpdateDrawer({
 
         // Check if it's recent (within 7 days) and matches current operation
         const isRecent = Date.now() - savedProgress.timestamp < 7 * 24 * 60 * 60 * 1000
+        const known = new Set(csvData?.emails)
         const operationMatches = savedProgress.operation === op
         const listMatches = op === 'delete' || savedProgress.listId === listId
 
@@ -213,7 +209,8 @@ export function BulkUpdateDrawer({
           listMatches &&
           savedProgress.totalEmails === csvData?.emails.length &&
           savedProgress.results.length === savedProgress.currentIndex &&
-          savedProgress.results.every((r, i) => r.email === csvData.emails[i])
+          savedProgress.results.every((r) => known.has(r.email)) &&
+          new Set(savedProgress.results.map((r) => r.email)).size === savedProgress.results.length
         ) {
           return savedProgress
         }
@@ -247,7 +244,8 @@ export function BulkUpdateDrawer({
       const parsedData = parseCSV(csvText, (file as File).name)
       if (parsedData) {
         setCsvData(parsedData)
-        messageApi.success(t`Found ${parsedData.emails.length} email addresses`)
+        if (parsedData.emailColumnIndex >= 0)
+          messageApi.success(t`Found ${parsedData.emails.length} email addresses`)
       }
       onSuccess?.('ok')
     }
@@ -273,11 +271,15 @@ export function BulkUpdateDrawer({
     op: string,
     listId?: string,
     previous: BulkOperationResult[] = [],
+    retry = false,
   ) => {
     active.current?.abort()
     const run = new AbortController()
     active.current = run
-    const results = [...previous]
+    setUploadComplete(false)
+    const results = retry ? previous.filter((row) => row.success) : [...previous]
+    const done = new Set(results.map((r) => r.email))
+    const pending = emails.filter((email) => !done.has(email))
     const initial = results.filter((r) => r.success && !r.error).length
     setProgress({
       total: emails.length,
@@ -290,8 +292,8 @@ export function BulkUpdateDrawer({
     setProcessingCancelled(false)
     setPaused(false)
     processingRef.current.isPaused = false
-    for (let i = results.length; i < emails.length; i++) {
-      const email = emails[i]
+    for (let i = 0; i < pending.length; i++) {
+      const email = pending[i]
       const result: BulkOperationResult = { email, success: false }
 
       // Check if processing is cancelled using ref (persists across re-renders)
@@ -346,14 +348,14 @@ export function BulkUpdateDrawer({
 
       setProgress((prev) => ({
         ...prev,
-        processed: i + 1,
+        processed: results.length,
         successful: prev.successful + (result.success && !result.error ? 1 : 0),
         failed: prev.failed + (result.success ? 0 : 1),
         results: [...prev.results, result],
       }))
 
       // Small delay to prevent overwhelming the server
-      if (i < emails.length - 1) {
+      if (i < pending.length - 1) {
         await new Promise((resolve) => setTimeout(resolve, DELAY_BETWEEN_REQUESTS))
       }
     }
@@ -500,6 +502,19 @@ export function BulkUpdateDrawer({
         mask={{ closable: !progress.isRunning }}
         extra={
           <Space>
+            {uploadComplete &&
+              progress.failed > 0 &&
+              csvData &&
+              (operation !== 'unsubscribe' || canWriteLists) && (
+                <Button
+                  danger
+                  onClick={() =>
+                    processEmails(csvData.emails, operation, selectedListId, progress.results, true)
+                  }
+                >
+                  {t`Retry failed`} ({progress.failed})
+                </Button>
+              )}
             {!progress.isRunning && !uploadComplete && canSubmit && (
               <Button type="primary" danger={isDangerousOperation} onClick={onFinish}>
                 {operation === 'delete'
@@ -600,6 +615,28 @@ export function BulkUpdateDrawer({
         {/* CSV Preview Section */}
         {csvData && !progress.isRunning && !uploadComplete && (
           <>
+            <div className="flex items-center gap-2 flex-wrap">
+              <strong>{t`Email column`}</strong>
+              <Select
+                style={{ minWidth: 180 }}
+                aria-label={t`Email column`}
+                placeholder={t`Email column`}
+                value={csvData.emailColumnIndex >= 0 ? csvData.emailColumnIndex : undefined}
+                options={csvData.headers.map((header, value) => ({
+                  value,
+                  label: (header || String(value + 1)) + ' · ' + (csvData.rows[0][value] ?? ''),
+                }))}
+                onChange={(value) =>
+                  setCsvData(selectColumn(csvData.headers, csvData.rows, csvData.fileName, value))
+                }
+              />
+              <Button onClick={handleFileRemove}>{t`Remove`}</Button>
+            </div>
+            {csvData.emailColumnIndex >= 0 && (
+              <p className="mt-3">
+                {t`Duplicates`} · {csvData.duplicates}　{t`Invalid`} · {csvData.invalid}
+              </p>
+            )}
             <div className="mt-8">
               <Text strong className="text-sm">
                 {t`Preview (first 10 emails)`}:

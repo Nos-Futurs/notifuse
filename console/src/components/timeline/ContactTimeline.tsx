@@ -608,12 +608,12 @@ export function ContactTimeline({
                           category: messageData.template_category || 'transactional',
                           channel: messageData.channel as 'email' | 'web',
                           email: messageData.template_email as unknown as Parameters<typeof TemplatePreviewDrawer>[0]['record']['email'],
-                          test_data: messageData.message_data || {},
+                          test_data: messageData.message_data?.data || {},
                           created_at: '',
                           updated_at: ''
                         }}
                         workspace={workspace}
-                        templateData={messageData.message_data}
+                        templateData={messageData.message_data?.data}
                       >
                         <Button
                           size="small"

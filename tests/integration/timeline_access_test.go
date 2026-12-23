@@ -45,4 +45,31 @@ func TestTimelineAccess(t *testing.T) {
 		}
 		require.Nil(t, cursor)
 	}
+
+	for _, address := range []string{email, "x" + email} {
+		_, err = suite.DataFactory.CreateContact(ws.ID, func(c *domain.Contact) { c.Email = address })
+		require.NoError(t, err)
+	}
+	contacts, err := suite.ServerManager.GetApp().GetContactRepository().GetContacts(t.Context(), &domain.GetContactsRequest{WorkspaceID: ws.ID, ExactEmail: email, Limit: 1})
+	require.NoError(t, err)
+	require.Len(t, contacts.Contacts, 1)
+	require.Equal(t, email, contacts.Contacts[0].Email)
+	message, err := suite.DataFactory.CreateMessageHistory(ws.ID, testutil.WithMessageContact(email), testutil.WithMessageTemplate("history"))
+	require.NoError(t, err)
+	var encrypted bool
+	require.NoError(t, db.QueryRow("SELECT (message_data->'data') ? '_encrypted' FROM message_history WHERE id=$1", message.ID).Scan(&encrypted))
+	require.True(t, encrypted)
+	entries, _, err := repo.ListVisible(t.Context(), ws.ID, email, 50, nil, domain.TimelineAccess{Messages: true})
+	require.NoError(t, err)
+	found := false
+	for _, entry := range entries {
+		if entry.EntityData["id"] != message.ID {
+			continue
+		}
+		envelope := entry.EntityData["message_data"].(map[string]any)
+		require.Equal(t, message.MessageData.Data, envelope["data"])
+		require.Equal(t, message.MessageData.Metadata, envelope["metadata"])
+		found = true
+	}
+	require.True(t, found)
 }

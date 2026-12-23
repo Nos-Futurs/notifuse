@@ -266,6 +266,9 @@ func (r *contactRepository) GetContacts(ctx context.Context, req *domain.GetCont
  c.external_id, concat_ws(' ', c.first_name, c.last_name)]) AS fields(value)
  WHERE strpos(lower(fields.value), lower(?)) > 0)`, req.Search))
 	}
+	if req.ExactEmail != "" {
+		sb = sb.Where(sq.Eq{"c.email": req.ExactEmail})
+	}
 	if req.Email != "" {
 		sb = sb.Where(sq.ILike{"c.email": "%" + req.Email + "%"})
 	}

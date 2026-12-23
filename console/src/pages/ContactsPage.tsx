@@ -2,7 +2,7 @@ import { useQuery, useQueryClient, useMutation, keepPreviousData } from '@tansta
 import { Table, Tag, Button, Space, Tooltip, message, Dropdown } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import type { MenuProps } from 'antd'
-import { useParams, useSearch, useNavigate } from '@tanstack/react-router'
+import { Link, useParams, useSearch, useNavigate } from '@tanstack/react-router'
 import { contactsApi, type Contact } from '../services/api/contacts'
 import { listsApi } from '../services/api/list'
 import { listSegments } from '../services/api/segment'
@@ -127,7 +127,7 @@ export function ContactsPage() {
   // - Guarded by bulkRunningRef so an in-flight bulk op can't be orphaned.
   const filtersKey = React.useMemo(() => {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars -- stripping `limit` from the key
-    const { limit, ...filters } = search
+    const { limit, contact, ...filters } = search
     return JSON.stringify(filters)
   }, [search])
   React.useEffect(() => {
@@ -181,7 +181,7 @@ export function ContactsPage() {
       }),
     onMutate: async ({email: deletedEmail}) => {
       // Cancel in-flight queries so they don't overwrite our optimistic update
-      await queryClient.cancelQueries({ queryKey: ['contacts', workspaceId, search] })
+      await queryClient.cancelQueries({ queryKey: ['contacts', workspaceId, filtersKey, search.limit] })
       // Snapshot current cache for rollback
       const previous = queryClient.getQueryData(['contacts', workspaceId, search])
       // Optimistic update: immediately remove the contact from the table
@@ -484,7 +484,7 @@ export function ContactsPage() {
   const MAX_CONTACTS = 10000
 
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['contacts', workspaceId, search],
+    queryKey: ['contacts', workspaceId, filtersKey, search.limit],
     queryFn: async ({ signal }) => {
       const targetCount = Math.min(search.limit || pageSize, MAX_CONTACTS)
       const allContacts: Contact[] = []
@@ -532,6 +532,26 @@ export function ContactsPage() {
     queryClient.invalidateQueries({ queryKey: ['total-contacts', workspaceId] })
   }
 
+  const active = search.contact
+  const index = data?.contacts.findIndex(row=>row.email===active) ?? -1
+  const previous = index>0 ? data?.contacts[index-1].email : undefined
+  const next = index>=0 ? data?.contacts[index+1]?.email : undefined
+  const openContact = React.useCallback((contact?:string)=>{
+    void navigate({to:workspaceContactsRoute.to, params:{workspaceId}, search:{...search,contact},replace:!!active})
+  },[active,navigate,workspaceId,search])
+  React.useEffect(()=>{
+    if(!active)return
+    function move(e: KeyboardEvent){
+      if(e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.repeat)return
+      if(document.querySelector('.ant-modal-wrap:not([style*="display: none"])'))return
+      if(e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.closest('input,textarea,select,[role=combobox]')))return
+      const email=e.key.toLowerCase()==='j'?next:e.key.toLowerCase()==='k'?previous:undefined
+      if(email){e.preventDefault();openContact(email)}
+    }
+    window.addEventListener('keydown',move)
+    return ()=>window.removeEventListener('keydown',move)
+  },[active,previous,next,openContact])
+
   if (!currentWorkspace) {
     return <div>{t`Loading...`}</div>
   }
@@ -541,6 +561,7 @@ export function ContactsPage() {
       title: t`Email`,
       dataIndex: 'email',
       key: 'email',
+      render: (email: string) => <Link to={workspaceContactsRoute.to} params={{workspaceId}} search={{...search,contact:email}} onClick={e=>e.stopPropagation()}>{email}</Link>,
       fixed: 'left' as const,
       onHeaderCell: () => ({ className: 'contacts-fixed-col' }),
       onCell: () => ({ className: 'contacts-fixed-col' })
@@ -549,8 +570,8 @@ export function ContactsPage() {
       title: t`Lists`,
       key: 'lists',
       render: (_: unknown, record: Contact) => (
-        <Space orientation="vertical" size={2}>
-          {record.contact_lists?.map(
+        <Space size={2}>
+          {record.contact_lists?.slice(0,2).map(
             (list: { list_id: string; status?: string; created_at?: string }) => {
               let color = 'blue'
               let icon = null
@@ -622,6 +643,7 @@ export function ContactsPage() {
               )
             }
           )}
+          {(record.contact_lists?.length ?? 0)>2 && <Tooltip title={record.contact_lists?.slice(2).map(item=>listsData?.lists?.find(row=>row.id===item.list_id)?.name ?? item.list_id).join(', ')}><Tag>+{record.contact_lists?.slice(2).length}</Tag></Tooltip>}
         </Space>
       ),
       hidden: !visibleColumns.lists
@@ -630,8 +652,8 @@ export function ContactsPage() {
       title: t`Segments`,
       key: 'segments',
       render: (_: unknown, record: Contact) => (
-        <Space orientation="vertical" size={2}>
-          {record.contact_segments?.map(
+        <Space size={2}>
+          {record.contact_segments?.slice(0,1).map(
             (segment: {
               segment_id: string
               version?: number
@@ -670,6 +692,7 @@ export function ContactsPage() {
               )
             }
           ) || []}
+          {(record.contact_segments?.length ?? 0)>1 && <Tooltip title={record.contact_segments?.slice(1).map(item=>segmentsData?.segments?.find(row=>row.id===item.segment_id)?.name ?? item.segment_id).join(', ')}><Tag>+{record.contact_segments?.slice(1).length}</Tag></Tooltip>}
         </Space>
       ),
       hidden: !visibleColumns.segments
@@ -957,22 +980,9 @@ export function ContactsPage() {
         return (
           <Space size="small">
             <Dropdown menu={{ items: menuItems }} trigger={['click']}>
-              <Button type="text" icon={<FontAwesomeIcon icon={faEllipsisV} />} />
+              <Button type="text" aria-label={t`Actions`} icon={<FontAwesomeIcon icon={faEllipsisV} />} />
             </Dropdown>
-            <ContactDetailsDrawer
-              workspace={currentWorkspace}
-              contactEmail={record.email}
-              lists={listsData?.lists || []}
-              segments={segmentsData?.segments || []}
-              key={record.email}
-              onContactUpdate={() => {
-                queryClient.invalidateQueries({ queryKey: ['contacts', workspaceId] })
-              }}
-              buttonProps={{
-                icon: <FontAwesomeIcon icon={faEye} />,
-                type: 'text'
-              }}
-            />
+            <Button type="text" aria-label={record.email} icon={<FontAwesomeIcon icon={faEye}/>} onClick={()=>openContact(record.email)} />
           </Space>
         )
       }
@@ -1125,13 +1135,15 @@ export function ContactsPage() {
 
       {/* Contacts Table */}
       <Table
+        size="small"
+        footer={()=> <span>{t`Rows shown`} · {contacts.length.toLocaleString()}</span>}
         columns={columns}
         dataSource={contacts}
         rowKey={(record) => record.email}
         loading={isLoading}
         pagination={false}
         scroll={{ x: 'max-content' }}
-        style={{ minWidth: 800 }}
+
         rowSelection={{
           selectedRowKeys: selectedEmails,
           onChange: (keys) => setSelectedEmails(keys as string[]),
@@ -1177,6 +1189,17 @@ export function ContactsPage() {
         </div>
       )}
 
+      {active && <ContactDetailsDrawer
+        key={workspaceId+':'+active}
+        workspace={currentWorkspace} contactEmail={active} visible
+        navigation={<Space size={4}>
+          <Button size="small" title={previous} disabled={!previous} onClick={()=>openContact(previous)}>↑ K</Button>
+          <Button size="small" title={next} disabled={!next} onClick={()=>openContact(next)}>↓ J</Button>
+        </Space>}
+        onClose={()=>openContact()}
+        lists={listsData?.lists ?? []} segments={segmentsData?.segments ?? []}
+        onContactUpdate={handleRefresh}
+      />}
       <DeleteContactModal
         key={deleteModalVisible ? contactToDelete : null}
         visible={deleteModalVisible}

@@ -39,6 +39,7 @@ vi.mock('@tanstack/react-router', async () => {
   const actual = await vi.importActual('@tanstack/react-router')
   return {
     ...actual,
+    Link: ({children,onClick}:{children:string;onClick:React.MouseEventHandler<HTMLAnchorElement>}) => <a onClick={onClick}>{children}</a>,
     useNavigate: () => vi.fn(),
     useParams: () => ({ workspaceId: 'test-workspace' }),
     useSearch: () => ({})
@@ -136,7 +137,7 @@ function createWrapper() {
 
 async function openRowMenu(email: string) {
   const row = screen.getByText(email).closest('tr')!
-  fireEvent.click(within(row).getByRole('button'))
+  fireEvent.click(within(row).getByRole('button',{name:'Actions'}))
 }
 
 async function deleteViaRowMenu(email: string) {
@@ -221,10 +222,10 @@ describe('ContactsPage row delete and bulk selection', () => {
     render(<ContactsPage />, { wrapper: createWrapper() })
 
     const aliceCell = await screen.findByText('alice@example.com')
-    fireEvent.click(aliceCell)
+    fireEvent.click(aliceCell.closest("td")!)
     await screen.findByText('1 contact selected')
 
-    fireEvent.click(aliceCell)
+    fireEvent.click(aliceCell.closest("td")!)
     await waitFor(() => {
       expect(screen.queryByText('1 contact selected')).toBeNull()
     })

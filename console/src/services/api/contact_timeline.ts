@@ -26,7 +26,7 @@ export interface MessageHistoryEntityData {
   delivered_at?: string
   opened_at?: string
   clicked_at?: string
-  message_data?: Record<string, unknown>
+  message_data?: {data?: Record<string, unknown>; metadata?: Record<string, unknown>}
 }
 
 export interface InboundWebhookEventEntityData {

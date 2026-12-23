@@ -15865,3 +15865,21 @@ msgstr "ブレークポイント"
 
 msgid "Liquid"
 msgstr "Liquid"
+
+msgid "Email column"
+msgstr "メール列"
+
+msgid "Retry failed"
+msgstr "失敗分を再試行"
+
+msgid "Duplicates"
+msgstr "重複"
+
+msgid "Invalid"
+msgstr "無効"
+
+msgid "Download failed rows"
+msgstr "失敗した行をダウンロード"
+
+msgid "Rows shown"
+msgstr "表示行数"

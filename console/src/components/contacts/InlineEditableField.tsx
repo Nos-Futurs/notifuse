@@ -282,7 +282,13 @@ export function InlineEditableField({
   // Edit mode
   if (isEditing) {
     return (
-      <div className="py-2 px-4 bg-blue-50 border-b border-dashed border-gray-300">
+      <div className="py-2 px-4 bg-blue-50 border-b border-dashed border-gray-300"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || event.nativeEvent.isComposing) return
+          event.stopPropagation()
+          event.preventDefault()
+          if (!isSaving) handleCancel()
+        }}>
         <div className="text-xs font-semibold text-slate-600 mb-2">{labelToDisplay}</div>
         <div className="mb-2">{renderInput()}</div>
         <div className="flex justify-end">

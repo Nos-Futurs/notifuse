@@ -4,6 +4,7 @@ export interface ListContactsRequest {
   workspace_id: string
   // Optional filters
   search?: string
+  exact_email?: string
   email?: string
   external_id?: string
   tracking_opens_consent?: string
@@ -126,6 +127,7 @@ export const contactsApi = {
 
     // Add optional params if they exist
     if (params.search) searchParams.append('search', params.search)
+    if (params.exact_email) searchParams.append('exact_email', params.exact_email)
     if (params.email) searchParams.append('email', params.email)
     if (params.external_id) searchParams.append('external_id', params.external_id)
     if (params.tracking_opens_consent) searchParams.append('tracking_opens_consent', params.tracking_opens_consent)

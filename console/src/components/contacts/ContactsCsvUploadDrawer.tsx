@@ -54,6 +54,7 @@ export interface ContactsCsvUploadDrawerProps {
 // Create context is moved to ContactsCsvUploadProvider.tsx
 
 interface CsvData {
+  fingerprint?: string
   headers: string[]
   rows: unknown[][]
   preview: unknown[][]
@@ -61,6 +62,10 @@ interface CsvData {
 
 interface SavedProgress {
   fileName: string
+  fingerprint?: string
+  created?: number
+  updated?: number
+  failedLines?: number[]
   success?: number
   failure?: number
   currentRow: number
@@ -151,7 +156,42 @@ export function ContactsCsvUploadDrawer({
   const [errorDetails, setErrorDetails] = useState<
     Array<{ line: number; email: string; error: string }>
   >([])
-  const previousCounts = useRef({ success: 0, failure: 0 })
+  const emptyCounts = {
+    success: 0,
+    failure: 0,
+    created: 0,
+    updated: 0,
+    failedLines: [] as number[],
+  }
+  const previousCounts = useRef(emptyCounts)
+  const [recents, setRecents] = useState<SavedProgress[]>([])
+  useEffect(() => {
+    if (!isVisible) return
+    const saved: SavedProgress[] = []
+    try {
+      const prefix = getProgressStorageKey(workspaceId, '')
+      for (const key of Object.keys(localStorage)) {
+        if (!key.startsWith(prefix)) continue
+        const progress = checkForSavedProgress(key.slice(prefix.length))
+        if (progress && progress.currentRow > 0) saved.push(progress)
+      }
+    } catch {
+      /* Storage can be disabled. */
+    }
+    setRecents(saved.sort((a, b) => b.timestamp - a.timestamp))
+  }, [workspaceId, isVisible])
+  function downloadFailed() {
+    if (!csvData) return
+    const failed = previousCounts.current.failedLines
+      .map((line) => csvData.rows[line - 2])
+      .filter(Boolean)
+    const text = Papa.unparse([csvData.headers, ...failed], { escapeFormulae: true })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
+    link.download = fileName.replace(/\.csv$/i, '') + '-failed.csv'
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  }
   const active = useRef<AbortController | null>(null)
   const uploadRef = useRef<{
     abort: () => void
@@ -177,6 +217,7 @@ export function ContactsCsvUploadDrawer({
     try {
       const progressData: SavedProgress = {
         fileName,
+        fingerprint: csvData.fingerprint,
         ...previousCounts.current,
         currentRow,
         totalRows,
@@ -220,7 +261,6 @@ export function ContactsCsvUploadDrawer({
         if (savedProgress.fileName === filename && isRecent && isValid) {
           // Additional validation: ensure the currentRow is within bounds
           if (savedProgress.currentRow >= 0 && savedProgress.currentRow < savedProgress.totalRows) {
-            setSavedProgressExists(true)
             return savedProgress
           }
         }
@@ -294,7 +334,13 @@ export function ContactsCsvUploadDrawer({
     previousCounts.current = {
       success: savedProgress.success || 0,
       failure: savedProgress.failure || 0,
+      created: savedProgress.created ?? 0,
+      updated: savedProgress.updated ?? 0,
+      failedLines: savedProgress.failedLines ?? [],
     }
+    setSavedProgressExists(true)
+    setSuccessCount(previousCounts.current.success)
+    setFailureCount(previousCounts.current.failure)
     setCurrentRow(startRow)
     setTotalRows(dataToUse.rows.length)
     setCurrentBatch(savedProgress.currentBatch > 0 ? savedProgress.currentBatch : 1)
@@ -336,14 +382,18 @@ export function ContactsCsvUploadDrawer({
     Papa.parse<string[]>(file, {
       header: false,
 
-      complete: (results: ParseResult<string[]>) => {
+      complete: async (results: ParseResult<string[]>) => {
         if (results.data && results.data.length > 0) {
           const headers = results.data[0]
           const rows = results.data.slice(1)
           while (rows.length && rows[rows.length - 1].every((v) => !v.trim())) rows.pop()
           const preview = rows.slice(0, PREVIEW_ROWS)
 
+          const digest =
+            crypto.subtle && (await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))
+          const fingerprint = digest ? Array.from(new Uint8Array(digest)).join('.') : undefined
           const csvDataObj = {
+            fingerprint,
             headers,
             rows,
             preview,
@@ -377,7 +427,12 @@ export function ContactsCsvUploadDrawer({
           // console.log('savedProgress', savedProgress)
 
           // If there's saved progress, show modal to ask user
-          if (savedProgress && savedProgress.totalRows === rows.length && !savedProgressExists) {
+          if (
+            savedProgress &&
+            (!savedProgress.fingerprint || savedProgress.fingerprint === fingerprint) &&
+            savedProgress.totalRows === rows.length &&
+            !savedProgressExists
+          ) {
             Modal.confirm({
               title: t`Resume Previous Upload`,
               content: t`A previous upload for "${file.name}" was found (${new Date(savedProgress.timestamp).toLocaleString()}). Would you like to resume from where you left off?`,
@@ -509,7 +564,7 @@ export function ContactsCsvUploadDrawer({
       }
 
       // Start auto-saving progress
-      if (!startRow) previousCounts.current = { success: 0, failure: 0 }
+      if (!startRow) previousCounts.current = emptyCounts
       saveProgress(startRow, currentBatch, dataToUse.rows.length)
 
       // Process in batches
@@ -517,7 +572,13 @@ export function ContactsCsvUploadDrawer({
       let batch = Math.floor(startRow / BATCH_SIZE) + 1
       let successCount = startRow ? previousCounts.current.success : 0
       let failureCount = startRow ? previousCounts.current.failure : 0
+      let { created, updated } = previousCounts.current
       const errors = startRow ? [...errorDetails] : []
+      const failedLines = [...previousCounts.current.failedLines]
+      const fail = (entry: (typeof errors)[number]) => {
+        failedLines.push(entry.line)
+        if (errors.length < 100) errors.push(entry)
+      }
 
       const processNextBatch = async () => {
         if (run.signal.aborted) return
@@ -590,8 +651,8 @@ export function ContactsCsvUploadDrawer({
             return true
           }
           failureCount++
-          if (errors.length < 100)
-            errors.push({ line: rowIndex + i + 2, email: '', error: t`Email required` })
+
+          fail({ line: rowIndex + i + 2, email: '', error: t`Email required` })
           return false
         })
 
@@ -621,8 +682,8 @@ export function ContactsCsvUploadDrawer({
             setFailureCount(failureCount)
 
             validContacts.forEach((contact, i) => {
-              if (errors.length < 100) {
-                errors.push({
+              {
+                fail({
                   line: sourceLines[i],
                   email: contact.email || 'Unknown',
                   error: batchResult.error || 'Batch operation failed',
@@ -642,14 +703,16 @@ export function ContactsCsvUploadDrawer({
 
               if (operation.action === 'error') {
                 failureCount++
-                if (errors.length < 100) {
-                  errors.push({
+                {
+                  fail({
                     line: csvLineNumber,
-                    email: operation.email || validContacts[i]?.email || 'Unknown',
+                    email: operation.email || validContacts[input]?.email || 'Unknown',
                     error: operation.error || 'Unknown error',
                   })
                 }
               } else {
+                if (operation.action === 'create') created++
+                if (operation.action === 'update') updated++
                 successCount++
               }
             })
@@ -666,8 +729,8 @@ export function ContactsCsvUploadDrawer({
           setFailureCount(failureCount)
 
           validContacts.forEach((contact, i) => {
-            if (errors.length < 100) {
-              errors.push({
+            {
+              fail({
                 line: sourceLines[i],
                 email: contact.email || 'Unknown',
                 error: error instanceof Error ? error.message : 'Unknown error',
@@ -683,7 +746,13 @@ export function ContactsCsvUploadDrawer({
         setUploadProgress(progress)
 
         // Save progress after each batch
-        previousCounts.current = { success: successCount, failure: failureCount }
+        previousCounts.current = {
+          success: successCount,
+          failure: failureCount,
+          created,
+          updated,
+          failedLines,
+        }
         saveProgress(rowIndex, batch, dataToUse.rows.length)
 
         if (rowIndex < dataToUse.rows.length && !run.signal.aborted) {
@@ -815,13 +884,26 @@ export function ContactsCsvUploadDrawer({
       footer={null}
     >
       {!csvData && !uploading && !uploadComplete && (
-        <Dragger {...uploadProps}>
-          <p className="ant-upload-drag-icon">
-            <UploadOutlined />
-          </p>
-          <p className="ant-upload-text">{t`Click or drag a CSV file to this area to upload`}</p>
-          <p className="ant-upload-hint">{t`The CSV file should have headers in the first row.`}</p>
-        </Dragger>
+        <>
+          {recents.length > 0 && (
+            <div className="mb-4">
+              <strong>{t`Resume Upload`}</strong>
+              {recents.map((item) => (
+                <div key={item.fileName}>
+                  {item.fileName} · {item.currentRow.toLocaleString()} /{' '}
+                  {item.totalRows.toLocaleString()}
+                </div>
+              ))}
+            </div>
+          )}
+          <Dragger {...uploadProps}>
+            <p className="ant-upload-drag-icon">
+              <UploadOutlined />
+            </p>
+            <p className="ant-upload-text">{t`Click or drag a CSV file to this area to upload`}</p>
+            <p className="ant-upload-hint">{t`The CSV file should have headers in the first row.`}</p>
+          </Dragger>
+        </>
       )}
 
       {savedProgressExists && csvData && !uploading && !uploadComplete && (
@@ -875,6 +957,15 @@ export function ContactsCsvUploadDrawer({
             style={{ marginBottom: 24 }}
           />
 
+          <p>
+            {t`Created`} · {previousCounts.current.created}　{t`Updated`} ·{' '}
+            {previousCounts.current.updated}
+          </p>
+          {previousCounts.current.failedLines.length > 0 && (
+            <Button onClick={downloadFailed}>
+              {t`Download failed rows`} ({previousCounts.current.failedLines.length})
+            </Button>
+          )}
           {failureCount > 0 && (
             <>
               <Typography.Title level={4}>

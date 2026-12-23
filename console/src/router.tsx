@@ -17,6 +17,7 @@ import { WEB_ANALYTICS_TABS, type WebAnalyticsSearch } from './components/web_an
 import { createRouter, lazyRouteComponent } from '@tanstack/react-router'
 
 export interface ContactsSearch {
+  contact?: string
   email?: string
   external_id?: string
   tracking_opens_consent?: string
@@ -196,6 +197,7 @@ export const workspaceContactsRoute = createRoute({
   path: '/contacts',
   component: lazyRouteComponent(() => import('./pages/ContactsPage'), 'ContactsPage'),
   validateSearch: (search: Record<string, unknown>): ContactsSearch => ({
+    contact: typeof search.contact === "string" && search.contact.includes("@") ? search.contact : undefined,
     email: search.email as string | undefined,
     external_id: search.external_id as string | undefined,
     tracking_opens_consent: search.tracking_opens_consent as string | undefined,

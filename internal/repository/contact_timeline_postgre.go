@@ -132,7 +132,7 @@ func (r *ContactTimelineRepository) ListVisible(ctx context.Context, workspaceID
 		LEFT JOIN contacts c ON ct.entity_type = 'contact' AND ct.email = c.email
 		LEFT JOIN contact_lists cl ON ct.entity_type = 'contact_list' AND ct.entity_id = cl.list_id AND ct.email = cl.email
 		LEFT JOIN lists l ON cl.list_id = l.id
-		LEFT JOIN message_history mh ON ct.entity_type = 'message_history' AND ct.entity_id = mh.id
+		LEFT JOIN message_history mh ON ct.entity_type = 'message_history' AND ct.entity_id = mh.id AND ct.email = mh.contact_email
 		LEFT JOIN templates t_mh ON ct.entity_type = 'message_history' AND mh.template_id = t_mh.id AND mh.template_version = t_mh.version
 		LEFT JOIN inbound_webhook_events we ON ct.entity_type = 'inbound_webhook_event' AND (ct.entity_id = we.message_id OR ct.entity_id = we.id::text)
 		LEFT JOIN message_history mh_we ON ct.entity_type = 'inbound_webhook_event' AND we.message_id = mh_we.id
@@ -243,6 +243,32 @@ func (r *ContactTimelineRepository) ListVisible(ctx context.Context, workspaceID
 		entries = entries[:limit]
 	}
 
+	// Fetch the key at most once, after slicing the authorized page. Do not
+	// decrypt a lookahead row or expose an encrypted payload to the browser.
+	if access.Messages {
+		var ws *domain.Workspace
+		for _, entry := range entries {
+			if entry.EntityType != "message_history" {
+				continue
+			}
+			envelope, _ := entry.EntityData["message_data"].(map[string]any)
+			content, _ := envelope["data"].(map[string]any)
+			if _, sealed := content["_encrypted"]; !sealed {
+				continue
+			}
+			if ws == nil {
+				ws, err = r.workspaceRepo.GetByID(ctx, workspaceID)
+				if err != nil {
+					return nil, nil, fmt.Errorf("read workspace for timeline: %w", err)
+				}
+			}
+			plain, err := decryptMessageData(domain.MessageData{Data: content}, ws.Settings.SecretKey)
+			if err != nil {
+				return nil, nil, fmt.Errorf("read timeline message: %w", err)
+			}
+			envelope["data"] = plain.Data
+		}
+	}
 	return entries, nextCursor, nil
 }
 
