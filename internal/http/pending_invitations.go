@@ -30,7 +30,13 @@ func (h PendingInvitations) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, err := h.Users.VerifyUserSession(ctx, uid, sid)
-	if err != nil || u == nil || u.Type != domain.UserTypeUser {
+	if err != nil {
+		if !writeServiceError(w, err, "Access denied") {
+			WriteJSONError(w, "Could not verify session", 500)
+		}
+		return
+	}
+	if u == nil || u.Type != domain.UserTypeUser {
 		WriteJSONError(w, "User session required", 403)
 		return
 	}

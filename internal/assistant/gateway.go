@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -129,7 +130,10 @@ func (g Gateway) settings(w http.ResponseWriter, r *http.Request) {
 		in.ID = r.URL.Query().Get("workspace_id")
 	}
 	ctx, user, m, err := g.Auth.AuthenticateUserForWorkspace(r.Context(), in.ID)
-	if err != nil || user == nil || user.Type != domain.UserTypeUser || m == nil || m.Role != "owner" {
+	if ownerLookupFailed(w, err) {
+		return
+	}
+	if user == nil || user.Type != domain.UserTypeUser || m == nil || m.Role != "owner" {
 		http.Error(w, "Owner required", 403)
 		return
 	}
@@ -300,4 +304,24 @@ func (g Gateway) invoke(ctx context.Context, p principal, op operation, args obj
 		return result(out)
 	}
 	return result(object{"items": data})
+}
+
+func ownerLookupFailed(w http.ResponseWriter, err error) bool {
+	if err == nil {
+		return false
+	}
+	var denied *domain.ErrUnauthorized
+	var permission *domain.PermissionError
+	var missing *domain.ErrWorkspaceNotFound
+	switch {
+	case errors.Is(err, domain.ErrSessionAuthFailed), errors.Is(err, domain.ErrSessionExpired), errors.Is(err, domain.ErrMissingIdentity), errors.Is(err, domain.ErrAPIKeyRevoked):
+		respond(w, 401, object{"error": "Authentication required"})
+	case errors.As(err, &denied), errors.As(err, &permission), errors.Is(err, domain.ErrUserNotInWorkspace):
+		respond(w, 403, object{"error": "Access denied"})
+	case errors.As(err, &missing):
+		respond(w, 404, object{"error": "Workspace not found"})
+	default:
+		respond(w, 500, object{"error": "Could not verify access"})
+	}
+	return true
 }

@@ -43,7 +43,7 @@ func (m *mockUserServiceForSettings) RootSignin(ctx context.Context, input domai
 
 func (m *mockUserServiceForSettings) VerifyUserSession(ctx context.Context, userID string, sessionID string) (*domain.User, error) {
 	if sessionID != "fixture" {
-		return nil, fmt.Errorf("expired session")
+		return nil, domain.ErrSessionAuthFailed
 	}
 	return m.GetUserByID(ctx, userID)
 }

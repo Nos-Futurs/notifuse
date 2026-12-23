@@ -116,7 +116,13 @@ func (h *FactorHandler) handle(w http.ResponseWriter, r *http.Request, op string
 	}
 	user, err := h.Auth.AuthenticateUserFromContext(ctx)
 	sid, _ := ctx.Value(domain.SessionIDKey).(string)
-	if err != nil || user == nil || sid == "" || user.Type != domain.UserTypeUser {
+	if err != nil {
+		if !writeServiceError(w, err, "Access denied") {
+			WriteJSONError(w, "Could not verify session", 500)
+		}
+		return nil
+	}
+	if user == nil || sid == "" || user.Type != domain.UserTypeUser {
 		WriteJSONError(w, "A console session is required", 403)
 		return nil
 	}

@@ -98,7 +98,7 @@ func (h AuditHandler) handle(w http.ResponseWriter, r *http.Request, op string) 
 	ctx, _, membership, err := h.Auth.AuthenticateUserForWorkspace(r.Context(), f.Workspace)
 	if err != nil {
 		if !writeServiceError(w, err, "Workspace access denied") {
-			return fail(403, "Workspace access denied")
+			return fail(500, "Could not verify access")
 		}
 		return nil
 	}

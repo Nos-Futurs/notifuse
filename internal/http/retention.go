@@ -79,10 +79,13 @@ func (h RetentionHandler) handle(w http.ResponseWriter, r *http.Request, op stri
 		ctx, user, member, err = h.Auth.AuthenticateUserForWorkspace(ctx, in.ID)
 		ok = member != nil && member.Role == "owner"
 	}
-	if err != nil && writeServiceError(w, err, "Access denied") {
+	if err != nil {
+		if !writeServiceError(w, err, "Access denied") {
+			WriteJSONError(w, "Could not verify access", 500)
+		}
 		return nil
 	}
-	if err != nil || !ok || user == nil || user.Type != domain.UserTypeUser {
+	if !ok || user == nil || user.Type != domain.UserTypeUser {
 		WriteJSONError(w, "Access denied", 403)
 		return nil
 	}

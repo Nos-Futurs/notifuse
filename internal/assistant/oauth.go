@@ -327,7 +327,10 @@ func (g Gateway) grants(w http.ResponseWriter, r *http.Request) {
 		in.ID = r.URL.Query().Get("workspace_id")
 	}
 	ctx, user, m, e := g.Auth.AuthenticateUserForWorkspace(r.Context(), in.ID)
-	if e != nil || user == nil || user.Type != domain.UserTypeUser || m == nil || m.Role != "owner" {
+	if ownerLookupFailed(w, e) {
+		return
+	}
+	if user == nil || user.Type != domain.UserTypeUser || m == nil || m.Role != "owner" {
 		w.WriteHeader(403)
 		return
 	}

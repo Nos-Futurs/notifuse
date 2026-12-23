@@ -58,10 +58,13 @@ func (h SigningHandler) handle(w http.ResponseWriter, r *http.Request, op string
 		return nil
 	}
 	ctx, user, member, err := h.Auth.AuthenticateUserForWorkspace(r.Context(), input.ID)
-	if err != nil && writeServiceError(w, err, "Workspace access denied") {
+	if err != nil {
+		if !writeServiceError(w, err, "Workspace access denied") {
+			WriteJSONError(w, "Could not verify access", 500)
+		}
 		return nil
 	}
-	if err != nil || user == nil || user.Type != domain.UserTypeUser || member == nil || member.Role != "owner" || (h.Demo && r.Method != "GET") {
+	if user == nil || user.Type != domain.UserTypeUser || member == nil || member.Role != "owner" || (h.Demo && r.Method != "GET") {
 		WriteJSONError(w, "Workspace owner required", 403)
 		return nil
 	}

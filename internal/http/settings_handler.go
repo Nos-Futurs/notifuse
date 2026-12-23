@@ -109,7 +109,13 @@ func (h *SettingsHandler) requireRootUser(w http.ResponseWriter, r *http.Request
 		return nil
 	}
 	user, err := h.userService.VerifyUserSession(ctx, userID, sessionID)
-	if err != nil || user == nil || user.Type != domain.UserTypeUser {
+	if err != nil {
+		if !writeServiceError(w, err, "Access denied") {
+			WriteJSONError(w, "Could not verify session", 500)
+		}
+		return nil
+	}
+	if user == nil || user.Type != domain.UserTypeUser {
 		WriteJSONError(w, "Unauthorized", http.StatusUnauthorized)
 		return nil
 	}

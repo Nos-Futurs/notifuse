@@ -64,7 +64,7 @@ func writePermissionError(w http.ResponseWriter, err error) bool {
 		WriteJSONError(w, "API key has been revoked", http.StatusUnauthorized)
 		return true
 	}
-	if errors.Is(err, domain.ErrSessionExpired) || errors.Is(err, domain.ErrMissingIdentity) {
+	if errors.Is(err, domain.ErrSessionAuthFailed) || errors.Is(err, domain.ErrSessionExpired) || errors.Is(err, domain.ErrMissingIdentity) {
 		WriteJSONError(w, "Unauthorized", http.StatusUnauthorized)
 		return true
 	}
