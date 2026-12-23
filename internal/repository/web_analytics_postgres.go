@@ -705,7 +705,7 @@ const (
 	monthlyUsageTimelineCount = `
 		SELECT COUNT(*) FROM contact_timeline
 		WHERE created_at >= $1 AND created_at < $2
-		AND entity_type NOT IN ('web_page', 'web_session')`
+		AND entity_type NOT IN ('web_page', 'web_session') AND kind <> 'email.link_clicked'`
 
 	// The open month, where a lower count is legitimate: deleting a contact
 	// removes its timeline rows.

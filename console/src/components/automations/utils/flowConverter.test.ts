@@ -387,3 +387,11 @@ describe('node descriptions survive the converter', () => {
     expect(nodes[0].data.config.description).toBe('Anyone new')
   })
 })
+
+it('keeps link trigger filters on an editor round trip', () => {
+  const trigger: TimelineTriggerConfig = {
+    event_kind: 'email.link_clicked', frequency: 'every_time', link_url: '/products/',
+    broadcast_id: 'sale', template_id: 'offer'
+  }
+  expect(buildTriggerConfig(hydrateTriggerNodeConfig([triggerNode({})], trigger))).toEqual(trigger)
+})

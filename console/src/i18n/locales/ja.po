@@ -15493,3 +15493,9 @@ msgstr "{provider}連携を追加"
 
 msgid "Edit {provider} integration"
 msgstr "{provider}連携を編集"
+
+msgid "Clicked a link"
+msgstr "リンクをクリック"
+
+msgid "Link contains"
+msgstr "リンクに含む文字列"

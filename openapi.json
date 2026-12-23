@@ -12580,6 +12580,19 @@
       },
       "TimelineTriggerConfig": {
         "properties": {
+          "link_url": {
+            "type": "string",
+            "maxLength": 2048,
+            "description": "Case-insensitive literal substring for email.link_clicked."
+          },
+          "broadcast_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "template_id": {
+            "type": "string",
+            "maxLength": 64
+          },
           "conditions": {
             "$ref": "#/components/schemas/TreeNode"
           },

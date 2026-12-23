@@ -180,6 +180,7 @@ export const AutomationCard: React.FC<AutomationCardProps> = ({
                 type="text"
                 size="small"
                 icon={<FontAwesomeIcon icon={faPenToSquare} style={{ opacity: 0.7 }} />}
+                aria-label={t`Edit Automation`}
                 onClick={() => onEdit(automation)}
                 disabled={!permissions?.automations?.write}
               />

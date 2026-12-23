@@ -12,7 +12,7 @@ import type { Workspace } from '../../../services/api/types'
 
 // Kinds that fire often enough that a condition is worth a word about cost: it runs for every
 // matching row written to contact_timeline.
-const FREQUENT_EVENT_KINDS = ['email.opened', 'email.clicked', 'contact.updated', 'custom_event']
+const FREQUENT_EVENT_KINDS = ['email.opened', 'email.clicked', 'email.link_clicked', 'contact.updated', 'custom_event']
 
 // Event kind cascader options are built inside the component to support i18n
 
@@ -41,6 +41,9 @@ interface TriggerConfig {
   event_kind?: string
   list_id?: string
   segment_id?: string
+  link_url?: string
+  template_id?: string
+  broadcast_id?: string
   custom_event_name?: string
   updated_fields?: string[]
   // Declared here as well as in TimelineTriggerConfig: without it the field survives only by
@@ -98,6 +101,7 @@ export const TriggerConfigForm: React.FC<TriggerConfigFormProps> = ({ config, on
       children: [
         { value: 'email.opened', label: t`Opened` },
         { value: 'email.clicked', label: t`Clicked` },
+        { value: 'email.link_clicked', label: t`Clicked a link` },
         { value: 'email.bounced', label: t`Bounced` },
         { value: 'email.complained', label: t`Complained` },
         { value: 'email.unsubscribed', label: t`Unsubscribed` }
@@ -198,6 +202,9 @@ export const TriggerConfigForm: React.FC<TriggerConfigFormProps> = ({ config, on
       event_kind: eventKind,
       list_id: undefined,
       segment_id: undefined,
+      link_url: undefined,
+      template_id: undefined,
+      broadcast_id: undefined,
       custom_event_name: undefined,
       updated_fields: undefined
     }
@@ -309,6 +316,23 @@ export const TriggerConfigForm: React.FC<TriggerConfigFormProps> = ({ config, on
             loading={!segmentsData}
           />
         </Form.Item>
+      )}
+
+      {config.event_kind === 'email.link_clicked' && (
+        <>
+          <Form.Item label={t`Link contains`}>
+            <Input value={config.link_url} maxLength={2048} placeholder="/products/"
+              onChange={(e) => onChange({ ...config, link_url: e.target.value || undefined })} />
+          </Form.Item>
+          <Form.Item label={t`Broadcast ID`}>
+            <Input value={config.broadcast_id} maxLength={64}
+              onChange={(e) => onChange({ ...config, broadcast_id: e.target.value || undefined })} />
+          </Form.Item>
+          <Form.Item label={t`Template ID`}>
+            <Input value={config.template_id} maxLength={64}
+              onChange={(e) => onChange({ ...config, template_id: e.target.value || undefined })} />
+          </Form.Item>
+        </>
       )}
 
       {/* Custom event name input */}

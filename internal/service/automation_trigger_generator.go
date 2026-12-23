@@ -166,6 +166,21 @@ func (g *AutomationTriggerGenerator) buildWHENClause(automation *domain.Automati
 		conditions = append(conditions, fmt.Sprintf("NEW.kind = %s", sqlLiteral(trigger.EventKind)))
 	}
 
+	if trigger.EventKind == "email.link_clicked" {
+		conditions = append(conditions, "(NEW.changes #>> '{automation_id,new}') IS DISTINCT FROM "+sqlLiteral(automation.ID))
+		if trigger.LinkURL != nil && *trigger.LinkURL != "" {
+			conditions = append(conditions, "position(lower("+sqlLiteral(*trigger.LinkURL)+") in lower(NEW.changes #>> '{clicked_url,new}')) > 0")
+		}
+		for _, filter := range []struct {
+			path  string
+			value *string
+		}{{"broadcast_id", trigger.BroadcastID}, {"template_id", trigger.TemplateID}} {
+			if filter.value != nil && *filter.value != "" {
+				conditions = append(conditions, "(NEW.changes #>> '{"+filter.path+",new}') = "+sqlLiteral(*filter.value))
+			}
+		}
+	}
+
 	// 2. List ID filter (for list.* events) - entity_id stores list_id
 	if trigger.ListID != nil && *trigger.ListID != "" && strings.HasPrefix(trigger.EventKind, "list.") {
 		conditions = append(conditions, fmt.Sprintf("NEW.entity_id = %s", sqlLiteral(*trigger.ListID)))

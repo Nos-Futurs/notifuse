@@ -35,6 +35,9 @@ type TriggerFormConfig = {
   event_kind?: string
   list_id?: string
   segment_id?: string
+  link_url?: string
+  template_id?: string
+  broadcast_id?: string
   custom_event_name?: string
   updated_fields?: string[]
   conditions?: TreeNode

@@ -277,6 +277,9 @@ export function buildTriggerConfig(
     event_kind?: string
     list_id?: string
     segment_id?: string
+    link_url?: string
+    template_id?: string
+    broadcast_id?: string
     custom_event_name?: string
     updated_fields?: string[]
     conditions?: TreeNode
@@ -292,6 +295,9 @@ export function buildTriggerConfig(
     event_kind: config.event_kind || '',
     list_id: config.list_id,
     segment_id: config.segment_id,
+    link_url: config.link_url,
+    template_id: config.template_id,
+    broadcast_id: config.broadcast_id,
     custom_event_name: config.custom_event_name,
     updated_fields: config.updated_fields,
     // Omitted rather than sent empty: the server rejects a branch with zero leaves.
@@ -321,6 +327,9 @@ export function hydrateTriggerNodeConfig(
           event_kind: trigger.event_kind,
           list_id: trigger.list_id,
           segment_id: trigger.segment_id,
+          link_url: trigger.link_url,
+          template_id: trigger.template_id,
+          broadcast_id: trigger.broadcast_id,
           custom_event_name: trigger.custom_event_name,
           // The one key the shipped console never sent: buildTriggerConfig omitted it, so
           // for every automation saved before this release the user's field selection

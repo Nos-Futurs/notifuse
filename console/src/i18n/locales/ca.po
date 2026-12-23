@@ -15493,3 +15493,9 @@ msgstr "Afegeix la integració amb {provider}"
 
 msgid "Edit {provider} integration"
 msgstr "Edita la integració amb {provider}"
+
+msgid "Clicked a link"
+msgstr "Ha fet clic en un enllaç"
+
+msgid "Link contains"
+msgstr "L’enllaç conté"

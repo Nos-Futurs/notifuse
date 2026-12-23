@@ -62,7 +62,7 @@ var ValidEventKinds = []string{
 	// Email events. sent/delivered are intentionally excluded: email.sent fires once per
 	// message insert, so an "every_time" automation with a send node would loop; delivered
 	// lands in the generic email.updated kind. Enabling them needs a send-loop guard first.
-	"email.opened", "email.clicked",
+	"email.opened", "email.clicked", "email.link_clicked",
 	"email.bounced", "email.complained", "email.unsubscribed",
 	// Custom events (require custom_event_name)
 	"custom_event",
@@ -151,6 +151,9 @@ func (a NodeAction) IsValid() bool {
 
 // TimelineTriggerConfig defines the trigger configuration for an automation
 type TimelineTriggerConfig struct {
+	LinkURL         *string          `json:"link_url,omitempty"`
+	BroadcastID     *string          `json:"broadcast_id,omitempty"`
+	TemplateID      *string          `json:"template_id,omitempty"`
 	EventKind       string           `json:"event_kind"`                  // Timeline event type to listen for
 	ListID          *string          `json:"list_id,omitempty"`           // Required for list.* events
 	SegmentID       *string          `json:"segment_id,omitempty"`        // Required for segment.* events
@@ -172,6 +175,24 @@ func (c *TimelineTriggerConfig) Validate() error {
 
 	if !c.Frequency.IsValid() {
 		return fmt.Errorf("invalid trigger frequency: %s", c.Frequency)
+	}
+
+	for _, filter := range []struct {
+		name  string
+		value *string
+		max   int
+	}{
+		{"link_url", c.LinkURL, 2048}, {"broadcast_id", c.BroadcastID, 64}, {"template_id", c.TemplateID, 64},
+	} {
+		if filter.value == nil || *filter.value == "" {
+			continue
+		}
+		if c.EventKind != "email.link_clicked" {
+			return fmt.Errorf("%s requires email.link_clicked", filter.name)
+		}
+		if len(*filter.value) > filter.max || strings.ContainsRune(*filter.value, 0) {
+			return fmt.Errorf("invalid %s (maximum %d bytes)", filter.name, filter.max)
+		}
 	}
 
 	// list.* events require list_id

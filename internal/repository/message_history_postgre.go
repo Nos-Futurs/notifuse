@@ -471,6 +471,13 @@ func (r *MessageHistoryRepository) SetClicked(ctx context.Context, workspaceID, 
 			return fmt.Errorf("failed to set clicked: %w", err)
 		}
 	} else {
+		// Only signed links can produce automation events. Set the marker
+		// inside the same row update so concurrent clicks observe its old value.
+		prefix, suffix := "", ""
+		if domain.IsVerifiedClick(ctx) {
+			prefix = "jsonb_set("
+			suffix = ", ARRAY[$3,'verified'], 'true'::jsonb,true)"
+		}
 		// First query: set clicked_at if null and upsert the per-URL click
 		// counters in clicked_links. The opened_at backfill must stay in a
 		// separate statement: the webhook trigger checks opened_at before
@@ -485,7 +492,7 @@ func (r *MessageHistoryRepository) SetClicked(ctx context.Context, workspaceID, 
 			SET
 			    clicked_at = COALESCE(clicked_at, $1),
 			    updated_at = NOW(),
-			    clicked_links = CASE
+			    clicked_links = ` + prefix + `CASE
 			        -- known URL: bump count, refresh last_at
 			        WHEN (CASE WHEN jsonb_typeof(clicked_links) = 'object' THEN clicked_links ELSE '{}'::jsonb END) ? $3 THEN
 			            jsonb_set(
@@ -500,7 +507,7 @@ func (r *MessageHistoryRepository) SetClicked(ctx context.Context, workspaceID, 
 			                    'last_at',  to_jsonb($1::timestamptz)))
 			        -- at cap: leave map unchanged (bounds tuple width; repeat clicks rewrite ~1.4KB rows)
 			        ELSE clicked_links
-			    END
+			    END` + suffix + `
 			WHERE id = $2
 		`
 

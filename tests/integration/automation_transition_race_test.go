@@ -425,6 +425,43 @@ func TestAutomationTransitionRace(t *testing.T) {
 		require.Nil(t, restricted.Nodes[step].Email)
 	})
 
+	t.Run("VerifiedLinks", func(t *testing.T) {
+		draft := newAutomation("link")
+		id := draft["id"].(string)
+		draft["trigger"] = map[string]any{"event_kind": "email.link_clicked", "frequency": "every_time", "template_id": template.ID, "link_url": "ITEM_"}
+		resp, err := client.CreateAutomation(map[string]any{"workspace_id": workspaceID, "automation": draft})
+		require.NoError(t, err)
+		require.Equal(t, 201, resp.StatusCode, readBody(t, resp))
+		resp, err = client.ActivateAutomation(map[string]any{"workspace_id": workspaceID, "automation_id": id})
+		require.NoError(t, err)
+		require.Equal(t, 200, resp.StatusCode, readBody(t, resp))
+		email := newEmail()
+		m, err := factory.CreateMessageHistory(workspaceID, testutil.WithMessageTemplate(template.ID), testutil.WithMessageHistoryContactEmail(email))
+		require.NoError(t, err)
+		history := suite.ServerManager.GetApp().GetMessageHistoryRepository()
+		hit := func(c context.Context, path string) error {
+			return history.SetClicked(c, workspaceID, m.ID, time.Now().UTC(), "https://shop.example.org/"+path)
+		}
+		require.NoError(t, hit(ctx, "item_1"))
+		verified := domain.VerifiedClick(ctx)
+		require.NoError(t, hit(verified, "itemX1"))
+		require.Equal(t, 0, enrolledStat(t, id))
+		results := make(chan error, 8)
+		for range 8 {
+			go func() { results <- hit(verified, "item_1") }()
+		}
+		for range 8 {
+			require.NoError(t, <-results)
+		}
+		require.Equal(t, 1, enrolledStat(t, id))
+		require.NoError(t, hit(verified, "item_2"))
+		require.Equal(t, 2, enrolledStat(t, id))
+		_, err = workspaceDB.Exec("UPDATE message_history SET automation_id=$1 WHERE id=$2", id, m.ID)
+		require.NoError(t, err)
+		require.NoError(t, hit(verified, "item_3"))
+		require.Equal(t, 2, enrolledStat(t, id))
+	})
+
 	// --- the transitions ---------------------------------------------------------------
 
 	t.Run("PauseLeavesNoTriggerInstalled", func(t *testing.T) {

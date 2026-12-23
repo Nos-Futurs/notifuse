@@ -93,6 +93,7 @@ export const VALID_EVENT_KINDS = [
   // Email events (sent/delivered omitted: no matching timeline kind, triggers never fire)
   'email.opened',
   'email.clicked',
+  'email.link_clicked',
   'email.bounced',
   'email.complained',
   'email.unsubscribed',
@@ -107,6 +108,9 @@ export interface TimelineTriggerConfig {
   event_kind: string
   list_id?: string // Required for list.* events
   segment_id?: string // Required for segment.* events
+  link_url?: string
+  template_id?: string
+  broadcast_id?: string
   custom_event_name?: string // Required for custom_event
   updated_fields?: string[] // For contact.updated: only trigger on these field changes
   conditions?: TreeNode

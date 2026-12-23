@@ -19,3 +19,27 @@ BEGIN
  RETURN NEW;
 END $$;
 CREATE OR REPLACE TRIGGER honor_tracking_consent BEFORE UPDATE OF opened_at,clicked_at,clicked_links ON message_history FOR EACH ROW EXECUTE FUNCTION honor_tracking_consent();`
+
+// Receipt flags stay with the message, so timeline retention cannot replay
+// an old click. Consent is applied by the BEFORE trigger on this same row.
+const LinkReceiptsDDL = `
+CREATE OR REPLACE FUNCTION notify_verified_link() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+ hit record;
+BEGIN
+ FOR hit IN SELECT key,value FROM jsonb_each(NEW.clicked_links)
+ WHERE value->'verified'='true'::jsonb AND (OLD.clicked_links->key->'verified') IS DISTINCT FROM 'true'::jsonb
+ LOOP
+ INSERT INTO contact_timeline(email,operation,entity_type,kind,entity_id,changes,created_at)
+ VALUES(NEW.contact_email,'update','message_history','email.link_clicked',NEW.id,
+ jsonb_build_object('clicked_url',jsonb_build_object('new',hit.key),
+ 'broadcast_id',jsonb_build_object('new',NEW.broadcast_id),
+ 'template_id',jsonb_build_object('new',NEW.template_id),
+ 'automation_id',jsonb_build_object('new',NEW.automation_id)),
+ (hit.value->>'last_at')::timestamptz);
+ END LOOP;
+ RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER notify_verified_link AFTER UPDATE OF clicked_links ON message_history
+ FOR EACH ROW WHEN(jsonb_typeof(NEW.clicked_links)='object' AND OLD.clicked_links IS DISTINCT FROM NEW.clicked_links)
+ EXECUTE FUNCTION notify_verified_link();`

@@ -15493,3 +15493,9 @@ msgstr "Adicionar integração com {provider}"
 
 msgid "Edit {provider} integration"
 msgstr "Editar integração com {provider}"
+
+msgid "Clicked a link"
+msgstr "Clicou em um link"
+
+msgid "Link contains"
+msgstr "O link contém"
