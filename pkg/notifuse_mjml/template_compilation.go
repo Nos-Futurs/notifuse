@@ -551,7 +551,8 @@ type CompileTemplateRequest struct {
 	SubjectPreview         *string          `json:"subject_preview,omitempty"` // Email subject preview (inbox preview text); processed through Liquid
 	TemplateData           MapOfAny         `json:"test_data,omitempty"`
 	TrackingSettings       TrackingSettings `json:"tracking_settings,omitempty"`
-	Channel                string           `json:"channel,omitempty"`                  // "email" or "web"
+	Channel                string           `json:"channel,omitempty"` // "email" or "web"
+	LiquidMarkers          bool             `json:"liquid_markers,omitempty"`
 	PreserveLiquid         bool             `json:"preserve_liquid,omitempty"`          // When true, skip Liquid template processing and preserve raw syntax
 	SubjectPreviewOverride *string          `json:"subject_preview_override,omitempty"` // Override mj-preview content before compilation
 }
@@ -613,7 +614,7 @@ func (r *CompileTemplateRequest) Validate() error {
 		return fmt.Errorf("invalid compile template request: visual_editor_tree root block must have children")
 	}
 
-	return nil
+	return ValidateVisibility(r.VisualEditorTree)
 }
 
 // CompileTemplateResponse represents the response from compiling a template
@@ -777,6 +778,9 @@ func CompileTemplate(req CompileTemplateRequest) (resp *CompileTemplateResponse,
 		// Visual editor mode: convert JSON tree to MJML
 
 		tree := req.VisualEditorTree
+		if err := ValidateVisibility(tree); err != nil {
+			return nil, err
+		}
 
 		// Apply subject_preview override in the tree before conversion.
 		// WARNING: updateBlockContent mutates the caller's tree in place (the mj-preview block).
@@ -789,9 +793,9 @@ func CompileTemplate(req CompileTemplateRequest) (resp *CompileTemplateResponse,
 
 		// Render a single time after assembling the tree. Never interpret contact
 		// values as a second template, even if the value contains Liquid syntax.
-		mjmlString = ConvertJSONToMJMLRaw(tree)
+		mjmlString = writeVisual(tree, 0, req.LiquidMarkers && req.PreserveLiquid)
 	}
-	if (req.MjmlSource == nil || *req.MjmlSource == "") && !req.PreserveLiquid && len(req.TemplateData) > 0 && req.Channel != "web" {
+	if (req.MjmlSource == nil || *req.MjmlSource == "") && !req.PreserveLiquid && (len(req.TemplateData) > 0 || strings.Contains(mjmlString, "{% capture __nf_hits %}")) && req.Channel != "web" {
 		mjmlString = imagePlaceholder.ReplaceAllString(mjmlString, `${1}{{ ${2} | default: '[undefined: ${2}]' }}"`)
 		processed, liquidErr := processLiquidContent(mjmlString, req.TemplateData, "visual-editor-whole")
 		if liquidErr != nil {

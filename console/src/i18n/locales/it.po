@@ -15625,3 +15625,93 @@ msgstr "Usa il testo automatico"
 
 msgid "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."
 msgstr "Lascia vuoto per generare il testo dall’email. I link personalizzati non vengono tracciati. Mantieni il link di disiscrizione nelle email di marketing."
+
+msgid "Display condition"
+msgstr "Condizione di visualizzazione"
+
+msgid "Is present"
+msgstr "È presente"
+
+msgid "Is absent"
+msgstr "È assente"
+
+msgid "Is true"
+msgstr "È vero"
+
+msgid "Is blank"
+msgstr "È vuoto"
+
+msgid "Contains"
+msgstr "Contiene"
+
+msgid "Does not contain"
+msgstr "Non contiene"
+
+msgid "Match all rules"
+msgstr "Tutte le regole"
+
+msgid "Match any rule"
+msgstr "Almeno una regola"
+
+msgid "Variable"
+msgstr "Variabile"
+
+msgid "Operator"
+msgstr "Operatore"
+
+msgid "Add rule"
+msgstr "Aggiungi regola"
+
+msgid "Remove condition"
+msgstr "Rimuovi condizione"
+
+msgid "Check the variable and value"
+msgstr "Controlla la variabile e il valore"
+
+msgid "Visible with test data"
+msgstr "Visibile con i dati di prova"
+
+msgid "Hidden with test data"
+msgstr "Nascosto con i dati di prova"
+
+msgid "Preview failed"
+msgstr "Anteprima non riuscita"
+
+msgid "Heading"
+msgstr "Intestazione"
+
+msgid "Paragraph"
+msgstr "Paragrafo"
+
+msgid "Column gap"
+msgstr "Spazio tra colonne"
+
+msgid "Direction"
+msgstr "Direzione"
+
+msgid "Horizontal"
+msgstr "Orizzontale"
+
+msgid "Vertical"
+msgstr "Verticale"
+
+msgid "Icon border"
+msgstr "Bordo icona"
+
+msgid "Skipped heading level"
+msgstr "Livello di titolo saltato"
+
+msgid "Headings"
+msgstr "Intestazioni"
+
+msgid "Font size"
+msgstr "Dimensione carattere"
+
+msgid "Font weight"
+msgstr "Spessore"
+
+msgid "Line height"
+msgstr "Interlinea"
+
+msgid "Bottom margin"
+msgstr "Margine inferiore"

@@ -1,5 +1,5 @@
 import React, { memo } from 'react'
-import { InputNumber } from 'antd'
+import { Input, InputNumber } from 'antd'
 
 interface BorderRadiusInputProps {
   value?: string
@@ -45,6 +45,10 @@ const BorderRadiusInput: React.FC<BorderRadiusInputProps> = memo(
     const parsedValue = parseBorderRadiusNumber(value)
     const parsedPlaceholder = placeholder || (parseBorderRadiusNumber(defaultValue) || 0).toString()
 
+    if (value && parsedValue === undefined) {
+      return <Input size={size} style={style} value={value} disabled={disabled}
+        onChange={e => onChange?.(e.target.value || undefined)} />
+    }
     return (
       <InputNumber
         size={size}

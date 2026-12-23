@@ -1,4 +1,5 @@
 import React from 'react'
+import { Headings } from '../../../Headings'
 import { Space, ColorPicker, Popover, Tooltip, Select, Input, Button } from 'antd'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
@@ -436,6 +437,7 @@ export const LinkButton: React.FC<LinkButtonProps> = ({ editor, title }) => {
 
 // Main Toolbar Component
 export const TiptapToolbar: React.FC<TiptapToolbarProps> = ({ editor, buttons, mode = 'rich' }) => {
+  const skipped = React.useContext(Headings)
   const { t } = useLingui()
   if (!editor) {
     return null
@@ -495,6 +497,20 @@ export const TiptapToolbar: React.FC<TiptapToolbarProps> = ({ editor, buttons, m
 
   return (
     <span style={defaultToolbarStyle} className={`${defaultToolbarClasses} tiptap-toolbar`}>
+      {mode === 'rich' && (
+        <Select
+          size="small"
+          aria-label={t`Heading`}
+          style={{width: 104}}
+          value={editor.isActive('heading') ? editor.getAttributes('heading').level : 0}
+          options={[{value: 0, label: t`Paragraph`}, ...[1,2,3,4,5,6].map(value => ({value, label: 'H'+value+(Array.from(skipped.values()).some(levels=>levels.includes(value))?' ⚠':'')}))]}
+          onChange={level => {
+            const chain = editor.chain().focus()
+            if (level) chain.setHeading({level}).run()
+            else chain.setParagraph().run()
+          }}
+        />
+      )}
       {/* Undo/Redo Group */}
       {(shouldShowButton('undo') || shouldShowButton('redo')) && (
         <>

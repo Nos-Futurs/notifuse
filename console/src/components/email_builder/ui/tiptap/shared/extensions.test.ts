@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { Editor } from '@tiptap/core'
-import { createInlineExtensions } from './extensions'
+import { createInlineExtensions, createRichExtensions } from './extensions'
 
 /**
  * Regression tests for the inline (button) editor schema.
@@ -56,4 +56,15 @@ describe('createInlineExtensions', () => {
     expect(editor.state.doc.content.size).toBe(sizeBefore)
     expect(editor.getHTML()).not.toContain('<br')
   })
+})
+
+it('retains semantic headings in the rich editor', () => {
+  const editor = new Editor({extensions:createRichExtensions(),content:'<h2>Test</h2>'})
+  try {
+    expect(editor.getHTML()).toContain('<h2>Test</h2>')
+    for(const level of [1,2,3,4,5,6] as const) {
+      editor.commands.setHeading({level})
+      expect(editor.getHTML()).toContain(`<h${level}>Test</h${level}>`)
+    }
+  } finally { editor.destroy() }
 })

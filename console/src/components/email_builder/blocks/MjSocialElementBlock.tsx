@@ -235,6 +235,10 @@ const MjSocialElementSettingsPanel: React.FC<MjSocialElementSettingsPanelProps> 
         </Row>
       </InputLayout>
 
+      <InputLayout label={t`Icon border`}>
+        <Input size="small" placeholder="1px solid #444" value={currentAttributes.border}
+          onChange={e=>onUpdate({border:e.target.value || undefined})}/>
+      </InputLayout>
       <InputLayout label={t`Text Settings`} layout="vertical">
         <Row gutter={16}>
           <Col span={12}>
@@ -695,7 +699,7 @@ export class MjSocialElementBlock extends BaseEmailBlock {
 
     // Table cell padding style (outer wrapper)
     const cellPaddingStyle: React.CSSProperties = {
-      padding: `${attrs.paddingTop || '4px'} ${attrs.paddingRight || '4px'} ${
+      padding: attrs.padding || `${attrs.paddingTop || '4px'} ${attrs.paddingRight || '4px'} ${
         attrs.paddingBottom || '4px'
       } ${attrs.paddingLeft || '4px'}`,
       verticalAlign: attrs.verticalAlign || 'middle'
@@ -722,6 +726,7 @@ export class MjSocialElementBlock extends BaseEmailBlock {
 
     // Image style for all icons (both custom and CDN)
     const imageStyle: React.CSSProperties = {
+      border: attrs.border,
       borderRadius: attrs.borderRadius || '3px',
       display: 'block',
       width: `${iconWidth}px`,

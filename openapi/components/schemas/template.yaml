@@ -328,6 +328,9 @@ CompileTemplateRequest:
     mjml_source:
       type: string
       description: Raw MJML in place of a visual editor tree.
+    liquid_markers:
+      type: boolean
+      description: Include editable Liquid and condition markers in preserved visual MJML.
     preserve_liquid:
       type: boolean
       description: Preserve Liquid expressions for subsequent rendering.

@@ -516,8 +516,7 @@ export const InlineDocument = Node.create({
 export const createRichExtensions = () => [
   // Use StarterKit for basic functionality and commands
   StarterKit.configure({
-    // Disable headings for email compatibility, but enable lists
-    heading: false,
+    heading: { levels: [1, 2, 3, 4, 5, 6] },
     // Disable StarterKit's bundled Link/Underline so the explicit CustomLink
     // (email-friendly HTML) and Underline added below are the only ones registered.
     // Otherwise tiptap warns "Duplicate extension names found: ['link', 'underline']"

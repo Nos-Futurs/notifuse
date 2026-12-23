@@ -10,6 +10,7 @@ import {
 import { MJML_COMPONENT_DEFAULTS } from '../mjml-defaults'
 import { EmailBlockClass } from '../EmailBlockClass'
 import PanelLayout from '../panels/PanelLayout'
+import { InputNumber } from 'antd'
 import InputLayout from '../ui/InputLayout'
 import BackgroundInput from '../ui/BackgroundInput'
 import BorderInput from '../ui/BorderInput'
@@ -42,6 +43,12 @@ const MjSectionSettingsPanel: React.FC<MjSectionSettingsPanelProps> = ({
 
   return (
     <PanelLayout title={t`Section Attributes`}>
+      <InputLayout label={t`Column gap`}>
+        <InputNumber min={0} suffix="px" size="small"
+          value={currentAttributes.gutter ? parseFloat(currentAttributes.gutter) : null}
+          placeholder={String(blockDefaults.gutter || '0')}
+          onChange={value => onUpdate({gutter: value == null ? undefined : value + 'px'})} />
+      </InputLayout>
       <div className="space-y-4">
         {/* Background Settings */}
         <BackgroundInput
@@ -342,7 +349,7 @@ export class MjSectionBlock extends BaseEmailBlock {
       // Wrap columns in a table row structure as MJML does for multiple columns
       (() => {
         // Count columns to calculate default proportional width for columns without explicit width
-        const columnChildren = this.block.children?.filter(c => c.type === 'mj-column') || []
+        const columnChildren = this.block.children?.filter(c => c.type === 'mj-column' || c.type === 'mj-group') || []
         const columnCount = columnChildren.length
         const defaultColumnWidth = columnCount > 0 ? `${(100 / columnCount).toFixed(2)}%` : '100%'
 
@@ -352,16 +359,16 @@ export class MjSectionBlock extends BaseEmailBlock {
             border={0}
             cellPadding="0"
             cellSpacing="0"
-            style={{ width: '100%' }}
+            style={{ width: '100%', borderCollapse: 'separate', borderSpacing: (attrs.gutter || '0px') + ' 0' }}
           >
             <tbody>
               <tr>
                 {this.block.children?.map((child) => {
                   // Get column width from child attributes (for mj-column blocks)
                   const childAttrs = child.attributes as Record<string, unknown> | undefined
-                  const explicitWidth = childAttrs?.width as string | undefined
+                  const explicitWidth = (childAttrs?.width || attributeDefaults[child.type]?.width) as string | undefined
                   // Use explicit width if set, otherwise use calculated proportional width for columns
-                  const columnWidth = explicitWidth || (child.type === 'mj-column' ? defaultColumnWidth : undefined)
+                  const columnWidth = explicitWidth || (child.type === 'mj-column' || child.type === 'mj-group' ? defaultColumnWidth : undefined)
 
                   return (
                     <td

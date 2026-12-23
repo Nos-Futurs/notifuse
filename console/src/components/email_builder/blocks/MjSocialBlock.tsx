@@ -5,6 +5,7 @@ import { BaseEmailBlock, type OnUpdateAttributesFunction, type PreviewProps } fr
 import { MJML_COMPONENT_DEFAULTS } from '../mjml-defaults'
 import { EmailBlockClass } from '../EmailBlockClass'
 import { MjSocialElementBlock } from './MjSocialElementBlock'
+import { Input, Select } from 'antd'
 import InputLayout from '../ui/InputLayout'
 import ColorPickerWithPresets from '../ui/ColorPickerWithPresets'
 import PaddingInput from '../ui/PaddingInput'
@@ -30,6 +31,15 @@ const MjSocialSettingsPanel: React.FC<MjSocialSettingsPanelProps> = ({
 
   return (
     <PanelLayout title={t`Social Attributes`}>
+      <InputLayout label={t`Direction`}>
+        <Select size="small" value={currentAttributes.mode ?? blockDefaults.mode ?? 'horizontal'}
+          options={[{value:'horizontal', label:t`Horizontal`},{value:'vertical', label:t`Vertical`}]}
+          onChange={mode=>onUpdate({mode})} />
+      </InputLayout>
+      <InputLayout label={t`Icon border`}>
+        <Input size="small" placeholder="1px solid #444" value={currentAttributes.border}
+          onChange={e=>onUpdate({border:e.target.value || undefined})}/>
+      </InputLayout>
       <InputLayout label={t`Container color`}>
         <ColorPickerWithPresets
           value={currentAttributes.containerBackgroundColor || undefined}
@@ -41,10 +51,10 @@ const MjSocialSettingsPanel: React.FC<MjSocialSettingsPanelProps> = ({
       <InputLayout label={t`Font Styling`} layout="vertical">
         <FontStyleInput
           value={{
-            fontFamily: undefined,
-            fontSize: undefined,
-            fontWeight: undefined,
-            fontStyle: undefined,
+            fontFamily: currentAttributes.fontFamily,
+            fontSize: currentAttributes.fontSize,
+            fontWeight: currentAttributes.fontWeight,
+            fontStyle: currentAttributes.fontStyle,
             textTransform: undefined,
             textDecoration: undefined,
             lineHeight: currentAttributes.lineHeight,
@@ -52,10 +62,10 @@ const MjSocialSettingsPanel: React.FC<MjSocialSettingsPanelProps> = ({
             textAlign: currentAttributes.align
           }}
           defaultValue={{
-            fontFamily: undefined,
-            fontSize: undefined,
-            fontWeight: undefined,
-            fontStyle: undefined,
+            fontFamily: blockDefaults.fontFamily,
+            fontSize: blockDefaults.fontSize,
+            fontWeight: blockDefaults.fontWeight,
+            fontStyle: blockDefaults.fontStyle,
             textTransform: undefined,
             textDecoration: undefined,
             lineHeight: blockDefaults.lineHeight,
@@ -64,6 +74,10 @@ const MjSocialSettingsPanel: React.FC<MjSocialSettingsPanelProps> = ({
           }}
           onChange={(values) => {
             onUpdate({
+              fontFamily: values.fontFamily,
+              fontSize: values.fontSize,
+              fontWeight: values.fontWeight,
+              fontStyle: values.fontStyle,
               lineHeight: values.lineHeight,
               align: values.textAlign
             })
@@ -228,6 +242,12 @@ export class MjSocialBlock extends BaseEmailBlock {
 
     if (hasChildren) {
       // Render actual children by instantiating MjSocialElementBlock instances
+      const iconDefaults = {
+        border: attrs.border, borderRadius: attrs.borderRadius, iconSize: attrs.iconSize,
+        iconHeight: attrs.iconHeight, fontFamily: attrs.fontFamily, fontSize: attrs.fontSize,
+        fontStyle: attrs.fontStyle, fontWeight: attrs.fontWeight, lineHeight: attrs.lineHeight,
+        textPadding: attrs.textPadding, padding: attrs.innerPadding
+      }
       const isVertical = attrs.mode === 'vertical'
 
       if (isVertical) {
@@ -235,7 +255,7 @@ export class MjSocialBlock extends BaseEmailBlock {
         socialContent = (
           <div>
             {this.block.children!.map((child, index) => {
-              const socialElementBlock = new MjSocialElementBlock(child)
+              const socialElementBlock = new MjSocialElementBlock({...child, attributes: {...iconDefaults, ...child.attributes}} as typeof child)
 
               return (
                 <div
@@ -256,7 +276,7 @@ export class MjSocialBlock extends BaseEmailBlock {
         socialContent = (
           <div style={{ display: 'inline-block' }}>
             {this.block.children!.map((child, index) => {
-              const socialElementBlock = new MjSocialElementBlock(child)
+              const socialElementBlock = new MjSocialElementBlock({...child, attributes: {...iconDefaults, ...child.attributes}} as typeof child)
 
               return (
                 <React.Fragment key={child.id || index}>

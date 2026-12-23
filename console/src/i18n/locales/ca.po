@@ -15625,3 +15625,93 @@ msgstr "Utilitza el text automàtic"
 
 msgid "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."
 msgstr "Deixa aquest camp buit per generar el text a partir del correu. Els enllaços personalitzats no es rastregen. Conserva l’enllaç de baixa als correus comercials."
+
+msgid "Display condition"
+msgstr "Condició de visualització"
+
+msgid "Is present"
+msgstr "És present"
+
+msgid "Is absent"
+msgstr "És absent"
+
+msgid "Is true"
+msgstr "És cert"
+
+msgid "Is blank"
+msgstr "És buit"
+
+msgid "Contains"
+msgstr "Conté"
+
+msgid "Does not contain"
+msgstr "No conté"
+
+msgid "Match all rules"
+msgstr "Totes les regles"
+
+msgid "Match any rule"
+msgstr "Qualsevol regla"
+
+msgid "Variable"
+msgstr "Variable"
+
+msgid "Operator"
+msgstr "Operador"
+
+msgid "Add rule"
+msgstr "Afegeix una regla"
+
+msgid "Remove condition"
+msgstr "Suprimeix la condició"
+
+msgid "Check the variable and value"
+msgstr "Comprova la variable i el valor"
+
+msgid "Visible with test data"
+msgstr "Visible amb dades de prova"
+
+msgid "Hidden with test data"
+msgstr "Ocult amb dades de prova"
+
+msgid "Preview failed"
+msgstr "Error de previsualització"
+
+msgid "Heading"
+msgstr "Encapçalament"
+
+msgid "Paragraph"
+msgstr "Paràgraf"
+
+msgid "Column gap"
+msgstr "Espai entre columnes"
+
+msgid "Direction"
+msgstr "Direcció"
+
+msgid "Horizontal"
+msgstr "Horitzontal"
+
+msgid "Vertical"
+msgstr "Vertical"
+
+msgid "Icon border"
+msgstr "Vora de la icona"
+
+msgid "Skipped heading level"
+msgstr "Nivell de títol omès"
+
+msgid "Headings"
+msgstr "Encapçalaments"
+
+msgid "Font size"
+msgstr "Mida de la lletra"
+
+msgid "Font weight"
+msgstr "Gruix"
+
+msgid "Line height"
+msgstr "Interlineat"
+
+msgid "Bottom margin"
+msgstr "Marge inferior"

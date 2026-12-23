@@ -339,6 +339,7 @@ export const ImportExportButton: React.FC<ImportExportButtonProps> = ({
         message_id: 'export',
         visual_editor_tree: tree as EmailBlock,
         test_data: testData || {},
+        liquid_markers: true,
         preserve_liquid: true // Preserve Liquid syntax like {{contact.external_id}} in MJML export
       })
 

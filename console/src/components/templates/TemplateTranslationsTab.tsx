@@ -1,3 +1,4 @@
+import { ImportExportButton } from './ImportExportButton'
 import { TextEditor } from './TextEditor'
 import { useState, useCallback } from 'react'
 import { useLingui } from '@lingui/react/macro'
@@ -296,6 +297,16 @@ const TemplateTranslationsTab: React.FC<TemplateTranslationsTabProps> = ({
           keyboard={false}
           mask={{ closable: false }}
           extra={<Space>
+            {editorMode !== 'code' && (
+              <ImportExportButton
+                workspaceId={workspace.id}
+                tree={activeLangState.visualEditorTree || defaultVisualEditorTree}
+                testData={testData}
+                templateName={'translation-' + editorDrawerLang}
+                onImport={(visualEditorTree) => updateLangState(editorDrawerLang, { visualEditorTree })}
+                onTestDataImport={onTestDataChange}
+              />
+            )}
             <TextEditor value={activeLangState.text} onChange={(text)=>updateLangState(editorDrawerLang,{text})} source={{
               workspace_id:workspace.id,message_id:'preview',test_data:testData,channel:'email',
               ...(editorMode==='code'?{mjml_source:activeLangState.mjmlSource}:{visual_editor_tree:activeLangState.visualEditorTree||defaultVisualEditorTree})

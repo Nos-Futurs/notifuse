@@ -4,7 +4,13 @@ import { Empty } from 'antd'
 import type { EmailBlock } from '../types'
 import { EmailBlockFactory } from '../blocks/EmailBlockFactory'
 
+import { HeadingSettings, HeadingWarning } from '../Headings'
+import { groupPlaceholder } from '../sectionWidths'
+import { Visibility } from './Visibility'
+
 interface SettingsPanelProps {
+  saveTree?: (tree: EmailBlock) => void
+  compile?: React.ComponentProps<typeof Visibility>['compile']
   selectedBlock: EmailBlock | null
   onUpdateBlock: (blockId: string, updates: EmailBlock) => void
   attributeDefaults: Record<string, Record<string, unknown>>
@@ -17,7 +23,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   selectedBlock,
   onUpdateBlock,
   attributeDefaults,
-  emailTree
+  emailTree,
+  testData,
+  saveTree,
+  compile
 }) => {
   const { t } = useLingui()
   const [currentBlockId, setCurrentBlockId] = useState<string | null>(null)
@@ -113,12 +122,18 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   }
 
   // Extract mj-attributes defaults if emailTree is available
-  const blockDefaults = attributeDefaults[selectedBlock.type] || {}
+  const blockDefaults = { ...attributeDefaults[selectedBlock.type] }
+  if (selectedBlock.type === 'mj-group' && !blockDefaults.width) {
+    blockDefaults.width = groupPlaceholder(emailTree, selectedBlock.id)
+  }
 
   // Render the settings panel using the new block architecture
-  return blockInstance.renderSettingsPanel(
-    handleDirectUpdate,
-    blockDefaults,
-    emailTree
+  return (
+    <>
+      {selectedBlock.type === 'mj-attributes' && saveTree && <HeadingSettings tree={emailTree} save={saveTree} />}
+      <HeadingWarning id={selectedBlock.id} />
+      <Visibility key={selectedBlock.id} block={selectedBlock} compile={compile} data={testData} onChange={onUpdateBlock} />
+      {(selectedBlock.type !== 'mj-attributes' || !saveTree) && blockInstance.renderSettingsPanel(handleDirectUpdate, blockDefaults, emailTree)}
+    </>
   )
 }

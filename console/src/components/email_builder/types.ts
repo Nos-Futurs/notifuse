@@ -91,7 +91,13 @@ export interface ContainerAttributes {
 }
 
 // Base interface for all MJML blocks
+export interface DisplayCondition {
+  match: 'all' | 'any'
+  rules: Array<{variable: string; operator: string; value?: string}>
+}
+
 export interface BaseBlock {
+  display_condition?: DisplayCondition
   id: string
   type: MJMLComponentType
   children?: BaseBlock[]
@@ -473,7 +479,7 @@ export type MJWrapperAttributes = BackgroundAttributes &
     textAlign?: 'left' | 'right' | 'center' | 'justify'
   }
 
-export type MJSectionAttributes = BackgroundAttributes &
+export type MJSectionAttributes = { gutter?: string } & BackgroundAttributes &
   BorderAttributes &
   PaddingAttributes &
   CommonAttributes & {
@@ -589,7 +595,7 @@ export type MJSpacerAttributes = PaddingAttributes &
     height?: string
   }
 
-export type MJSocialAttributes = PaddingAttributes &
+export type MJSocialAttributes = { border?: string; fontFamily?: string; fontSize?: string; fontWeight?: string; fontStyle?: string } & PaddingAttributes &
   ContainerAttributes &
   CommonAttributes & {
     align?: 'left' | 'right' | 'center'
@@ -605,6 +611,7 @@ export type MJSocialAttributes = PaddingAttributes &
 
 // mj-social-element attributes interface
 export interface MJSocialElementAttributes {
+  border?: string
   // Layout and positioning
   align?: 'left' | 'center' | 'right'
 

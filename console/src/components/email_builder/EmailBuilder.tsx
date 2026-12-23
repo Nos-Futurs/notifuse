@@ -6,6 +6,8 @@ import { OverlayScrollbarsComponent } from 'overlayscrollbars-react'
 import 'overlayscrollbars/overlayscrollbars.css'
 import { TreePanel } from './panels/TreePanel'
 import { EditPanel } from './panels/EditPanel'
+import { Headings, HeadingWarning, outline, writeStyles } from './Headings'
+import { fitSections } from './sectionWidths'
 import { SettingsPanel } from './panels/SettingsPanel'
 import { Preview, type PreviewRef } from './panels/Preview'
 import type {
@@ -269,6 +271,10 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
   }, [externalSelectedBlockId, tree])
 
   const updateTreeWithHistory = (updatedTree: EmailBlock) => {
+    if (!headingInfo.hasHeading && outline(updatedTree).hasHeading && !JSON.stringify(updatedTree).includes('/* notifuse-heading-levels */')) {
+      updatedTree = writeStyles(updatedTree)
+    }
+    fitSections(tree, updatedTree, EmailBlockClass.extractAttributeDefaults(updatedTree)['mj-group']?.width as string | undefined)
     // Add to history for undo/redo support
     const newHistory = state.history.slice(0, state.historyIndex + 1)
     newHistory.push(updatedTree)
@@ -797,10 +803,12 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
     }
   }
 
+  const headingInfo = outline(tree)
   const canUndo = state.historyIndex > 0
   const canRedo = state.historyIndex < state.history.length - 1
 
   return (
+    <Headings.Provider value={headingInfo.skips}>
     <div className="flex flex-col w-screen bg-gray-50" style={{ height: height || '100vh' }}>
       {/* Top Toolbar */}
       <div className="bg-gray-50 border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
@@ -849,6 +857,7 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
         <div className="flex items-center">{toolbarActions || <div></div>}</div>
       </div>
 
+      {effectiveViewMode === 'preview' && <HeadingWarning />}
       {effectiveViewMode === 'preview' && compilationResults && (
         <Preview
           ref={templateDataRef}
@@ -944,6 +953,8 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
               >
                 <div className="pb-32">
                   <SettingsPanel
+                    saveTree={updateTreeWithHistory}
+                    compile={onCompile}
                     key={`settings-${selectedBlock?.type || 'none'}`}
                     selectedBlock={selectedBlock}
                     onUpdateBlock={handleUpdateBlock}
@@ -959,6 +970,7 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
         </>
       )}
     </div>
+    </Headings.Provider>
   )
 }
 

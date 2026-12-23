@@ -238,55 +238,6 @@ export const TextStyleMark = Mark.create({
           }
         }
       },
-      // Convert headings to paragraphs with appropriate styling
-      {
-        tag: 'h1',
-        getAttrs: () => ({
-          fontSize: '32px',
-          fontWeight: 'bold',
-          lineHeight: '1.2'
-        })
-      },
-      {
-        tag: 'h2',
-        getAttrs: () => ({
-          fontSize: '24px',
-          fontWeight: 'bold',
-          lineHeight: '1.3'
-        })
-      },
-      {
-        tag: 'h3',
-        getAttrs: () => ({
-          fontSize: '20px',
-          fontWeight: 'bold',
-          lineHeight: '1.4'
-        })
-      },
-      {
-        tag: 'h4',
-        getAttrs: () => ({
-          fontSize: '18px',
-          fontWeight: 'bold',
-          lineHeight: '1.5'
-        })
-      },
-      {
-        tag: 'h5',
-        getAttrs: () => ({
-          fontSize: '16px',
-          fontWeight: 'bold',
-          lineHeight: '1.5'
-        })
-      },
-      {
-        tag: 'h6',
-        getAttrs: () => ({
-          fontSize: '14px',
-          fontWeight: 'bold',
-          lineHeight: '1.5'
-        })
-      },
       // Parse any element with style attribute to preserve CSS
       {
         tag: '*[style]',

@@ -289,7 +289,7 @@ export class MjGroupBlock extends BaseEmailBlock {
     const groupStyle: React.CSSProperties = {
       display: 'flex',
       flexDirection: attrs.direction === 'rtl' ? 'row-reverse' : 'row',
-      width: attrs.width,
+      width: '100%',
       verticalAlign: attrs.verticalAlign as React.CSSProperties['verticalAlign'],
       backgroundColor: attrs.backgroundColor,
       alignItems:

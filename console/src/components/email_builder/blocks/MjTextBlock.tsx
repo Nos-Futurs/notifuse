@@ -18,6 +18,7 @@ import PaddingInput from '../ui/PaddingInput'
 import FontStyleInput from '../ui/FontStyleInput'
 import HeightInput from '../ui/HeightInput'
 import StringPopoverInput from '../ui/StringPopoverInput'
+import { HeadingWarning } from '../Headings'
 import { TiptapRichEditor } from '../ui/tiptap'
 
 // Functional component for settings panel with i18n support
@@ -465,6 +466,7 @@ const MjTextBlockWrapper: React.FC<PreviewProps & { block: EmailBlock }> = ({
       style={{ position: 'relative' }}
       data-block-id={block.id}
     >
+      <HeadingWarning id={block.id} />
       {isSelected ? (
         <div
           style={{

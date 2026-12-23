@@ -15625,3 +15625,93 @@ msgstr "自動生成したテキストを使う"
 
 msgid "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."
 msgstr "空欄の場合はメールからテキストが生成されます。カスタムリンクは追跡されません。マーケティングメールには購読解除リンクを残してください。"
+
+msgid "Display condition"
+msgstr "表示条件"
+
+msgid "Is present"
+msgstr "値あり"
+
+msgid "Is absent"
+msgstr "値なし"
+
+msgid "Is true"
+msgstr "真"
+
+msgid "Is blank"
+msgstr "空白"
+
+msgid "Contains"
+msgstr "含む"
+
+msgid "Does not contain"
+msgstr "含まない"
+
+msgid "Match all rules"
+msgstr "すべての条件に一致"
+
+msgid "Match any rule"
+msgstr "いずれかの条件に一致"
+
+msgid "Variable"
+msgstr "変数"
+
+msgid "Operator"
+msgstr "演算子"
+
+msgid "Add rule"
+msgstr "条件を追加"
+
+msgid "Remove condition"
+msgstr "条件を削除"
+
+msgid "Check the variable and value"
+msgstr "変数と値を確認してください"
+
+msgid "Visible with test data"
+msgstr "テストデータで表示"
+
+msgid "Hidden with test data"
+msgstr "テストデータで非表示"
+
+msgid "Preview failed"
+msgstr "プレビュー失敗"
+
+msgid "Heading"
+msgstr "見出し"
+
+msgid "Paragraph"
+msgstr "段落"
+
+msgid "Column gap"
+msgstr "列の間隔"
+
+msgid "Direction"
+msgstr "方向"
+
+msgid "Horizontal"
+msgstr "横"
+
+msgid "Vertical"
+msgstr "縦"
+
+msgid "Icon border"
+msgstr "アイコンの枠線"
+
+msgid "Skipped heading level"
+msgstr "見出しレベルが飛んでいます"
+
+msgid "Headings"
+msgstr "見出し"
+
+msgid "Font size"
+msgstr "文字サイズ"
+
+msgid "Font weight"
+msgstr "太さ"
+
+msgid "Line height"
+msgstr "行の高さ"
+
+msgid "Bottom margin"
+msgstr "下余白"

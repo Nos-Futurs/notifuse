@@ -207,7 +207,6 @@ export const MJ_TITLE_DEFAULTS = {
 
 // mj-group defaults
 export const MJ_GROUP_DEFAULTS = {
-  width: '100%',
   verticalAlign: 'top' as const,
   backgroundColor: 'transparent',
   direction: 'ltr' as const,

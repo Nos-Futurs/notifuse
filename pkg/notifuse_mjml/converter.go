@@ -196,6 +196,31 @@ func convertBlockToMJMLWithParsedData(block EmailBlock, indentLevel int, templat
 // convertBlockToMJMLRaw recursively converts a single EmailBlock to MJML string
 // without any Liquid template processing - preserving raw template syntax
 func convertBlockToMJMLRaw(block EmailBlock, indentLevel int) string {
+	return writeVisual(block, indentLevel, false)
+}
+
+func writeVisual(block EmailBlock, indentLevel int, markers bool) string {
+	body := rawElement(block, indentLevel, markers)
+	if markers && block != nil && block.GetType() == MJMLComponentMjLiquid {
+		body = "{% comment %}notifuse:liquid{% endcomment %}" + body + "{% comment %}/notifuse:liquid{% endcomment %}"
+	}
+	c := conditionOf(block)
+	if c == nil {
+		return body
+	}
+	prefix, err := c.prefix()
+	if err != nil {
+		return ""
+	}
+	body = prefix + body + "{% endif %}"
+	if markers {
+		payload, _ := json.Marshal(c)
+		payloadText := strings.ReplaceAll(string(payload), "%", `\u0025`)
+		body = "{% comment %}notifuse:condition " + payloadText + "{% endcomment %}" + body + "{% comment %}/notifuse:condition{% endcomment %}"
+	}
+	return body
+}
+func rawElement(block EmailBlock, indentLevel int, markers bool) string {
 	// Defensive check: ensure the block has a valid BaseBlock pointer
 	if block == nil {
 		return ""
@@ -250,7 +275,7 @@ func convertBlockToMJMLRaw(block EmailBlock, indentLevel int) string {
 	var childrenMJML []string
 	for _, child := range children {
 		if child != nil {
-			childrenMJML = append(childrenMJML, convertBlockToMJMLRaw(child, indentLevel+1))
+			childrenMJML = append(childrenMJML, writeVisual(child, indentLevel+1, markers))
 		}
 	}
 

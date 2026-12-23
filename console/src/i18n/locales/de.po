@@ -15625,3 +15625,93 @@ msgstr "Automatischen Text übernehmen"
 
 msgid "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."
 msgstr "Leer lassen, um den Text aus der E-Mail zu erzeugen. Eigene Links werden nicht erfasst. Behalte den Abmeldelink in Marketing-E-Mails bei."
+
+msgid "Display condition"
+msgstr "Anzeigebedingung"
+
+msgid "Is present"
+msgstr "Vorhanden"
+
+msgid "Is absent"
+msgstr "Fehlt"
+
+msgid "Is true"
+msgstr "Ist wahr"
+
+msgid "Is blank"
+msgstr "Ist leer"
+
+msgid "Contains"
+msgstr "Enthält"
+
+msgid "Does not contain"
+msgstr "Enthält nicht"
+
+msgid "Match all rules"
+msgstr "Alle Regeln"
+
+msgid "Match any rule"
+msgstr "Mindestens eine Regel"
+
+msgid "Variable"
+msgstr "Variable"
+
+msgid "Operator"
+msgstr "Operator"
+
+msgid "Add rule"
+msgstr "Regel hinzufügen"
+
+msgid "Remove condition"
+msgstr "Bedingung entfernen"
+
+msgid "Check the variable and value"
+msgstr "Variable und Wert prüfen"
+
+msgid "Visible with test data"
+msgstr "Mit Testdaten sichtbar"
+
+msgid "Hidden with test data"
+msgstr "Mit Testdaten ausgeblendet"
+
+msgid "Preview failed"
+msgstr "Vorschau fehlgeschlagen"
+
+msgid "Heading"
+msgstr "Überschrift"
+
+msgid "Paragraph"
+msgstr "Absatz"
+
+msgid "Column gap"
+msgstr "Spaltenabstand"
+
+msgid "Direction"
+msgstr "Richtung"
+
+msgid "Horizontal"
+msgstr "Horizontal"
+
+msgid "Vertical"
+msgstr "Vertikal"
+
+msgid "Icon border"
+msgstr "Symbolrahmen"
+
+msgid "Skipped heading level"
+msgstr "Überschriftenebene übersprungen"
+
+msgid "Headings"
+msgstr "Überschriften"
+
+msgid "Font size"
+msgstr "Schriftgröße"
+
+msgid "Font weight"
+msgstr "Schriftstärke"
+
+msgid "Line height"
+msgstr "Zeilenhöhe"
+
+msgid "Bottom margin"
+msgstr "Unterer Abstand"

@@ -100,11 +100,12 @@ type ContainerAttributes struct {
 
 // Base interface for all MJML blocks
 type BaseBlock struct {
-	ID         string                 `json:"id"`
-	Type       MJMLComponentType      `json:"type"`
-	Children   []EmailBlock           `json:"children,omitempty"`
-	Attributes map[string]interface{} `json:"attributes,omitempty"`
-	Content    *string                `json:"content,omitempty"`
+	DisplayCondition *DisplayCondition      `json:"display_condition,omitempty"`
+	ID               string                 `json:"id"`
+	Type             MJMLComponentType      `json:"type"`
+	Children         []EmailBlock           `json:"children,omitempty"`
+	Attributes       map[string]interface{} `json:"attributes,omitempty"`
+	Content          *string                `json:"content,omitempty"`
 }
 
 // Specific attribute types for complex blocks
@@ -538,11 +539,12 @@ func (b *BaseBlock) SetContent(content *string) {
 
 // EmailBlockJSON is used for JSON marshaling/unmarshaling with type information
 type EmailBlockJSON struct {
-	ID         string                 `json:"id"`
-	Type       MJMLComponentType      `json:"type"`
-	Children   []json.RawMessage      `json:"children,omitempty"`
-	Attributes map[string]interface{} `json:"attributes,omitempty"`
-	Content    *string                `json:"content,omitempty"`
+	DisplayCondition *DisplayCondition      `json:"display_condition,omitempty"`
+	ID               string                 `json:"id"`
+	Type             MJMLComponentType      `json:"type"`
+	Children         []json.RawMessage      `json:"children,omitempty"`
+	Attributes       map[string]interface{} `json:"attributes,omitempty"`
+	Content          *string                `json:"content,omitempty"`
 }
 
 // MarshalJSON implements custom JSON marshaling for EmailBlock interface
@@ -579,11 +581,12 @@ func UnmarshalEmailBlock(data []byte) (EmailBlock, error) {
 
 	// Create base block
 	base := &BaseBlock{
-		ID:         blockJSON.ID,
-		Type:       blockJSON.Type,
-		Children:   children,
-		Attributes: attrs,
-		Content:    blockJSON.Content,
+		ID:               blockJSON.ID,
+		DisplayCondition: blockJSON.DisplayCondition,
+		Type:             blockJSON.Type,
+		Children:         children,
+		Attributes:       attrs,
+		Content:          blockJSON.Content,
 	}
 
 	// Return typed wrapper based on component type
@@ -718,14 +721,14 @@ var ValidChildrenMap = map[MJMLComponentType][]MJMLComponentType{
 		MJMLComponentMjRaw,
 	},
 	// Leaf components (no children allowed)
-	MJMLComponentMjText:           {},
-	MJMLComponentMjButton:         {},
-	MJMLComponentMjImage:          {},
-	MJMLComponentMjDivider:        {},
-	MJMLComponentMjSpacer:         {},
-	MJMLComponentMjSocialElement:  {},
-	MJMLComponentMjRaw:            {},
-	MJMLComponentMjLiquid:         {},
+	MJMLComponentMjText:          {},
+	MJMLComponentMjButton:        {},
+	MJMLComponentMjImage:         {},
+	MJMLComponentMjDivider:       {},
+	MJMLComponentMjSpacer:        {},
+	MJMLComponentMjSocialElement: {},
+	MJMLComponentMjRaw:           {},
+	MJMLComponentMjLiquid:        {},
 	MJMLComponentMjAttributes: {
 		MJMLComponentMjAll, MJMLComponentMjClass,
 		MJMLComponentMjText, MJMLComponentMjButton, MJMLComponentMjImage,

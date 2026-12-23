@@ -15625,3 +15625,93 @@ msgstr "Start from automatic text"
 
 msgid "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."
 msgstr "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."
+
+msgid "Display condition"
+msgstr "Display condition"
+
+msgid "Is present"
+msgstr "Is present"
+
+msgid "Is absent"
+msgstr "Is absent"
+
+msgid "Is true"
+msgstr "Is true"
+
+msgid "Is blank"
+msgstr "Is blank"
+
+msgid "Contains"
+msgstr "Contains"
+
+msgid "Does not contain"
+msgstr "Does not contain"
+
+msgid "Match all rules"
+msgstr "Match all rules"
+
+msgid "Match any rule"
+msgstr "Match any rule"
+
+msgid "Variable"
+msgstr "Variable"
+
+msgid "Operator"
+msgstr "Operator"
+
+msgid "Add rule"
+msgstr "Add rule"
+
+msgid "Remove condition"
+msgstr "Remove condition"
+
+msgid "Check the variable and value"
+msgstr "Check the variable and value"
+
+msgid "Visible with test data"
+msgstr "Visible with test data"
+
+msgid "Hidden with test data"
+msgstr "Hidden with test data"
+
+msgid "Preview failed"
+msgstr "Preview failed"
+
+msgid "Heading"
+msgstr "Heading"
+
+msgid "Paragraph"
+msgstr "Paragraph"
+
+msgid "Column gap"
+msgstr "Column gap"
+
+msgid "Direction"
+msgstr "Direction"
+
+msgid "Horizontal"
+msgstr "Horizontal"
+
+msgid "Vertical"
+msgstr "Vertical"
+
+msgid "Icon border"
+msgstr "Icon border"
+
+msgid "Skipped heading level"
+msgstr "Skipped heading level"
+
+msgid "Headings"
+msgstr "Headings"
+
+msgid "Font size"
+msgstr "Font size"
+
+msgid "Font weight"
+msgstr "Font weight"
+
+msgid "Line height"
+msgstr "Line height"
+
+msgid "Bottom margin"
+msgstr "Bottom margin"
