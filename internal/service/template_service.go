@@ -532,6 +532,9 @@ func (s *TemplateService) CompileTemplate(ctx context.Context, payload domain.Co
 		}
 	}
 
+	if ctx.Value(domain.SystemCallKey) == nil && payload.Channel != "web" {
+		previewLinks(payload)
+	}
 	resp, err := notifuse_mjml.CompileTemplate(payload)
 	// Echo the effective template data back so the console can display exactly what
 	// was rendered (including the injected workspace object) in its Template Data tab.

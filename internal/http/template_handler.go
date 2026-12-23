@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 
 	"github.com/Notifuse/notifuse/internal/domain"
@@ -99,9 +100,7 @@ func (h *TemplateHandler) handleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req domain.CreateTemplateRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		h.logger.WithField("error", err.Error()).Error("Failed to decode request body")
-		WriteJSONError(w, "Invalid request body", http.StatusBadRequest)
+	if !readTemplateRequest(w, r, &req) {
 		return
 	}
 
@@ -143,9 +142,7 @@ func (h *TemplateHandler) handleUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req domain.UpdateTemplateRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		h.logger.WithField("error", err.Error()).Error("Failed to decode request body")
-		WriteJSONError(w, "Invalid request body", http.StatusBadRequest)
+	if !readTemplateRequest(w, r, &req) {
 		return
 	}
 
@@ -189,9 +186,7 @@ func (h *TemplateHandler) handleDelete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req domain.DeleteTemplateRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		h.logger.WithField("error", err.Error()).Error("Failed to decode request body")
-		WriteJSONError(w, "Invalid request body", http.StatusBadRequest)
+	if !readTemplateRequest(w, r, &req) {
 		return
 	}
 
@@ -226,9 +221,7 @@ func (h *TemplateHandler) handleCompile(w http.ResponseWriter, r *http.Request) 
 	}
 
 	var req domain.CompileTemplateRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		h.logger.WithField("error", err.Error()).Error("Failed to decode compile request body")
-		WriteJSONError(w, err.Error(), http.StatusBadRequest)
+	if !readTemplateRequest(w, r, &req) {
 		return
 	}
 
@@ -245,4 +238,18 @@ func (h *TemplateHandler) handleCompile(w http.ResponseWriter, r *http.Request) 
 	}
 
 	writeJSON(w, http.StatusOK, resp)
+}
+
+func readTemplateRequest(w http.ResponseWriter, r *http.Request, target any) bool {
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		WriteJSONError(w, "Template request exceeds 1 MiB", http.StatusRequestEntityTooLarge)
+		return false
+	}
+	if err != nil || json.Unmarshal(body, target) != nil {
+		WriteJSONError(w, "Invalid request body", http.StatusBadRequest)
+		return false
+	}
+	return true
 }

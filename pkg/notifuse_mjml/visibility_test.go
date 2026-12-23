@@ -59,3 +59,14 @@ func TestInlineHeadings(t *testing.T) {
 	require.Contains(t, result.Text, "Forest")
 	require.Contains(t, result.Text, "Water")
 }
+
+func TestEmptySourcePreview(t *testing.T) {
+	tree, err := UnmarshalEmailBlock([]byte(`{"type":"mjml","children":[{"type":"mj-body","children":[{"type":"mj-section","children":[{"type":"mj-column","children":[{"type":"mj-liquid","content":"<mj-text>Hello {{ name }}</mj-text>"}]}]}]}]}`))
+	require.NoError(t, err)
+	empty, preview := "", "Inbox preview"
+	r, e := CompileTemplate(CompileTemplateRequest{VisualEditorTree: tree, MjmlSource: &empty, SubjectPreviewOverride: &preview, TemplateData: MapOfAny{"name": "Sam"}})
+	require.NoError(t, e)
+	require.True(t, r.Success, "%v", r.Error)
+	require.Contains(t, *r.HTML, "Hello Sam")
+	require.Contains(t, *r.HTML, preview)
+}

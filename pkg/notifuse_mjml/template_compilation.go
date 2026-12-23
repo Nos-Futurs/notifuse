@@ -822,7 +822,7 @@ func CompileTemplate(req CompileTemplateRequest) (resp *CompileTemplateResponse,
 	// <mj-preview /> means it did not — an mj-liquid block can emit a bare tag the
 	// walk never sees — so it falls through here and overrideMjPreviewInSource fills
 	// it rather than injecting a second element.
-	if req.MjmlSource == nil && req.SubjectPreviewOverride != nil && *req.SubjectPreviewOverride != "" {
+	if (req.MjmlSource == nil || *req.MjmlSource == "") && req.SubjectPreviewOverride != nil && *req.SubjectPreviewOverride != "" {
 		if !mjPreviewTagRegexp.MatchString(mjmlString) {
 			renderedOverride, overrideErr := renderSubjectField(req.SubjectPreviewOverride, req.TemplateData, req.Channel, req.PreserveLiquid, "email_subject_preview_override")
 			if overrideErr != nil {
