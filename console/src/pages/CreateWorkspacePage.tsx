@@ -87,7 +87,7 @@ export function CreateWorkspacePage() {
     } catch (error) {
       console.error('Error creating workspace:', error)
       if (error instanceof ApiError && error.status === 403 && error.message.includes('workspace limit')) {
-        message.error(t`Workspace limit reached. Please upgrade your plan to create more workspaces.`)
+        message.error(t`The server has reached its workspace limit.`)
       } else {
         message.error(error instanceof Error ? error.message : t`Failed to create workspace`)
       }

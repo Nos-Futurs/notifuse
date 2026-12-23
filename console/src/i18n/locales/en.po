@@ -16273,3 +16273,12 @@ msgstr "Filter node must have at least one condition"
 
 msgid "List Status node must have a list selected"
 msgstr "List Status node must have a list selected"
+
+msgid "Source code"
+msgstr "Source code"
+
+msgid "The server has reached its team member limit."
+msgstr "The server has reached its team member limit."
+
+msgid "The server has reached its workspace limit."
+msgstr "The server has reached its workspace limit."

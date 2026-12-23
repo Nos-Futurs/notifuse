@@ -74,7 +74,7 @@ export function WorkspaceMembers({
   onMembersChange,
   isOwner
 }: WorkspaceMembersProps) {
-  const { t } = useLingui()
+  const { t, i18n } = useLingui()
   const [inviteDrawerOpen, setInviteDrawerOpen] = useState(false)
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviting, setInviting] = useState(false)
@@ -134,7 +134,13 @@ export function WorkspaceMembers({
       key: 'permissions',
       render: (record: WorkspaceMember) => {
         if (record.invitation_expires_at) {
-          return <Tag color="orange">{t`Pending`}</Tag>
+          const expiry = new Date(record.invitation_expires_at)
+          return <div>
+            <Tag color="orange">{t`Pending`}</Tag>
+            {Number.isFinite(expiry.getTime()) && <div className="text-xs text-gray-500 mt-1">
+              {t`Expires:`} <time dateTime={expiry.toISOString()}>{expiry.toLocaleString(i18n.locale, { dateStyle: 'medium', timeStyle: 'short' })}</time>
+            </div>}
+          </div>
         }
 
         // An API key is a member row, so its grant is counted the same way. The row's own map
@@ -291,7 +297,7 @@ export function WorkspaceMembers({
       onMembersChange()
     } catch (error) {
       if (error instanceof ApiError && error.status === 403 && error.message.includes('team member limit')) {
-        message.error(t`Team member limit reached. Please upgrade your plan to add more members.`)
+        message.error(t`The server has reached its team member limit.`)
       } else {
         const msg = error instanceof Error ? error.message : t`Failed to invite member`
         message.error(msg)

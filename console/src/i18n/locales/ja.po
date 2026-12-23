@@ -489,7 +489,7 @@ msgstr "2. テンプレート ({0})"
 
 #: src/components/broadcasts/UpsertBroadcastDrawer.tsx:489
 msgid "2. Web Analytics"
-msgstr "2. Web Analytics"
+msgstr "2. Webアナリティクス"
 
 #: src/components/email_builder/ui/FontStyleInput.tsx:112
 msgid "200 - Extra Light"
@@ -16273,3 +16273,12 @@ msgstr "フィルターに条件を追加してください"
 
 msgid "List Status node must have a list selected"
 msgstr "ステータスを確認するリストを選択してください"
+
+msgid "Source code"
+msgstr "ソースコード"
+
+msgid "The server has reached its team member limit."
+msgstr "サーバーのメンバー数の上限に達しました。"
+
+msgid "The server has reached its workspace limit."
+msgstr "サーバーのワークスペース数の上限に達しました。"

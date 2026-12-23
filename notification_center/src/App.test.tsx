@@ -502,7 +502,7 @@ describe('Notification Center App', () => {
       mockURLSearchParams(testData.validParams)
 
       render(<App />)
-      await waitFor(() => expect(mockGetPreferences).toHaveBeenCalled())
+      await screen.findByRole('link', {name:'GitHub · AGPLv3'})
       expect(mockUpdatePreferences).not.toHaveBeenCalled()
       window.dispatchEvent(new KeyboardEvent('keydown', {key:'Tab'}))
       window.dispatchEvent(new Event('pointerdown'))
@@ -539,7 +539,7 @@ describe('Notification Center App', () => {
       mockURLSearchParams(testData.validParams)
 
       render(<App />)
-      await waitFor(() => expect(mockGetPreferences).toHaveBeenCalled())
+      await screen.findByRole('link', {name:'GitHub · AGPLv3'})
       expect(mockUpdatePreferences).not.toHaveBeenCalled()
       window.dispatchEvent(new KeyboardEvent('keydown', {key:'Tab'}))
       window.dispatchEvent(new Event('pointerdown'))

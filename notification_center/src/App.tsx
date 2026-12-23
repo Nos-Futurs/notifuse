@@ -649,6 +649,10 @@ function App() {
         >
           {t('visitWebsite')}
         </a>
+        <span aria-hidden="true"> · </span>
+        <a href="https://github.com/Nos-Futurs/notifuse/tree/codex/notifuse-agpl" rel="noopener noreferrer" target="_blank" className="hover:text-gray-700 hover:underline">
+          GitHub · AGPLv3
+        </a>
       </div>
     </div>
   )

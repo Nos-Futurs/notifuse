@@ -16273,3 +16273,12 @@ msgstr "Ajoutez une condition au filtre"
 
 msgid "List Status node must have a list selected"
 msgstr "Choisissez la liste dont le statut sera vérifié"
+
+msgid "Source code"
+msgstr "Code source"
+
+msgid "The server has reached its team member limit."
+msgstr "La limite de membres du serveur est atteinte."
+
+msgid "The server has reached its workspace limit."
+msgstr "La limite d’espaces de travail du serveur est atteinte."

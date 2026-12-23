@@ -611,6 +611,10 @@ export function WorkspaceLayout() {
               label: <AccountSecurity />,
             },
             {
+              key: 'source',
+              label: <a href="https://github.com/Nos-Futurs/notifuse/tree/codex/notifuse-agpl" target="_blank" rel="noopener noreferrer">{t`Source code`} · AGPLv3</a>
+            },
+            {
               key: 'logout',
               label: (
                 <Space>
