@@ -52,6 +52,10 @@ func (r *ContactTimelineRepository) Create(ctx context.Context, workspaceID stri
 
 // List retrieves timeline entries for a contact with cursor-based pagination
 func (r *ContactTimelineRepository) List(ctx context.Context, workspaceID string, email string, limit int, cursor *string) ([]*domain.ContactTimelineEntry, *string, error) {
+	return r.ListVisible(ctx, workspaceID, email, limit, cursor, domain.TimelineAccess{Messages: true, Web: true})
+}
+
+func (r *ContactTimelineRepository) ListVisible(ctx context.Context, workspaceID string, email string, limit int, cursor *string, access domain.TimelineAccess) ([]*domain.ContactTimelineEntry, *string, error) {
 	// Get the workspace database connection
 	workspaceDB, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
 	if err != nil {
@@ -136,6 +140,13 @@ func (r *ContactTimelineRepository) List(ctx context.Context, workspaceID string
 		WHERE ct.email = $1
 	`
 
+	// Filter before taking the page so cursors never signal hidden activity.
+	if !access.Messages {
+		query += " AND ct.entity_type NOT IN ('message_history','inbound_webhook_event')"
+	}
+	if !access.Web {
+		query += " AND ct.entity_type NOT IN ('web_page','web_session')"
+	}
 	args := []interface{}{email}
 	argIndex := 2
 

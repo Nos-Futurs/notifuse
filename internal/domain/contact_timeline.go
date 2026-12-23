@@ -79,12 +79,17 @@ func (r *TimelineListRequest) FromQuery(query url.Values) error {
 	return r.Validate()
 }
 
+type TimelineAccess struct {
+	Messages bool
+	Web      bool
+}
+
 // ContactTimelineRepository defines methods for contact timeline persistence
 type ContactTimelineRepository interface {
 	// Create inserts a new timeline entry
 	Create(ctx context.Context, workspaceID string, entry *ContactTimelineEntry) error
 	// List retrieves timeline entries for a contact
-	List(ctx context.Context, workspaceID string, email string, limit int, cursor *string) ([]*ContactTimelineEntry, *string, error)
+	ListVisible(ctx context.Context, workspaceID string, email string, limit int, cursor *string, access TimelineAccess) ([]*ContactTimelineEntry, *string, error)
 	// DeleteForEmail deletes all timeline entries for a contact
 	DeleteForEmail(ctx context.Context, workspaceID string, email string) error
 }

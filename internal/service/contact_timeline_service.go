@@ -38,5 +38,8 @@ func (s *ContactTimelineService) List(ctx context.Context, workspaceID string, e
 		)
 	}
 
-	return s.repo.List(ctx, workspaceID, email, limit, cursor)
+	return s.repo.ListVisible(ctx, workspaceID, email, limit, cursor, domain.TimelineAccess{
+		Messages: userWorkspace.HasPermission(domain.PermissionResourceMessageHistory, domain.PermissionTypeRead),
+		Web:      userWorkspace.HasPermission(domain.PermissionResourceWebAnalytics, domain.PermissionTypeRead),
+	})
 }

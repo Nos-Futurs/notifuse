@@ -71,7 +71,7 @@ func TestContactTimelineService_List(t *testing.T) {
 		}
 
 		mockRepo.EXPECT().
-			List(ctx, workspaceID, email, limit, (*string)(nil)).
+			ListVisible(ctx, workspaceID, email, limit, (*string)(nil), domain.TimelineAccess{}).
 			Return(expectedEntries, &cursor, nil)
 
 		entries, nextCursor, err := service.List(ctx, workspaceID, email, limit, nil)
@@ -107,7 +107,7 @@ func TestContactTimelineService_List(t *testing.T) {
 		}
 
 		mockRepo.EXPECT().
-			List(ctx, workspaceID, email, limit, &cursor).
+			ListVisible(ctx, workspaceID, email, limit, &cursor, domain.TimelineAccess{}).
 			Return(expectedEntries, nil, nil)
 
 		entries, _, err := service.List(ctx, workspaceID, email, limit, &cursor)
@@ -124,7 +124,7 @@ func TestContactTimelineService_List(t *testing.T) {
 		expectedEntries := []*domain.ContactTimelineEntry{}
 
 		mockRepo.EXPECT().
-			List(ctx, workspaceID, email, limit, (*string)(nil)).
+			ListVisible(ctx, workspaceID, email, limit, (*string)(nil), domain.TimelineAccess{}).
 			Return(expectedEntries, nil, nil)
 
 		entries, _, err := service.List(ctx, workspaceID, email, limit, nil)
@@ -155,7 +155,7 @@ func TestContactTimelineService_List(t *testing.T) {
 		}
 
 		mockRepo.EXPECT().
-			List(ctx, workspaceID, email, limit, (*string)(nil)).
+			ListVisible(ctx, workspaceID, email, limit, (*string)(nil), domain.TimelineAccess{}).
 			Return(expectedEntries, nil, nil)
 
 		entries, _, err := service.List(ctx, workspaceID, email, limit, nil)
@@ -169,7 +169,7 @@ func TestContactTimelineService_List(t *testing.T) {
 
 	t.Run("Error - Repository error", func(t *testing.T) {
 		mockRepo.EXPECT().
-			List(ctx, workspaceID, email, limit, (*string)(nil)).
+			ListVisible(ctx, workspaceID, email, limit, (*string)(nil), domain.TimelineAccess{}).
 			Return(nil, nil, assert.AnError)
 
 		entries, nextCursor, err := service.List(ctx, workspaceID, email, limit, nil)
@@ -192,7 +192,7 @@ func TestContactTimelineService_List(t *testing.T) {
 		}
 
 		mockRepo.EXPECT().
-			List(ctx, workspaceID, email, customLimit, (*string)(nil)).
+			ListVisible(ctx, workspaceID, email, customLimit, (*string)(nil), domain.TimelineAccess{}).
 			Return(expectedEntries, nil, nil)
 
 		entries, _, err := service.List(ctx, workspaceID, email, customLimit, nil)
