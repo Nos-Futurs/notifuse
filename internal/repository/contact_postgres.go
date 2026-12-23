@@ -1452,6 +1452,25 @@ func eligibleListMembers(query sq.SelectBuilder, excludeOptOut bool) sq.SelectBu
 	return query.Where(sq.NotEq{"cl.status": domain.ContactListStatusBounced}).Where(sq.NotEq{"cl.status": domain.ContactListStatusComplained})
 }
 
+// A segment match is a condition on the contact, never a row per match.
+// Estimates, A/B test sizes and delivery batches use this same predicate.
+func audienceQuery(a domain.AudienceSettings, columns ...string) sq.SelectBuilder {
+	q := sq.Select(columns...).From("contacts c").PlaceholderFormat(sq.Dollar)
+	if a.List != "" {
+		q = q.Join("contact_lists cl ON c.email = cl.email").Join("lists l ON cl.list_id = l.id").
+			Where(sq.Eq{"cl.list_id": a.List, "cl.deleted_at": nil, "l.deleted_at": nil})
+		q = eligibleListMembers(q, a.ExcludeUnsubscribed).Where(sq.Or{
+			sq.Eq{"l.is_double_optin": false},
+			sq.NotEq{"cl.status": domain.ContactListStatusPending},
+		})
+	}
+	if len(a.Segments) > 0 {
+		match := sq.Select("1").From("contact_segments cs").Where("cs.email = c.email").Where(sq.Eq{"cs.segment_id": a.Segments})
+		q = q.Where(sq.Expr("EXISTS (?)", match))
+	}
+	return q
+}
+
 // GetContactsForBroadcast retrieves contacts based on broadcast audience settings
 // It supports filtering by lists, handling unsubscribed contacts, and deduplication
 // Uses cursor-based pagination with afterEmail for deterministic ordering (fixes Issue #157)
@@ -1467,79 +1486,14 @@ func (r *contactRepository) GetContactsForBroadcast(
 		return nil, fmt.Errorf("failed to get workspace connection: %w", err)
 	}
 
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
-
-	// Start building the main query
-	var query sq.SelectBuilder
-	var includeListID bool
-
-	// If we're filtering by list, include list_id in the result
-	if audience.List != "" {
-		includeListID = true
-		// Build column list: all contact columns plus list_id and list_name
-		selectCols := append(contactColumnsWithPrefix("c"), "cl.list_id", "l.name as list_name")
-		query = psql.Select(selectCols...).
-			From("contacts c").
-			Join("contact_lists cl ON c.email = cl.email").
-			Join("lists l ON cl.list_id = l.id"). // Join with lists table to get the name
-			Where(sq.Eq{"cl.list_id": audience.List, "cl.deleted_at": nil}).
-			Where(sq.Eq{"l.deleted_at": nil}). // Filter out deleted lists
-			Limit(uint64(limit)).
-			OrderBy("c.email ASC") // Sort by email only (unique, deterministic)
-
-		// Cursor-based pagination: fetch contacts with email > afterEmail
-		if afterEmail != "" {
-			query = query.Where(sq.Gt{"c.email": afterEmail})
-		}
-
-		query = eligibleListMembers(query, audience.ExcludeUnsubscribed)
-
-		// Exclude contacts that have not completed double opt-in when the list requires it.
-		// When l.is_double_optin is true, a contact_list row with status='pending' means the
-		// subscriber clicked the sign-up form but never confirmed via the confirmation email.
-		// Sending to them violates the double opt-in contract (issue #344).
-		query = query.Where(sq.Or{
-			sq.Eq{"l.is_double_optin": false},
-			sq.NotEq{"cl.status": domain.ContactListStatusPending},
-		})
-	} else {
-		// For non-list based audiences (e.g., segments in the future)
-		includeListID = false
-		query = psql.Select(contactColumnsWithPrefix("c")...).
-			From("contacts c").
-			Limit(uint64(limit)).
-			OrderBy("c.email ASC") // Sort by email only (unique, deterministic)
-
-		// Cursor-based pagination: fetch contacts with email > afterEmail
-		if afterEmail != "" {
-			query = query.Where(sq.Gt{"c.email": afterEmail})
-		}
+	includeListID := audience.List != ""
+	cols := contactColumnsWithPrefix("c")
+	if includeListID {
+		cols = append(cols, "cl.list_id", "l.name as list_name")
 	}
-
-	// Handle segments filtering
-	if len(audience.Segments) > 0 {
-		// If we already have list filtering, we need to add segments as an additional filter
-		// This means contacts must be in BOTH the specified list AND segments
-		if audience.List != "" {
-			// Join with contact_segments table in addition to the existing list joins
-			query = query.Join("contact_segments cs ON c.email = cs.email")
-			query = query.Where(sq.Eq{"cs.segment_id": audience.Segments})
-		} else {
-			// No list filtering, so we're filtering by segments only
-			// We need to select from contacts and join with contact_segments
-			includeListID = false
-			query = psql.Select(contactColumnsWithPrefix("c")...).
-				From("contacts c").
-				Join("contact_segments cs ON c.email = cs.email").
-				Where(sq.Eq{"cs.segment_id": audience.Segments}).
-				Limit(uint64(limit)).
-				OrderBy("c.email ASC") // Sort by email only (unique, deterministic)
-
-			// Cursor-based pagination: fetch contacts with email > afterEmail
-			if afterEmail != "" {
-				query = query.Where(sq.Gt{"c.email": afterEmail})
-			}
-		}
+	query := audienceQuery(audience, cols...).Limit(uint64(limit)).OrderBy("c.email ASC")
+	if afterEmail != "" {
+		query = query.Where(sq.Gt{"c.email": afterEmail})
 	}
 
 	// Build the final query
@@ -1597,53 +1551,7 @@ func (r *contactRepository) CountContactsForBroadcast(
 		return 0, fmt.Errorf("failed to get workspace connection: %w", err)
 	}
 
-	psql := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
-
-	// Start building the count query
-	query := psql.Select("COUNT(*)").
-		From("contacts c")
-
-	// Handle list filtering
-	if audience.List != "" {
-		// Join with contact_lists table to filter by list membership and status
-		query = query.Join("contact_lists cl ON c.email = cl.email")
-		// Join with lists table to filter by list deletion status (matches GetContactsForBroadcast)
-		query = query.Join("lists l ON cl.list_id = l.id")
-
-		// Filter by the specified list
-		query = query.Where(sq.Eq{"cl.list_id": audience.List, "cl.deleted_at": nil})
-		// Filter out soft-deleted lists (matches GetContactsForBroadcast)
-		query = query.Where(sq.Eq{"l.deleted_at": nil})
-
-		query = eligibleListMembers(query, audience.ExcludeUnsubscribed)
-
-		// Exclude contacts that have not completed double opt-in when the list requires it.
-		// When l.is_double_optin is true, a contact_list row with status='pending' means the
-		// subscriber clicked the sign-up form but never confirmed via the confirmation email.
-		// Sending to them violates the double opt-in contract (issue #344).
-		query = query.Where(sq.Or{
-			sq.Eq{"l.is_double_optin": false},
-			sq.NotEq{"cl.status": domain.ContactListStatusPending},
-		})
-	}
-
-	// Handle segments filtering
-	if len(audience.Segments) > 0 {
-		// If we already have list filtering, we need to add segments as an additional filter
-		// This means contacts must be in BOTH the specified list AND segments
-		if audience.List != "" {
-			// Join with contact_segments table in addition to the existing list joins
-			query = query.Join("contact_segments cs ON c.email = cs.email")
-			query = query.Where(sq.Eq{"cs.segment_id": audience.Segments})
-		} else {
-			// No list filtering, so we're filtering by segments only
-			query = psql.Select("COUNT(*)").
-				From("contacts c").
-				Join("contact_segments cs ON c.email = cs.email").
-				Where(sq.Eq{"cs.segment_id": audience.Segments})
-		}
-	}
-
+	query := audienceQuery(audience, "COUNT(*)")
 	// Build and execute the query
 	sqlQuery, args, err := query.ToSql()
 	if err != nil {

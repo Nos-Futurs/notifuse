@@ -107,6 +107,33 @@ func TestBroadcastSuppression(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, contacts, want)
 	}
+	_, err = db.Exec("INSERT INTO contact_segments(email,segment_id,version,matched_at) SELECT email,segment_id,1,now() FROM contacts CROSS JOIN (VALUES ('a'),('b')) AS segments(segment_id)")
+	require.NoError(t, err)
+	for _, listID := range []string{"", list.ID} {
+		audience := domain.AudienceSettings{List: listID, Segments: []string{"a", "b"}, ExcludeUnsubscribed: true}
+		expected := 5
+		if listID != "" {
+			expected = 1
+		}
+		count, err := repo.CountContactsForBroadcast(ctx, ws.ID, audience)
+		require.NoError(t, err)
+		require.Equal(t, expected, count)
+		cursor := ""
+		seen := map[string]bool{}
+		for {
+			page, e := repo.GetContactsForBroadcast(ctx, ws.ID, audience, 2, cursor)
+			require.NoError(t, e)
+			if len(page) == 0 {
+				break
+			}
+			for _, row := range page {
+				cursor = row.Contact.Email
+				require.False(t, seen[cursor])
+				seen[cursor] = true
+			}
+		}
+		require.Len(t, seen, expected)
+	}
 }
 
 func TestUndoMembership(t *testing.T) {
