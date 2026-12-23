@@ -387,6 +387,18 @@ func (r *MessageHistoryRepository) SetStatusesIfNotSet(ctx context.Context, work
 	// Group updates by status type for more efficient processing
 	messageEventGroups := make(map[domain.MessageEvent][]domain.MessageEventUpdate)
 	for _, update := range updates {
+		if scope := update.OptOut; scope != nil {
+			if update.Event != domain.MessageEventUnsubscribed || workspaceID != scope.WorkspaceID {
+				return fmt.Errorf("invalid opt-out context")
+			}
+			_, err = workspaceDB.ExecContext(ctx, `UPDATE message_history m SET unsubscribed_at=$1,updated_at=now()
+ WHERE m.id=$2 AND m.contact_email=$3 AND m.unsubscribed_at IS NULL
+ AND COALESCE(NULLIF(m.list_id,''),(SELECT a.list_id FROM automations a WHERE a.id=m.automation_id AND a.deleted_at IS NULL))=ANY($4)`, update.Timestamp, update.ID, scope.Email, pq.Array(scope.ListIDs))
+			if err != nil {
+				return fmt.Errorf("attribute opt-out: %w", err)
+			}
+			continue
+		}
 		messageEventGroups[update.Event] = append(messageEventGroups[update.Event], update)
 	}
 

@@ -1434,17 +1434,11 @@ func TestListService_UnsubscribeFromLists(t *testing.T) {
 		assert.Contains(t, err.Error(), "failed to authenticate user")
 	})
 
-	t.Run("error - list not found", func(t *testing.T) {
+	t.Run("deleted list is already unsubscribed", func(t *testing.T) {
 		mockWorkspaceRepo.EXPECT().GetByID(gomock.Any(), workspaceID).Return(workspace, nil)
 		mockRepo.EXPECT().GetLists(gomock.Any(), workspaceID).Return([]*domain.List{}, nil)
-		mockLogger.EXPECT().WithField("list_id", listID).Return(mockLogger)
-		mockLogger.EXPECT().Error(gomock.Any())
-
-		err := service.UnsubscribeFromLists(ctx, payload, false)
-		assert.Error(t, err)
-		assert.Contains(t, err.Error(), "list not found")
+		assert.NoError(t, service.UnsubscribeFromLists(ctx, payload, false))
 	})
-
 	t.Run("unsubscribe updates message history when MessageID provided", func(t *testing.T) {
 		// Payload with MessageID for broadcast tracking
 		messageID := "msg123"

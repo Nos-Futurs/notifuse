@@ -34,10 +34,12 @@ const (
 
 // MessageEventUpdate represents a status update for a message
 type MessageEventUpdate struct {
-	ID         string       `json:"id"`
-	Event      MessageEvent `json:"event"`
-	Timestamp  time.Time    `json:"timestamp"`
-	StatusInfo *string      `json:"status_info,omitempty"`
+	// Public opt-outs can only attribute a message sent to this address and audience.
+	OptOut     *UnsubscribeFromListsRequest `json:"-"`
+	ID         string                       `json:"id"`
+	Event      MessageEvent                 `json:"event"`
+	Timestamp  time.Time                    `json:"timestamp"`
+	StatusInfo *string                      `json:"status_info,omitempty"`
 }
 
 // ChannelOptions represents channel-specific delivery options

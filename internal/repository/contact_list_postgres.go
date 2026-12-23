@@ -152,7 +152,7 @@ func (r *contactListRepository) ReserveConfirmation(ctx context.Context, workspa
 		return false, err
 	}
 	result, err := db.ExecContext(ctx, `UPDATE contact_lists SET confirmation_requested_at=now()
- WHERE email=$1 AND list_id=$2 AND deleted_at IS NULL AND status IN ('pending','unsubscribed')
+ WHERE email=$1 AND list_id=$2 AND (status='unsubscribed' OR (deleted_at IS NULL AND status='pending'))
  AND (confirmation_requested_at IS NULL OR confirmation_requested_at <= now() - interval '10 minutes')`, email, listID)
 	if err != nil {
 		return false, err
@@ -281,6 +281,17 @@ func (r *contactListRepository) UpdateContactListStatus(ctx context.Context, wor
 		WHERE email = $3 AND list_id = $4
 	`
 
+	if status == domain.ContactListStatusUnsubscribed {
+		// Only existing contacts and lists may acquire a new suppression.
+		// Leave deleted_at and stronger refusals untouched on repeat requests.
+		_, err = workspaceDB.ExecContext(ctx, `INSERT INTO contact_lists(email,list_id,status,updated_at)
+ SELECT c.email,l.id,'unsubscribed',clock_timestamp() FROM contacts c CROSS JOIN lists l
+ WHERE c.email=$1 AND l.id=$2 AND l.deleted_at IS NULL
+ FOR KEY SHARE OF c,l
+ ON CONFLICT(email,list_id) DO UPDATE SET status='unsubscribed',updated_at=EXCLUDED.updated_at
+ WHERE contact_lists.status NOT IN ('unsubscribed','bounced','complained')`, email, listID)
+		return err
+	}
 	if status == domain.ContactListStatusActive || status == domain.ContactListStatusPending {
 		if status == domain.ContactListStatusActive && domain.ResubscriptionRequested(ctx) {
 			query += " AND status <> 'complained'"

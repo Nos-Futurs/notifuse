@@ -641,6 +641,9 @@ func (s *ListService) UnsubscribeFromLists(ctx context.Context, payload *domain.
 		}
 
 		if list == nil {
+			if !hasBearerToken {
+				continue
+			}
 			s.logger.WithField("list_id", listID).Error("List not found")
 			return fmt.Errorf("list not found")
 		}
@@ -672,8 +675,8 @@ func (s *ListService) UnsubscribeFromLists(ctx context.Context, payload *domain.
 		now := time.Now()
 		updates := []domain.MessageEventUpdate{
 			{
-				ID:        payload.MessageID,
-				Event:     domain.MessageEventUnsubscribed,
+				ID:    payload.MessageID,
+				Event: domain.MessageEventUnsubscribed, OptOut: payload,
 				Timestamp: now,
 			},
 		}
