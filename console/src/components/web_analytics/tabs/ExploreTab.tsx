@@ -285,7 +285,7 @@ export function ExploreTab() {
         row,
         parentFilters,
         dimensions: available.slice(0, 2),
-        stage: 'modal'
+        stage: 'drawer'
       })
     },
     [breakdownContextFor]
@@ -389,7 +389,7 @@ export function ExploreTab() {
         excludeDimensions={
           breakdown ? dimensions.slice(0, breakdown.row.dimensionIndex + 1) : []
         }
-        onCancel={() => setBreakdown(null)}
+        onCancel={()=>setBreakdown(prev=>prev?{...prev,stage:'drawer'}:null)}
         onSubmit={(selected) =>
           setBreakdown((current) =>
             current ? { ...current, dimensions: selected, stage: 'drawer' } : current
@@ -402,6 +402,7 @@ export function ExploreTab() {
           open
           onClose={() => setBreakdown(null)}
           row={breakdown.row}
+          choose={()=>setBreakdown({...breakdown,stage:'modal'})}
           breakdownDimensions={breakdown.dimensions}
           parentFilters={breakdown.parentFilters}
           dimensions={dimensions}

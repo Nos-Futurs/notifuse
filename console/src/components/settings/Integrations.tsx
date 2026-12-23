@@ -1262,7 +1262,7 @@ export function Integrations({ workspace, onSave, loading, isOwner, assistant }:
           >
             <div className="flex items-center">
               {provider.getIcon('', 'large')}
-              <span className="ml-3 font-medium">{provider.name}</span>
+              <span className="ml-3 font-medium">{provider.name}{['mailjet','sparkpost'].includes(provider.kind)&&<small> · {t`Deprecated`}</small>}</span>
             </div>
             <Button
               type="primary"
@@ -2593,7 +2593,7 @@ export function Integrations({ workspace, onSave, loading, isOwner, assistant }:
   const integrationMenuItems = [
     ...emailProviders.map((provider) => ({
       key: provider.kind,
-      label: provider.name,
+      label: ['mailjet','sparkpost'].includes(provider.kind)?provider.name+' · '+t`Deprecated`:provider.name,
       icon: React.cloneElement(
         provider.getIcon('h-6 w-12 object-contain mr-1') as React.ReactElement
       ),

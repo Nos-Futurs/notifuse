@@ -387,7 +387,8 @@ function DimensionRowsTable(props: RowsTableProps) {
 
 /** The drawer's paginated view of the same rows. */
 function ExpandedRows(props: RowsTableProps) {
-  const [page, setPage] = useState(1)
+  const [requested, setPage] = useState(1)
+  const page=requested>Math.ceil(props.rows.length/DRAWER_PAGE_SIZE)?1:requested
   const start = (page - 1) * DRAWER_PAGE_SIZE
   const visible = props.rows.slice(start, start + DRAWER_PAGE_SIZE)
 

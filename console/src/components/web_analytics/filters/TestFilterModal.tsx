@@ -5,7 +5,7 @@ import {
   WebFilter,
   WebFilterAction,
   WebFilterCondition,
-  WebFilterOperation
+  WebFilterOperation,
 } from '../../../services/api/web_analytics'
 import { getDimensionLabel } from '../lib/dimensions'
 import { getSourceFieldLabel, SOURCE_FIELDS, useFilterVocabulary } from '../lib/filterCatalog'
@@ -15,7 +15,7 @@ import {
   FilterTestRow,
   simulateOperations,
   testAllFilters,
-  TestValues
+  TestValues,
 } from '../lib/filterEvaluator'
 
 export interface TestFilterModalProps {
@@ -108,23 +108,52 @@ export function TestFilterModal(props: TestFilterModalProps) {
       open={props.open}
       onCancel={handleClose}
       footer={null}
-      width={900}
+      width="100%"
       className="!top-5 max-md:!top-0 max-md:!m-0 max-md:!max-w-full max-md:!pb-0"
     >
       <div>
-        {!singleResult && !multiResults ? (
+        {
           <div className="space-y-4">
             <p className="text-xs text-gray-500">
               {t`Fill in the fields of a hypothetical visit; empty fields count as empty values.`}
             </p>
+            <Input
+              placeholder={t`Paste a URL`}
+              type="url"
+              onChange={(event) => {
+                let url: URL
+                try {
+                  url = new URL(event.target.value)
+                } catch {
+                  return
+                }
+                if (!['http:', 'https:'].includes(url.protocol)) return
+                const fields: TestFormValues = {
+                  landing_page: url.href,
+                  landing_domain: url.hostname,
+                  landing_path: url.pathname,
+                  path: url.pathname,
+                }
+                for (const { value } of SOURCE_FIELDS)
+                  if (value.startsWith('utm_')) fields[value] = url.searchParams.get(value) ?? ''
+                form.setFieldsValue(fields)
+                handleTest()
+              }}
+            />
             <Form
               form={form}
+              onValuesChange={handleTest}
               layout="horizontal"
               labelCol={{ span: 10 }}
               wrapperCol={{ span: 14 }}
             >
               <div className="grid gap-x-6 md:grid-cols-2">
-                {SOURCE_FIELDS.map((field) => (
+                {SOURCE_FIELDS.filter(
+                  (field) =>
+                    !isSingleMode ||
+                    conditions?.some((c) => c.field === field.value) ||
+                    field.value.startsWith('utm_'),
+                ).map((field) => (
                   <Form.Item
                     key={field.value}
                     name={field.value}
@@ -150,7 +179,7 @@ export function TestFilterModal(props: TestFilterModalProps) {
               {t`Run test`}
             </Button>
           </div>
-        ) : null}
+        }
 
         {singleResult ? (
           <div>
@@ -169,7 +198,7 @@ export function TestFilterModal(props: TestFilterModalProps) {
                 <Table
                   dataSource={singleResult.operationResults.map((operation, index) => ({
                     ...operation,
-                    key: index
+                    key: index,
                   }))}
                   columns={[
                     {
@@ -177,21 +206,21 @@ export function TestFilterModal(props: TestFilterModalProps) {
                       dataIndex: 'dimension',
                       key: 'dimension',
                       render: (dimension: string) =>
-                        getDimensionLabel(dimension, customDimensionLabels)
+                        getDimensionLabel(dimension, customDimensionLabels),
                     },
                     {
                       title: t`Action`,
                       dataIndex: 'action',
                       key: 'action',
-                      render: (action: WebFilterAction) => vocabulary.actions[action]
+                      render: (action: WebFilterAction) => vocabulary.actions[action],
                     },
                     {
                       title: t`Result value`,
                       dataIndex: 'resultValue',
                       key: 'resultValue',
                       render: (value: string | null) =>
-                        value === null ? <span className="text-gray-400">null</span> : value
-                    }
+                        value === null ? <span className="text-gray-400">null</span> : value,
+                    },
                   ]}
                   size="small"
                   pagination={false}
@@ -224,18 +253,18 @@ export function TestFilterModal(props: TestFilterModalProps) {
                   dataIndex: ['filter', 'priority'],
                   key: 'priority',
                   width: 80,
-                  render: (priority: number) => <span className="text-gray-600">{priority}</span>
+                  render: (priority: number) => <span className="text-gray-600">{priority}</span>,
                 },
                 {
                   title: t`Name`,
                   dataIndex: ['filter', 'name'],
                   key: 'name',
-                  render: (name: string) => <span className="font-medium">{name}</span>
+                  render: (name: string) => <span className="font-medium">{name}</span>,
                 },
                 {
                   title: t`Conditions`,
                   key: 'conditions',
-                  render: (_: unknown, row: FilterTestRow) => renderConditions(row.filter)
+                  render: (_: unknown, row: FilterTestRow) => renderConditions(row.filter),
                 },
                 {
                   title: t`Operations`,
@@ -258,8 +287,8 @@ export function TestFilterModal(props: TestFilterModalProps) {
                         </div>
                       ))}
                     </div>
-                  )
-                }
+                  ),
+                },
               ]}
               size="small"
               pagination={false}

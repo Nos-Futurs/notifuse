@@ -15985,3 +15985,39 @@ msgstr "ファイル"
 
 msgid "Deselect"
 msgstr "選択を解除"
+
+msgid "Get started"
+msgstr "はじめに"
+
+msgid "Connect an email provider"
+msgstr "メール配信サービスを接続"
+
+msgid "Add a sender"
+msgstr "送信者を追加"
+
+msgid "Send your first email"
+msgstr "最初のメールを送信"
+
+msgid "Website visits"
+msgstr "サイト訪問数"
+
+msgid "Available after your first send"
+msgstr "初回送信後に表示"
+
+msgid "Upcoming broadcasts"
+msgstr "今後の一斉配信"
+
+msgid "No scheduled broadcasts"
+msgstr "配信予定はありません"
+
+msgid "Paste a URL"
+msgstr "URLを貼り付け"
+
+msgid "Invalid regular expression"
+msgstr "無効な正規表現"
+
+msgid "Goal pages"
+msgstr "目標ページ"
+
+msgid "Deprecated"
+msgstr "非推奨"

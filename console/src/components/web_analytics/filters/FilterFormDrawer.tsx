@@ -5,7 +5,7 @@ import { useLingui } from '@lingui/react/macro'
 import {
   WebFilter,
   WebFilterCondition,
-  WebFilterOperation
+  WebFilterOperation,
 } from '../../../services/api/web_analytics'
 import { isValuelessOperator, SUGGESTED_TAGS } from '../lib/filterCatalog'
 import { ConditionsBuilder } from './ConditionsBuilder'
@@ -26,6 +26,7 @@ export interface FilterFormDrawerProps {
   open: boolean
   /** Absent when creating. */
   filter?: WebFilter
+  rules?: WebFilter[]
   existingTags: string[]
   customDimensionLabels?: Record<string, string>
   saving?: boolean
@@ -55,7 +56,7 @@ export function FilterFormDrawer(props: FilterFormDrawerProps) {
         tags: filter.tags ?? [],
         enabled: filter.enabled,
         conditions: filter.conditions,
-        operations: filter.operations
+        operations: filter.operations,
       })
       return
     }
@@ -65,7 +66,7 @@ export function FilterFormDrawer(props: FilterFormDrawerProps) {
       tags: [],
       enabled: true,
       conditions: [{ field: 'utm_source', operator: 'equals', value: '' }],
-      operations: [{ dimension: 'channel', action: 'set_value', value: '' }]
+      operations: [{ dimension: 'channel', action: 'set_value', value: '' }],
     })
   }, [open, filter, form])
 
@@ -78,23 +79,36 @@ export function FilterFormDrawer(props: FilterFormDrawerProps) {
         tags: values.tags ?? [],
         enabled: values.enabled,
         conditions: values.conditions ?? [],
-        operations: values.operations ?? []
+        operations: values.operations ?? [],
       })
     } catch {
       // validateFields already surfaces the field-level errors
     }
   }
 
+  const priority = Form.useWatch('priority', form) ?? 500
+  const label = Form.useWatch('name', form)
   const draftConditions = Form.useWatch('conditions', form) ?? []
   const draftOperations = Form.useWatch('operations', form) ?? []
 
+  const targets = new Set(draftOperations.map((op: WebFilterOperation) => op.dimension))
+  const peers = (props.rules ?? []).filter(
+    (rule) =>
+      rule.enabled &&
+      rule.id !== filter?.id &&
+      rule.operations.some((op) => targets.has(op.dimension)),
+  )
+  const order = [
+    ...peers,
+    { name: label || t`Create rule`, priority, order: filter?.order ?? Number.MAX_SAFE_INTEGER },
+  ].sort((a, b) => b.priority - a.priority || a.order - b.order)
   return (
     <>
       <Drawer
         title={isEditing ? t`Edit rule` : t`Create rule`}
         open={open}
         onClose={props.onClose}
-        size={800}
+        size="100%"
         placement="right"
         destroyOnHidden
         styles={{ wrapper: { maxWidth: '100%' } }}
@@ -151,14 +165,18 @@ export function FilterFormDrawer(props: FilterFormDrawerProps) {
           <Form.Item
             name="conditions"
             label={t`Conditions`}
-            validateTrigger={[]}
+            validateTrigger="onChange"
             rules={[
               {
                 validator: (_, conditions: WebFilterCondition[]) => {
-                  if (!conditions || conditions.length === 0) {
-                    return Promise.reject(new Error(t`At least one condition is required`))
-                  }
-                  for (const condition of conditions) {
+                  for (const condition of conditions ?? []) {
+                    if (condition.operator === 'regex') {
+                      try {
+                        new RegExp(condition.value ?? '')
+                      } catch {
+                        return Promise.reject(new Error(t`Invalid regular expression`))
+                      }
+                    }
                     // is_empty / is_not_empty carry no value by design.
                     if (isValuelessOperator(condition.operator)) continue
                     if (!condition.value?.trim()) {
@@ -166,8 +184,8 @@ export function FilterFormDrawer(props: FilterFormDrawerProps) {
                     }
                   }
                   return Promise.resolve()
-                }
-              }
+                },
+              },
             ]}
           >
             <ConditionsBuilder />
@@ -177,7 +195,7 @@ export function FilterFormDrawer(props: FilterFormDrawerProps) {
             name="operations"
             label={t`Operations`}
             className="mt-6"
-            validateTrigger={[]}
+            validateTrigger="onChange"
             rules={[
               {
                 validator: (_, operations: WebFilterOperation[]) => {
@@ -188,18 +206,28 @@ export function FilterFormDrawer(props: FilterFormDrawerProps) {
                     const needsValue =
                       operation.action === 'set_value' || operation.action === 'set_default_value'
                     if (needsValue && !operation.value?.trim()) {
-                      return Promise.reject(
-                        new Error(t`Every "set" operation needs a value`)
-                      )
+                      return Promise.reject(new Error(t`Every "set" operation needs a value`))
                     }
                   }
                   return Promise.resolve()
-                }
-              }
+                },
+              },
             ]}
           >
             <OperationsBuilder customDimensionLabels={props.customDimensionLabels} />
           </Form.Item>
+          {peers.length > 0 && (
+            <div className="p-3 rounded bg-gray-50">
+              <strong>{t`Priority`}</strong>
+              <ol>
+                {order.map((rule, i) => (
+                  <li key={i}>
+                    {rule.priority} · {rule.name}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </Form>
       </Drawer>
 

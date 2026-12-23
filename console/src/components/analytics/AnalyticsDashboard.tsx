@@ -3,7 +3,8 @@ import { Row, Col, Statistic, Button, Spin } from 'antd'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { useLingui } from '@lingui/react/macro'
-import numbro from 'numbro'
+import {useWorkspacePermissions} from '../../contexts/AuthContext'
+import {Overview} from './Overview'
 import { EmailMetricsChart } from './EmailMetricsChart'
 // import { NewContactsTable } from './NewContactsTable'
 import { Workspace, Integration } from '../../services/api/types'
@@ -23,7 +24,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   timeRange,
   timezone
 }) => {
-  const { t } = useLingui()
+  const { t,i18n } = useLingui()
+  const {permissions,isOwner}=useWorkspacePermissions(workspace.id)
+  const contacts=!!permissions?.contacts?.read
   const navigate = useNavigate()
 
   // Use timeRange and timezone as refresh key to update components when they change
@@ -35,7 +38,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     queryFn: async () => {
       return analyticsService.query(
         {
-          schema: 'contacts',
+          schema: 'contacts',timezone,
           measures: ['count'],
           dimensions: [],
           filters: []
@@ -43,16 +46,16 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         workspace.id
       )
     },
-    refetchInterval: 60000 // Refetch every minute
+    enabled:contacts,refetchInterval: 60000 // Refetch every minute
   })
 
   // Query for new contacts in the given date range
   const { data: newContactsData, isLoading: newContactsLoading } = useQuery({
-    queryKey: ['analytics', 'new-contacts', workspace.id, timeRange[0], timeRange[1]],
+    queryKey: ['analytics', 'new-contacts', workspace.id,timezone, timeRange[0], timeRange[1]],
     queryFn: async () => {
       return analyticsService.query(
         {
-          schema: 'contacts',
+          schema: 'contacts',timezone,
           measures: ['count'],
           dimensions: [],
           filters: [
@@ -66,7 +69,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         workspace.id
       )
     },
-    refetchInterval: 60000 // Refetch every minute
+    enabled:contacts,refetchInterval: 60000 // Refetch every minute
   })
 
   // Get provider information
@@ -108,7 +111,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     if (isLoading) {
       return <Spin size="small" />
     }
-    return numbro(value).format({ thousandSeparated: true })
+    return Number(value).toLocaleString(i18n.locale)
   }
 
   const handleNavigateToSettings = () => {
@@ -122,7 +125,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
     <div>
       {/* Statistics Row - 4 columns */}
       <Row gutter={[16, 16]} className="mb-8">
-        {/* Total Contacts */}
+        {contacts&&<>
         <Col xs={24} sm={12} md={6}>
           <div className="p-4 rounded-lg bg-gray-100" style={{ height: '110px' }}>
             <Statistic
@@ -146,7 +149,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           </div>
         </Col>
 
-        {/* Transactional Email Provider */}
+        </>}{isOwner&&<>
         <Col xs={24} sm={12} md={6}>
           <div className="bg-gray-100 p-4 rounded-lg" style={{ height: '110px' }}>
             <div className="text-gray-500 text-sm mb-2">{t`Transactional Provider`}</div>
@@ -193,7 +196,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
             )}
           </div>
         </Col>
-      </Row>
+      </>}</Row>
+      <Overview workspace={workspace} zone={timezone||'UTC'} range={timeRange} canWeb={!!permissions?.web_analytics?.read} canBroadcast={!!permissions?.broadcasts?.read} owner={!!isOwner} provider={!!(marketingProvider||transactionalProvider)} sender={!!(marketingSender||transactionalSender)} />
 
       {/* Email Metrics Chart - Full Width */}
       <EmailMetricsChart
@@ -203,9 +207,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         timezone={timezone}
       />
 
-      <div className="mt-8">
+      {contacts&&<div className="mt-8">
         <NewContactsTable key={`new-contacts-${refreshKey}`} workspace={workspace} />
-      </div>
+      </div>}
 
       <div className="mt-8">
         <FailedMessagesTable key={`failed-messages-${refreshKey}`} workspace={workspace} />

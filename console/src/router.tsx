@@ -354,7 +354,7 @@ const workspaceWebAnalyticsRoute = createRoute({
       customEnd: text(search.customEnd),
       filters: text(search.filters),
       metricFilters: text(search.metricFilters),
-      minSessions: Number.isFinite(minSessions) && minSessions > 1 ? minSessions : undefined,
+      minSessions: Number.isFinite(minSessions) && minSessions >= 1 ? Math.floor(minSessions) : undefined,
       dimensions: text(search.dimensions),
       tag: text(search.tag)
     }

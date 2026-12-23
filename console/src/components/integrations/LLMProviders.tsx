@@ -38,7 +38,7 @@ export const llmProviders: LLMProviderInfo[] = [
     type: 'llm',
     kind: 'anthropic',
     name: 'Anthropic',
-    defaultModel: 'claude-sonnet-4-6',
+    defaultModel: 'claude-sonnet-5-5',
     getIcon: (className = '', size: 'small' | 'large' | number = 'small') => {
       const height = typeof size === 'number' ? size : size === 'small' ? 12 : 18
       // Wide wordmark logo needs max-width to prevent it being too wide
@@ -57,7 +57,7 @@ export const llmProviders: LLMProviderInfo[] = [
     type: 'llm',
     kind: 'openai',
     name: 'OpenAI',
-    defaultModel: 'gpt-4.1',
+    defaultModel: 'gpt-6.1-sol',
     getIcon: (className = '', size: 'small' | 'large' | number = 'small') => {
       const height = typeof size === 'number' ? size : size === 'small' ? 12 : 18
       const maxWidth = height * 5
@@ -75,7 +75,7 @@ export const llmProviders: LLMProviderInfo[] = [
     type: 'llm',
     kind: 'gemini',
     name: 'Google Gemini',
-    defaultModel: 'gemini-3.1-pro-preview',
+    defaultModel: 'gemini-4-argon',
     getIcon: (className = '', size: 'small' | 'large' | number = 'small') => {
       const height = typeof size === 'number' ? size : size === 'small' ? 12 : 18
       // Wide wordmark logo (the spark + "Gemini"); constrain width like the other providers

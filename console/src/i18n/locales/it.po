@@ -15985,3 +15985,39 @@ msgstr "File"
 
 msgid "Deselect"
 msgstr "Deseleziona"
+
+msgid "Get started"
+msgstr "Primi passi"
+
+msgid "Connect an email provider"
+msgstr "Collega un servizio email"
+
+msgid "Add a sender"
+msgstr "Aggiungi mittente"
+
+msgid "Send your first email"
+msgstr "Invia la prima email"
+
+msgid "Website visits"
+msgstr "Visite al sito"
+
+msgid "Available after your first send"
+msgstr "Disponibile dopo il primo invio"
+
+msgid "Upcoming broadcasts"
+msgstr "Prossimi invii"
+
+msgid "No scheduled broadcasts"
+msgstr "Nessun invio programmato"
+
+msgid "Paste a URL"
+msgstr "Incolla un URL"
+
+msgid "Invalid regular expression"
+msgstr "Espressione regolare non valida"
+
+msgid "Goal pages"
+msgstr "Pagine di conversione"
+
+msgid "Deprecated"
+msgstr "Obsoleto"

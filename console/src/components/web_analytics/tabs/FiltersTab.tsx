@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { App, Button, Empty, Input, Segmented, Space } from 'antd'
 import { ExperimentOutlined, PlusOutlined, SearchOutlined } from '@ant-design/icons'
 import { useLingui } from '@lingui/react/macro'
-import { useAuth } from '../../../contexts/AuthContext'
+import { useAuth, useWorkspacePermissions } from '../../../contexts/AuthContext'
 import { WebFilter, webAnalyticsService } from '../../../services/api/web_analytics'
 import { useWebAnalytics } from '../context'
 import { BackfillStatus } from '../filters/BackfillStatus'
@@ -18,6 +18,8 @@ export function FiltersTab() {
   const { refreshWorkspaces } = useAuth()
   const { workspaceId, settings, customDimensionLabels, tag, setTag } = useWebAnalytics()
 
+  const { permissions } = useWorkspacePermissions(workspaceId)
+  const writable = !!permissions?.web_analytics?.write
   const [searchText, setSearchText] = useState('')
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [editingFilter, setEditingFilter] = useState<WebFilter | undefined>()
@@ -50,6 +52,7 @@ export function FiltersTab() {
    */
   const persist = async (next: WebFilter[], successMessage: string): Promise<boolean> => {
     if (!settings) return false
+    if (!writable) return false
     setSaving(true)
     try {
       await webAnalyticsService.setSettings(workspaceId, { ...settings, filters: next })
@@ -70,13 +73,19 @@ export function FiltersTab() {
 
     if (editingFilter) {
       next = rules.map((rule) =>
-        rule.id === editingFilter.id ? { ...rule, ...draft, updated_at: now } : rule
+        rule.id === editingFilter.id ? { ...rule, ...draft, updated_at: now } : rule,
       )
     } else {
       const maxOrder = rules.reduce((highest, rule) => Math.max(highest, rule.order), 0)
       next = [
         ...rules,
-        { id: crypto.randomUUID(), order: maxOrder + 1, created_at: now, updated_at: now, ...draft }
+        {
+          id: crypto.randomUUID(),
+          order: maxOrder + 1,
+          created_at: now,
+          updated_at: now,
+          ...draft,
+        },
       ]
     }
 
@@ -87,7 +96,7 @@ export function FiltersTab() {
   const handleDelete = (rule: WebFilter) => {
     void persist(
       rules.filter((candidate) => candidate.id !== rule.id),
-      t`Rule deleted`
+      t`Rule deleted`,
     )
   }
 
@@ -96,9 +105,9 @@ export function FiltersTab() {
       rules.map((candidate) =>
         candidate.id === rule.id
           ? { ...candidate, enabled: !candidate.enabled, updated_at: new Date().toISOString() }
-          : candidate
+          : candidate,
       ),
-      rule.enabled ? t`Rule disabled` : t`Rule enabled`
+      rule.enabled ? t`Rule disabled` : t`Rule enabled`,
     )
   }
 
@@ -123,10 +132,19 @@ export function FiltersTab() {
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-medium text-gray-800">{t`Attribution rules`}</h2>
           <Space>
-            <Button type="text" icon={<ExperimentOutlined />} onClick={() => setTestModalOpen(true)}>
+            <Button
+              type="text"
+              icon={<ExperimentOutlined />}
+              onClick={() => setTestModalOpen(true)}
+            >
               {t`Test`}
             </Button>
-            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            <Button
+              disabled={!writable}
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={openCreate}
+            >
               {t`Add`}
             </Button>
           </Space>
@@ -136,11 +154,13 @@ export function FiltersTab() {
         </p>
       </div>
 
-      <BackfillStatus
-        workspaceId={workspaceId}
-        filtersVersion={settings?.filters_version}
-        hasRules={rules.length > 0}
-      />
+      {writable && (
+        <BackfillStatus
+          workspaceId={workspaceId}
+          filtersVersion={settings?.filters_version}
+          hasRules={rules.length > 0}
+        />
+      )}
 
       {rules.length > 0 ? (
         <div className="mb-4 flex flex-col gap-4 md:flex-row md:items-center">
@@ -150,7 +170,7 @@ export function FiltersTab() {
               onChange={(value) => setTag(value === ALL_TAGS ? undefined : String(value))}
               options={[
                 { value: ALL_TAGS, label: t`All` },
-                ...tags.map((tag) => ({ value: tag, label: tag }))
+                ...tags.map((tag) => ({ value: tag, label: tag })),
               ]}
             />
           ) : null}
@@ -171,7 +191,7 @@ export function FiltersTab() {
           filters={visibleRules}
           searchText={searchText}
           customDimensionLabels={customDimensionLabels}
-          saving={saving}
+          saving={saving || !writable}
           onEdit={openEdit}
           onDelete={handleDelete}
           onToggleEnabled={handleToggleEnabled}
@@ -188,16 +208,16 @@ export function FiltersTab() {
           }
           className="py-12"
         >
-          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+          <Button disabled={!writable} type="primary" icon={<PlusOutlined />} onClick={openCreate}>
             {t`Create rule`}
           </Button>
         </Empty>
       )}
 
       <FilterFormDrawer
-        open={drawerOpen}
+        open={drawerOpen && writable}
         filter={editingFilter}
-        existingTags={tags}
+        existingTags={tags} rules={rules}
         customDimensionLabels={customDimensionLabels}
         saving={saving}
         onClose={closeDrawer}

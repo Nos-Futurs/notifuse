@@ -6,7 +6,12 @@ import { GoalCard, GoalMetricKey } from '../goals/GoalCard'
 import { GoalDashboardDrawer } from '../goals/GoalDashboardDrawer'
 import { GOAL_MEASURES, filtersForSchema } from '../goals/queries'
 import { changePercent, toNumber } from '../lib/format'
-import { buildWebQuery, mergeComparisonRows, readMeasure, useWebComparisonQuery } from '../lib/query'
+import {
+  buildWebQuery,
+  mergeComparisonRows,
+  readMeasure,
+  useWebComparisonQuery,
+} from '../lib/query'
 import { DimensionRow, MetricTotals } from '../lib/types'
 
 /**
@@ -39,7 +44,7 @@ export function GoalsTab() {
     filters: filtersForSchema(context.filters, 'web_goals'),
     order: { goals: 'desc' as const },
     limit: MAX_GOALS,
-    timezone: context.timezone
+    timezone: context.timezone,
   }
 
   const goalsResult = useWebComparisonQuery(
@@ -47,7 +52,7 @@ export function GoalsTab() {
     buildWebQuery({ ...goalsBase, range: context.resolved }),
     context.showComparison && context.resolvedCompare
       ? buildWebQuery({ ...goalsBase, range: context.resolvedCompare })
-      : null
+      : null,
   )
 
   // The conversion rate divides by every session of the period, not by the
@@ -59,7 +64,7 @@ export function GoalsTab() {
     measures: ['sessions'],
     dimensions: [],
     filters: filtersForSchema(context.filters, 'web_sessions'),
-    timezone: context.timezone
+    timezone: context.timezone,
   }
 
   const sessionsResult = useWebComparisonQuery(
@@ -67,7 +72,7 @@ export function GoalsTab() {
     buildWebQuery({ ...sessionsBase, range: context.resolved }),
     context.showComparison && context.resolvedCompare
       ? buildWebQuery({ ...sessionsBase, range: context.resolvedCompare })
-      : null
+      : null,
   )
 
   const currentGoalRows = goalsResult.current?.data
@@ -80,7 +85,7 @@ export function GoalsTab() {
       currentGoalRows ?? [],
       previousGoalRows,
       'goal_name',
-      GOAL_MEASURES
+      GOAL_MEASURES,
     )
     const currentSessions = readMeasure(currentSessionRow, 'sessions')
     const previousSessions = readMeasure(previousSessionRow, 'sessions')
@@ -102,16 +107,17 @@ export function GoalsTab() {
               conversion_rate: {
                 current: currentRate,
                 previous: previousRate,
-                changePercent: changePercent(currentRate, previousRate)
+                changePercent: changePercent(currentRate, previousRate),
               },
               sum_goal_value: measureTotals(row, 'sum_goal_value'),
-              median_goal_value: measureTotals(row, 'median_goal_value')
-            }
+              median_goal_value: measureTotals(row, 'median_goal_value'),
+            },
           }
         })
     )
   }, [currentGoalRows, previousGoalRows, currentSessionRow, previousSessionRow])
 
+  const position = goals.findIndex((g) => g.name === selectedGoal)
   const isLoading = goalsResult.isLoading || sessionsResult.isLoading
 
   return (
@@ -148,10 +154,17 @@ export function GoalsTab() {
         </div>
       )}
 
-      {selectedGoal ? (
+      {selectedGoal && position >= 0 ? (
         <GoalDashboardDrawer
           open={drawerOpen}
           goalName={selectedGoal}
+          totals={goals[position].totals}
+          previous={position > 0 ? () => setSelectedGoal(goals[position - 1].name) : undefined}
+          next={
+            position + 1 < goals.length
+              ? () => setSelectedGoal(goals[position + 1].name)
+              : undefined
+          }
           onClose={() => setDrawerOpen(false)}
           // Dropping the drawer only once it has finished closing keeps its
           // animation, and stops its dozen widget queries from living on.

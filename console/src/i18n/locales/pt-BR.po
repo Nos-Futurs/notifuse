@@ -15985,3 +15985,39 @@ msgstr "Arquivos"
 
 msgid "Deselect"
 msgstr "Desmarcar"
+
+msgid "Get started"
+msgstr "Primeiros passos"
+
+msgid "Connect an email provider"
+msgstr "Conectar um provedor de e-mail"
+
+msgid "Add a sender"
+msgstr "Adicionar remetente"
+
+msgid "Send your first email"
+msgstr "Envie seu primeiro e-mail"
+
+msgid "Website visits"
+msgstr "Visitas ao site"
+
+msgid "Available after your first send"
+msgstr "Disponível após o primeiro envio"
+
+msgid "Upcoming broadcasts"
+msgstr "Próximas campanhas"
+
+msgid "No scheduled broadcasts"
+msgstr "Nenhuma campanha agendada"
+
+msgid "Paste a URL"
+msgstr "Colar uma URL"
+
+msgid "Invalid regular expression"
+msgstr "Expressão regular inválida"
+
+msgid "Goal pages"
+msgstr "Páginas de conversão"
+
+msgid "Deprecated"
+msgstr "Obsoleto"

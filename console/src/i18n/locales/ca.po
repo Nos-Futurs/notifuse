@@ -15985,3 +15985,39 @@ msgstr "Fitxers"
 
 msgid "Deselect"
 msgstr "Desselecciona"
+
+msgid "Get started"
+msgstr "Primers passos"
+
+msgid "Connect an email provider"
+msgstr "Connecta un proveïdor de correu"
+
+msgid "Add a sender"
+msgstr "Afegeix un remitent"
+
+msgid "Send your first email"
+msgstr "Envia el primer correu"
+
+msgid "Website visits"
+msgstr "Visites al web"
+
+msgid "Available after your first send"
+msgstr "Disponible després del primer enviament"
+
+msgid "Upcoming broadcasts"
+msgstr "Properes campanyes"
+
+msgid "No scheduled broadcasts"
+msgstr "Cap campanya programada"
+
+msgid "Paste a URL"
+msgstr "Enganxa un URL"
+
+msgid "Invalid regular expression"
+msgstr "Expressió regular no vàlida"
+
+msgid "Goal pages"
+msgstr "Pàgines de conversió"
+
+msgid "Deprecated"
+msgstr "Obsolet"

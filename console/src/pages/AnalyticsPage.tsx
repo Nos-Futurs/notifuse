@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { Segmented, Select, Space } from 'antd'
-import dayjs from 'dayjs'
+import dayjs from '../lib/dayjs'
 import { useAuth } from '../contexts/AuthContext'
 import { AnalyticsDashboard } from '../components/analytics/AnalyticsDashboard'
 import { TIMEZONE_OPTIONS } from '../lib/timezones'
@@ -27,32 +27,12 @@ export function AnalyticsPage() {
     setSelectedTimezone(browserTimezone)
   }, [])
 
-  // Calculate time range based on selected period
-  const getTimeRangeFromPeriod = (period: TimePeriod): [string, string] => {
-    const endDate = dayjs().add(1, 'day') // Use tomorrow instead of today
-    let startDate: dayjs.Dayjs
-
-    switch (period) {
-      case '7D':
-        startDate = endDate.subtract(7, 'days')
-        break
-      case '14D':
-        startDate = endDate.subtract(14, 'days')
-        break
-      case '30D':
-        startDate = endDate.subtract(30, 'days')
-        break
-      case '90D':
-        startDate = endDate.subtract(90, 'days')
-        break
-      default:
-        startDate = endDate.subtract(30, 'days')
-    }
-
-    return [startDate.format('YYYY-MM-DD'), endDate.format('YYYY-MM-DD')]
-  }
-
-  const timeRange = getTimeRangeFromPeriod(selectedPeriod)
+  // The analytics API includes both calendar bounds in the requested zone.
+  const end = dayjs().tz(selectedTimezone || 'UTC')
+  const timeRange: [string, string] = [
+    end.subtract(parseInt(selectedPeriod) - 1, 'day').format('YYYY-MM-DD'),
+    end.format('YYYY-MM-DD'),
+  ]
 
   const handlePeriodChange = (value: TimePeriod) => {
     setSelectedPeriod(value)
@@ -73,9 +53,9 @@ export function AnalyticsPage() {
 
   return (
     <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
+      <div className="flex flex-wrap gap-2 justify-between items-center mb-6">
         <div className="text-2xl font-medium">{t`Dashboard`}</div>
-        <Space>
+        <Space wrap>
           <Select
             value={selectedTimezone}
             onChange={handleTimezoneChange}
@@ -96,7 +76,7 @@ export function AnalyticsPage() {
               { label: '7D', value: '7D' },
               { label: '14D', value: '14D' },
               { label: '30D', value: '30D' },
-              { label: '90D', value: '90D' }
+              { label: '90D', value: '90D' },
             ]}
           />
         </Space>

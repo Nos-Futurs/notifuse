@@ -544,9 +544,7 @@ export function buildWebAnalyticsToolHandlers(deps: WebAnalyticsAiDeps): Map<str
       let minSessions = pending.minSessions ?? deps.currentMinSessions
       if (args.min_sessions !== undefined) {
         const requested = Math.floor(toNumber(args.min_sessions))
-        // 1 or less hides nothing, which is how the dashboard itself encodes "no
-        // threshold" (context.tsx:288) - so it is written as an absent param.
-        minSessions = Number.isFinite(requested) && requested > 1 ? requested : undefined
+        minSessions = Number.isFinite(requested) && requested >= 1 ? requested : undefined
         search.minSessions = minSessions
       }
 

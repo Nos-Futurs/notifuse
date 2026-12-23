@@ -178,7 +178,7 @@ func (s *LLMService) streamChatAnthropic(
 	}
 	model := settings.Model
 	if model == "" {
-		model = "claude-sonnet-4-6" // Default model
+		model = "claude-sonnet-5-5"
 	}
 
 	// Create Anthropic client

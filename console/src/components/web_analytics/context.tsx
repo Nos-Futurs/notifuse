@@ -285,7 +285,7 @@ export function WebAnalyticsProvider(props: { workspaceId: string; children: Rea
     setMetricFilters: (next) =>
       patchSearch({ metricFilters: next.length > 0 ? JSON.stringify(next) : undefined }),
     setMinSessions: (next) =>
-      patchSearch({ minSessions: next > 1 ? next : undefined }),
+      patchSearch({ minSessions: next >= 1 ? Math.floor(next) : undefined }),
     setDimensions: (next) =>
       patchSearch({ dimensions: next.length > 0 ? next.join(',') : undefined }),
     setTag: (next) => patchSearch({ tag: next })

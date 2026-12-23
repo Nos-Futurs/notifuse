@@ -1,4 +1,5 @@
 import {instance, Wordmark} from '../branding'
+import {Navigate} from '@tanstack/react-router'
 import { Grid, Drawer, Layout, Menu, Select, Space, Button, Dropdown, message, Avatar } from 'antd'
 import type { MenuProps } from 'antd'
 import { Outlet, Link, useParams, useMatches, useNavigate } from '@tanstack/react-router'
@@ -257,7 +258,7 @@ export function WorkspaceLayout() {
   }
 
   const menuItems = [
-    (['message_history', 'webhook_events', 'webhook_subscriptions', 'audit_logs'] as const).some(key=>userPermissions?.[key]?.read) && {
+    hasAccess('message_history') && {
       key: 'analytics',
       // icon: <FontAwesomeIcon icon={faChartLine} size="sm" style={{ opacity: 0.7 }} />,
       icon: <AppstoreOutlined />,
@@ -469,6 +470,18 @@ export function WorkspaceLayout() {
     icon: React.ReactNode
     label: React.ReactNode
   }>
+
+  const home='/console/workspace/'+workspaceId
+  const path=currentPath.replace(/\/$/,'')
+  if((path===home || path===home+'/analytics') && !hasAccess('message_history')){
+    if(loadingPermissions || !userPermissions)return null
+    const first=[
+      ['web_analytics','web-analytics/dashboard'],['contacts','contacts'],['lists','lists'],['broadcasts','broadcasts'],
+      ['automations','automations'],['transactional','transactional-notifications'],['templates','templates'],
+      ['blog','blog'],['webhook_events','logs'],['webhook_subscriptions','logs'],['audit_logs','logs'],['workspace','settings']
+    ].find(([resource])=>userPermissions[resource as keyof typeof userPermissions]?.read)
+    if(first)return <Navigate to={home+'/'+first[1]} replace/>
+  }
 
   return (
     <ContactsCsvUploadProvider>

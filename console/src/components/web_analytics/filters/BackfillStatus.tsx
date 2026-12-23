@@ -109,7 +109,7 @@ export function BackfillStatus(props: BackfillStatusProps) {
     )
   }
 
-  if (status?.status === 'failed') {
+  if (status?.status === 'failed' && status.error_message!=='cancelled by user') {
     return (
       <Alert
         type="error"

@@ -136,7 +136,7 @@ function MobileFilterCard(props: MobileFilterCardProps) {
                 {t`Delete`}
               </Button>
             </Popconfirm>
-            <Button block size="small" icon={<EditOutlined />} onClick={props.onEdit}>
+            <Button block size="small" icon={<EditOutlined />} disabled={props.disabled} onClick={props.onEdit}>
               {t`Edit`}
             </Button>
           </div>
@@ -297,7 +297,7 @@ export function FilterTable(props: FilterTableProps) {
             type="text"
             size="small"
             icon={<EditOutlined />}
-            onClick={() => props.onEdit(record)}
+            disabled={props.saving} onClick={() => props.onEdit(record)}
           />
         </Space>
       )
@@ -309,7 +309,7 @@ export function FilterTable(props: FilterTableProps) {
   const handleRowClick = (record: WebFilter, event: MouseEvent<HTMLElement>) => {
     const target = event.target as HTMLElement
     if (target.closest('.ant-switch, .ant-popover, .ant-btn, button, .ant-tag')) return
-    props.onEdit(record)
+    if(!props.saving)props.onEdit(record)
   }
 
   return (

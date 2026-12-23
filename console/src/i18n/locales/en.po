@@ -15985,3 +15985,39 @@ msgstr "Files"
 
 msgid "Deselect"
 msgstr "Deselect"
+
+msgid "Get started"
+msgstr "Get started"
+
+msgid "Connect an email provider"
+msgstr "Connect an email provider"
+
+msgid "Add a sender"
+msgstr "Add a sender"
+
+msgid "Send your first email"
+msgstr "Send your first email"
+
+msgid "Website visits"
+msgstr "Website visits"
+
+msgid "Available after your first send"
+msgstr "Available after your first send"
+
+msgid "Upcoming broadcasts"
+msgstr "Upcoming broadcasts"
+
+msgid "No scheduled broadcasts"
+msgstr "No scheduled broadcasts"
+
+msgid "Paste a URL"
+msgstr "Paste a URL"
+
+msgid "Invalid regular expression"
+msgstr "Invalid regular expression"
+
+msgid "Goal pages"
+msgstr "Goal pages"
+
+msgid "Deprecated"
+msgstr "Deprecated"

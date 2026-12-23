@@ -8,7 +8,7 @@ import {
   isValuelessOperator,
   OPERATORS,
   SOURCE_FIELD_OPTIONS,
-  useFilterVocabulary
+  useFilterVocabulary,
 } from '../lib/filterCatalog'
 
 interface ConditionRowProps {
@@ -16,7 +16,6 @@ interface ConditionRowProps {
   value: WebFilterCondition
   onChange: (condition: WebFilterCondition) => void
   onRemove: () => void
-  isOnlyCondition: boolean
   autoFocus?: boolean
   onFocused?: () => void
 }
@@ -45,7 +44,7 @@ function ConditionRow(props: ConditionRowProps) {
         }, 0)
       }
     },
-    [autoFocus, onFocused]
+    [autoFocus, onFocused],
   )
 
   const showValueInput = !isValuelessOperator(props.value.operator)
@@ -78,7 +77,7 @@ function ConditionRow(props: ConditionRowProps) {
         }}
         options={OPERATORS.map((operator) => ({
           value: operator,
-          label: vocabulary.operators[operator]
+          label: vocabulary.operators[operator],
         }))}
         className="w-full md:!w-[160px] md:shrink-0"
       />
@@ -97,14 +96,8 @@ function ConditionRow(props: ConditionRowProps) {
         onConfirm={props.onRemove}
         okText={t`Delete`}
         cancelText={t`Cancel`}
-        disabled={props.isOnlyCondition}
       >
-        <Button
-          type="text"
-          icon={<DeleteOutlined />}
-          disabled={props.isOnlyCondition}
-          className="shrink-0 self-end md:self-auto"
-        />
+        <Button type="text" icon={<DeleteOutlined />} className="shrink-0 self-end md:self-auto" />
       </Popconfirm>
     </div>
   )
@@ -142,7 +135,6 @@ export function ConditionsBuilder(props: ConditionsBuilderProps) {
               emit(conditions.map((current, position) => (position === index ? next : current)))
             }
             onRemove={() => emit(conditions.filter((_, position) => position !== index))}
-            isOnlyCondition={conditions.length === 1}
             autoFocus={focusIndex === index}
             onFocused={() => setFocusIndex(null)}
           />

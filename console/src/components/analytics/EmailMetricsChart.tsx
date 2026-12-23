@@ -20,7 +20,7 @@ interface EmailMetricsChartProps {
   timezone?: string
 }
 
-type MessageTypeFilter = 'all' | 'broadcasts' | 'transactional'
+type MessageTypeFilter = 'all' | 'broadcasts' | 'transactional' | 'automation' | 'other'
 
 export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
   workspace,
@@ -83,21 +83,7 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
       filters: []
     }
 
-    // Add broadcast_id filter if not 'all'
-    if (filter === 'broadcasts') {
-      baseQuery.filters?.push({
-        member: 'broadcast_id',
-        operator: 'set',
-        values: []
-      })
-    } else if (filter === 'transactional') {
-      baseQuery.filters?.push({
-        member: 'broadcast_id',
-        operator: 'notSet',
-        values: []
-      })
-    }
-
+    if(filter!=='all')baseQuery.filters?.push({member:'origin',operator:'equals',values:[filter==='broadcasts'?'broadcast':filter]})
     return baseQuery
   }
 
@@ -129,21 +115,7 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
       filters: []
     }
 
-    // Add broadcast_id filter if not 'all'
-    if (filter === 'broadcasts') {
-      baseQuery.filters?.push({
-        member: 'broadcast_id',
-        operator: 'set',
-        values: []
-      })
-    } else if (filter === 'transactional') {
-      baseQuery.filters?.push({
-        member: 'broadcast_id',
-        operator: 'notSet',
-        values: []
-      })
-    }
-
+    if(filter!=='all')baseQuery.filters?.push({member:'origin',operator:'equals',values:[filter==='broadcasts'?'broadcast':filter]})
     return baseQuery
   }
 
@@ -293,7 +265,7 @@ export const EmailMetricsChart: React.FC<EmailMetricsChartProps> = ({
           options={[
             { label: t`All`, value: 'all' },
             { label: t`Broadcasts`, value: 'broadcasts' },
-            { label: t`Transactional`, value: 'transactional' }
+            { label: t`Transactional`, value: 'transactional' },{label:t`Automations`,value:'automation'},{label:t`Other`,value:'other'}
           ]}
         />
       }

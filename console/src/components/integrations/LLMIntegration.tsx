@@ -4,20 +4,9 @@ import { useLingui } from '@lingui/react/macro'
 import { Integration, LLMProviderKind, Workspace } from '../../services/api/types'
 import { llmProviders } from './LLMProviders'
 
-// Available Anthropic models with pricing (input/output per million tokens)
-// Model IDs from: https://docs.anthropic.com/en/docs/about-claude/models/overview
-const anthropicModels = [
-  { value: 'claude-opus-4-6', label: 'Claude Opus 4.6 ($5/$25 per MTok)' },
-  { value: 'claude-sonnet-4-6', label: 'Claude Sonnet 4.6 ($3/$15 per MTok)' },
-  { value: 'claude-haiku-4-5-20251001', label: 'Claude Haiku 4.5 ($1/$5 per MTok)' }
-]
-
-// Suggested Gemini models with pricing (input/output per million tokens).
-// Free text is allowed, so any current/future model ID can be entered.
-// Pricing from: https://ai.google.dev/gemini-api/docs/pricing
-const geminiModels = [
-  { value: 'gemini-3.1-pro-preview', label: 'gemini-3.1-pro-preview ($2/$12 per MTok)' }
-]
+const anthropicModels=['claude-sonnet-5-5','claude-opus-5-5','claude-haiku-5-5','claude-sonnet-4-6','claude-opus-4-6','claude-haiku-4-5-20251001'].map(value=>({value}))
+const geminiModels=['gemini-4-argon','gemini-4-carbon','gemini-4-hydrogen','gemini-3.1-pro-preview'].map(value=>({value}))
+const openAiModels=['gpt-6.1-sol','gpt-6-astra','gpt-6.1-terra'].map(value=>({value}))
 
 interface LLMIntegrationProps {
   integration?: Integration
@@ -55,7 +44,7 @@ export const LLMIntegration: React.FC<LLMIntegrationProps> = ({
         const provider = integration.llm_provider.openai
         form.setFieldsValue({
           name: integration.name,
-          model: provider.model || providerInfo?.defaultModel || 'gpt-4.1',
+          model: provider.model || providerInfo?.defaultModel || 'gpt-6.1-sol',
           base_url: provider.base_url || '',
           // Always read it back so handleSave can resend it (UpdateIntegration
           // overwrites the whole settings object; an omitted field would be wiped).
@@ -64,7 +53,7 @@ export const LLMIntegration: React.FC<LLMIntegrationProps> = ({
       } else {
         form.setFieldsValue({
           name: providerInfo?.name || 'OpenAI',
-          model: providerInfo?.defaultModel || 'gpt-4.1',
+          model: providerInfo?.defaultModel || 'gpt-6.1-sol',
           base_url: '',
           reasoning_effort: ''
         })
@@ -74,12 +63,12 @@ export const LLMIntegration: React.FC<LLMIntegrationProps> = ({
         const provider = integration.llm_provider.gemini
         form.setFieldsValue({
           name: integration.name,
-          model: provider.model || providerInfo?.defaultModel || 'gemini-3.1-pro-preview'
+          model: provider.model || providerInfo?.defaultModel || 'gemini-4-argon'
         })
       } else {
         form.setFieldsValue({
           name: providerInfo?.name || 'Google Gemini',
-          model: providerInfo?.defaultModel || 'gemini-3.1-pro-preview'
+          model: providerInfo?.defaultModel || 'gemini-4-argon'
         })
       }
     } else {
@@ -92,7 +81,7 @@ export const LLMIntegration: React.FC<LLMIntegrationProps> = ({
       } else {
         form.setFieldsValue({
           name: providerInfo?.name || 'Anthropic',
-          model: providerInfo?.defaultModel || 'claude-sonnet-4-6'
+          model: providerInfo?.defaultModel || 'claude-sonnet-5-5'
         })
       }
     }
@@ -124,7 +113,7 @@ export const LLMIntegration: React.FC<LLMIntegrationProps> = ({
             openai: {
               api_key:
                 isString(values.api_key) && values.api_key !== '' ? values.api_key : undefined,
-              model: isString(values.model) ? values.model : 'gpt-4o',
+              model: isString(values.model) ? values.model : providerInfo?.defaultModel || 'gpt-6.1-sol',
               base_url:
                 isString(values.base_url) && values.base_url !== '' ? values.base_url : undefined,
               // Always send the explicit value (empty = provider default) so editing the
@@ -138,7 +127,7 @@ export const LLMIntegration: React.FC<LLMIntegrationProps> = ({
                 isString(values.api_key) && values.api_key !== '' ? values.api_key : undefined,
               model: isString(values.model)
                 ? values.model
-                : providerInfo?.defaultModel || 'gemini-3.1-pro-preview'
+                : providerInfo?.defaultModel || 'gemini-4-argon'
             }
           })
         },
@@ -207,7 +196,7 @@ export const LLMIntegration: React.FC<LLMIntegrationProps> = ({
             name="model"
             rules={[{ required: true, message: t`Please enter a model name` }]}
           >
-            <Input placeholder={t`gpt-4.1, gpt-5.4, o4-mini, or custom model name`} />
+            <AutoComplete options={openAiModels} placeholder="gpt-6.1-sol"/>
           </Form.Item>
 
           <Form.Item
@@ -246,7 +235,7 @@ export const LLMIntegration: React.FC<LLMIntegrationProps> = ({
         >
           <AutoComplete
             options={geminiModels}
-            placeholder={t`gemini-3.1-pro-preview or a custom model ID`}
+            placeholder="gemini-4-argon"
             filterOption={(inputValue, option) =>
               ((option?.value as string) ?? '').toLowerCase().includes(inputValue.toLowerCase())
             }

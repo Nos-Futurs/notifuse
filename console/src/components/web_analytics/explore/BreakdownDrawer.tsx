@@ -1,4 +1,8 @@
-import { Divider, Drawer, Space, Table, Tag } from 'antd'
+import { MetricChart } from '../MetricChart'
+import { timeBucketColumn } from '../lib/dates'
+import { formatRangeSeriesName } from '../lib/format'
+import { useWebComparisonQuery } from '../lib/query'
+import { Button, Divider, Drawer, Space, Table, Tag } from 'antd'
 import { useQueries } from '@tanstack/react-query'
 import { i18n } from '@lingui/core'
 import { useLingui } from '@lingui/react/macro'
@@ -13,7 +17,7 @@ import {
   SESSION_METRIC_KEYS,
   TIMESCORE_REFERENCE_SECONDS,
   WebDimensionFilter,
-  WebMetricFilter
+  WebMetricFilter,
 } from '../lib/types'
 import type { AnalyticsQuery, AnalyticsResponse } from '../../../services/api/analytics'
 
@@ -41,13 +45,14 @@ export function buildBreakdownQuery(params: BreakdownQueryParams): AnalyticsQuer
     minSessions: params.minSessions,
     order: { sessions: 'desc' },
     limit: 100,
-    timezone: params.timezone
+    timezone: params.timezone,
   })
 }
 
 interface BreakdownDrawerProps {
   open: boolean
   onClose: () => void
+  choose: () => void
   row: ExploreRow
   /** Dimensions to break the row down by, one small table each. */
   breakdownDimensions: string[]
@@ -70,10 +75,23 @@ export function BreakdownDrawer(props: BreakdownDrawerProps) {
   const dimension = props.dimensions[props.row.dimensionIndex]
   const rawValue = props.row[dimension]
   const title =
-    rawValue === null || rawValue === '' || rawValue === undefined
-      ? t`(empty)`
-      : String(rawValue)
+    rawValue === null || rawValue === '' || rawValue === undefined ? t`(empty)` : String(rawValue)
 
+  const series = useWebComparisonQuery(
+    context.workspaceId,
+    buildWebQuery({
+      schema: 'web_sessions',
+      measures: ['sessions'],
+      dimensions: [],
+      granularity: context.granularity,
+      filters: props.parentFilters,
+      range: context.resolved,
+      timezone: context.timezone,
+    }),
+    null,
+    { enabled: props.open },
+  )
+  const bucket = timeBucketColumn('created_at', context.granularity)
   const results = useQueries({
     queries: props.breakdownDimensions.map((breakdownDimension) => {
       const query = buildBreakdownQuery({
@@ -82,18 +100,19 @@ export function BreakdownDrawer(props: BreakdownDrawerProps) {
         metricFilters: context.metricFilters,
         minSessions: context.minSessions,
         range: context.resolved,
-        timezone: context.timezone
+        timezone: context.timezone,
       })
       return {
         queryKey: ['web-analytics', context.workspaceId, query],
         queryFn: () => webAnalyticsClient.query(query, context.workspaceId),
-        enabled: props.open
+        enabled: props.open,
       }
-    })
+    }),
   })
 
   return (
     <Drawer
+      extra={<Button onClick={props.choose}>{t`Breakdown by`}</Button>}
       open={props.open}
       onClose={props.onClose}
       placement="right"
@@ -135,13 +154,39 @@ export function BreakdownDrawer(props: BreakdownDrawerProps) {
         </div>
       </div>
 
+      <Space wrap className="my-4">
+        <strong>
+          {t`Sessions`} · {formatNumber(props.row.sessions)}
+        </strong>
+        <span>
+          {t`TimeScore`} · {formatDuration(props.row.median_duration)}
+        </span>
+        <span>
+          {t`Median Scroll Depth`} · {props.row.median_scroll.toLocaleString(i18n.locale)}%
+        </span>
+      </Space>
+      <MetricChart
+        metric={{ key: 'sessions', format: 'number', label: t`Sessions`, color: '#6256c8' }}
+        current={(series.current?.data ?? []).map((row) => ({
+          timestamp: String(row[bucket]),
+          value: toNumber(row.sessions),
+        }))}
+        previous={[]}
+        granularity={context.granularity}
+        currentLabel={formatRangeSeriesName(context.range)}
+        loading={series.isLoading}
+        height={180}
+        annotations={[]}
+        timezone={context.timezone}
+      />
       <Divider className="!my-4" />
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-2">
         {props.breakdownDimensions.map((entry, index) => (
           <BreakdownTable
             key={entry}
             dimension={entry}
+            total={props.row.sessions}
             data={results[index]?.data}
             loading={results[index]?.isLoading ?? false}
             error={results[index]?.error ?? null}
@@ -153,6 +198,7 @@ export function BreakdownDrawer(props: BreakdownDrawerProps) {
 }
 
 interface BreakdownTableProps {
+  total: number
   dimension: string
   data?: AnalyticsResponse
   loading: boolean
@@ -175,6 +221,7 @@ function BreakdownTable(props: BreakdownTableProps) {
   return (
     <Table<Record<string, unknown>>
       size="small"
+      scroll={{ x: 560 }}
       loading={props.loading}
       dataSource={rows}
       rowKey={(row, index) => `${index ?? 0}:${String(row[props.dimension] ?? '')}`}
@@ -190,16 +237,35 @@ function BreakdownTable(props: BreakdownTableProps) {
             }
             return formatDimensionValue(props.dimension, value, {
               emptyLabel: t`(empty)`,
-              locale: i18n.locale
+              locale: i18n.locale,
             })
-          }
+          },
         },
         {
           title: t`Sessions`,
           dataIndex: 'sessions',
           width: 80,
           align: 'right',
-          render: (value: unknown) => formatNumber(toNumber(value))
+          render: (value: unknown) => (
+            <div>
+              {formatNumber(toNumber(value))}
+              <small className="block text-gray-500">
+                {props.total
+                  ? (toNumber(value) / props.total).toLocaleString(i18n.locale, {
+                      style: 'percent',
+                      maximumFractionDigits: 1,
+                    })
+                  : '—'}
+              </small>
+            </div>
+          ),
+        },
+        {
+          title: t`Median Scroll Depth`,
+          dataIndex: 'median_scroll',
+          width: 95,
+          align: 'right',
+          render: (v: unknown) => toNumber(v).toLocaleString(i18n.locale) + '%',
         },
         {
           title: t`TimeScore`,
@@ -208,20 +274,18 @@ function BreakdownTable(props: BreakdownTableProps) {
           align: 'right',
           render: (value: unknown) => (
             <div className="flex items-center justify-end gap-1.5">
-              <span
-                style={getHeatMapStyle(toNumber(value), best, TIMESCORE_REFERENCE_SECONDS)}
-              />
+              <span style={getHeatMapStyle(toNumber(value), best, TIMESCORE_REFERENCE_SECONDS)} />
               <span>{formatDuration(toNumber(value))}</span>
             </div>
-          )
+          ),
         },
         {
           title: t`Bounce`,
           dataIndex: 'bounce_rate',
           width: 70,
           align: 'right',
-          render: (value: unknown) => `${toNumber(value).toFixed(1)}%`
-        }
+          render: (value: unknown) => `${toNumber(value).toFixed(1)}%`,
+        },
       ]}
     />
   )

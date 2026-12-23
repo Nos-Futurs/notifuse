@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Alert, Drawer, Tag } from 'antd'
+import { Button, Alert, Drawer, Tag } from 'antd'
 import { useLingui } from '@lingui/react/macro'
 import { useWebAnalytics } from '../context'
 import { ColumnConfig, DimensionTabConfig, DimensionTableWidget } from '../DimensionTableWidget'
@@ -9,7 +9,7 @@ import { TrafficHeatmapWidget } from '../TrafficHeatmapWidget'
 import { CountryFlag, getDeviceIcon } from '../lib/icons'
 import { GOAL_BREAKDOWN_MEASURES, GOAL_MEASURES, goalFilters, goalNameFilter } from './queries'
 import { timeBucketColumn } from '../lib/dates'
-import { changePercent, formatRangeSeriesName, toNumber } from '../lib/format'
+import { formatRangeSeriesName, toNumber } from '../lib/format'
 import { buildWebQuery, useWebComparisonQuery } from '../lib/query'
 import { ChartDataPoint, MetricConfig, MetricTotals, PRIMARY_COLOR } from '../lib/types'
 
@@ -17,11 +17,14 @@ import { ChartDataPoint, MetricConfig, MetricTotals, PRIMARY_COLOR } from '../li
 const GOAL_METRICS: MetricConfig[] = [
   { key: 'goals', label: 'Count', format: 'number', color: PRIMARY_COLOR },
   { key: 'sum_goal_value', label: 'Total Value', format: 'currency', color: PRIMARY_COLOR },
-  { key: 'median_goal_value', label: 'Median Value', format: 'currency', color: PRIMARY_COLOR }
+  { key: 'median_goal_value', label: 'Median Value', format: 'currency', color: PRIMARY_COLOR },
 ]
 
 interface GoalDashboardDrawerProps {
   open: boolean
+  totals: Record<string, MetricTotals>
+  previous?: () => void
+  next?: () => void
   goalName: string
   onClose: () => void
   /** Lets the grid drop the drawer once its closing animation has finished. */
@@ -40,12 +43,12 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
   const labels: Record<string, string> = {
     goals: t`Count`,
     sum_goal_value: t`Total Value`,
-    median_goal_value: t`Median Value`
+    median_goal_value: t`Median Value`,
   }
 
   const filters = useMemo(
     () => goalFilters(context.filters, props.goalName),
-    [context.filters, props.goalName]
+    [context.filters, props.goalName],
   )
 
   const base = {
@@ -54,7 +57,7 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
     dimensions: [],
     filters,
     granularity: context.granularity,
-    timezone: context.timezone
+    timezone: context.timezone,
   }
 
   const series = useWebComparisonQuery(
@@ -63,52 +66,46 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
     context.showComparison && context.resolvedCompare
       ? buildWebQuery({ ...base, range: context.resolvedCompare })
       : null,
-    { enabled: props.open }
+    { enabled: props.open },
   )
 
   const currentRows = series.current?.data
   const previousRows = series.previous?.data
 
-  const totals: Record<string, MetricTotals> = useMemo(() => {
-    return Object.fromEntries(
-      GOAL_MEASURES.map((measure) => {
-        const current = periodTotal(currentRows, measure)
-        const previous = periodTotal(previousRows, measure)
-        return [measure, { current, previous, changePercent: changePercent(current, previous) }]
-      })
-    )
-  }, [currentRows, previousRows])
-
+  const totals = props.totals
+  const named = Object.entries(context.customDimensionLabels ?? {}).filter(
+    ([, label]) => !!label?.trim(),
+  )
   const bucketColumn = timeBucketColumn('goal_at', context.granularity)
   const toPoints = (rows: Record<string, unknown>[] | undefined): ChartDataPoint[] =>
     (rows ?? []).map((row) => ({
       timestamp: String(row[bucketColumn] ?? ''),
-      value: toNumber(row[selected])
+      value: toNumber(row[selected]),
     }))
 
   const metric = GOAL_METRICS.find((candidate) => candidate.key === selected) ?? GOAL_METRICS[0]
   const chartMetric: MetricConfig = { ...metric, label: labels[metric.key] ?? metric.label }
 
   const annotations = useAnnotations(context.workspaceId, context.resolved, {
-    enabled: props.open
+    enabled: props.open,
   })
 
   const columns: ColumnConfig[] = [
     { key: 'goals', label: t`Count`, format: 'number' },
-    { key: 'sum_goal_value', label: t`Value`, format: 'currency' }
+    { key: 'sum_goal_value', label: t`Value`, format: 'currency' },
   ]
 
   // Every breakdown reads the goal table rather than the session one, so a row
   // counts conversions of this goal instead of the sessions behind them.
   const breakdownTab = (
     tab: Pick<DimensionTabConfig, 'key' | 'label' | 'dimensionLabel' | 'dimension'> &
-      Partial<DimensionTabConfig>
+      Partial<DimensionTabConfig>,
   ): DimensionTabConfig => ({
     schema: 'web_goals',
     measures: GOAL_BREAKDOWN_MEASURES,
     order: { goals: 'desc' },
     ...tab,
-    filters: [goalNameFilter(props.goalName), ...(tab.filters ?? [])]
+    filters: [goalNameFilter(props.goalName), ...(tab.filters ?? [])],
   })
 
   return (
@@ -116,6 +113,12 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
       open={props.open}
       onClose={props.onClose}
       afterOpenChange={props.afterOpenChange}
+      extra={
+        <div className="flex flex-wrap gap-2">
+          <Button disabled={!props.previous} onClick={props.previous}>{t`Previous`}</Button>
+          <Button disabled={!props.next} onClick={props.next}>{t`Next`}</Button>
+        </div>
+      }
       placement="right"
       size="100%"
       styles={{ body: { background: 'var(--background)' } }}
@@ -134,6 +137,9 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
         ) : null}
 
         <div className="overflow-hidden rounded-md border border-gray-200">
+          <p className="p-3">
+            {t`Conv. Rate`} · {totals.conversion_rate.current.toFixed(1)}%
+          </p>
           <MetricSummary
             metrics={GOAL_METRICS}
             totals={series.isLoading ? {} : totals}
@@ -163,6 +169,37 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
 
         <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <DimensionTableWidget
+            title={t`Pages`}
+            columns={columns}
+            emptyText={t`No source data`}
+            tabs={[
+              breakdownTab({
+                key: 'landing',
+                label: t`Landing pages`,
+                dimensionLabel: t`Landing pages`,
+                dimension: 'landing_path',
+              }),
+              breakdownTab({
+                key: 'goal',
+                label: t`Goal pages`,
+                dimensionLabel: t`Goal pages`,
+                dimension: 'goal_path',
+              }),
+            ]}
+          />
+          {named.length > 0 && (
+            <DimensionTableWidget
+              title={t`Custom dimensions`}
+              columns={columns}
+              emptyText={t`No source data`}
+              tabs={named.map(([dimension, label]) =>
+                breakdownTab({ key: dimension, label, dimensionLabel: label, dimension }),
+              )}
+            />
+          )}
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+          <DimensionTableWidget
             title={t`Top Sources`}
             columns={columns}
             emptyText={t`No source data`}
@@ -171,20 +208,20 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
                 key: 'referrers',
                 label: t`Referrers`,
                 dimensionLabel: t`Referrer domain`,
-                dimension: 'referrer_domain'
+                dimension: 'referrer_domain',
               }),
               breakdownTab({
                 key: 'channels',
                 label: t`Channels`,
                 dimensionLabel: t`Channel`,
-                dimension: 'channel'
+                dimension: 'channel',
               }),
               breakdownTab({
                 key: 'channel_groups',
                 label: t`Channel groups`,
                 dimensionLabel: t`Channel group`,
-                dimension: 'channel_group'
-              })
+                dimension: 'channel_group',
+              }),
             ]}
           />
           <DimensionTableWidget
@@ -195,7 +232,7 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
               [
                 ['campaign', t`Campaigns`, 'utm_campaign'],
                 ['source', t`Sources`, 'utm_source'],
-                ['medium', t`Mediums`, 'utm_medium']
+                ['medium', t`Mediums`, 'utm_medium'],
               ] as const
             ).map(([key, label, dimension]) =>
               breakdownTab({
@@ -205,8 +242,8 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
                 dimension,
                 // Most conversions carry no campaign at all; without this the
                 // table would be one giant "(empty)" row on every tab.
-                filters: [{ dimension, operator: 'isNotEmpty', values: [] }]
-              })
+                filters: [{ dimension, operator: 'isNotEmpty', values: [] }],
+              }),
             )}
           />
         </div>
@@ -216,7 +253,9 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
             title={t`Countries`}
             columns={columns}
             emptyText={t`No country data`}
-            iconPrefix={(value, tabKey) => (tabKey === 'list' ? <CountryFlag iso2={value} /> : null)}
+            iconPrefix={(value, tabKey) =>
+              tabKey === 'list' ? <CountryFlag iso2={value} /> : null
+            }
             tabs={[
               breakdownTab({
                 key: 'map',
@@ -224,14 +263,14 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
                 dimensionLabel: t`Country`,
                 dimension: 'country',
                 type: 'country_map',
-                limit: 100
+                limit: 100,
               }),
               breakdownTab({
                 key: 'list',
                 label: t`List`,
                 dimensionLabel: t`Country`,
-                dimension: 'country'
-              })
+                dimension: 'country',
+              }),
             ]}
           />
           <DimensionTableWidget
@@ -244,15 +283,15 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
                 key: 'devices',
                 label: t`Devices`,
                 dimensionLabel: t`Device`,
-                dimension: 'device'
+                dimension: 'device',
               }),
               breakdownTab({
                 key: 'browsers',
                 label: t`Browsers`,
                 dimensionLabel: t`Browser`,
-                dimension: 'browser'
+                dimension: 'browser',
               }),
-              breakdownTab({ key: 'os', label: t`OS`, dimensionLabel: t`OS`, dimension: 'os' })
+              breakdownTab({ key: 'os', label: t`OS`, dimensionLabel: t`OS`, dimension: 'os' }),
             ]}
           />
         </div>
@@ -269,22 +308,4 @@ export function GoalDashboardDrawer(props: GoalDashboardDrawerProps) {
       </div>
     </Drawer>
   )
-}
-
-/**
- * Period total for a measure, read off the bucketed series.
- *
- * Counts and sums add up. A median does not: the engine returns one median per
- * bucket with no way to recombine them, so the KPI shows the mean of the
- * buckets that actually held a conversion. Buckets the gap filler zero-filled
- * have no median at all, and averaging those in would only dilute the figure.
- */
-function periodTotal(rows: Record<string, unknown>[] | undefined, measure: string): number {
-  const all = rows ?? []
-  if (measure !== 'median_goal_value') {
-    return all.reduce((sum, row) => sum + toNumber(row[measure]), 0)
-  }
-  const observed = all.filter((row) => toNumber(row.goals) > 0)
-  if (observed.length === 0) return 0
-  return observed.reduce((sum, row) => sum + toNumber(row[measure]), 0) / observed.length
 }

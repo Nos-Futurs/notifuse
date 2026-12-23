@@ -980,13 +980,10 @@ describe('UI tools', () => {
       min_sessions: 1
     })
 
-    // An empty list and a threshold that hides nothing are how the two are cleared:
-    // both keys are written, as the absent params the dashboard reads as "no filter"
-    // and "no threshold".
     expect(navigation(applyUiState).search).toEqual({
       dimensions: 'landing_path',
       filters: undefined,
-      minSessions: undefined
+      minSessions: 1
     })
     expect(Object.keys(navigation(applyUiState).search ?? {}).sort()).toEqual([
       'dimensions',
@@ -994,7 +991,7 @@ describe('UI tools', () => {
       'minSessions'
     ])
     expect(result!.content).toBe(
-      'explore report opened: drill-down landing_path, filters: none, minimum sessions per row: none'
+      'explore report opened: drill-down landing_path, filters: none, minimum sessions per row: 1'
     )
   })
 
