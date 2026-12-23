@@ -7,6 +7,7 @@ import (
 	"github.com/Notifuse/notifuse/internal/app"
 	"github.com/Notifuse/notifuse/internal/database/schema"
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/migrations"
 	"github.com/Notifuse/notifuse/internal/repository"
 	"github.com/Notifuse/notifuse/tests/testutil"
 	"github.com/stretchr/testify/require"
@@ -33,6 +34,32 @@ func TestBroadcastTransitions(t *testing.T) {
 	db, err := suite.DBManager.GetWorkspaceDB(ws.ID)
 	require.NoError(t, err)
 	system := suite.DBManager.GetDB()
+	t.Run("old scheduled sends require completed tasks and delivery", func(t *testing.T) {
+		b, e := f.CreateBroadcast(ws.ID, func(b *domain.Broadcast) { b.Status = domain.BroadcastStatusScheduled; b.TestSettings.Enabled = true })
+		require.NoError(t, e)
+		_, e = system.Exec(`INSERT INTO tasks(id,workspace_id,broadcast_id,type,status,created_at,updated_at) VALUES(gen_random_uuid(),$1,$2,'send_broadcast','completed',now(),now())`, ws.ID, b.ID)
+		require.NoError(t, e)
+		check := func(expected string) {
+			require.NoError(t, migrations.ReconcileCompletedTests(t.Context(), system, db, ws.ID))
+			var status string
+			require.NoError(t, db.QueryRow("SELECT status FROM broadcasts WHERE id=$1", b.ID).Scan(&status))
+			require.Equal(t, expected, status)
+		}
+		check("scheduled")
+		tpl, e := f.CreateTemplate(ws.ID)
+		require.NoError(t, e)
+		contact, e := f.CreateContact(ws.ID)
+		require.NoError(t, e)
+		_, e = f.CreateMessageHistory(ws.ID, testutil.WithMessageHistoryContactEmail(contact.Email), testutil.WithMessageTemplate(tpl.ID), func(m *domain.MessageHistory) { m.BroadcastID = &b.ID })
+		require.NoError(t, e)
+		_, e = system.Exec("UPDATE tasks SET status='running' WHERE broadcast_id=$1", b.ID)
+		require.NoError(t, e)
+		check("scheduled")
+		_, e = system.Exec("UPDATE tasks SET status='completed' WHERE broadcast_id=$1", b.ID)
+		require.NoError(t, e)
+		check("processed")
+		check("processed")
+	})
 	t.Run("sender must still exist before scheduling or resuming", func(t *testing.T) {
 		integration, e := f.SetupWorkspaceWithSMTPProvider(ws.ID)
 		require.NoError(t, e)

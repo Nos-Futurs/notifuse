@@ -265,6 +265,9 @@ func (m *Manager) executeMigration(ctx context.Context, cfg *config.Config, db *
 
 			// Execute the workspace migration
 			migrationErr := migration.UpdateWorkspace(ctx, cfg, &workspace, workspaceTx)
+			if _, upgrade := migration.(*SigningMigration); upgrade && migrationErr == nil {
+				migrationErr = ReconcileCompletedTests(ctx, tx, workspaceTx, workspace.ID)
+			}
 
 			if migrationErr != nil {
 				// Rollback workspace transaction and close connection
