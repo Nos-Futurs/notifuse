@@ -35,6 +35,7 @@ var TableDefinitions = []string{
 		created_at TIMESTAMP NOT NULL,
 		updated_at TIMESTAMP NOT NULL
 	)`,
+	RoutingHostDDL,
 	`CREATE OR REPLACE TRIGGER forget_workspace_retention AFTER DELETE ON workspaces FOR EACH ROW EXECUTE FUNCTION forget_workspace_retention()`,
 	`CREATE TABLE IF NOT EXISTS assistant_controls(workspace_id varchar(20) PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE, disabled boolean NOT NULL)`,
 	`CREATE TABLE IF NOT EXISTS user_workspaces (
@@ -189,3 +190,6 @@ var TableNames = []string{
 }
 
 func init() { TableDefinitions = append(TableDefinitions, AuditSchema...) }
+
+const RoutingHostDDL = `ALTER TABLE workspaces ADD COLUMN IF NOT EXISTS routing_host text;
+ CREATE INDEX IF NOT EXISTS workspaces_by_host ON workspaces(routing_host) WHERE routing_host IS NOT NULL;`

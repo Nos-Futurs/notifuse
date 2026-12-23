@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/Notifuse/notifuse/config"
+	"net"
 	"net/http"
 	"sync"
 
@@ -112,9 +113,11 @@ func (h *RootHandler) Handle(w http.ResponseWriter, r *http.Request) {
 
 	// 5. Check if this is a custom domain for a workspace with blog enabled
 	host := r.Host
-	// Strip port if present
-	if colonIdx := strings.Index(host, ":"); colonIdx != -1 {
-		host = host[:colonIdx]
+	if name, _, err := net.SplitHostPort(host); err == nil {
+		host = name
+		if strings.Contains(host, ":") {
+			host = "[" + host + "]"
+		}
 	}
 
 	workspace := h.detectWorkspaceByHost(r.Context(), host)

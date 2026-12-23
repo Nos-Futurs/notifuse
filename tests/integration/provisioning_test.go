@@ -6,6 +6,7 @@ import (
 	"github.com/Notifuse/notifuse/internal/app"
 	"github.com/Notifuse/notifuse/internal/database"
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/migrations"
 	"github.com/Notifuse/notifuse/tests/testutil"
 	"github.com/google/uuid"
 	"github.com/lib/pq"
@@ -84,4 +85,48 @@ func TestWorkspaceProvisioning(t *testing.T) {
 	for range 2 {
 		require.NoError(t, <-results)
 	}
+}
+
+func TestRoutingHost(t *testing.T) {
+	testutil.SkipIfShort(t)
+	testutil.SetupTestEnvironment()
+	defer testutil.CleanupTestEnvironment()
+	suite := testutil.NewIntegrationTestSuite(t, func(cfg *config.Config) testutil.AppInterface { return app.NewApp(cfg) })
+	defer suite.Cleanup()
+	sys := suite.DBManager.GetDB()
+	ctx := t.Context()
+	repo := suite.ServerManager.GetApp().GetWorkspaceRepository()
+	a, err := suite.DataFactory.CreateWorkspace()
+	require.NoError(t, err)
+	b, err := suite.DataFactory.CreateWorkspace()
+	require.NoError(t, err)
+	write := func(id, endpoint string) error {
+		w, e := repo.GetByID(ctx, id)
+		if e != nil {
+			return e
+		}
+		w.Settings.CustomEndpointURL = &endpoint
+		return repo.Update(ctx, w)
+	}
+	results := make(chan error, 2)
+	go func() { results <- write(a.ID, "https://News.example.org.:8888/blog") }()
+	go func() { results <- write(b.ID, "https://news.example.org") }()
+	first, second := <-results, <-results
+	require.NotEqual(t, first == nil, second == nil)
+	if first == nil {
+		first = second
+	}
+	var conflict domain.Conflict
+	require.ErrorAs(t, first, &conflict)
+	owner, err := repo.GetWorkspaceByCustomDomain(ctx, "NEWS.example.org.:8040")
+	require.NoError(t, err)
+	require.NotNil(t, owner)
+	_, err = sys.Exec(`UPDATE workspaces SET routing_host=NULL,settings=jsonb_set(settings,'{custom_endpoint_url}',to_jsonb('https://news.example.org'::text)) WHERE id IN ($1,$2)`, a.ID, b.ID)
+	require.NoError(t, err)
+	require.NoError(t, migrations.BackfillRoutingHosts(ctx, sys))
+	require.NoError(t, write(a.ID, "https://NEWS.EXAMPLE.org./moved"))
+	require.NoError(t, write(b.ID, ""))
+	require.ErrorAs(t, write(b.ID, "https://news.example.org:8888"), &conflict)
+	require.NoError(t, write(a.ID, ""))
+	require.NoError(t, write(b.ID, "https://news.example.org:8888"))
 }

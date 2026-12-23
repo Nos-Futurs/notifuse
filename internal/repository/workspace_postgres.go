@@ -109,8 +109,15 @@ func (r *workspaceRepository) Create(ctx context.Context, workspace *domain.Work
 		return err
 	}
 	defer tx.Rollback()
-	_, err = tx.ExecContext(ctx, `INSERT INTO workspaces(id,name,settings,integrations,created_at,updated_at)
- VALUES($1,$2,$3,$4,$5,$6)`, workspace.ID, workspace.Name, settings, integrations, now, now)
+	host, err := workspace.Settings.RoutingHost()
+	if err != nil {
+		return err
+	}
+	if err = reserveHost(ctx, tx, workspace.ID, host); err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx, `INSERT INTO workspaces(id,name,settings,integrations,created_at,updated_at,routing_host)
+ VALUES($1,$2,$3,$4,$5,$6,NULLIF($7,''))`, workspace.ID, workspace.Name, settings, integrations, now, now, host)
 	if err != nil {
 		return err
 	}
@@ -149,28 +156,39 @@ func (r *workspaceRepository) GetByID(ctx context.Context, id string) (*domain.W
 	return workspace, nil
 }
 
+// The lock and the ownership check are separate statements. Under READ
+// COMMITTED a waiter then sees the previous claimant's committed row.
+func reserveHost(ctx context.Context, tx *sql.Tx, id, host string) error {
+	if host == "" {
+		return nil
+	}
+	if _, err := tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1, 4792))", host); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, "SELECT id FROM workspaces WHERE id=$1 FOR UPDATE", id); err != nil {
+		return err
+	}
+	var conflict bool
+	err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT FROM workspaces WHERE routing_host=$1 AND id<>$2)
+ AND NOT EXISTS(SELECT FROM workspaces WHERE id=$2 AND routing_host=$1)`, host, id).Scan(&conflict)
+	if err != nil {
+		return err
+	}
+	if conflict {
+		return domain.Conflict("Another workspace already uses this custom domain.")
+	}
+	return nil
+}
+
 // GetWorkspaceByCustomDomain retrieves a workspace by custom domain hostname
 func (r *workspaceRepository) GetWorkspaceByCustomDomain(ctx context.Context, hostname string) (*domain.Workspace, error) {
-	// Query to find workspace where custom_endpoint_url contains the hostname
-	// We need to extract the hostname from the URL and compare (case-insensitive)
-	query := `
-		SELECT id, name, settings, integrations, created_at, updated_at
-		FROM workspaces
-		WHERE settings->>'custom_endpoint_url' IS NOT NULL
-		  AND settings->>'custom_endpoint_url' != ''
-		  AND LOWER(
-		      CASE 
-		        WHEN settings->>'custom_endpoint_url' LIKE 'http://%' 
-		          THEN SPLIT_PART(SPLIT_PART(settings->>'custom_endpoint_url', '://', 2), '/', 1)
-		        WHEN settings->>'custom_endpoint_url' LIKE 'https://%'
-		          THEN SPLIT_PART(SPLIT_PART(settings->>'custom_endpoint_url', '://', 2), '/', 1)
-		        ELSE SPLIT_PART(settings->>'custom_endpoint_url', '/', 1)
-		      END
-		  ) = LOWER($1)
-		LIMIT 1
-	`
-
-	workspace, err := domain.ScanWorkspace(r.systemDB.QueryRowContext(ctx, query, hostname))
+	host, err := domain.EndpointHost("https://" + hostname)
+	if err != nil {
+		return nil, nil
+	}
+	query := `SELECT id, name, settings, integrations, created_at, updated_at
+ FROM workspaces WHERE routing_host=$1 ORDER BY created_at,id LIMIT 1`
+	workspace, err := domain.ScanWorkspace(r.systemDB.QueryRowContext(ctx, query, host))
 	if err == sql.ErrNoRows {
 		return nil, nil // Return nil without error when no workspace is found (not an error condition)
 	}
@@ -289,15 +307,32 @@ func (r *workspaceRepository) Update(ctx context.Context, workspace *domain.Work
 
 	query := `
 		UPDATE workspaces
-		SET name = $1, settings = $2, integrations = $3, updated_at = $4
-		WHERE id = $5
-	`
-	result, err := r.systemDB.ExecContext(ctx, query,
+		SET name = $1, settings = $2, integrations = $3, updated_at = $4, routing_host=NULLIF($6,'')
+ WHERE id = $5
+ `
+	host, err := workspace.Settings.RoutingHost()
+	if err != nil {
+		return err
+	}
+	exec := r.systemDB.ExecContext
+	var tx *sql.Tx
+	if host != "" {
+		tx, err = r.systemDB.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
+		if err != nil {
+			return err
+		}
+		defer tx.Rollback()
+		if err = reserveHost(ctx, tx, workspace.ID, host); err != nil {
+			return err
+		}
+		exec = tx.ExecContext
+	}
+	result, err := exec(ctx, query,
 		workspace.Name,
 		settings,
 		integrations,
 		workspace.UpdatedAt,
-		workspace.ID,
+		workspace.ID, host,
 	)
 	if err != nil {
 		return err
@@ -308,6 +343,11 @@ func (r *workspaceRepository) Update(ctx context.Context, workspace *domain.Work
 	}
 	if rows == 0 {
 		return &domain.ErrWorkspaceNotFound{WorkspaceID: workspace.ID}
+	}
+	if tx != nil {
+		if err = tx.Commit(); err != nil {
+			return err
+		}
 	}
 
 	if err := workspace.AfterLoad(r.secretKey); err != nil {

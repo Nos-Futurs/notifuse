@@ -424,6 +424,9 @@ func (s *WorkspaceService) UpdateWorkspace(ctx context.Context, id string, name 
 	existingWorkspace.Settings.EmailTrackingEnabled = settings.EmailTrackingEnabled
 
 	// Verify DNS ownership if custom endpoint URL is being set or changed
+	if _, err := settings.RoutingHost(); err != nil {
+		return nil, err
+	}
 	if settings.CustomEndpointURL != nil && *settings.CustomEndpointURL != "" {
 		isDomainChanging := existingWorkspace.Settings.CustomEndpointURL == nil ||
 			*existingWorkspace.Settings.CustomEndpointURL != *settings.CustomEndpointURL
