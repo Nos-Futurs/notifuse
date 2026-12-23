@@ -384,70 +384,19 @@ func TestDemoService_CreateSampleTemplates_Smoke(t *testing.T) {
 	})
 }
 
-func TestDemoService_CreateNewsletterStructures_NotNil(t *testing.T) {
+func TestDemoGalleryModels(t *testing.T) {
 	svc := &DemoService{logger: logger.NewLoggerWithLevel("disabled")}
-
-	b1 := svc.createNewsletterMJMLStructure(getNewsletterContents()["en"])
-	b2 := svc.createNewsletterV2MJMLStructure(getNewsletterV2Contents()["en"])
-	b3 := svc.createWelcomeMJMLStructure(getWelcomeContents()["en"])
-	b4 := svc.createPasswordResetMJMLStructure(getPasswordResetContents()["en"])
-
-	assert.NotNil(t, b1)
-	assert.NotNil(t, b2)
-	assert.NotNil(t, b3)
-	assert.NotNil(t, b4)
-	assert.Equal(t, notifuse_mjml.MJMLComponentMjml, b1.GetType())
-	assert.Equal(t, notifuse_mjml.MJMLComponentMjml, b2.GetType())
-	assert.Equal(t, notifuse_mjml.MJMLComponentMjml, b3.GetType())
-	assert.Equal(t, notifuse_mjml.MJMLComponentMjml, b4.GetType())
-}
-
-func TestDemoService_ContentFactories(t *testing.T) {
-	langs := []string{"en", "fr", "es"}
-
-	t.Run("newsletter contents", func(t *testing.T) {
-		contents := getNewsletterContents()
-		for _, lang := range langs {
-			c, ok := contents[lang]
-			assert.True(t, ok, "missing language: %s", lang)
-			assert.NotEmpty(t, c.title)
-			assert.NotEmpty(t, c.mainText)
-			assert.Equal(t, lang, c.lang)
+	examples, err := svc.galleryExamples("demo")
+	require.NoError(t, err)
+	require.Len(t, examples, 4)
+	for _, model := range examples {
+		for _, email := range []*domain.EmailTemplate{model.Email, model.Translations["es"].Email, model.Translations["fr"].Email} {
+			require.NotNil(t, email)
+			require.NotEmpty(t, email.Subject)
+			require.Equal(t, notifuse_mjml.MJMLComponentMjml, email.VisualEditorTree.GetType())
+			require.Contains(t, email.CompiledPreview, "Atlas")
 		}
-	})
-
-	t.Run("newsletter v2 contents", func(t *testing.T) {
-		contents := getNewsletterV2Contents()
-		for _, lang := range langs {
-			c, ok := contents[lang]
-			assert.True(t, ok, "missing language: %s", lang)
-			assert.NotEmpty(t, c.title)
-			assert.NotEmpty(t, c.intro)
-			assert.Equal(t, lang, c.lang)
-		}
-	})
-
-	t.Run("welcome contents", func(t *testing.T) {
-		contents := getWelcomeContents()
-		for _, lang := range langs {
-			c, ok := contents[lang]
-			assert.True(t, ok, "missing language: %s", lang)
-			assert.NotEmpty(t, c.title)
-			assert.NotEmpty(t, c.welcome)
-			assert.Equal(t, lang, c.lang)
-		}
-	})
-
-	t.Run("password reset contents", func(t *testing.T) {
-		contents := getPasswordResetContents()
-		for _, lang := range langs {
-			c, ok := contents[lang]
-			assert.True(t, ok, "missing language: %s", lang)
-			assert.NotEmpty(t, c.title)
-			assert.NotEmpty(t, c.mainContent)
-			assert.Equal(t, lang, c.lang)
-		}
-	})
+	}
 }
 
 func TestGetStringValue(t *testing.T) {

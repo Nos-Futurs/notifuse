@@ -1,0 +1,1916 @@
+[
+  {
+    "id": "password-reset",
+    "language": "en",
+    "category": "transactional",
+    "title": "Choose a new password",
+    "tree": {
+      "id": "password-15",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "password-6",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "password-5",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "password-14",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "password-8",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "password-7",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "password-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#88432f",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "password-10",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "password-9",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "password-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">Choose a new password</h1>"
+                    },
+                    {
+                      "id": "password-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Use this private link to change your password. If you did not ask for it, ignore this email.</p>"
+                    },
+                    {
+                      "id": "password-4",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#88432f",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Reset password"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "password-13",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "password-12",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "password-11",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "action_url": "https://example.org/"
+    }
+  },
+  {
+    "id": "newsletter-weekly",
+    "language": "en",
+    "category": "marketing",
+    "title": "This month’s news",
+    "tree": {
+      "id": "newsletter-16",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "newsletter-7",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "newsletter-6",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "newsletter-15",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "newsletter-9",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "newsletter-8",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "newsletter-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#88432f",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "newsletter-11",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "newsletter-10",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "newsletter-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">This month’s news</h1>"
+                    },
+                    {
+                      "id": "newsletter-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Here are the stories and upcoming dates we picked for you.</p>"
+                    },
+                    {
+                      "id": "newsletter-4",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#88432f",
+                        "fontSize": "20px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold",
+                        "align": "left"
+                      },
+                      "content": "{{ headline }}"
+                    },
+                    {
+                      "id": "newsletter-5",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#88432f",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Read the newsletter"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "newsletter-14",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "newsletter-13",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "newsletter-12",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas · <a href=\"{{ unsubscribe_url }}\">Unsubscribe</a> · <a href=\"{{ notification_center_url }}\">Preferences</a>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "headline": "Atlas",
+      "action_url": "https://example.org/"
+    }
+  },
+  {
+    "id": "newsletter-weekly-v2",
+    "language": "en",
+    "category": "marketing",
+    "title": "What’s new",
+    "tree": {
+      "id": "announcement-16",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "announcement-7",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "announcement-6",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "announcement-15",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "announcement-9",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "announcement-8",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "announcement-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#384f89",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "announcement-11",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "announcement-10",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "announcement-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">What’s new</h1>"
+                    },
+                    {
+                      "id": "announcement-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Take a first look at what just changed and how to get started.</p>"
+                    },
+                    {
+                      "id": "announcement-4",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#384f89",
+                        "fontSize": "20px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold",
+                        "align": "left"
+                      },
+                      "content": "{{ announcement }}"
+                    },
+                    {
+                      "id": "announcement-5",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#384f89",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Explore"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "announcement-14",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "announcement-13",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "announcement-12",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas · <a href=\"{{ unsubscribe_url }}\">Unsubscribe</a> · <a href=\"{{ notification_center_url }}\">Preferences</a>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "announcement": "Atlas",
+      "action_url": "https://example.org/"
+    }
+  },
+  {
+    "id": "welcome-email",
+    "language": "en",
+    "category": "welcome",
+    "title": "Welcome",
+    "tree": {
+      "id": "welcome-15",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "welcome-6",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "welcome-5",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "welcome-14",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "welcome-8",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "welcome-7",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "welcome-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#155c57",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "welcome-10",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "welcome-9",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "welcome-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">Welcome</h1>"
+                    },
+                    {
+                      "id": "welcome-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Thanks for joining us. Here is a good place to start.</p>"
+                    },
+                    {
+                      "id": "welcome-4",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#155c57",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Get started"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "welcome-13",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "welcome-12",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "welcome-11",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas · <a href=\"{{ unsubscribe_url }}\">Unsubscribe</a> · <a href=\"{{ notification_center_url }}\">Preferences</a>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "action_url": "https://example.org/"
+    }
+  },
+  {
+    "id": "password-reset",
+    "language": "fr",
+    "category": "transactional",
+    "title": "Choisissez un nouveau mot de passe",
+    "tree": {
+      "id": "password-15",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "password-6",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "password-5",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "password-14",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "password-8",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "password-7",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "password-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#88432f",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "password-10",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "password-9",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "password-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">Choisissez un nouveau mot de passe</h1>"
+                    },
+                    {
+                      "id": "password-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Ce lien personnel permet de changer de mot de passe. Si vous n’avez rien demandé, ignorez ce message.</p>"
+                    },
+                    {
+                      "id": "password-4",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#88432f",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Changer de mot de passe"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "password-13",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "password-12",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "password-11",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "action_url": "https://example.org/"
+    }
+  },
+  {
+    "id": "newsletter-weekly",
+    "language": "fr",
+    "category": "marketing",
+    "title": "Les nouvelles du mois",
+    "tree": {
+      "id": "newsletter-16",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "newsletter-7",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "newsletter-6",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "newsletter-15",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "newsletter-9",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "newsletter-8",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "newsletter-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#88432f",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "newsletter-11",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "newsletter-10",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "newsletter-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">Les nouvelles du mois</h1>"
+                    },
+                    {
+                      "id": "newsletter-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Retrouvez notre sélection d’articles et les prochaines dates à retenir.</p>"
+                    },
+                    {
+                      "id": "newsletter-4",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#88432f",
+                        "fontSize": "20px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold",
+                        "align": "left"
+                      },
+                      "content": "{{ headline }}"
+                    },
+                    {
+                      "id": "newsletter-5",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#88432f",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Lire la lettre"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "newsletter-14",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "newsletter-13",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "newsletter-12",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas · <a href=\"{{ unsubscribe_url }}\">Se désinscrire</a> · <a href=\"{{ notification_center_url }}\">Préférences</a>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "headline": "Atlas",
+      "action_url": "https://example.org/"
+    }
+  },
+  {
+    "id": "newsletter-weekly-v2",
+    "language": "fr",
+    "category": "marketing",
+    "title": "Les nouveautés",
+    "tree": {
+      "id": "announcement-16",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "announcement-7",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "announcement-6",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "announcement-15",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "announcement-9",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "announcement-8",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "announcement-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#384f89",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "announcement-11",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "announcement-10",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "announcement-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">Les nouveautés</h1>"
+                    },
+                    {
+                      "id": "announcement-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Découvrez les dernières évolutions et comment en profiter.</p>"
+                    },
+                    {
+                      "id": "announcement-4",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#384f89",
+                        "fontSize": "20px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold",
+                        "align": "left"
+                      },
+                      "content": "{{ announcement }}"
+                    },
+                    {
+                      "id": "announcement-5",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#384f89",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Découvrir"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "announcement-14",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "announcement-13",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "announcement-12",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas · <a href=\"{{ unsubscribe_url }}\">Se désinscrire</a> · <a href=\"{{ notification_center_url }}\">Préférences</a>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "announcement": "Atlas",
+      "action_url": "https://example.org/"
+    }
+  },
+  {
+    "id": "welcome-email",
+    "language": "fr",
+    "category": "welcome",
+    "title": "Bienvenue",
+    "tree": {
+      "id": "welcome-15",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "welcome-6",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "welcome-5",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "welcome-14",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "welcome-8",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "welcome-7",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "welcome-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#155c57",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "welcome-10",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "welcome-9",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "welcome-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">Bienvenue</h1>"
+                    },
+                    {
+                      "id": "welcome-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Merci de nous avoir rejoints. Voici de quoi faire vos premiers pas.</p>"
+                    },
+                    {
+                      "id": "welcome-4",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#155c57",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Commencer"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "welcome-13",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "welcome-12",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "welcome-11",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas · <a href=\"{{ unsubscribe_url }}\">Se désinscrire</a> · <a href=\"{{ notification_center_url }}\">Préférences</a>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "action_url": "https://example.org/"
+    }
+  },
+  {
+    "id": "password-reset",
+    "language": "es",
+    "category": "transactional",
+    "title": "Nueva contraseña",
+    "tree": {
+      "id": "password-15",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "password-6",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "password-5",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "password-14",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "password-8",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "password-7",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "password-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#88432f",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "password-10",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "password-9",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "password-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">Nueva contraseña</h1>"
+                    },
+                    {
+                      "id": "password-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Usa este enlace privado para cambiar la contraseña. Si no lo pediste, ignora el mensaje.</p>"
+                    },
+                    {
+                      "id": "password-4",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#88432f",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Cambiar contraseña"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "password-13",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "password-12",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "password-11",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "action_url": "https://example.org/"
+    }
+  },
+  {
+    "id": "newsletter-weekly",
+    "language": "es",
+    "category": "marketing",
+    "title": "Noticias del mes",
+    "tree": {
+      "id": "newsletter-16",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "newsletter-7",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "newsletter-6",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "newsletter-15",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "newsletter-9",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "newsletter-8",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "newsletter-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#88432f",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "newsletter-11",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "newsletter-10",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "newsletter-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">Noticias del mes</h1>"
+                    },
+                    {
+                      "id": "newsletter-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Descubre nuestros artículos y las próximas citas.</p>"
+                    },
+                    {
+                      "id": "newsletter-4",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#88432f",
+                        "fontSize": "20px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold",
+                        "align": "left"
+                      },
+                      "content": "{{ headline }}"
+                    },
+                    {
+                      "id": "newsletter-5",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#88432f",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Leer el boletín"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "newsletter-14",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "newsletter-13",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "newsletter-12",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas · <a href=\"{{ unsubscribe_url }}\">Cancelar suscripción</a> · <a href=\"{{ notification_center_url }}\">Preferencias</a>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "headline": "Atlas",
+      "action_url": "https://example.org/"
+    }
+  },
+  {
+    "id": "newsletter-weekly-v2",
+    "language": "es",
+    "category": "marketing",
+    "title": "Novedades",
+    "tree": {
+      "id": "announcement-16",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "announcement-7",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "announcement-6",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "announcement-15",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "announcement-9",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "announcement-8",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "announcement-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#384f89",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "announcement-11",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "announcement-10",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "announcement-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">Novedades</h1>"
+                    },
+                    {
+                      "id": "announcement-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Descubre los cambios y cómo aprovecharlos.</p>"
+                    },
+                    {
+                      "id": "announcement-4",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#384f89",
+                        "fontSize": "20px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold",
+                        "align": "left"
+                      },
+                      "content": "{{ announcement }}"
+                    },
+                    {
+                      "id": "announcement-5",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#384f89",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Explorar"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "announcement-14",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "announcement-13",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "announcement-12",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas · <a href=\"{{ unsubscribe_url }}\">Cancelar suscripción</a> · <a href=\"{{ notification_center_url }}\">Preferencias</a>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "announcement": "Atlas",
+      "action_url": "https://example.org/"
+    }
+  },
+  {
+    "id": "welcome-email",
+    "language": "es",
+    "category": "welcome",
+    "title": "Te damos la bienvenida",
+    "tree": {
+      "id": "welcome-15",
+      "type": "mjml",
+      "attributes": {},
+      "children": [
+        {
+          "id": "welcome-6",
+          "type": "mj-head",
+          "attributes": {},
+          "children": [
+            {
+              "id": "welcome-5",
+              "type": "mj-attributes",
+              "attributes": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "welcome-14",
+          "type": "mj-body",
+          "attributes": {
+            "width": "560px",
+            "backgroundColor": "#f2f4f6"
+          },
+          "children": [
+            {
+              "id": "welcome-8",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "welcome-7",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "welcome-1",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#155c57",
+                        "fontSize": "17px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px",
+                        "fontWeight": "bold"
+                      },
+                      "content": "Atlas"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "welcome-10",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#ffffff",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "welcome-9",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "welcome-2",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<h1 style=\"font-size:26px;line-height:1.2;margin:0\">Te damos la bienvenida</h1>"
+                    },
+                    {
+                      "id": "welcome-3",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#242834",
+                        "fontSize": "16px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "<p style=\"margin:0\">Gracias por unirte. Empieza por aquí.</p>"
+                    },
+                    {
+                      "id": "welcome-4",
+                      "type": "mj-button",
+                      "attributes": {
+                        "backgroundColor": "#155c57",
+                        "align": "left",
+                        "borderRadius": "6px",
+                        "href": "{{ action_url }}",
+                        "fontSize": "16px",
+                        "padding": "16px 26px"
+                      },
+                      "content": "Empezar"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "welcome-13",
+              "type": "mj-section",
+              "attributes": {
+                "backgroundColor": "#f2f4f6",
+                "padding": "16px 0"
+              },
+              "children": [
+                {
+                  "id": "welcome-12",
+                  "type": "mj-column",
+                  "attributes": {},
+                  "children": [
+                    {
+                      "id": "welcome-11",
+                      "type": "mj-text",
+                      "attributes": {
+                        "fontFamily": "Arial, sans-serif",
+                        "color": "#525866",
+                        "fontSize": "13px",
+                        "lineHeight": "150%",
+                        "padding": "8px 26px"
+                      },
+                      "content": "Atlas · <a href=\"{{ unsubscribe_url }}\">Cancelar suscripción</a> · <a href=\"{{ notification_center_url }}\">Preferencias</a>"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "data": {
+      "action_url": "https://example.org/"
+    }
+  }
+]
