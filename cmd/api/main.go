@@ -83,6 +83,8 @@ func runServer(cfg *config.Config, appLogger logger.Logger) error {
 
 		// Wait for either graceful shutdown completion or forced shutdown signal
 		select {
+		case <-ctx.Done():
+			return fmt.Errorf("shutdown deadline exceeded: %w", ctx.Err())
 		case err := <-shutdownDone:
 			if err != nil {
 				appLogger.WithField("error", err.Error()).Error("Error during graceful shutdown")

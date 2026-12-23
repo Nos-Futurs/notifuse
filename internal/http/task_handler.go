@@ -87,7 +87,8 @@ func readableTaskTypes(userWorkspace *domain.UserWorkspace) []string {
 
 // TaskHandler handles HTTP requests related to tasks
 type TaskHandler struct {
-	taskService domain.TaskService
+	SchedulerLimit int
+	taskService    domain.TaskService
 	// authService authorizes the five authenticated task routes here rather than
 	// in TaskService. The service is also driven by the scheduler, by segment
 	// recompute and by scheduled broadcasts, all on contexts that carry no user:
@@ -397,7 +398,7 @@ func (h *TaskHandler) ExecutePendingTasks(w http.ResponseWriter, r *http.Request
 	// read timeout) would otherwise cancel every task it just started, mid
 	// database transaction. Answer immediately and let the work finish.
 	execCtx := context.WithoutCancel(r.Context())
-	maxTasks := executeRequest.MaxTasks
+	maxTasks := min(max(executeRequest.MaxTasks, 1), max(100, h.SchedulerLimit))
 
 	go func() {
 		defer h.cronRunning.Store(false)

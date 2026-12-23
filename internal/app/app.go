@@ -297,15 +297,10 @@ func (a *App) InitTracing() error {
 // InitDB initializes the database connection
 func (a *App) InitDB() error {
 
-	password := a.config.Database.Password
-	maskedPassword := ""
-	if len(password) > 0 {
-		maskedPassword = fmt.Sprintf("%c...%c", password[0], password[len(password)-1])
-	}
-	a.logger.Info(fmt.Sprintf("Connecting to database %s:%d, user %s, sslmode %s, password: %s, dbname: %s", a.config.Database.Host, a.config.Database.Port, a.config.Database.User, a.config.Database.SSLMode, maskedPassword, a.config.Database.DBName))
+	a.logger.WithField("database", a.config.Database.DBName).Info("Connecting to system database")
 
 	// Ensure system database exists
-	if err := database.EnsureSystemDatabaseExists(database.GetPostgresDSN(&a.config.Database), a.config.Database.DBName); err != nil {
+	if err := database.CheckSystemDatabase(database.GetPostgresDSN(&a.config.Database), a.config.Database.DBName, a.config.Database.ExpectExisting); err != nil {
 		a.logger.Error(err.Error())
 		return fmt.Errorf("failed to ensure system database exists: %w", err)
 	}
@@ -337,6 +332,16 @@ func (a *App) InitDB() error {
 
 	ctx := context.Background()
 	err = database.WithStartupLock(ctx, db, func() error {
+		var installed bool
+		if err := db.QueryRowContext(ctx, "SELECT to_regclass('public.settings') IS NOT NULL AND to_regclass('public.workspaces') IS NOT NULL").Scan(&installed); err != nil {
+			return err
+		}
+		if !installed {
+			if a.config.Database.ExpectExisting {
+				return fmt.Errorf("DB_EXPECT_EXISTING: missing system schema in %q", a.config.Database.DBName)
+			}
+			a.logger.Warn("Initializing a new system database. If you expected existing data, check DB_NAME and DB_HOST")
+		}
 		if err := database.InitializeDatabase(db, a.config.RootEmails()); err != nil {
 			return fmt.Errorf("initialize system schema: %w", err)
 		}
@@ -1423,6 +1428,7 @@ func (a *App) InitHandlers() error {
 	broadcastHandler.RegisterRoutes(a.mux)
 	blogHandler.RegisterRoutes(a.mux)
 	blogThemeHandler.RegisterRoutes(a.mux)
+	taskHandler.SchedulerLimit = a.config.TaskScheduler.MaxTasks
 	taskHandler.RegisterRoutes(a.mux)
 	transactionalHandler.RegisterRoutes(a.mux)
 	inboundWebhookEventHandler.RegisterRoutes(a.mux)

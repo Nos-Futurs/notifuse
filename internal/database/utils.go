@@ -138,6 +138,9 @@ func EnsureWorkspaceDatabaseExists(cfg *config.DatabaseConfig, workspaceID strin
 	}
 
 	if !exists {
+		if cfg.ExpectExisting {
+			return fmt.Errorf("DB_EXPECT_EXISTING: restore workspace database %q before proceeding", dbName)
+		}
 		if _, err = db.Exec("CREATE DATABASE " + pq.QuoteIdentifier(dbName)); err != nil {
 			return fmt.Errorf("cannot provision workspace database %q: %w", dbName, err)
 		}
@@ -193,6 +196,17 @@ func WithStartupLock(ctx context.Context, db *sql.DB, run func() error) error {
 }
 
 func EnsureSystemDatabaseExists(dsn string, dbName string) error {
+	return CheckSystemDatabase(dsn, dbName, false)
+}
+
+func SupportedPostgres(version int) error {
+	if version < 170000 {
+		return fmt.Errorf("PostgreSQL 17 or newer required, found %d.%d", version/10000, version%10000)
+	}
+	return nil
+}
+
+func CheckSystemDatabase(dsn, dbName string, expectExisting bool) error {
 	// Connect to PostgreSQL server without specifying a database
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
@@ -213,6 +227,16 @@ func EnsureSystemDatabaseExists(dsn string, dbName string) error {
 		return fmt.Errorf("failed to check if database exists: %w", err)
 	}
 
+	var version int
+	if err = db.QueryRow("SHOW server_version_num").Scan(&version); err != nil {
+		return fmt.Errorf("read PostgreSQL version: %w", err)
+	}
+	if err = SupportedPostgres(version); err != nil {
+		return err
+	}
+	if !exists && expectExisting {
+		return fmt.Errorf("DB_EXPECT_EXISTING: system database %q is missing", dbName)
+	}
 	// Create database if it doesn't exist
 	if !exists {
 		if dbName == "" || len(dbName) > 63 || strings.ContainsRune(dbName, 0) {

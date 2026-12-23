@@ -331,6 +331,10 @@ func (cm *connectionManager) openAndVerifyPool(ctx context.Context, dsn, workspa
 		return nil, fmt.Errorf("failed to verify database access for workspace %s: %w", workspaceID, err)
 	}
 	if empty {
+		if cm.config.Database.ExpectExisting {
+			db.Close()
+			return nil, fmt.Errorf("DB_EXPECT_EXISTING: restore the schema for workspace %s", workspaceID)
+		}
 		created, err := database.SetupEmptyWorkspace(ctx, db)
 		if err != nil {
 			db.Close()

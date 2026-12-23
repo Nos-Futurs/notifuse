@@ -867,6 +867,20 @@ func TestTaskHandler_ExecutePendingTasks(t *testing.T) {
 		t.Fatal("background cron run never finished")
 	}
 
+	t.Run("Bound public cron batches", func(t *testing.T) {
+		defer func() { handler.SchedulerLimit = 0 }()
+		for _, limit := range []int{20, 240} {
+			handler.SchedulerLimit = limit
+			want := max(limit, 100)
+			mockTaskService.EXPECT().ExecutePendingTasks(gomock.Any(), want).Return(nil)
+			rec := httptest.NewRecorder()
+			handler.ExecutePendingTasks(rec, httptest.NewRequest(http.MethodGet, "/api/cron?max_tasks=99999", nil))
+			waitForCronIdle(t)
+			var reply map[string]any
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &reply))
+			assert.Equal(t, float64(want), reply["max_tasks"])
+		}
+	})
 	t.Run("Accepts and runs in the background", func(t *testing.T) {
 		started := make(chan struct{}, 1)
 		mockTaskService.EXPECT().

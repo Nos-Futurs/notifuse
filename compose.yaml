@@ -4,6 +4,7 @@
 
 services:
   api:
+    stop_grace_period: 75s
     build:
       context: .
       dockerfile: Dockerfile
@@ -22,6 +23,7 @@ services:
       - DB_USER=${DB_USER:-postgres}
       - DB_PASSWORD=${DB_PASSWORD:-postgres}
       - DB_PREFIX=${DB_PREFIX:-notifuse}
+      - DB_EXPECT_EXISTING=${DB_EXPECT_EXISTING:-false}
       - DB_NAME=${DB_NAME:-notifuse_system}
       - DB_SSLMODE=${DB_SSLMODE:-disable}
 

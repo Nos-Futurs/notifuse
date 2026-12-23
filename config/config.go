@@ -100,6 +100,7 @@ type ServerConfig struct {
 }
 
 type DatabaseConfig struct {
+	ExpectExisting        bool
 	Host                  string
 	Port                  int
 	User                  string
@@ -438,6 +439,7 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 	v.SetDefault("DB_USER", "postgres")
 	v.SetDefault("DB_PASSWORD", "postgres")
 	v.SetDefault("DB_PREFIX", "notifuse")
+	v.SetDefault("DB_EXPECT_EXISTING", false)
 	v.SetDefault("DB_NAME", "notifuse_system")
 	v.SetDefault("DB_SSLMODE", "require")
 	v.SetDefault("DB_MAX_CONNECTIONS", 100)
@@ -547,6 +549,7 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 		Port:                  v.GetInt("DB_PORT"),
 		User:                  v.GetString("DB_USER"),
 		Password:              v.GetString("DB_PASSWORD"),
+		ExpectExisting:        v.GetBool("DB_EXPECT_EXISTING"),
 		DBName:                v.GetString("DB_NAME"),
 		Prefix:                v.GetString("DB_PREFIX"),
 		SSLMode:               v.GetString("DB_SSLMODE"),

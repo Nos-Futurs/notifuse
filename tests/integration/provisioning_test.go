@@ -55,6 +55,14 @@ func TestWorkspaceProvisioning(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, sys.QueryRow("SELECT COUNT(*) FROM pg_database WHERE datname=$1", missing).Scan(&n))
 	require.Zero(t, n)
+	strict := *cfg
+	strict.ExpectExisting = true
+	require.ErrorContains(t, database.CheckSystemDatabase(database.GetPostgresDSN(cfg), missing, true), "DB_EXPECT_EXISTING")
+	require.ErrorContains(t, database.EnsureWorkspaceDatabaseExists(&strict, absent), "DB_EXPECT_EXISTING")
+	require.NoError(t, sys.QueryRow("SELECT COUNT(*) FROM pg_database WHERE datname=$1", missing).Scan(&n))
+	require.Zero(t, n)
+	require.ErrorContains(t, database.SupportedPostgres(160012), "16.12")
+	require.NoError(t, database.SupportedPostgres(170000))
 	_, err = sys.Exec("CREATE DATABASE " + pq.QuoteIdentifier(missing))
 	require.NoError(t, err)
 	recovered, err := repo.GetConnection(ctx, absent)
