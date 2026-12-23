@@ -907,3 +907,48 @@
         description: Workspace permission denied
       "404":
         description: Resource unavailable
+
+/api/automations.nodeStats:
+  get:
+    operationId: automationNodeStats
+    summary: Read visits, outcomes and current journeys by automation step
+    description: Supply both date bounds or neither. Current positions are independent of the window. Email outcomes require message history read access.
+    security:
+      - BearerAuth: []
+    parameters:
+      - {name: workspace_id, in: query, required: true, schema: {type: string}}
+      - {name: automation_id, in: query, required: true, schema: {type: string}}
+      - {name: since, in: query, schema: {type: string, format: date-time}}
+      - {name: until, in: query, schema: {type: string, format: date-time}}
+    responses:
+      '200':
+        description: Counts indexed by node ID
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                automation_id: {type: string}
+                since: {type: string, format: date-time}
+                until: {type: string, format: date-time}
+                nodes:
+                  type: object
+                  additionalProperties:
+                    type: object
+                    properties:
+                      node_type: {type: string}
+                      visits: {type: integer, format: int64}
+                      completed: {type: integer, format: int64}
+                      failed_attempts: {type: integer, format: int64}
+                      failed_journeys: {type: integer, format: int64}
+                      errors: {type: integer, format: int64}
+                      skipped: {type: integer, format: int64}
+                      in_progress: {type: integer, format: int64}
+                      waiting: {type: integer, format: int64}
+                      retrying: {type: integer, format: int64}
+                      branches: {type: object, additionalProperties: {type: integer}}
+                      skip_reasons: {type: object, additionalProperties: {type: integer}}
+                      email: {type: object, additionalProperties: {type: integer}}
+      '400': {description: Invalid automation ID or date window}
+      '403': {description: Automation access denied}
+      '404': {description: Automation not found}

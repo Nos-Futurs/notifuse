@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/internal/http/middleware"
@@ -43,6 +44,7 @@ func (h *AutomationHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/api/automations.pause", requireAuth(http.HandlerFunc(h.handlePause)))
 
 	// Node executions/debugging
+	mux.Handle("/api/automations.nodeStats", requireAuth(http.HandlerFunc(h.stepReport)))
 	mux.Handle("/api/automations.nodeExecutions", requireAuth(http.HandlerFunc(h.handleGetContactNodeExecutions)))
 }
 
@@ -326,4 +328,36 @@ func (h *AutomationHandler) handleGetContactNodeExecutions(w http.ResponseWriter
 		"contact_automation": contactAutomation,
 		"node_executions":    nodeExecutions,
 	})
+}
+
+func (h *AutomationHandler) stepReport(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		WriteJSONError(w, "Method not allowed", 405)
+		return
+	}
+	var req domain.GetAutomationRequest
+	q := r.URL.Query()
+	if err := req.FromURLParams(q); err != nil {
+		WriteJSONError(w, err.Error(), 400)
+		return
+	}
+	var start, end *time.Time
+	if q.Has("since") || q.Has("until") {
+		a, e1 := time.Parse(time.RFC3339, q.Get("since"))
+		b, e2 := time.Parse(time.RFC3339, q.Get("until"))
+		if e1 != nil || e2 != nil || b.Before(a) {
+			WriteJSONError(w, "Supply since and until in chronological order as RFC 3339 timestamps", 400)
+			return
+		}
+		start, end = &a, &b
+	}
+	report, err := h.service.StepReport(r.Context(), req.WorkspaceID, req.AutomationID, start, end)
+	if err != nil {
+		if !writeServiceError(w, err, "Access denied") {
+			h.logger.WithField("error", err.Error()).Error("Reading automation statistics")
+			WriteJSONError(w, "Could not load automation statistics", 500)
+		}
+		return
+	}
+	writeJSON(w, 200, report)
 }

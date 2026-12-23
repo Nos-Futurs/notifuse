@@ -192,6 +192,7 @@ export const AutomationCard: React.FC<AutomationCardProps> = ({
               type="text"
               size="small"
               icon={<PieChart size={14} style={{ opacity: 0.7 }} />}
+              aria-label={t`View Flow Stats`}
               onClick={handleOpenDrawer}
             />
           </Tooltip>

@@ -1,5 +1,4 @@
 import { api } from './client'
-import { analyticsService } from './analytics'
 import { TreeNode } from './segment'
 import type { EmailProviderKind } from './workspace'
 
@@ -404,33 +403,30 @@ export const automationApi = {
   },
 
   getNodeStats: async (params: GetNodeStatsRequest): Promise<GetNodeStatsResponse> => {
-    const response = await analyticsService.query(
-      {
-        schema: 'automation_node_executions',
-        measures: ['count_entered', 'count_completed', 'count_failed', 'count_skipped'],
-        dimensions: ['node_id', 'node_type'],
-        filters: [
-          {
-            member: 'automation_id',
-            operator: 'equals',
-            values: [params.automation_id]
-          }
-        ]
-      },
-      params.workspace_id
-    )
-
-    // Transform analytics response (array) to map format expected by components
+    const query = new URLSearchParams({
+      workspace_id: params.workspace_id,
+      automation_id: params.automation_id
+    })
+    const response = await api.get<{
+      nodes: Record<string, {
+        node_type: NodeType
+        in_progress: number
+        waiting: number
+        retrying: number
+        completed: number
+        failed_attempts: number
+        skipped: number
+      }>
+    }>(`/api/automations.nodeStats?${query}`)
     const node_stats: Record<string, AutomationNodeStats> = {}
-    for (const row of response.data) {
-      const nodeId = row.node_id as string
-      node_stats[nodeId] = {
-        node_id: nodeId,
-        node_type: row.node_type as NodeType,
-        entered: (row.count_entered as number) || 0,
-        completed: (row.count_completed as number) || 0,
-        failed: (row.count_failed as number) || 0,
-        skipped: (row.count_skipped as number) || 0
+    for (const [id, step] of Object.entries(response.nodes)) {
+      node_stats[id] = {
+        node_id: id,
+        node_type: step.node_type,
+        entered: step.in_progress + step.waiting + step.retrying,
+        completed: step.completed,
+        failed: step.failed_attempts,
+        skipped: step.skipped
       }
     }
     return { node_stats }

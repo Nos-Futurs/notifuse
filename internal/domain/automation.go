@@ -829,6 +829,7 @@ type AutomationRepository interface {
 	// Node execution logging
 	CreateNodeExecution(ctx context.Context, workspaceID string, entry *NodeExecution) error
 	CreateNodeExecutionTx(ctx context.Context, tx *sql.Tx, workspaceID string, entry *NodeExecution) error
+	StepReport(ctx context.Context, workspace string, automation *Automation, since, until *time.Time, mail bool) (*StepReport, error)
 	GetNodeExecutions(ctx context.Context, workspaceID, contactAutomationID string) ([]*NodeExecution, error)
 	UpdateNodeExecution(ctx context.Context, workspaceID string, entry *NodeExecution) error
 	UpdateNodeExecutionTx(ctx context.Context, tx *sql.Tx, workspaceID string, entry *NodeExecution) error
@@ -855,6 +856,7 @@ type AutomationService interface {
 	Pause(ctx context.Context, workspaceID, automationID string) error
 
 	// Node executions/debugging
+	StepReport(ctx context.Context, workspace, id string, since, until *time.Time) (*StepReport, error)
 	GetContactNodeExecutions(ctx context.Context, workspaceID, automationID, email string) (*ContactAutomation, []*NodeExecution, error)
 }
 

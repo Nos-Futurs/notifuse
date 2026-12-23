@@ -2,6 +2,7 @@ package integration
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -367,6 +368,53 @@ func TestAutomationTransitionRace(t *testing.T) {
 		var exited int
 		require.NoError(t, workspaceDB.QueryRow("SELECT (stats->>'exited')::int FROM automations WHERE id=$1", id).Scan(&exited))
 		require.Equal(t, 1, exited)
+	})
+
+	t.Run("CurrentPositionAndRetryStats", func(t *testing.T) {
+		id := activateLive(t, "step counters")
+		email := newEmail()
+		fire(t, email)
+		repo := repository.NewAutomationRepositoryWithDB(workspaceDB, nil)
+		a, err := repo.GetByID(ctx, workspaceID, id)
+		require.NoError(t, err)
+		ca, err := repo.GetContactAutomationByEmail(ctx, workspaceID, id, email)
+		require.NoError(t, err)
+		step := a.Nodes[1].ID
+		get := func(extra map[string]string, code int) domain.StepReport {
+			t.Helper()
+			extra["automation_id"] = id
+			resp, err := client.Get("/api/automations.nodeStats", extra)
+			require.NoError(t, err)
+			body := readBody(t, resp)
+			require.Equal(t, code, resp.StatusCode, body)
+			var report domain.StepReport
+			require.NoError(t, json.Unmarshal([]byte(body), &report))
+			return report
+		}
+		get(map[string]string{"since": "bad"}, 400)
+		report := get(map[string]string{}, 200)
+		require.EqualValues(t, 1, report.Nodes[a.RootNodeID].InProgress)
+		_, err = workspaceDB.Exec("UPDATE contact_automations SET current_node_id=$2 WHERE id=$1", ca.ID, step)
+		require.NoError(t, err)
+		for _, action := range []string{"failed", "failed", "completed"} {
+			_, err = workspaceDB.Exec(`INSERT INTO automation_node_executions(id,contact_automation_id,automation_id,node_id,node_type,action,output)
+ VALUES(gen_random_uuid(),$1,$2,$3,'email',$4,'{"message_id":"cancelled"}')`, ca.ID, id, step, action)
+			require.NoError(t, err)
+			report = get(map[string]string{}, 200)
+			require.EqualValues(t, 0, report.Nodes[a.RootNodeID].InProgress)
+			require.EqualValues(t, 1, report.Nodes[step].Visits)
+			if action == "failed" {
+				require.EqualValues(t, 1, report.Nodes[step].Retrying)
+			}
+		}
+		require.EqualValues(t, 2, report.Nodes[step].FailedAttempts)
+		require.EqualValues(t, 1, report.Nodes[step].Email.NotSent)
+		historical := get(map[string]string{"since": "2020-01-01T00:00:00Z", "until": "2021-01-01T00:00:00Z"}, 200)
+		require.EqualValues(t, 0, historical.Nodes[step].Visits)
+		require.EqualValues(t, 1, historical.Nodes[step].InProgress)
+		restricted, err := repo.StepReport(ctx, workspaceID, a, nil, nil, false)
+		require.NoError(t, err)
+		require.Nil(t, restricted.Nodes[step].Email)
 	})
 
 	// --- the transitions ---------------------------------------------------------------

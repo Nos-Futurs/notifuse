@@ -177,6 +177,8 @@ paths:
     $ref: "./paths/audiences.yaml#/~1api~1automations.activate"
   /api/automations.pause:
     $ref: "./paths/audiences.yaml#/~1api~1automations.pause"
+  /api/automations.nodeStats:
+    $ref: "./paths/audiences.yaml#/~1api~1automations.nodeStats"
   /api/automations.nodeExecutions:
     $ref: "./paths/audiences.yaml#/~1api~1automations.nodeExecutions"
   /api/contactLists.getByIDs:

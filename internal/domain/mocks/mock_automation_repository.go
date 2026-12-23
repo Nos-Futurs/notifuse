@@ -345,6 +345,21 @@ func (mr *MockAutomationRepositoryMockRecorder) ListContactAutomations(arg0, arg
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListContactAutomations", reflect.TypeOf((*MockAutomationRepository)(nil).ListContactAutomations), arg0, arg1, arg2)
 }
 
+// StepReport mocks base method.
+func (m *MockAutomationRepository) StepReport(arg0 context.Context, arg1 string, arg2 *domain.Automation, arg3, arg4 *time.Time, arg5 bool) (*domain.StepReport, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "StepReport", arg0, arg1, arg2, arg3, arg4, arg5)
+	ret0, _ := ret[0].(*domain.StepReport)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// StepReport indicates an expected call of StepReport.
+func (mr *MockAutomationRepositoryMockRecorder) StepReport(arg0, arg1, arg2, arg3, arg4, arg5 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StepReport", reflect.TypeOf((*MockAutomationRepository)(nil).StepReport), arg0, arg1, arg2, arg3, arg4, arg5)
+}
+
 // Update mocks base method.
 func (m *MockAutomationRepository) Update(arg0 context.Context, arg1 string, arg2 *domain.Automation) error {
 	m.ctrl.T.Helper()

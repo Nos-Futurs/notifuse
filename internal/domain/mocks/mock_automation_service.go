@@ -7,6 +7,7 @@ package mocks
 import (
 	context "context"
 	reflect "reflect"
+	time "time"
 
 	domain "github.com/Notifuse/notifuse/internal/domain"
 	gomock "github.com/golang/mock/gomock"
@@ -136,6 +137,21 @@ func (m *MockAutomationService) Pause(arg0 context.Context, arg1, arg2 string) e
 func (mr *MockAutomationServiceMockRecorder) Pause(arg0, arg1, arg2 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Pause", reflect.TypeOf((*MockAutomationService)(nil).Pause), arg0, arg1, arg2)
+}
+
+// StepReport mocks base method.
+func (m *MockAutomationService) StepReport(arg0 context.Context, arg1, arg2 string, arg3, arg4 *time.Time) (*domain.StepReport, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "StepReport", arg0, arg1, arg2, arg3, arg4)
+	ret0, _ := ret[0].(*domain.StepReport)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// StepReport indicates an expected call of StepReport.
+func (mr *MockAutomationServiceMockRecorder) StepReport(arg0, arg1, arg2, arg3, arg4 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StepReport", reflect.TypeOf((*MockAutomationService)(nil).StepReport), arg0, arg1, arg2, arg3, arg4)
 }
 
 // Update mocks base method.

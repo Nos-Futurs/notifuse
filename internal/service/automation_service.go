@@ -538,3 +538,18 @@ func automationForReader(a *domain.Automation) *domain.Automation {
 type liveWriter interface {
 	StoreLive(context.Context, string, *domain.Automation, domain.AutomationStatus, time.Time, bool) error
 }
+
+func (s *AutomationService) StepReport(ctx context.Context, workspace, id string, since, until *time.Time) (*domain.StepReport, error) {
+	ctx, _, member, err := s.authService.AuthenticateUserForWorkspace(ctx, workspace)
+	if err != nil {
+		return nil, err
+	}
+	if !member.HasPermission(domain.PermissionResourceAutomations, domain.PermissionTypeRead) {
+		return nil, domain.NewPermissionError(domain.PermissionResourceAutomations, domain.PermissionTypeRead, "Read access to automations required")
+	}
+	a, err := s.repo.GetByID(ctx, workspace, id)
+	if err != nil {
+		return nil, err
+	}
+	return s.repo.StepReport(ctx, workspace, a, since, until, member.HasPermission(domain.PermissionResourceMessageHistory, domain.PermissionTypeRead))
+}
