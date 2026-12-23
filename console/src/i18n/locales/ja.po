@@ -15763,3 +15763,9 @@ msgstr "名前に半角英字または数字を含めてください。"
 
 msgid "Confirm or cancel the open condition before saving."
 msgstr "保存する前に編集中の条件を確定またはキャンセルしてください。"
+
+msgid "Another list already uses this ID."
+msgstr "このIDは別のリストで使用中です。"
+
+msgid "This ID is reserved by a deleted list."
+msgstr "削除済みのリストのIDは再利用できません。"

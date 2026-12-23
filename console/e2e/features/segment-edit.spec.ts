@@ -17,7 +17,7 @@ test('segment validation and keeping unfinished changes', async ({
   await drawer.getByText('Cancel', { exact: true }).click()
   await page.getByText('Keep editing', { exact: true }).click()
   await expect(input).toHaveValue('New readers')
-  await expect(page.getByText('Keep editing',{exact:true})).toBeHidden()
+  await expect(page.getByText('Keep editing', { exact: true })).toBeHidden()
   await page.screenshot({ path: info.outputPath('segment.png'), animations: 'disabled' })
   await drawer.getByText('Cancel', { exact: true }).click()
   await page.getByRole('button', { name: 'Discard changes' }).click()

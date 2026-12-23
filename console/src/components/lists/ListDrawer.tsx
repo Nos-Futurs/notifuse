@@ -1,4 +1,5 @@
 import React from 'react'
+import { ApiError } from '../../services/api/errors'
 import { Button, Drawer, Form, Input, Switch, App, Tooltip } from 'antd'
 import { InfoCircleOutlined } from '@ant-design/icons'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -8,7 +9,7 @@ import type {
   CreateListRequest,
   List,
   UpdateListRequest,
-  TemplateReference
+  TemplateReference,
 } from '../../services/api/types'
 import { TemplateSelectorInput } from '../../components/templates'
 
@@ -29,8 +30,8 @@ export function CreateListDrawer({
   buttonProps = {
     type: 'primary',
     buttonContent: list ? 'Edit List' : 'Create List',
-    size: 'middle'
-  }
+    size: 'middle',
+  },
 }: CreateListDrawerProps) {
   const { t } = useLingui()
   const [open, setOpen] = React.useState(false)
@@ -38,6 +39,32 @@ export function CreateListDrawer({
   const queryClient = useQueryClient()
   const isEditMode = !!list
   const { message } = App.useApp()
+
+  const currentID = Form.useWatch('id', form)
+  const occupied = t`Another list already uses this ID.`
+  const retired = t`This ID is reserved by a deleted list.`
+  React.useEffect(() => {
+    if (!open || isEditMode || !currentID || !/^[a-zA-Z0-9]{1,32}$/.test(currentID)) return
+    let cancelled = false
+    const handle = window.setTimeout(async () => {
+      try {
+        const response = await listsApi.get({ workspace_id: workspaceId, id: currentID })
+        if (
+          !cancelled &&
+          response.list?.id === currentID &&
+          form.getFieldValue('id') === currentID
+        ) {
+          form.setFields([{ name: 'id', errors: [occupied] }])
+        }
+      } catch {
+        // A missing list may still have a reserved ID. Creation is authoritative.
+      }
+    }, 350)
+    return () => {
+      cancelled = true
+      window.clearTimeout(handle)
+    }
+  }, [currentID, form, isEditMode, occupied, open, workspaceId])
 
   // Generate list ID from name (alphanumeric only)
   const generateListId = (name: string) => {
@@ -68,9 +95,18 @@ export function CreateListDrawer({
       setOpen(false)
       form.resetFields()
     },
-    onError: (error) => {
+    onError: (error, submitted) => {
+      const code =
+        error instanceof ApiError ? (error.data as { code?: string } | undefined)?.code : undefined
+      if (
+        (code === 'list_id_deleted' || code === 'list_id_exists') &&
+        submitted.id === form.getFieldValue('id')
+      ) {
+        form.setFields([{ name: 'id', errors: [code === 'list_id_deleted' ? retired : occupied] }])
+        return
+      }
       message.error(t`Failed to create list: ${error}`)
-    }
+    },
   })
 
   const updateListMutation = useMutation({
@@ -85,7 +121,7 @@ export function CreateListDrawer({
     },
     onError: (error) => {
       message.error(t`Failed to update list: ${error}`)
-    }
+    },
   })
 
   const showDrawer = () => {
@@ -97,7 +133,7 @@ export function CreateListDrawer({
         description: list.description,
         is_double_optin: list.is_double_optin,
         is_public: list.is_public,
-        double_optin_template_id: list.double_optin_template?.id
+        double_optin_template_id: list.double_optin_template?.id,
       })
     }
     setOpen(true)
@@ -114,7 +150,7 @@ export function CreateListDrawer({
     if (values.is_double_optin && values.double_optin_template_id) {
       doubleOptInTemplate = {
         id: String(values.double_optin_template_id),
-        version: 1 // Using default version
+        version: 1, // Using default version
       }
     }
 
@@ -126,7 +162,7 @@ export function CreateListDrawer({
         is_double_optin: Boolean(values.is_double_optin),
         is_public: Boolean(values.is_public),
         description: values.description ? String(values.description) : undefined,
-        double_optin_template: doubleOptInTemplate
+        double_optin_template: doubleOptInTemplate,
       }
       updateListMutation.mutate(request)
     } else {
@@ -137,7 +173,7 @@ export function CreateListDrawer({
         is_double_optin: Boolean(values.is_double_optin),
         is_public: Boolean(values.is_public),
         description: values.description ? String(values.description) : undefined,
-        double_optin_template: doubleOptInTemplate
+        double_optin_template: doubleOptInTemplate,
       }
       createListMutation.mutate(request)
     }
@@ -159,7 +195,7 @@ export function CreateListDrawer({
         onClose={onClose}
         open={open}
         styles={{
-          body: { paddingBottom: 80 }
+          body: { paddingBottom: 80 },
         }}
         extra={
           <Button
@@ -177,7 +213,7 @@ export function CreateListDrawer({
           onFinish={onFinish}
           initialValues={{
             is_double_optin: false,
-            is_public: false
+            is_public: false,
           }}
         >
           <Form.Item
@@ -185,7 +221,7 @@ export function CreateListDrawer({
             label={t`Name`}
             rules={[
               { required: true, message: t`Please enter a list name` },
-              { max: 255, message: t`Name must be less than 255 characters` }
+              { max: 255, message: t`Name must be less than 255 characters` },
             ]}
           >
             <Input placeholder={t`Enter list name`} onChange={handleNameChange} />
@@ -197,7 +233,7 @@ export function CreateListDrawer({
             rules={[
               { required: true, message: t`Please enter a list ID` },
               { pattern: /^[a-zA-Z0-9]+$/, message: t`ID must be alphanumeric` },
-              { max: 32, message: t`ID must be less than 32 characters` }
+              { max: 32, message: t`ID must be less than 32 characters` },
             ]}
           >
             <Input placeholder={t`Enter a unique alphanumeric ID`} disabled={isEditMode} />
@@ -212,7 +248,9 @@ export function CreateListDrawer({
             label={
               <span>
                 {t`Public`} &nbsp;
-                <Tooltip title={t`Public lists are visible in the Notification Center for users to subscribe to`}>
+                <Tooltip
+                  title={t`Public lists are visible in the Notification Center for users to subscribe to`}
+                >
                   <InfoCircleOutlined />
                 </Tooltip>
               </span>
@@ -227,7 +265,9 @@ export function CreateListDrawer({
             label={
               <span>
                 {t`Double Opt-in`} &nbsp;
-                <Tooltip title={t`When enabled, subscribers must confirm their subscription via email before being added to the list`}>
+                <Tooltip
+                  title={t`When enabled, subscribers must confirm their subscription via email before being added to the list`}
+                >
                   <InfoCircleOutlined />
                 </Tooltip>
               </span>
@@ -249,7 +289,7 @@ export function CreateListDrawer({
                   name="double_optin_template_id"
                   label={t`Double Opt-in Template`}
                   rules={[
-                    { required: true, message: t`Please select a template for double opt-in` }
+                    { required: true, message: t`Please select a template for double opt-in` },
                   ]}
                 >
                   <TemplateSelectorInput
@@ -262,7 +302,6 @@ export function CreateListDrawer({
               ) : null
             }
           </Form.Item>
-
         </Form>
       </Drawer>
     </>

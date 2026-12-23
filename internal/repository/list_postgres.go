@@ -35,9 +35,9 @@ func (r *listRepository) CreateList(ctx context.Context, workspaceID string, lis
 	query := `
 		INSERT INTO lists (id, name, is_double_optin, is_public, description,
 		                   double_optin_template, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (id) DO NOTHING
 	`
-	_, err = workspaceDB.ExecContext(ctx, query,
+	insert, err := workspaceDB.ExecContext(ctx, query,
 		list.ID,
 		list.Name,
 		list.IsDoubleOptin,
@@ -49,6 +49,17 @@ func (r *listRepository) CreateList(ctx context.Context, workspaceID string, lis
 	)
 	if err != nil {
 		return fmt.Errorf("failed to create list: %w", err)
+	}
+	count, err := insert.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if count == 0 {
+		var conflict domain.ReservedListID
+		if err = workspaceDB.QueryRowContext(ctx, "SELECT deleted_at IS NOT NULL FROM lists WHERE id=$1", list.ID).Scan(&conflict.Deleted); err != nil {
+			return fmt.Errorf("lookup reserved list: %w", err)
+		}
+		return conflict
 	}
 	return nil
 }

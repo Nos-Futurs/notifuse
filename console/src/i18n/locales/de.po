@@ -15763,3 +15763,9 @@ msgstr "Der Name muss einen lateinischen Buchstaben oder eine Ziffer enthalten."
 
 msgid "Confirm or cancel the open condition before saving."
 msgstr "Bestätige oder verwirf die offene Bedingung vor dem Speichern."
+
+msgid "Another list already uses this ID."
+msgstr "Eine andere Liste verwendet diese ID bereits."
+
+msgid "This ID is reserved by a deleted list."
+msgstr "Diese ID ist für eine gelöschte Liste reserviert."

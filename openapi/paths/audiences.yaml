@@ -88,7 +88,7 @@
                 list:
                   $ref: ../components/schemas/audiences.yaml#/List
       "400":
-        description: Invalid input
+        description: Invalid list. An ID in use returns code list_id_exists. A deleted list permanently reserves its ID and returns list_id_deleted.
       "401":
         description: Authentication required
       "403":

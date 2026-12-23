@@ -15763,3 +15763,9 @@ msgstr "Inclou una lletra llatina o un dígit al nom."
 
 msgid "Confirm or cancel the open condition before saving."
 msgstr "Confirma o cancel·la la condició oberta abans de desar."
+
+msgid "Another list already uses this ID."
+msgstr "Una altra llista ja utilitza aquest identificador."
+
+msgid "This ID is reserved by a deleted list."
+msgstr "Aquest identificador està reservat per una llista suprimida."

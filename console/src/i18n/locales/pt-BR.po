@@ -15763,3 +15763,9 @@ msgstr "Inclua uma letra latina ou um dígito no nome."
 
 msgid "Confirm or cancel the open condition before saving."
 msgstr "Confirme ou cancele a condição aberta antes de salvar."
+
+msgid "Another list already uses this ID."
+msgstr "Outra lista já usa este ID."
+
+msgid "This ID is reserved by a deleted list."
+msgstr "Este ID está reservado por uma lista excluída."

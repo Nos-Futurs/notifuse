@@ -104,6 +104,22 @@ func ScanList(scanner interface {
 }
 
 // Request/Response types
+// ReservedListID distinguishes a tombstone from a currently visible list.
+type ReservedListID struct{ Deleted bool }
+
+func (e ReservedListID) Error() string {
+	if e.Deleted {
+		return "This ID is reserved by a deleted list."
+	}
+	return "Another list already uses this ID."
+}
+func (e ReservedListID) Code() string {
+	if e.Deleted {
+		return "list_id_deleted"
+	}
+	return "list_id_exists"
+}
+
 type CreateListRequest struct {
 	WorkspaceID         string             `json:"workspace_id"`
 	ID                  string             `json:"id"`

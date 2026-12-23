@@ -1172,3 +1172,16 @@ func TestListHandler_HandleUpdate_OmittedFlagsNeverReachTheService(t *testing.T)
 		})
 	}
 }
+
+func TestListIDConflict(t *testing.T) {
+	for i, code := range []string{"list_id_exists", "list_id_deleted"} {
+		mock, _, handler := setupListHandlerTest(t)
+		mock.EXPECT().CreateList(gomock.Any(), "ws1", gomock.Any()).Return(domain.ReservedListID{Deleted: i == 1})
+		rr := httptest.NewRecorder()
+		handler.handleCreate(rr, httptest.NewRequest(http.MethodPost, "/api/lists.create", bytes.NewBufferString(`{"workspace_id":"ws1","name":"Readers","id":"readers"}`)))
+		var body map[string]string
+		if rr.Code != 400 || json.Unmarshal(rr.Body.Bytes(), &body) != nil || body["code"] != code {
+			t.Fatalf("expected %s, received %d %s", code, rr.Code, rr.Body.String())
+		}
+	}
+}

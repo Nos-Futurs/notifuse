@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	"github.com/Notifuse/notifuse/internal/domain"
@@ -133,6 +134,11 @@ func (h *ListHandler) handleCreate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.service.CreateList(r.Context(), workspaceID, list); err != nil {
+		var conflict domain.ReservedListID
+		if errors.As(err, &conflict) {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"code": conflict.Code(), "error": conflict.Error()})
+			return
+		}
 		h.logger.WithField("error", err.Error()).Error("Failed to create list")
 		if writeServiceError(w, err, "You do not have access to this workspace") {
 			return
