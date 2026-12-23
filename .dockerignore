@@ -1,0 +1,10 @@
+.git
+.serena
+**/node_modules
+**/dist
+**/.env*
+**/test-results
+**/playwright-report
+**/playwright.local.config.ts
+data/*
+!data/GeoLite2-City.mmdb

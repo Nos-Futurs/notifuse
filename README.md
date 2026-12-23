@@ -10,6 +10,20 @@ Notifuse is a modern, self-hosted emailing platform that allows you to send news
 
 <img alt="Email Editor" src="https://github.com/user-attachments/assets/f650ac1b-58fd-44fb-884d-e9811255f1e4" />
 
+## Running with Docker Compose
+
+Use Compose 2.24 or newer. Keep a dedicated `.env` file with a unique random `SECRET_KEY` of at least 32 bytes and a strong `DB_PASSWORD`. Every entry reaches the API container, so remove unrelated secrets and stale settings. From a checkout run `docker compose up -d --build` and open [the console](http://localhost:8081). PostgreSQL listens on the host at 127.0.0.1 port 5433.
+
+With a published fork image you can use just `compose.yaml` and `.env`. Set `NOTIFUSE_IMAGE` (default `ghcr.io/nos-futurs/notifuse`) and pin `NOTIFUSE_VERSION` to an available release tag (default `latest`). Run `docker compose up -d --no-build`.
+
+### Moving a local PostgreSQL 17 volume to 18
+
+Back up all databases, roles, secrets and files independently and verify the backups. Stop writes and run `docker compose down` with the old configuration. Never use `-v` during an upgrade. Retain the same project name, credentials, database prefix and secret key. Set `DB_EXPECT_EXISTING=true` on an existing installation. Check that the volume filesystem has free space for 2.2 times the old cluster plus 256 MiB.
+
+On startup Compose reads the stopped `postgres-data` volume, takes a snapshot in `postgres-upgrade-backup`, and upgrades a copy into `postgres-18`. Keep all three volumes. Review custom PostgreSQL settings separately. External tablespaces, replicas and nonstandard layouts need a manual upgrade. External databases can stay on PostgreSQL 17.
+
+Check the database logs, workspace contents and application health before allowing writes. If the upgrade fails, keep the volumes for diagnosis. Before new writes, you can stop the new stack and start the old configuration against the original volume. After new writes, reconcile or restore those changes first or they will be lost.
+
 ## Sending limits
 
 Each email integration has its own sending rate and concurrency limit. Set `EMAIL_QUEUE_CONCURRENCY` for API providers (default 10) and `EMAIL_QUEUE_SMTP_CONCURRENCY` for SMTP (default 1). Both accept integers from 1 to 256. Limits apply per worker process. Leave enough provider capacity for transactional messages and other instances.
@@ -78,7 +92,7 @@ Privacy-first, cookieless web analytics built in — the [Staminads](https://git
 - **Setup**: enable Web Analytics on a workspace, paste the snippet from its settings page, done. Country, region and city come from the MaxMind GeoLite2 City database shipped in the image at `/app/geoip/GeoLite2-City.mmdb` — to keep it fresher, drop your own copy into the mounted `data/` directory as `GeoLite2-City.mmdb` (it takes precedence) or set `GEOIP_DB_PATH` (see [geoipupdate](https://github.com/maxmind/geoipupdate)). This product includes GeoLite2 data created by MaxMind, available from [maxmind.com](https://www.maxmind.com)
 - **Data retention**: every session is kept for as long as you keep it. Monthly partitions (`web_sessions_y2026m08` and its `web_pages_*` / `web_goals_*` siblings) are created automatically, and expiring old data is a deliberate `DROP TABLE` on the partitions you no longer want — instant, and the disk comes back immediately
 - **Scale path**: data lives in monthly-partitioned tables per workspace; heavy-traffic installs can run [AlloyDB Omni](https://cloud.google.com/alloydb/omni) via `compose.alloydb.yaml` and get columnar-engine acceleration for dashboard queries with zero schema changes
-- **Requirements**: PostgreSQL 17 or newer with `pgcrypto` available for keyed opt-out records. If migration reports that the extension is unavailable or permission is denied, ask your database administrator to install and enable `pgcrypto` in each workspace database before retrying. (the shipped compose file stays on 17 — upgrading a major version needs `pg_upgrade`, and PostgreSQL 18 also changed its data directory layout)
+- **Requirements**: PostgreSQL 17 or newer with `pgcrypto` available for keyed opt-out records. If migration reports that the extension is unavailable or permission is denied, ask your database administrator to install and enable `pgcrypto` in each workspace database before retrying.
 
 ### 🎨 Advanced Features
 

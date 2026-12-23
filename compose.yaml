@@ -4,6 +4,10 @@
 
 services:
   api:
+    image: ${NOTIFUSE_IMAGE:-ghcr.io/nos-futurs/notifuse}:${NOTIFUSE_VERSION:-latest}
+    env_file:
+      - path: .env
+        required: false
     stop_grace_period: 75s
     build:
       context: .
@@ -52,7 +56,8 @@ services:
       # - SMTP_BRIDGE_TLS_CERT_BASE64=${SMTP_BRIDGE_TLS_CERT_BASE64}
       # - SMTP_BRIDGE_TLS_KEY_BASE64=${SMTP_BRIDGE_TLS_KEY_BASE64}
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     volumes:
       - ./data:/app/data
     restart: unless-stopped
@@ -66,36 +71,103 @@ services:
       retries: 3
       start_period: 10s
 
-  postgres:
-    # Pinned to 17 deliberately. Bumping the major version here would break
-    # every existing install: the server refuses to start on a data directory
-    # from an older major without pg_upgrade, and postgres:18 also moved PGDATA
-    # to /var/lib/postgresql/18/docker (declaring VOLUME /var/lib/postgresql),
-    # so the volume mounted below would no longer receive the data at all.
-    # Notifuse runs on 17+; to move to 18, migrate with pg_upgrade and mount
-    # the volume at /var/lib/postgresql. For faster analytics, prefer
-    # compose.alloydb.yaml.
+  # The old cluster is never started or modified. pg_upgrade uses a separate
+  # snapshot and publishes a new data directory only after successful checks.
+  postgres-backup:
     image: postgres:17-alpine
+    network_mode: none
+    restart: "no"
+    volumes:
+      - postgres-data:/legacy:ro
+      - postgres-upgrade-backup:/backup
+      - postgres-18:/target:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if test -f /target/18/docker/PG_VERSION; then
+          test "$$(cat /target/18/docker/PG_VERSION)" = 18
+          exit 0
+        fi
+        test -z "$$(ls -A /target)" || { echo "Incomplete PostgreSQL 18 volume. Check backups." >&2; exit 1; }
+        if test ! -f /legacy/PG_VERSION; then
+          test -z "$$(ls -A /legacy)" && test -z "$$(ls -A /backup)" && test -z "$$(ls -A /target)" || {
+            echo "Missing legacy version marker or incomplete backup" >&2; exit 1;
+          }
+          exit 0
+        fi
+        test "$$(cat /legacy/PG_VERSION)" = 17
+        test ! -e /legacy/postmaster.pid || { echo "Stop PostgreSQL 17 cleanly first" >&2; exit 1; }
+        test -z "$$(ls -A /legacy/pg_tblspc)" || { echo "External tablespaces require manual migration" >&2; exit 1; }
+        test ! -L /legacy/pg_wal
+        test ! -L /legacy/pg_hba.conf && test ! -L /legacy/pg_ident.conf || exit 1
+        test ! -e /legacy/standby.signal && test ! -e /legacy/recovery.signal || exit 1
+        test -z "$$(ls -A /backup)" || { echo "Existing upgrade snapshot retained. Review before retrying." >&2; exit 1; }
+        size=$$(du -sk /legacy | awk '{print $$1}')
+        free=$$(df -Pk /backup | awk 'END{print $$4}')
+        test "$$free" -ge "$$((size * 22 / 10 + 262144))" || { echo "Insufficient space for snapshot and upgraded cluster" >&2; exit 1; }
+        umask 077
+        cp -a /legacy /backup/17
+        cp -a /usr/local /backup/tools
+        LC_ALL=C pg_controldata /backup/17 | grep -Eq '^Database cluster state: +shut down$$'
+        LC_ALL=C pg_controldata /backup/17 | awk '/Data page checksum version:/{print $$NF}' > /backup/checksums
+        sync
+        touch /backup/ready
+
+  postgres:
+    image: postgres:18-alpine
+    depends_on:
+      postgres-backup:
+        condition: service_completed_successfully
     ports:
-      - '5433:5432'
+      - '127.0.0.1:5433:5432'
     environment:
       - POSTGRES_USER=${DB_USER:-postgres}
       - POSTGRES_PASSWORD=${DB_PASSWORD:-postgres}
       - POSTGRES_DB=${POSTGRES_DB:-postgres}
+      - PGDATA=/var/lib/postgresql/18/docker
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-18:/var/lib/postgresql
+      - postgres-upgrade-backup:/backup
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if test ! -f "$$PGDATA/PG_VERSION"; then
+          test ! -e /backup/initialized || { echo "Missing PostgreSQL 18 data directory. Restore from backup." >&2; exit 1; }
+        fi
+        stage=/var/lib/postgresql/18/staging
+        if test ! -f "$$PGDATA/PG_VERSION" && test -f /backup/ready; then
+          test ! -e "$$stage" && test ! -e "$$PGDATA" || { echo "Partial migration detected. Original cluster retained." >&2; exit 1; }
+          mkdir -p "$$stage"
+          chown postgres:postgres "$$stage"
+          case "$$(cat /backup/checksums)" in
+            0) mode=--no-data-checksums ;;
+            1) mode=--data-checksums ;;
+            *) exit 1 ;;
+          esac
+          cd "$$stage"
+          gosu postgres initdb -D data -U "$$POSTGRES_USER" --auth-local=trust --auth-host=scram-sha-256 "$$mode"
+          gosu postgres pg_upgrade -b /backup/tools/bin -B /usr/local/bin -d /backup/17 -D "$$stage/data" --copy
+          cp -p /backup/17/pg_hba.conf data/pg_hba.conf
+          cp -p /backup/17/pg_ident.conf data/pg_ident.conf
+          sync
+          mv data "$$PGDATA"
+          cd /
+        fi
+        touch /backup/initialized
+        exec docker-entrypoint.sh postgres
     restart: unless-stopped
     networks:
       - notifuse-network
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 12
 
 volumes:
   postgres-data:
-    driver: local
+  postgres-upgrade-backup:
+  postgres-18:
 
 networks:
   notifuse-network:
