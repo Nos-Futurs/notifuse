@@ -67,3 +67,16 @@ func TestSourceEntities(t *testing.T) {
 	require.Equal(t, `Read "it"`, values["a"])
 	require.Equal(t, `Raw "title"`, values["span"])
 }
+
+func TestCustomFontWins(t *testing.T) {
+	for _, name := range []string{"Lato", "Open Sans", "Roboto", "Ubuntu", "Montserrat"} {
+		t.Run(name, func(t *testing.T) {
+			src := `<mjml><mj-head><mj-font name="` + name + `" href="https://assets.example.org/brand.css" /></mj-head><mj-body><mj-section><mj-column><mj-text font-family="` + name + `">Brand</mj-text></mj-column></mj-section></mj-body></mjml>`
+			result, e := CompileTemplate(CompileTemplateRequest{MjmlSource: &src})
+			require.NoError(t, e)
+			require.True(t, result.Success, "%v", result.Error)
+			require.Contains(t, *result.HTML, "https://assets.example.org/brand.css")
+			require.NotContains(t, *result.HTML, "fonts.googleapis.com/css?family="+strings.ReplaceAll(name, " ", "+"))
+		})
+	}
+}
