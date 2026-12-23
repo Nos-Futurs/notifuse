@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"errors"
 	"fmt"
 )
 
@@ -144,3 +145,6 @@ type ListDependencies []string
 func (d ListDependencies) Error() string {
 	return fmt.Sprintf("Pause the live automations using this list before deleting it (%d)", len(d))
 }
+
+// ErrBroadcastOutcome signals that the final broadcast status did not commit.
+var ErrBroadcastOutcome = errors.New("broadcast outcome was not recorded")

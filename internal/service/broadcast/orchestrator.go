@@ -425,7 +425,9 @@ func (o *BroadcastOrchestrator) SaveProgressState(
 	}
 
 	// Save state
-	err := o.taskRepo.SaveState(context.Background(), workspaceID, taskID, progress, state)
+	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	err := o.taskRepo.SaveState(saveCtx, workspaceID, taskID, progress, state)
 	if err != nil {
 		// codecov:ignore:start
 		o.logger.WithFields(map[string]interface{}{
@@ -451,7 +453,7 @@ func (o *BroadcastOrchestrator) SaveProgressState(
 }
 
 // Process executes or continues a broadcast sending task
-func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, timeoutAt time.Time) (bool, error) {
+func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, timeoutAt time.Time) (complete bool, resultErr error) {
 	o.logger.WithField("task_id", task.ID).Info("Processing send_broadcast task")
 
 	// Store initial state for use in the defer function
@@ -545,6 +547,8 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 					"broadcast_id": broadcastID,
 					"error":        updateErr.Error(),
 				}).Error("Failed to update broadcast status after max retries")
+				resultErr = errors.Join(resultErr, domain.ErrBroadcastOutcome, updateErr)
+				complete = false
 			} else {
 				o.logger.WithFields(map[string]interface{}{
 					"task_id":      task.ID,

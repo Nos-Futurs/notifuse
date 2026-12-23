@@ -3425,3 +3425,84 @@ func TestNewDispatchRequest_IsSigned(t *testing.T) {
 		assert.Empty(t, req.Header.Get(domain.TaskExecuteSignatureHeader))
 	})
 }
+
+func TestBroadcastShutdownOrdering(t *testing.T) {
+	finishing, saved := make(chan struct{}), make(chan struct{})
+	ctrl := gomock.NewController(t)
+	t.Cleanup(ctrl.Finish)
+
+	mockRepo := mocks.NewMockTaskRepository(ctrl)
+	mockSettingRepo := mocks.NewMockSettingRepository(ctrl)
+	mockLogger := pkgmocks.NewMockLogger(ctrl)
+	mockLogger.EXPECT().WithField(gomock.Any(), gomock.Any()).Return(mockLogger).AnyTimes()
+	mockLogger.EXPECT().WithFields(gomock.Any()).Return(mockLogger).AnyTimes()
+	mockLogger.EXPECT().Debug(gomock.Any()).AnyTimes()
+	mockLogger.EXPECT().Info(gomock.Any()).AnyTimes()
+	mockLogger.EXPECT().Warn(gomock.Any()).AnyTimes()
+	mockLogger.EXPECT().Error(gomock.Any()).AnyTimes()
+
+	svc := NewTaskService(mockRepo, mockSettingRepo, mockLogger, nil, "http://localhost:8080")
+	svc.SetAutoExecuteImmediate(false)
+
+	proc := &interruptingProcessor{taskType: "send_broadcast", started: make(chan struct{}, 1), wrap: func(e error) error { close(finishing); <-saved; return e }}
+	svc.RegisterProcessor(proc)
+
+	task := &domain.Task{
+		ID:          "task-1",
+		WorkspaceID: "ws-1",
+		Type:        "send_broadcast",
+		Status:      domain.TaskStatusPending,
+		MaxRuntime:  50,
+		MaxRetries:  3,
+	}
+
+	mockRepo.EXPECT().
+		WithTransaction(gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, fn func(*sql.Tx) error) error { return fn(nil) }).
+		AnyTimes()
+	mockRepo.EXPECT().GetTx(gomock.Any(), gomock.Any(), "ws-1", "task-1").Return(task, nil).AnyTimes()
+	mockRepo.EXPECT().MarkAsRunningTx(gomock.Any(), gomock.Any(), "ws-1", "task-1", gomock.Any()).Return(nil).AnyTimes()
+
+	released := make(chan struct{})
+	mockRepo.EXPECT().ReleaseTask(gomock.Any(), "ws-1", "task-1", gomock.Any(), gomock.Any()).DoAndReturn(func(ctx context.Context, _, _, _ string, _ time.Time) error {
+		select {
+		case <-saved:
+		default:
+			t.Error("released before cursor write")
+		}
+		close(released)
+		return nil
+	})
+	result := make(chan error, 1)
+	go func() { result <- svc.ExecuteTask(context.Background(), "ws-1", "task-1", time.Now().Add(time.Minute)) }()
+	select {
+	case <-proc.started:
+	case <-time.After(time.Second):
+		t.Fatal("not started")
+	}
+	drained := make(chan struct{})
+	go func() { svc.Drain(); close(drained) }()
+	select {
+	case <-finishing:
+	case <-time.After(time.Second):
+		t.Fatal("processor not stopped")
+	}
+	select {
+	case <-drained:
+		t.Error("returned before write")
+	default:
+	}
+	close(saved)
+	select {
+	case <-drained:
+	case <-time.After(time.Second):
+		t.Fatal("drain stalled")
+	}
+	require.Error(t, <-result)
+	select {
+	case <-released:
+	default:
+		t.Fatal("task still running")
+	}
+	require.ErrorIs(t, svc.ExecuteTask(t.Context(), "ws-1", "task-1", time.Now().Add(time.Minute)), context.Canceled)
+}

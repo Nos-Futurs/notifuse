@@ -127,6 +127,10 @@ func (s *TaskService) newDispatchRequest(ctx context.Context, t *domain.Task, bo
 
 // TaskService manages task execution and state
 type TaskService struct {
+	lifecycle     sync.Mutex
+	stopping      context.Context
+	stop          context.CancelFunc
+	active        sync.WaitGroup
 	repo          domain.TaskRepository
 	settingRepo   domain.SettingRepository
 	logger        logger.Logger
@@ -165,7 +169,8 @@ func (s *TaskService) WithTransaction(ctx context.Context, fn func(*sql.Tx) erro
 // NewTaskService creates a new task service instance
 func NewTaskService(repository domain.TaskRepository, settingRepo domain.SettingRepository, logger logger.Logger, authService *AuthService, apiEndpoint string) *TaskService {
 
-	return &TaskService{
+	stopping, stop := context.WithCancel(context.Background())
+	return &TaskService{stopping: stopping, stop: stop,
 		repo:                 repository,
 		settingRepo:          settingRepo,
 		logger:               logger,
@@ -598,6 +603,18 @@ func (s *TaskService) executeTasksDirectly(ctx context.Context, tasks []*domain.
 
 // ExecuteTask executes a specific task
 func (s *TaskService) ExecuteTask(ctx context.Context, workspace, taskID string, timeoutAt time.Time) error {
+	s.lifecycle.Lock()
+	if s.stopping.Err() != nil {
+		s.lifecycle.Unlock()
+		return context.Canceled
+	}
+	s.active.Add(1)
+	s.lifecycle.Unlock()
+	defer s.active.Done()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	detach := context.AfterFunc(s.stopping, cancel)
+	defer detach()
 	ctx, span := tracing.StartServiceSpan(ctx, "TaskService", "ExecuteTask")
 	defer tracing.EndSpan(span, nil)
 
@@ -715,8 +732,9 @@ func (s *TaskService) ExecuteTask(ctx context.Context, workspace, taskID string,
 	processErr := make(chan error, 1)
 	bgCtx := context.Background()
 
-	// Process the task in a goroutine
+	settled := make(chan struct{})
 	go func() {
+		defer close(settled)
 		// A panicking processor must fail its task, not kill the server: this
 		// goroutine has no other recover, so without this a panic in any
 		// processor (broadcast send, import, sync, ...) crashes the whole
@@ -782,6 +800,14 @@ func (s *TaskService) ExecuteTask(ctx context.Context, workspace, taskID string,
 	// Wait for completion, error, or timeout
 	select {
 	case <-ctx.Done():
+		// A committed queue batch writes its cursor using an independent
+		// transaction. Do not release the task while this write is in flight.
+		if task.Type == "send_broadcast" && errors.Is(ctx.Err(), context.Canceled) {
+			select {
+			case <-settled:
+			case <-time.After(12 * time.Second):
+			}
+		}
 		// Two very different situations arrive here.
 		//
 		// context.Canceled means the parent went away — the server is shutting
@@ -978,6 +1004,12 @@ func (s *TaskService) ExecuteTask(ctx context.Context, workspace, taskID string,
 			}).Info("Task pending and will continue in next run")
 		}
 	case err := <-processErr:
+		if errors.Is(err, domain.ErrBroadcastOutcome) {
+			if releaseErr := s.repo.ReleaseTask(bgCtx, workspace, taskID, err.Error(), time.Now().UTC().Add(taskExecutionGrace)); releaseErr != nil && !errors.Is(releaseErr, domain.ErrTaskNotRunning) {
+				return errors.Join(err, releaseErr)
+			}
+			return err
+		}
 		// An error that carries a cancellation is an interruption, not a
 		// failure: the processor was cut short by its context going away rather
 		// than by anything wrong with the task. Re-queue it immediately —
@@ -1651,4 +1683,18 @@ func (s *TaskService) TriggerTask(ctx context.Context, workspace, taskID string)
 	}).Info("Task triggered for immediate execution")
 
 	return nil
+}
+
+// Drain cancels every execution path, including requests started outside the scheduler.
+func (s *TaskService) Drain() {
+	s.lifecycle.Lock()
+	s.stop()
+	s.lifecycle.Unlock()
+	done := make(chan struct{})
+	go func() { s.active.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(25 * time.Second):
+		s.logger.Warn("Task shutdown timed out")
+	}
 }

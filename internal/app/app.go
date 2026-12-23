@@ -1679,6 +1679,9 @@ func (a *App) Shutdown(ctx context.Context) error {
 
 	// Start all grace periods together while the databases are still available.
 	var drains sync.WaitGroup
+	if a.taskService != nil {
+		drains.Go(a.taskService.Drain)
+	}
 	if a.taskScheduler != nil {
 		drains.Go(a.taskScheduler.Stop)
 	}
