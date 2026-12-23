@@ -1409,7 +1409,7 @@ func (a *App) InitHandlers() error {
 	httpHandler.ReportHandler{Auth: a.authService, Workspaces: a.workspaceRepo, Contacts: a.contactRepo, Secret: getJWTSecret}.RegisterRoutes(a.mux)
 	httpHandler.StorageHandler{Auth: a.authService, Workspaces: a.workspaceRepo, Secret: getJWTSecret, Demo: a.config.IsDemo()}.RegisterRoutes(a.mux)
 	httpHandler.SigningHandler{Keys: signing.Manager{Workspaces: a.workspaceRepo}, Auth: a.authService, Secret: getJWTSecret, Demo: a.config.IsDemo()}.RegisterRoutes(a.mux)
-	assistant.Gateway{DB: a.db, Users: a.userRepo, Auth: a.authService, Secret: getJWTSecret, Endpoint: a.config.APIEndpoint, Demo: a.config.IsDemo()}.Mount(a.mux)
+	assistant.Gateway{Workspaces: a.workspaceRepo, DB: a.db, Users: a.userRepo, Auth: a.authService, Secret: getJWTSecret, Endpoint: a.config.APIEndpoint, Demo: a.config.IsDemo()}.Mount(a.mux)
 	httpHandler.RetentionHandler{Manager: a.retentionManager(), Auth: a.authService, Config: a.config, Secret: getJWTSecret}.RegisterRoutes(a.mux)
 	httpHandler.AuditHandler{DB: a.db, Auth: a.authService, Secret: getJWTSecret}.RegisterRoutes(a.mux)
 	factors := &httpHandler.FactorHandler{Service: factor.Service{DB: a.db, Key: a.config.Security.SecretKey}, Config: a.config, Repo: a.userRepo, Auth: a.authService, Secret: getJWTSecret}

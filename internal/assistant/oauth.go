@@ -185,6 +185,7 @@ func (g Gateway) approve(w http.ResponseWriter, r *http.Request) {
 	}
 	dest, _ := url.Parse(uri)
 	q := dest.Query()
+	q.Set("iss", g.Endpoint)
 	if state != "" {
 		q.Set("state", state)
 	}

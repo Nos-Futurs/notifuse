@@ -129,6 +129,7 @@ func (d definitions) input(op operation) object {
 		props["test_data"] = object{"type": "object"}
 		delete(props, "message_id")
 	}
+	describeInputs(op, props)
 	return object{"type": "object", "properties": props, "required": required}
 }
 
@@ -138,4 +139,51 @@ var fallback = map[string]string{
 	"transactional.testTemplate": "template_id integration_id sender_id recipient_email language +email_options",
 	"blogCategories.list":        "limit offset", "blogPosts.get": "id", "blogPosts.create": "category_id slug title template_id template_version excerpt", "blogPosts.update": "id title slug category_id template_id template_version excerpt", "blogPosts.publish": "id", "blogPosts.unpublish": "id", "blogPosts.delete": "id",
 	"customEvents.upsert": "email event_name external_id occurred_at +properties",
+}
+
+// Publish the shorthand fields accepted by prepare alongside the REST shapes.
+func describeInputs(op operation, props object) {
+	add := func(kind, names string) {
+		for _, name := range strings.Fields(names) {
+			if _, present := props[name]; !present {
+				props[name] = object{"type": kind}
+			}
+		}
+	}
+	switch op.name {
+	case "get_contact":
+		add("string", "external_id email")
+	case "get_broadcast_report", "get_broadcast", "delete_broadcast", "cancel_broadcast", "pause_broadcast", "resume_broadcast", "schedule_broadcast", "unschedule_broadcast", "select_broadcast_winner":
+		add("string", "broadcast_id")
+	case "list_broadcasts":
+		props["statuses"] = object{"type": "array", "items": object{"type": "string"}}
+	case "get_transactional_notification", "delete_transactional_notification":
+		add("string", "notification_id")
+	case "send_template_test", "send_broadcast_to_contact":
+		add("string", "email")
+	case "get_blog_post":
+		add("string", "slug category_slug")
+	case "create_template", "update_template":
+		add("string", "subject subject_preview mjml_source sender_id reply_to text")
+		add("integer", "base_version")
+	case "create_broadcast", "update_broadcast":
+		add("string", "list_id template_id")
+		add("boolean", "exclude_unsubscribed")
+		props["segments"] = object{"type": "array", "items": object{"type": "string"}}
+	case "create_transactional_notification", "update_transactional_notification":
+		add("string", "notification_id name description email_template_id tracking_mode")
+		add("object", "utm_parameters metadata")
+	case "send_transactional":
+		add("string", "email notification_id external_id")
+		add("object", "data email_options")
+	case "create_blog_post", "update_blog_post":
+		add("object", "body")
+		add("integer", "base_version")
+	case "upsert_contact":
+		add("string", "email first_name last_name")
+		props["clear_fields"] = object{"type": "array", "items": object{"type": "string"}}
+	case "subscribe_contact_to_list":
+		add("string", "email list_id")
+		add("boolean", "resubscribe")
+	}
 }
