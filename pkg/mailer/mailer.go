@@ -117,8 +117,8 @@ func (m *SMTPMailer) SendWorkspaceInvitation(email, workspaceName, inviterName, 
 		t.Invitation.Expiry,
 		t.Invitation.SignOff, t.Common.TeamName)
 
-	msg.SetBodyString(mail.TypeTextHTML, m.withLogo(htmlBody))
-	msg.AddAlternativeString(mail.TypeTextPlain, plainBody)
+	msg.SetBodyString(mail.TypeTextPlain, plainBody)
+	msg.AddAlternativeString(mail.TypeTextHTML, m.withLogo(htmlBody))
 
 	// Create SMTP client
 	client, err := m.createSMTPClient()
@@ -193,8 +193,8 @@ func (m *SMTPMailer) SendMagicCode(email, code, language string) error {
 		t.MagicCode.IgnoreNotice,
 		t.MagicCode.SignOff, t.Common.TeamName)
 
-	msg.SetBodyString(mail.TypeTextHTML, m.withLogo(htmlBody))
-	msg.AddAlternativeString(mail.TypeTextPlain, plainBody)
+	msg.SetBodyString(mail.TypeTextPlain, plainBody)
+	msg.AddAlternativeString(mail.TypeTextHTML, m.withLogo(htmlBody))
 
 	// Create SMTP client
 	client, err := m.createSMTPClient()
@@ -271,8 +271,8 @@ func (m *SMTPMailer) SendCircuitBreakerAlert(email, workspaceName, broadcastName
 		t.CircuitBreaker.ReasonLabel, reason,
 		t.CircuitBreaker.SignOff, t.Common.TeamName)
 
-	msg.SetBodyString(mail.TypeTextHTML, m.withLogo(htmlBody))
-	msg.AddAlternativeString(mail.TypeTextPlain, plainBody)
+	msg.SetBodyString(mail.TypeTextPlain, plainBody)
+	msg.AddAlternativeString(mail.TypeTextHTML, m.withLogo(htmlBody))
 
 	// Create SMTP client
 	client, err := m.createSMTPClient()

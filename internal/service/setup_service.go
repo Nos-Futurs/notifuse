@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	stdmail "net/mail"
 	"strings"
 	"time"
 
@@ -142,7 +143,7 @@ func (s *SetupService) GetConfigurationStatus() *ConfigurationStatus {
 	// Note: Username/Password are optional (some SMTP servers don't require auth)
 	smtpConfigured := s.envConfig.SMTPHost != "" &&
 		s.envConfig.SMTPPort > 0 &&
-		s.envConfig.SMTPFromEmail != ""
+		s.envConfig.SMTPFromEmail != "" && ValidateSMTPLogin(s.envConfig.SMTPUsername, s.envConfig.SMTPPassword) == nil
 
 	// SMTP Bridge is configured if:
 	// 1. SMTP_BRIDGE_ENABLED env var is explicitly set (even if "" or "false") - this prevents setup wizard from enabling it
@@ -153,10 +154,8 @@ func (s *SetupService) GetConfigurationStatus() *ConfigurationStatus {
 			s.envConfig.SMTPBridgeTLSCertBase64 != "" &&
 			s.envConfig.SMTPBridgeTLSKeyBase64 != "")
 
-	// OIDC is "configured via env" (locking the wizard out) if any core env var is set.
-	oidcConfigured := s.envConfig.OIDCEnabled != "" ||
-		s.envConfig.OIDCIssuerURL != "" ||
-		s.envConfig.OIDCClientID != ""
+	env := s.envConfig
+	oidcConfigured := env.OIDCEnabled == "false" || (env.OIDCEnabled == "true" && env.OIDCIssuerURL != "" && env.OIDCClientID != "" && env.OIDCClientSecret != "" && (env.OIDCAutoCreateUsers != "true" || env.OIDCAllowedDomains != ""))
 
 	return &ConfigurationStatus{
 		SMTPConfigured:        smtpConfigured,
@@ -261,13 +260,57 @@ func (s *SetupService) GetEnvOverrides() map[string]bool {
 	return result
 }
 
+// Resolve partial installation settings before validating paired credentials.
+// Only the presence of environment overrides is returned to the browser.
+func (s *SetupService) mergeSetup(c SetupConfig) SetupConfig {
+	e := s.envConfig
+	if e == nil {
+		return c
+	}
+	for target, value := range map[*string]string{
+		&c.SMTPHost: e.SMTPHost, &c.SMTPUsername: e.SMTPUsername, &c.SMTPPassword: e.SMTPPassword, &c.SMTPFromEmail: e.SMTPFromEmail, &c.SMTPFromName: e.SMTPFromName, &c.SMTPEHLOHostname: e.SMTPEHLOHostname,
+		&c.OIDCIssuerURL: e.OIDCIssuerURL, &c.OIDCClientID: e.OIDCClientID, &c.OIDCClientSecret: e.OIDCClientSecret, &c.OIDCRedirectURI: e.OIDCRedirectURI, &c.OIDCScopes: e.OIDCScopes, &c.OIDCButtonLabel: e.OIDCButtonLabel, &c.OIDCAllowedDomains: e.OIDCAllowedDomains,
+	} {
+		if value != "" {
+			*target = value
+		}
+	}
+	if e.SMTPPort > 0 {
+		c.SMTPPort = e.SMTPPort
+	}
+	if e.SMTPUseTLS != "" {
+		c.SMTPUseTLS = e.SMTPUseTLS == "true"
+	}
+	if e.OIDCEnabled != "" {
+		c.OIDCEnabled = e.OIDCEnabled == "true"
+	}
+	if e.OIDCAutoCreateUsers != "" {
+		c.OIDCAutoCreateUsers = e.OIDCAutoCreateUsers == "true"
+	}
+	return c
+}
+
 // ValidateSetupConfig validates the setup configuration, only checking user-provided fields
 func (s *SetupService) ValidateSetupConfig(config *SetupConfig) error {
+	merged := s.mergeSetup(*config)
+	if config.SMTPPort == 0 {
+		config.SMTPPort = 587
+	}
+	config = &merged
 	status := s.GetConfigurationStatus()
 
 	// Validate root_email if not configured via env
-	if !status.RootEmailConfigured && config.RootEmail == "" {
-		return fmt.Errorf("root_email is required")
+	if !status.RootEmailConfigured {
+		roots := appconfig.ParseRootEmails(config.RootEmail)
+		if len(roots) == 0 {
+			return fmt.Errorf("root_email is required")
+		}
+		for _, address := range roots {
+			parsed, err := stdmail.ParseAddress(address)
+			if err != nil || parsed.Address != address {
+				return fmt.Errorf("invalid root_email")
+			}
+		}
 	}
 
 	// Validate SMTP if not configured via env
@@ -293,6 +336,9 @@ func (s *SetupService) ValidateSetupConfig(config *SetupConfig) error {
 		if config.OIDCIssuerURL == "" {
 			return fmt.Errorf("oidc_issuer_url is required when OIDC is enabled")
 		}
+		if !strings.HasPrefix(config.OIDCIssuerURL, "https://") {
+			return fmt.Errorf("oidc_issuer_url must use https")
+		}
 		if config.OIDCClientID == "" {
 			return fmt.Errorf("oidc_client_id is required when OIDC is enabled")
 		}
@@ -309,7 +355,8 @@ func (s *SetupService) ValidateSetupConfig(config *SetupConfig) error {
 
 // Initialize completes the setup wizard
 func (s *SetupService) Initialize(ctx context.Context, config *SetupConfig) error {
-	// Validate configuration
+	merged := s.mergeSetup(*config)
+	config = &merged
 	if err := s.ValidateSetupConfig(config); err != nil {
 		return err
 	}

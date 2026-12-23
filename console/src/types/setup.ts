@@ -27,6 +27,9 @@ export interface SetupConfig {
 }
 
 export interface SetupStatus {
+  overrides?: Record<string, boolean>
+  auto_create?: boolean
+  smtp_tls?: boolean
   is_installed: boolean
   smtp_configured: boolean
   api_endpoint_configured: boolean

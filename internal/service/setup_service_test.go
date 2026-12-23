@@ -295,12 +295,19 @@ func TestSetupService_OIDC_StatusAndValidation(t *testing.T) {
 		return service.NewSetupService(&service.SettingService{}, &service.UserService{}, nil, &mockLogger{}, "k", nil, env)
 	}
 
-	t.Run("env-configured locks the wizard out", func(t *testing.T) {
+	t.Run("partial environment leaves missing fields available", func(t *testing.T) {
 		svc := newSvc(&service.EnvironmentConfig{OIDCClientID: "x"})
-		assert.True(t, svc.GetConfigurationStatus().OIDCConfigured)
+		assert.False(t, svc.GetConfigurationStatus().OIDCConfigured)
 		assert.True(t, svc.GetEnvOverrides()["oidc_client_id"])
 	})
 
+	t.Run("mixed SMTP and SSO sources", func(t *testing.T) {
+		svc := newSvc(&service.EnvironmentConfig{SMTPHost: "mail.example.org", SMTPUsername: "mailer", OIDCClientID: "app", OIDCEnabled: "true"})
+		cfg := &service.SetupConfig{RootEmail: "first@example.org,second@example.org", SMTPFromEmail: "from@example.org", SMTPPassword: "test", OIDCIssuerURL: "https://login.example.org", OIDCClientSecret: "test"}
+		assert.NoError(t, svc.ValidateSetupConfig(cfg))
+		cfg.SMTPPassword = ""
+		assert.Error(t, svc.ValidateSetupConfig(cfg))
+	})
 	t.Run("not configured when no oidc env", func(t *testing.T) {
 		svc := newSvc(&service.EnvironmentConfig{})
 		assert.False(t, svc.GetConfigurationStatus().OIDCConfigured)

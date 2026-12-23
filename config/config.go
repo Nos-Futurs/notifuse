@@ -446,7 +446,6 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 	v.SetDefault("VERSION", VERSION)
 
 	// SMTP defaults
-	v.SetDefault("SMTP_FROM_NAME", "Notifuse")
 
 	// SMTP Bridge defaults (formerly SMTP Relay)
 	// NOTE: Don't set default for SMTP_BRIDGE_ENABLED - we need to detect when it's truly unset
@@ -871,7 +870,12 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 	// on static misconfiguration (issuer reachability is a runtime concern).
 	oidcConfig := resolveOIDCConfig(envVals, systemSettings, isInstalled, apiEndpoint)
 	if err := oidcConfig.Validate(); err != nil {
-		return nil, err
+		if isInstalled || systemSettings == nil {
+			return nil, err
+		}
+		// A new installation can complete partial environment values in setup.
+		// SSO stays unavailable until the persisted configuration validates on restart.
+		oidcConfig.Enabled = false
 	}
 
 	// Plan limits, as pushed by the Notifuse Cloud control plane. Unset means 0,

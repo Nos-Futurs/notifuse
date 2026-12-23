@@ -12,6 +12,8 @@ export default function SetupWizard() {
   const navigate = useNavigate()
 
   const [form] = Form.useForm()
+  const [fixed, setFixed] = useState<Record<string, boolean>>({})
+  const [ready, setReady] = useState(false)
   const [loading, setLoading] = useState(false)
   const [testing, setTesting] = useState(false)
   const [statusLoading, setStatusLoading] = useState(true)
@@ -23,12 +25,16 @@ export default function SetupWizard() {
     root_email_configured: boolean
     smtp_bridge_configured: boolean
     oidc_configured: boolean
+    autoCreate: boolean
+    tls: boolean
   }>({
     smtp_configured: false,
     api_endpoint_configured: false,
     root_email_configured: false,
     smtp_bridge_configured: false,
     oidc_configured: false,
+    autoCreate: false,
+    tls: true,
   })
   const { message } = App.useApp()
 
@@ -46,12 +52,15 @@ export default function SetupWizard() {
           navigate({ to: '/console/signin' })
           return
         }
+        setFixed(status.overrides ?? {})
         setConfigStatus({
           smtp_configured: status.smtp_configured,
           api_endpoint_configured: status.api_endpoint_configured,
           root_email_configured: status.root_email_configured,
           smtp_bridge_configured: status.smtp_bridge_configured,
           oidc_configured: status.oidc_configured,
+          autoCreate: status.auto_create ?? false,
+          tls: status.smtp_tls ?? true,
         })
       } catch {
         message.error(t`Failed to fetch setup status`)
@@ -117,6 +126,7 @@ export default function SetupWizard() {
           typeof values.smtp_password === 'string' ? values.smtp_password : ''
         setupConfig.smtp_from_email =
           typeof values.smtp_from_email === 'string' ? values.smtp_from_email : undefined
+        setupConfig.smtp_ehlo_hostname = String(values.smtp_ehlo_hostname ?? '').trim()
         setupConfig.smtp_from_name =
           typeof values.smtp_from_name === 'string' ? values.smtp_from_name : 'Notifuse'
         setupConfig.smtp_use_tls =
@@ -156,6 +166,7 @@ export default function SetupWizard() {
             typeof values.oidc_client_secret === 'string' ? values.oidc_client_secret : undefined
           setupConfig.oidc_button_label =
             typeof values.oidc_button_label === 'string' ? values.oidc_button_label : undefined
+          setupConfig.oidc_redirect_uri = String(values.oidc_redirect_uri ?? '').trim()
           setupConfig.oidc_scopes =
             typeof values.oidc_scopes === 'string' ? values.oidc_scopes : undefined
           setupConfig.oidc_auto_create_users =
@@ -169,8 +180,7 @@ export default function SetupWizard() {
         }
       }
 
-      setupConfig.check_for_updates =
-        typeof values.check_for_updates === 'boolean' ? values.check_for_updates : false
+      setupConfig.check_for_updates = values.check_for_updates !== false
 
       await setupApi.initialize(setupConfig)
 
@@ -178,7 +188,9 @@ export default function SetupWizard() {
       if (values.subscribe_newsletter && values.root_email) {
         try {
           const contact: Record<string, unknown> = {
-            email: values.root_email,
+            email: String(values.root_email)
+              .split(/[,;\s]+/)
+              .filter(Boolean)[0],
           }
 
           await fetch('https://email.notifuse.com/subscribe', {
@@ -218,7 +230,7 @@ export default function SetupWizard() {
       try {
         await waitForServerRestart(endpointToCheck)
 
-        // Success - server is back up
+        setReady(true)
         message.success({
           content: t`Server restarted successfully! You can now sign in.`,
           key: 'server-restart',
@@ -265,7 +277,7 @@ export default function SetupWizard() {
           method: 'GET',
         })
 
-        if (response.ok) {
+        if (response.ok && (await response.json()).is_installed === true) {
           // Server is back!
           console.log(`Server restarted successfully after ${i + 1} attempts`)
           return
@@ -331,7 +343,7 @@ export default function SetupWizard() {
                     loading={loading}
                     icon={!loading && <ArrowRightOutlined />}
                     iconPlacement="end"
-                    disabled={loading}
+                    disabled={!ready}
                   >
                     {loading ? t`Waiting for server restart...` : t`Go to Sign In`}
                   </Button>
@@ -349,10 +361,12 @@ export default function SetupWizard() {
                   onFinish={handleSubmit}
                   initialValues={{
                     smtp_port: 587,
-                    smtp_use_tls: true,
+                    smtp_use_tls: configStatus.tls,
                     smtp_from_name: 'Notifuse',
                     subscribe_newsletter: false,
                     check_for_updates: true,
+                    oidc_enabled: Boolean(fixed.oidc_enabled && !configStatus.oidc_configured),
+                    oidc_auto_create_users: configStatus.autoCreate,
                   }}
                 >
                   {(!configStatus.root_email_configured ||
@@ -364,11 +378,24 @@ export default function SetupWizard() {
                           name="root_email"
                           rules={[
                             { required: true, message: t`Admin email is required` },
-                            { type: 'email', message: t`Invalid email format` },
+                            {
+                              validator: async (_, value: string) => {
+                                const addresses = (value ?? '').split(/[,;\s]+/).filter(Boolean)
+                                if (
+                                  !addresses.length ||
+                                  addresses.some(
+                                    (a) =>
+                                      !/^\S+@[^@\s]+\.[^@\s]+$/.test(a) ||
+                                      a.split('@').length !== 2,
+                                  )
+                                )
+                                  throw new Error(t`Invalid email format`)
+                              },
+                            },
                           ]}
                           tooltip={t`This email will be used for the root administrator account`}
                         >
-                          <Input placeholder="admin@example.com" />
+                          <Input placeholder="admin@example.com, owner@example.com" />
                         </Form.Item>
                       )}
                       {!configStatus.api_endpoint_configured && (
@@ -446,23 +473,30 @@ export default function SetupWizard() {
                       </div>
 
                       <Row gutter={16}>
-                        <Col span={10}>
+                        <Col xs={24} sm={10}>
                           <Form.Item
                             label={t`SMTP Host`}
                             name="smtp_host"
-                            rules={[{ required: true, message: t`SMTP host is required` }]}
+                            extra={fixed.smtp_host ? t`Set by environment variable` : undefined}
+                            rules={[
+                              { required: !fixed.smtp_host, message: t`SMTP host is required` },
+                            ]}
                           >
-                            <Input placeholder="smtp.example.com" />
+                            <Input disabled={fixed.smtp_host} placeholder="smtp.example.com" />
                           </Form.Item>
                         </Col>
-                        <Col span={8}>
+                        <Col xs={12} sm={8}>
                           <Form.Item
                             label={t`SMTP Port`}
                             name="smtp_port"
-                            rules={[{ required: true, message: t`SMTP port is required` }]}
+                            extra={fixed.smtp_port ? t`Set by environment variable` : undefined}
+                            rules={[
+                              { required: !fixed.smtp_port, message: t`SMTP port is required` },
+                            ]}
                             tooltip={t`Common ports: 587 (TLS), 465 (SSL), 25 (unencrypted)`}
                           >
                             <InputNumber
+                              disabled={fixed.smtp_port}
                               min={1}
                               max={65535}
                               placeholder="587"
@@ -470,81 +504,110 @@ export default function SetupWizard() {
                             />
                           </Form.Item>
                         </Col>
-                        <Col span={6}>
+                        <Col xs={12} sm={6}>
                           <Form.Item
                             name="smtp_use_tls"
+                            extra={fixed.smtp_use_tls ? t`Set by environment variable` : undefined}
                             valuePropName="checked"
                             label={t`Use TLS`}
                             tooltip={t`Enable TLS encryption for SMTP connection`}
                           >
-                            <Switch defaultChecked />
+                            <Switch disabled={fixed.smtp_use_tls} />
                           </Form.Item>
                         </Col>
                       </Row>
 
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} sm={12}>
                           <Form.Item
                             label={t`SMTP Username`}
                             name="smtp_username"
+                            extra={fixed.smtp_username ? t`Set by environment variable` : undefined}
                             dependencies={['smtp_password']}
                             rules={[
                               ({ getFieldValue }) => ({
-                                required: Boolean(getFieldValue('smtp_password')),
+                                required:
+                                  !fixed.smtp_username &&
+                                  (fixed.smtp_password || Boolean(getFieldValue('smtp_password'))),
                                 message: t`Enter both SMTP credentials or leave both blank.`,
                               }),
                             ]}
                           >
-                            <Input placeholder="user@example.com" />
+                            <Input disabled={fixed.smtp_username} placeholder="user@example.com" />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
+                        <Col xs={24} sm={12}>
                           <Form.Item
                             label={t`SMTP Password`}
                             name="smtp_password"
+                            extra={fixed.smtp_password ? t`Set by environment variable` : undefined}
                             dependencies={['smtp_username']}
                             rules={[
                               ({ getFieldValue }) => ({
-                                required: Boolean(getFieldValue('smtp_username')),
+                                required:
+                                  !fixed.smtp_password &&
+                                  (fixed.smtp_username || Boolean(getFieldValue('smtp_username'))),
                                 message: t`Enter both SMTP credentials or leave both blank.`,
                               }),
                             ]}
                           >
-                            <Input.Password placeholder="••••••••" />
+                            <Input.Password disabled={fixed.smtp_password} placeholder="••••••••" />
                           </Form.Item>
                         </Col>
                       </Row>
 
                       <Row gutter={16}>
-                        <Col span={12}>
+                        <Col xs={24} sm={12}>
                           <Form.Item
                             label={t`From Email`}
                             name="smtp_from_email"
+                            extra={
+                              fixed.smtp_from_email ? t`Set by environment variable` : undefined
+                            }
                             rules={[
-                              { required: true, message: t`From email is required` },
+                              {
+                                required: !fixed.smtp_from_email,
+                                message: t`From email is required`,
+                              },
                               { type: 'email', message: t`Invalid email format` },
                             ]}
                           >
-                            <Input placeholder="notifications@example.com" />
+                            <Input
+                              disabled={fixed.smtp_from_email}
+                              placeholder="notifications@example.com"
+                            />
                           </Form.Item>
                         </Col>
-                        <Col span={12}>
-                          <Form.Item label={t`From Name`} name="smtp_from_name">
-                            <Input placeholder="Notifuse" />
+                        <Col xs={24} sm={12}>
+                          <Form.Item
+                            label={t`From Name`}
+                            name="smtp_from_name"
+                            extra={
+                              fixed.smtp_from_name ? t`Set by environment variable` : undefined
+                            }
+                          >
+                            <Input disabled={fixed.smtp_from_name} placeholder="Notifuse" />
                           </Form.Item>
                         </Col>
                       </Row>
 
                       <Form.Item
                         name="smtp_ehlo_hostname"
+                        extra={
+                          fixed.smtp_ehlo_hostname ? t`Set by environment variable` : undefined
+                        }
                         label={t`EHLO Hostname`}
                         tooltip={t`The hostname your server identifies itself as when connecting to the SMTP server. Defaults to the SMTP host value if empty.`}
                       >
-                        <Input placeholder={t`Defaults to SMTP host`} />
+                        <Input
+                          disabled={fixed.smtp_ehlo_hostname}
+                          placeholder={t`Defaults to SMTP host`}
+                        />
                       </Form.Item>
 
                       <div className="text-right">
                         <Button
+                          disabled={fixed.smtp_password || fixed.smtp_username}
                           onClick={handleTestConnection}
                           loading={testing}
                           icon={<ApiOutlined />}
@@ -562,11 +625,12 @@ export default function SetupWizard() {
                     items={[
                       {
                         key: 'advanced',
+                        forceRender: true,
                         label: t`Advanced Settings`,
                         children: (
                           <>
                             <Row gutter={16}>
-                              <Col span={12}>
+                              <Col xs={24} sm={12}>
                                 <Form.Item
                                   name="check_for_updates"
                                   valuePropName="checked"
@@ -690,11 +754,14 @@ export default function SetupWizard() {
 
                                 <Form.Item
                                   name="oidc_enabled"
+                                  extra={
+                                    fixed.oidc_enabled ? t`Set by environment variable` : undefined
+                                  }
                                   valuePropName="checked"
                                   label={t`Enable Single Sign-On (OpenID Connect)`}
                                   tooltip={t`Let users sign in with an external identity provider (Google Workspace, Keycloak, Okta, …) alongside magic codes.`}
                                 >
-                                  <Switch />
+                                  <Switch disabled={fixed.oidc_enabled} />
                                 </Form.Item>
 
                                 <Form.Item
@@ -717,68 +784,150 @@ export default function SetupWizard() {
                                         <Form.Item
                                           label={t`Issuer URL`}
                                           name="oidc_issuer_url"
+                                          extra={
+                                            fixed.oidc_issuer_url
+                                              ? t`Set by environment variable`
+                                              : undefined
+                                          }
                                           rules={[
-                                            { required: true, message: t`Issuer URL is required` },
+                                            {
+                                              required: !fixed.oidc_issuer_url,
+                                              message: t`Issuer URL is required`,
+                                            },
                                             { type: 'url', message: t`Must be a valid https URL` },
                                           ]}
                                           tooltip={t`OIDC issuer base URL — discovery happens at <issuer>/.well-known/openid-configuration`}
                                         >
-                                          <Input placeholder="https://accounts.google.com" />
+                                          <Input
+                                            disabled={fixed.oidc_issuer_url}
+                                            placeholder="https://accounts.google.com"
+                                          />
                                         </Form.Item>
 
                                         <Form.Item
                                           label={t`Client ID`}
                                           name="oidc_client_id"
+                                          extra={
+                                            fixed.oidc_client_id
+                                              ? t`Set by environment variable`
+                                              : undefined
+                                          }
                                           rules={[
-                                            { required: true, message: t`Client ID is required` },
+                                            {
+                                              required: !fixed.oidc_client_id,
+                                              message: t`Client ID is required`,
+                                            },
                                           ]}
                                         >
-                                          <Input placeholder="xxxxxxxx.apps.googleusercontent.com" />
+                                          <Input
+                                            disabled={fixed.oidc_client_id}
+                                            placeholder="xxxxxxxx.apps.googleusercontent.com"
+                                          />
                                         </Form.Item>
 
                                         <Form.Item
                                           label={t`Client Secret`}
                                           name="oidc_client_secret"
+                                          extra={
+                                            fixed.oidc_client_secret
+                                              ? t`Set by environment variable`
+                                              : undefined
+                                          }
                                           rules={[
                                             {
-                                              required: true,
+                                              required: !fixed.oidc_client_secret,
                                               message: t`Client Secret is required`,
                                             },
                                           ]}
                                         >
-                                          <Input.Password autoComplete="new-password" />
+                                          <Input.Password
+                                            disabled={fixed.oidc_client_secret}
+                                            autoComplete="new-password"
+                                          />
                                         </Form.Item>
 
                                         <Form.Item
+                                          label={t`Redirect URI`}
+                                          name="oidc_redirect_uri"
+                                          extra={
+                                            fixed.oidc_redirect_uri
+                                              ? t`Set by environment variable`
+                                              : undefined
+                                          }
+                                          rules={[
+                                            { type: 'url', message: t`Must be a valid https URL` },
+                                          ]}
+                                        >
+                                          <Input
+                                            disabled={fixed.oidc_redirect_uri}
+                                            placeholder="https://your-domain.com/api/user.oidc.callback"
+                                          />
+                                        </Form.Item>
+                                        <Form.Item
+                                          label={t`Scopes`}
+                                          name="oidc_scopes"
+                                          extra={
+                                            fixed.oidc_scopes
+                                              ? t`Set by environment variable`
+                                              : undefined
+                                          }
+                                        >
+                                          <Input
+                                            disabled={fixed.oidc_scopes}
+                                            placeholder="openid email profile"
+                                          />
+                                        </Form.Item>
+                                        <Form.Item
                                           label={t`Button Label`}
                                           name="oidc_button_label"
+                                          extra={
+                                            fixed.oidc_button_label
+                                              ? t`Set by environment variable`
+                                              : undefined
+                                          }
                                           tooltip={t`Text shown on the sign-in button`}
                                         >
-                                          <Input placeholder={t`Sign in with SSO`} />
+                                          <Input
+                                            disabled={fixed.oidc_button_label}
+                                            placeholder={t`Sign in with SSO`}
+                                          />
                                         </Form.Item>
 
                                         <Form.Item
                                           name="oidc_auto_create_users"
+                                          extra={
+                                            fixed.oidc_auto_create_users
+                                              ? t`Set by environment variable`
+                                              : undefined
+                                          }
                                           valuePropName="checked"
                                           label={t`Auto-create accounts on first sign-in`}
                                           tooltip={t`When off (recommended), only already-invited users can sign in via SSO. When on, a verified email in an allowed domain creates an account automatically.`}
                                         >
-                                          <Switch />
+                                          <Switch disabled={fixed.oidc_auto_create_users} />
                                         </Form.Item>
 
                                         {getFieldValue('oidc_auto_create_users') ? (
                                           <Form.Item
                                             label={t`Allowed email domains`}
                                             name="oidc_allowed_domains"
+                                            extra={
+                                              fixed.oidc_allowed_domains
+                                                ? t`Set by environment variable`
+                                                : undefined
+                                            }
                                             rules={[
                                               {
-                                                required: true,
+                                                required: !fixed.oidc_allowed_domains,
                                                 message: t`At least one domain is required when auto-create is enabled`,
                                               },
                                             ]}
                                             tooltip={t`Comma-separated list of email domains permitted to auto-create accounts`}
                                           >
-                                            <Input placeholder="example.com, sub.example.com" />
+                                            <Input
+                                              disabled={fixed.oidc_allowed_domains}
+                                              placeholder="example.com, sub.example.com"
+                                            />
                                           </Form.Item>
                                         ) : null}
                                       </div>

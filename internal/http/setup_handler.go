@@ -41,6 +41,10 @@ func NewSetupHandler(
 
 // StatusResponse represents the installation status response
 type StatusResponse struct {
+	AutoCreate bool            `json:"auto_create,omitempty"`
+	SMTPTLS    *bool           `json:"smtp_tls,omitempty"`
+	Overrides  map[string]bool `json:"overrides,omitempty"`
+
 	IsInstalled           bool `json:"is_installed"`
 	SMTPConfigured        bool `json:"smtp_configured"`
 	APIEndpointConfigured bool `json:"api_endpoint_configured"`
@@ -127,6 +131,14 @@ func (h *SetupHandler) Status(w http.ResponseWriter, r *http.Request) {
 		OIDCConfigured:        configStatus.OIDCConfigured,
 	}
 
+	if !isInstalled {
+		response.Overrides = h.setupService.GetEnvOverrides()
+		if env := h.setupService.GetEnvConfig(); env != nil {
+			response.AutoCreate = env.OIDCAutoCreateUsers == "true"
+			tls := env.SMTPUseTLS != "false"
+			response.SMTPTLS = &tls
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(response)
 }
@@ -290,6 +302,21 @@ func (h *SetupHandler) TestSMTP(w http.ResponseWriter, r *http.Request) {
 		EHLOHostname: req.SMTPEHLOHostname,
 	}
 
+	// Do not inject server credentials into a pre-install connection test.
+	if env := h.setupService.GetEnvConfig(); env != nil {
+		if env.SMTPHost != "" {
+			testConfig.Host = env.SMTPHost
+		}
+		if env.SMTPPort > 0 {
+			testConfig.Port = env.SMTPPort
+		}
+		if env.SMTPUseTLS != "" {
+			testConfig.UseTLS = env.SMTPUseTLS == "true"
+		}
+		if env.SMTPEHLOHostname != "" {
+			testConfig.EHLOHostname = env.SMTPEHLOHostname
+		}
+	}
 	if err := h.setupService.TestSMTPConnection(ctx, testConfig); err != nil {
 		h.logger.WithField("error", err).Warn("SMTP connection test failed")
 		WriteJSONError(w, fmt.Sprintf("SMTP connection failed: %v", err), http.StatusBadRequest)
