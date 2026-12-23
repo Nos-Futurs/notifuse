@@ -5,6 +5,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { MainLayout, MainLayoutSidebar } from '../layouts/MainLayout'
 import { isRootUser } from '../services/api/auth'
 import { useLingui } from '@lingui/react/macro'
+import {AccountSecurity} from '../components/AccountSecurity'
 import { SystemSettingsDrawer } from '../components/settings/SystemSettingsDrawer'
 
 const { Text } = Typography
@@ -44,6 +45,7 @@ export function DashboardPage() {
           ) : undefined
         }
       >
+        <AccountSecurity/>
         {workspaces.length === 0 ? (
           <Empty description={t`No workspaces`} style={{ margin: '24px 0' }} />
         ) : (

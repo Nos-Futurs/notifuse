@@ -348,7 +348,7 @@ func (r *userRepository) UpdateSession(ctx context.Context, session *domain.Sess
 		SET expires_at = $1, 
 			magic_code = $2, 
 			magic_code_expires_at = $3
-		WHERE id = $4
+		WHERE id = $4 AND ($2::text IS NOT NULL OR (magic_code IS NOT NULL AND magic_code_expires_at > (NOW() AT TIME ZONE 'UTC')))
 	`
 	result, err := r.systemDB.ExecContext(
 		ctx,

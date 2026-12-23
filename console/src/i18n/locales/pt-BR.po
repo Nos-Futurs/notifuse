@@ -15402,3 +15402,67 @@ msgstr "Substituir a chave e suspender a assinatura até publicar o novo registr
 #: src/components/settings/SigningDomains.tsx
 msgid "Delete this key and stop signing for this domain?"
 msgstr "Excluir a chave e parar de assinar para este domínio?"
+
+#: src/components/AccountSecurity.tsx
+msgid "Scan with your authenticator app or enter the key manually."
+msgstr "Leia com o autenticador ou digite a chave."
+
+#: src/components/AccountSecurity.tsx
+msgid "Save these recovery codes somewhere safe. Each works once."
+msgstr "Guarde os códigos de recuperação em segurança. Cada código funciona uma vez."
+
+#: src/components/AccountSecurity.tsx
+msgid "I saved my codes"
+msgstr "Salvei os códigos"
+
+#: src/components/AccountSecurity.tsx
+msgid "Authenticator code"
+msgstr "Código do autenticador"
+
+#: src/components/AccountSecurity.tsx
+msgid "Authenticator or recovery code"
+msgstr "Código do autenticador ou de recuperação"
+
+#: src/components/AccountSecurity.tsx
+msgid "Two-factor authentication"
+msgstr "Autenticação de dois fatores"
+
+#: src/components/AccountSecurity.tsx
+msgid "Account security"
+msgstr "Segurança da conta"
+
+#: src/components/AccountSecurity.tsx
+msgid "Saved"
+msgstr "Salvo"
+
+#: src/components/AccountSecurity.tsx
+msgid "Set up authenticator"
+msgstr "Configurar autenticador"
+
+#: src/components/AccountSecurity.tsx
+msgid "Disable two-factor authentication"
+msgstr "Desativar segundo fator"
+
+#: src/components/AccountSecurity.tsx
+msgid "Replace recovery codes"
+msgstr "Substituir códigos de recuperação"
+
+#: src/components/AccountSecurity.tsx
+msgid "Reset another account"
+msgstr "Redefinir outra conta"
+
+#: src/components/AccountSecurity.tsx
+msgid "Stop requiring two-factor authentication"
+msgstr "Tornar o segundo fator opcional"
+
+#: src/components/AccountSecurity.tsx
+msgid "Require two-factor authentication"
+msgstr "Exigir segundo fator"
+
+#: src/components/AccountSecurity.tsx
+msgid "Recovery codes remaining"
+msgstr "Códigos de recuperação restantes"
+
+#: src/components/AccountSecurity.tsx
+msgid "Other sessions will be signed out."
+msgstr "As outras sessões serão encerradas."

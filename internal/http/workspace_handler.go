@@ -15,6 +15,7 @@ import (
 
 // WorkspaceHandler handles HTTP requests for workspace operations
 type WorkspaceHandler struct {
+	factor           *FactorHandler
 	workspaceService domain.WorkspaceServiceInterface
 	authService      domain.AuthService
 	getJWTSecret     func() ([]byte, error)
@@ -968,6 +969,9 @@ func (h *WorkspaceHandler) handleAcceptInvitation(w http.ResponseWriter, r *http
 		return
 	}
 
+	if h.factor.challenge(w, r, authResponse) {
+		return
+	}
 	// Return success response with auth token
 	writeJSON(w, http.StatusOK, map[string]interface{}{
 		"status":       "success",

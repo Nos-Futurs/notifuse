@@ -14,6 +14,7 @@ import {
   faAngleRight
 } from '@fortawesome/free-solid-svg-icons'
 import { useAuth } from '../contexts/AuthContext'
+import {AccountSecurity} from '../components/AccountSecurity'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { Workspace, UserPermissions } from '../services/api/types'
 import { ContactsCsvUploadProvider } from '../components/contacts/ContactsCsvUploadProvider'
@@ -736,6 +737,9 @@ export function WorkspaceLayout() {
               <Dropdown
                 menu={{
                   items: [
+                    {
+                      key:'account-security',label:<AccountSecurity/>
+                    },
                     {
                       key: 'logout',
                       label: (

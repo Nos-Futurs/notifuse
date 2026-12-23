@@ -15402,3 +15402,67 @@ msgstr "鍵を置き換え、新しい TXT レコードを公開するまで署�
 #: src/components/settings/SigningDomains.tsx
 msgid "Delete this key and stop signing for this domain?"
 msgstr "この鍵を削除して、このドメインの署名を停止しますか？"
+
+#: src/components/AccountSecurity.tsx
+msgid "Scan with your authenticator app or enter the key manually."
+msgstr "認証アプリで読み取るか、キーを手動で入力してください。"
+
+#: src/components/AccountSecurity.tsx
+msgid "Save these recovery codes somewhere safe. Each works once."
+msgstr "復旧コードを安全な場所に保管してください。各コードは一度だけ使えます。"
+
+#: src/components/AccountSecurity.tsx
+msgid "I saved my codes"
+msgstr "コードを保存しました"
+
+#: src/components/AccountSecurity.tsx
+msgid "Authenticator code"
+msgstr "認証コード"
+
+#: src/components/AccountSecurity.tsx
+msgid "Authenticator or recovery code"
+msgstr "認証コードまたは復旧コード"
+
+#: src/components/AccountSecurity.tsx
+msgid "Two-factor authentication"
+msgstr "二要素認証"
+
+#: src/components/AccountSecurity.tsx
+msgid "Account security"
+msgstr "アカウントのセキュリティ"
+
+#: src/components/AccountSecurity.tsx
+msgid "Saved"
+msgstr "保存しました"
+
+#: src/components/AccountSecurity.tsx
+msgid "Set up authenticator"
+msgstr "認証アプリを設定"
+
+#: src/components/AccountSecurity.tsx
+msgid "Disable two-factor authentication"
+msgstr "二要素認証を無効にする"
+
+#: src/components/AccountSecurity.tsx
+msgid "Replace recovery codes"
+msgstr "復旧コードを再発行"
+
+#: src/components/AccountSecurity.tsx
+msgid "Reset another account"
+msgstr "別のアカウントをリセット"
+
+#: src/components/AccountSecurity.tsx
+msgid "Stop requiring two-factor authentication"
+msgstr "二要素認証を任意にする"
+
+#: src/components/AccountSecurity.tsx
+msgid "Require two-factor authentication"
+msgstr "二要素認証を必須にする"
+
+#: src/components/AccountSecurity.tsx
+msgid "Recovery codes remaining"
+msgstr "残りの復旧コード"
+
+#: src/components/AccountSecurity.tsx
+msgid "Other sessions will be signed out."
+msgstr "他のセッションはログアウトされます。"

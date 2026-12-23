@@ -31,6 +31,7 @@ type UserServiceInterface interface {
 }
 
 type UserHandler struct {
+	factor           *FactorHandler
 	userService      UserServiceInterface
 	workspaceService domain.WorkspaceServiceInterface
 	config           *config.Config
@@ -133,6 +134,9 @@ func (h *UserHandler) VerifyCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if h.factor.challenge(w, r, response) {
+		return
+	}
 	// Set user ID in span once we have it
 	if response != nil && response.User.ID != "" {
 		span.AddAttributes(trace.StringAttribute("user.id", response.User.ID))
@@ -188,6 +192,9 @@ func (h *UserHandler) RootSignIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if h.factor.challenge(w, r, response) {
+		return
+	}
 	// Set user ID in span once we have it
 	if response != nil && response.User.ID != "" {
 		span.AddAttributes(trace.StringAttribute("user.id", response.User.ID))
@@ -300,6 +307,15 @@ func (h *UserHandler) GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 	response := map[string]interface{}{
 		"user":       user,
 		"workspaces": workspaces,
+	}
+	if h.factor != nil && user.Type == domain.UserTypeUser {
+		status, err := h.factor.Service.Status(ctx, user.ID)
+		if err != nil {
+			WriteJSONError(w, "Could not load security status", 500)
+			return
+		}
+		response["two_factor"] = status
+		response["two_factor_required"] = status.Required && !status.Enabled
 	}
 
 	w.WriteHeader(http.StatusOK)

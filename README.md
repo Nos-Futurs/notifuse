@@ -10,6 +10,12 @@ Notifuse is a modern, self-hosted emailing platform that allows you to send news
 
 <img alt="Email Editor" src="https://github.com/user-attachments/assets/f650ac1b-58fd-44fb-884d-e9811255f1e4" />
 
+## Account security
+
+Choose **Account security** in the account menu to pair an authenticator app. Store the ten single-use recovery codes somewhere safe. Enabling or disabling the authenticator signs out other sessions.
+
+After setting up their own authenticator, a root user can require two-factor authentication in **System Settings → Security** or set `REQUIRE_TWO_FACTOR=true` on the server. The environment setting takes precedence. The next email sign-in requires enrollment or a second factor. Single sign-on and API keys keep their existing authentication methods.
+
 ## 🚀 Key Features
 
 ### 📧 Email Marketing

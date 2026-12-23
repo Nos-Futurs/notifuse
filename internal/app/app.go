@@ -16,6 +16,7 @@ import (
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/database"
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/factor"
 	httpHandler "github.com/Notifuse/notifuse/internal/http"
 	"github.com/Notifuse/notifuse/internal/http/middleware"
 	"github.com/Notifuse/notifuse/internal/migrations"
@@ -1405,6 +1406,8 @@ func (a *App) InitHandlers() error {
 	settingsHandler.RegisterRoutes(a.mux)
 	httpHandler.SigningHandler{Keys: signing.Manager{Workspaces: a.workspaceRepo}, Auth: a.authService, Secret: getJWTSecret, Demo: a.config.IsDemo()}.RegisterRoutes(a.mux)
 	httpHandler.AuditHandler{DB: a.db, Auth: a.authService, Secret: getJWTSecret}.RegisterRoutes(a.mux)
+	factors := &httpHandler.FactorHandler{Service: factor.Service{DB: a.db, Key: a.config.Security.SecretKey}, Config: a.config, Repo: a.userRepo, Auth: a.authService, Secret: getJWTSecret}
+	factors.Register(a.mux, userHandler, workspaceHandler)
 	userHandler.RegisterRoutes(a.mux)
 	oidcHandler.RegisterRoutes(a.mux)
 	workspaceHandler.RegisterRoutes(a.mux)

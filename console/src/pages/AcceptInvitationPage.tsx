@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState, useEffect } from 'react'
 import { workspaceService } from '../services/api/workspace'
+import {SignInProof, type Challenge} from '../components/AccountSecurity'
 import { MainLayout } from '../layouts/MainLayout'
 import type { VerifyInvitationTokenResponse } from '../services/api/types'
 import { useLingui } from '@lingui/react/macro'
@@ -11,6 +12,7 @@ const { Title, Text } = Typography
 
 export function AcceptInvitationPage() {
   const { t } = useLingui()
+  const [challenge,setChallenge]=useState<Challenge>()
   const { signin, signout, user } = useAuth()
   const navigate = useNavigate()
   const search = useSearch({ from: '/console/accept-invitation' })
@@ -71,6 +73,7 @@ export function AcceptInvitationPage() {
       // Mark invitation as accepted immediately to prevent re-verification
       setAccepted(true)
 
+      if(response.challenge_token){setChallenge(response);return}
       // Sign in the user with the returned token
       await signin(response.token)
 
@@ -93,6 +96,7 @@ export function AcceptInvitationPage() {
     navigate({ to: '/console/signin' })
   }
 
+  if(challenge)return <MainLayout><SignInProof challenge={challenge}/></MainLayout>
   if (loading) {
     return (
       <MainLayout>

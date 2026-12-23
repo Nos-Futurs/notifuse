@@ -521,6 +521,9 @@ export interface VerifyInvitationTokenResponse {
 }
 
 export interface AcceptInvitationResponse {
+  challenge_token?: string
+  secret?: string
+  otpauth_uri?: string
   status: string
   message: string
   workspace_id: string

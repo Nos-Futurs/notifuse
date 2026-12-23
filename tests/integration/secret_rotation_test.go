@@ -25,12 +25,14 @@ func TestSecretRotation(t *testing.T) {
 	db.SetMaxIdleConns(1)
 	exec := func(q string, args ...any) { _, err := db.Exec(q, args...); require.NoError(t, err) }
 	exec("CREATE TEMP TABLE settings (key text primary key,value text); CREATE TEMP TABLE workspaces(id text primary key,settings jsonb,integrations jsonb)")
-	defer exec("DROP TABLE pg_temp.settings, pg_temp.workspaces")
+	exec("CREATE TEMP TABLE authenticators (user_id text primary key,seed text)")
+	defer exec("DROP TABLE pg_temp.settings, pg_temp.workspaces, pg_temp.authenticators")
 	primary := strings.Repeat("p", 32)
 	old := strings.Repeat("o", 32)
 	retired := strings.Repeat("r", 32)
 	seal := func(s, k string) string { b, err := crypto.EncryptString(s, k); require.NoError(t, err); return b }
 	smtp := seal("mail-secret", old)
+	exec("INSERT INTO authenticators VALUES ('u',$1)", seal("u:secret", old))
 	ws := seal("workspace-secret", retired)
 	integration := seal("brevo-secret", old)
 	exec("INSERT INTO settings VALUES ('encrypted_smtp_password',$1)", smtp)
@@ -45,6 +47,11 @@ func TestSecretRotation(t *testing.T) {
 	require.Equal(t, before, read())
 	require.NoError(t, config.PrepareSecrets(ctx, db, []string{primary, old, retired}))
 	after := read()
+	var encrypted string
+	require.NoError(t, db.QueryRow("SELECT seed FROM authenticators").Scan(&encrypted))
+	seed, err := crypto.DecryptFromHexString(encrypted, primary)
+	require.NoError(t, err)
+	require.Equal(t, "u:secret", seed)
 	require.Equal(t, "9007199254740993", after[3])
 	for i, want := range []string{"mail-secret", "workspace-secret", "brevo-secret"} {
 		got, err := crypto.DecryptFromHexString(after[i], primary)

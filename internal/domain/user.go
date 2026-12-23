@@ -69,6 +69,7 @@ type RootSigninInput struct {
 }
 
 type AuthResponse struct {
+	SessionID string    `json:"-"`
 	Token     string    `json:"token"`
 	User      User      `json:"user"`
 	ExpiresAt time.Time `json:"expires_at"`

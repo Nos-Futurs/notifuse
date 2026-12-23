@@ -15402,3 +15402,67 @@ msgstr "¿Sustituir la clave y suspender la firma hasta publicar el nuevo regist
 #: src/components/settings/SigningDomains.tsx
 msgid "Delete this key and stop signing for this domain?"
 msgstr "¿Eliminar la clave y dejar de firmar para este dominio?"
+
+#: src/components/AccountSecurity.tsx
+msgid "Scan with your authenticator app or enter the key manually."
+msgstr "Escanea con tu aplicación de autenticación o introduce la clave."
+
+#: src/components/AccountSecurity.tsx
+msgid "Save these recovery codes somewhere safe. Each works once."
+msgstr "Guarda estos códigos de recuperación en un lugar seguro. Solo se usan una vez."
+
+#: src/components/AccountSecurity.tsx
+msgid "I saved my codes"
+msgstr "He guardado los códigos"
+
+#: src/components/AccountSecurity.tsx
+msgid "Authenticator code"
+msgstr "Código de la aplicación"
+
+#: src/components/AccountSecurity.tsx
+msgid "Authenticator or recovery code"
+msgstr "Código de autenticación o recuperación"
+
+#: src/components/AccountSecurity.tsx
+msgid "Two-factor authentication"
+msgstr "Autenticación de dos factores"
+
+#: src/components/AccountSecurity.tsx
+msgid "Account security"
+msgstr "Seguridad de la cuenta"
+
+#: src/components/AccountSecurity.tsx
+msgid "Saved"
+msgstr "Guardado"
+
+#: src/components/AccountSecurity.tsx
+msgid "Set up authenticator"
+msgstr "Configurar autenticador"
+
+#: src/components/AccountSecurity.tsx
+msgid "Disable two-factor authentication"
+msgstr "Desactivar segundo factor"
+
+#: src/components/AccountSecurity.tsx
+msgid "Replace recovery codes"
+msgstr "Sustituir códigos de recuperación"
+
+#: src/components/AccountSecurity.tsx
+msgid "Reset another account"
+msgstr "Restablecer otra cuenta"
+
+#: src/components/AccountSecurity.tsx
+msgid "Stop requiring two-factor authentication"
+msgstr "Hacer opcional el segundo factor"
+
+#: src/components/AccountSecurity.tsx
+msgid "Require two-factor authentication"
+msgstr "Exigir segundo factor"
+
+#: src/components/AccountSecurity.tsx
+msgid "Recovery codes remaining"
+msgstr "Códigos de recuperación restantes"
+
+#: src/components/AccountSecurity.tsx
+msgid "Other sessions will be signed out."
+msgstr "Se cerrarán las otras sesiones."

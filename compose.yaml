@@ -28,6 +28,8 @@ services:
       # Secret Key (Required) - Generate a secure random string for production
       - SECRET_KEY=${SECRET_KEY:?Set a unique secret of at least 32 bytes}
 
+      - REQUIRE_TWO_FACTOR=${REQUIRE_TWO_FACTOR:-false}
+
       # All other settings (ROOT_EMAIL, API_ENDPOINT, SMTP)
       # can be configured through the Setup Wizard on first launch
       # Or set them here as environment variables if you prefer

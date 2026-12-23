@@ -1427,8 +1427,8 @@ func (s *WorkspaceService) AcceptInvitation(ctx context.Context, invitationID, w
 	s.logger.WithField("user_id", user.ID).WithField("workspace_id", workspaceID).WithField("invitation_id", invitationID).Info("Successfully accepted invitation and created session")
 
 	return &domain.AuthResponse{
-		Token:     token,
-		User:      *user,
+		Token: token,
+		User:  *user, SessionID: session.ID,
 		ExpiresAt: session.ExpiresAt,
 	}, nil
 }

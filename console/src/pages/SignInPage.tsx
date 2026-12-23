@@ -4,11 +4,13 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { authService } from '../services/api/auth'
 import { SignInRequest, VerifyCodeRequest } from '../services/api/types'
+import {SignInProof, type Challenge} from '../components/AccountSecurity'
 import { MainLayout } from '../layouts/MainLayout'
 import { useLingui } from '@lingui/react/macro'
 
 export function SignInPage() {
   const { t } = useLingui()
+  const [challenge,setChallenge]=useState<Challenge>()
   const { signin } = useAuth()
   const navigate = useNavigate()
   const search = useSearch({ from: '/console/signin' })
@@ -31,6 +33,7 @@ export function SignInPage() {
         }
 
         const response = await authService.verifyCode(data)
+        if(response.challenge_token){setChallenge(response);return}
         const { token } = response
         // Use the existing signin function for now
         // This might need to be updated in AuthContext
@@ -203,6 +206,7 @@ export function SignInPage() {
     }
   }
 
+  if(challenge)return <MainLayout><SignInProof challenge={challenge}/></MainLayout>
   return (
     <MainLayout>
       <div className="flex items-center justify-center h-[calc(100vh-48px)]">

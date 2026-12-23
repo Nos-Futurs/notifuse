@@ -60,7 +60,7 @@ export interface MockConfig {
 }
 
 // Setup all API mocks for a page - only intercept XHR/fetch requests to the backend
-async function setupApiMocks(page: Page, config: MockConfig = {}) {
+export async function setupApiMocks(page: Page, config: MockConfig = {}) {
   const { withData = false } = config
 
   // Mock config.js to provide app configuration

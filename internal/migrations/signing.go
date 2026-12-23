@@ -10,11 +10,14 @@ import (
 
 type SigningMigration struct{}
 
-func (*SigningMigration) GetMajorVersion() float64                                       { return 45 }
-func (*SigningMigration) HasWorkspaceUpdate() bool                                       { return true }
-func (*SigningMigration) HasSystemUpdate() bool                                          { return false }
-func (*SigningMigration) ShouldRestartServer() bool                                      { return false }
-func (*SigningMigration) UpdateSystem(context.Context, *config.Config, DBExecutor) error { return nil }
+func (*SigningMigration) GetMajorVersion() float64  { return 45 }
+func (*SigningMigration) HasWorkspaceUpdate() bool  { return true }
+func (*SigningMigration) HasSystemUpdate() bool     { return true }
+func (*SigningMigration) ShouldRestartServer() bool { return false }
+func (*SigningMigration) UpdateSystem(ctx context.Context, _ *config.Config, db DBExecutor) error {
+	_, err := db.ExecContext(ctx, schema.FactorDDL)
+	return err
+}
 func (*SigningMigration) UpdateWorkspace(ctx context.Context, _ *config.Config, _ *domain.Workspace, db DBExecutor) error {
 	_, err := db.ExecContext(ctx, schema.SigningDDL)
 	return err

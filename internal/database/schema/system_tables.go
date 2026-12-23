@@ -22,6 +22,7 @@ var TableDefinitions = []string{
 		magic_code VARCHAR(255),  -- HMAC-SHA256 hash of authentication code (not plain text)
 		magic_code_expires_at TIMESTAMP
 	)`,
+	FactorDDL,
 	`CREATE TABLE IF NOT EXISTS workspaces (
 		id VARCHAR(20) PRIMARY KEY,
 		name VARCHAR(255) NOT NULL,

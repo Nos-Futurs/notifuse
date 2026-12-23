@@ -200,5 +200,40 @@ func PrepareSecrets(parent context.Context, db *sql.DB, keys []string) error {
 			}
 		}
 	}
+	var factors bool
+	if err = tx.QueryRowContext(ctx, "SELECT to_regclass('authenticators') IS NOT NULL").Scan(&factors); err != nil {
+		return err
+	}
+	if factors {
+		rows, err := tx.QueryContext(ctx, "SELECT user_id,seed FROM authenticators WHERE seed<>'' ORDER BY user_id FOR UPDATE")
+		if err != nil {
+			return err
+		}
+		pending := map[string]string{}
+		for rows.Next() {
+			var uid, seed string
+			if err := rows.Scan(&uid, &seed); err != nil {
+				rows.Close()
+				return err
+			}
+			next, err := rewrap(seed, keys)
+			if err != nil {
+				rows.Close()
+				return err
+			}
+			if next != seed {
+				pending[uid] = next
+			}
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		for uid, seed := range pending {
+			if _, err := tx.ExecContext(ctx, "UPDATE authenticators SET seed=$1 WHERE user_id=$2", seed, uid); err != nil {
+				return err
+			}
+		}
+	}
 	return tx.Commit()
 }

@@ -250,7 +250,7 @@ func (s *UserService) VerifyCode(ctx context.Context, input domain.VerifyCodeInp
 	return &domain.AuthResponse{
 		Token:     token,
 		User:      *user,
-		ExpiresAt: matchingSession.ExpiresAt,
+		ExpiresAt: matchingSession.ExpiresAt, SessionID: matchingSession.ID,
 	}, nil
 }
 
@@ -334,8 +334,8 @@ func (s *UserService) RootSignin(ctx context.Context, input domain.RootSigninInp
 	s.logger.WithField("user_id", user.ID).WithField("email", user.Email).Info("Root user signed in via HMAC")
 
 	return &domain.AuthResponse{
-		Token:     token,
-		User:      *user,
+		Token: token,
+		User:  *user, SessionID: session.ID,
 		ExpiresAt: expiresAt,
 	}, nil
 }

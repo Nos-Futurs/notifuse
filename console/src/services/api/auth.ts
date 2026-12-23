@@ -17,6 +17,9 @@ export interface VerifyCodeRequest {
 }
 
 export interface VerifyResponse {
+  challenge_token?: string
+  secret?: string
+  otpauth_uri?: string
   token: string
 }
 
