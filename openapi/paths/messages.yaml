@@ -33,6 +33,10 @@
       - name: origin
         in: query
         schema: { type: string, enum: [broadcast, automation, transactional, other] }
+      - name: clicked_url
+        in: query
+        description: Exact recorded destination URL. Requires broadcast_id.
+        schema: { type: string, maxLength: 2048 }
       - name: broadcast_id
         in: query
         schema: { type: string }
@@ -159,6 +163,10 @@
       - name: origin
         in: query
         schema: { type: string, enum: [broadcast, automation, transactional, other] }
+      - name: clicked_url
+        in: query
+        description: Exact recorded destination URL. Requires broadcast_id.
+        schema: { type: string, maxLength: 2048 }
       - name: broadcast_id
         in: query
         schema: { type: string }

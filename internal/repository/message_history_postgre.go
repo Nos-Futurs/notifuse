@@ -1108,6 +1108,9 @@ func (r *MessageHistoryRepository) DeliveryTargets(ctx context.Context, workspac
 }
 
 func filterMessages(queryBuilder sq.SelectBuilder, params domain.MessageListParams) sq.SelectBuilder {
+	if params.ClickedURL != "" {
+		queryBuilder = queryBuilder.Where("jsonb_typeof(clicked_links)='object' AND jsonb_exists(clicked_links,?)", params.ClickedURL)
+	}
 	if params.Origin != "" {
 		queryBuilder = queryBuilder.Where(domain.MessageOriginSQL+" = ?", params.Origin)
 	}

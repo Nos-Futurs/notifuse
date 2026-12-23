@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/asaskevich/govalidator"
@@ -247,11 +248,12 @@ type MessageListParams struct {
 	Limit  int    `json:"limit,omitempty"`
 
 	// Filters
-	ID             string `json:"id,omitempty"`              // filter by message ID
-	ExternalID     string `json:"external_id,omitempty"`     // filter by external ID
-	ListID         string `json:"list_id,omitempty"`         // filter by list ID (array contains)
-	Channel        string `json:"channel,omitempty"`         // email, sms, push, etc.
-	ContactEmail   string `json:"contact_email,omitempty"`   // filter by contact
+	ID             string `json:"id,omitempty"`            // filter by message ID
+	ExternalID     string `json:"external_id,omitempty"`   // filter by external ID
+	ListID         string `json:"list_id,omitempty"`       // filter by list ID (array contains)
+	Channel        string `json:"channel,omitempty"`       // email, sms, push, etc.
+	ContactEmail   string `json:"contact_email,omitempty"` // filter by contact
+	ClickedURL     string `json:"clicked_url,omitempty"`
 	BroadcastID    string `json:"broadcast_id,omitempty"`    // filter by broadcast
 	TemplateID     string `json:"template_id,omitempty"`     // filter by template
 	IsSent         *bool  `json:"is_sent,omitempty"`         // filter messages that are sent
@@ -295,6 +297,7 @@ func (p *MessageListParams) FromQuery(query url.Values) error {
 	p.Channel = query.Get("channel")
 	p.ContactEmail = query.Get("contact_email")
 	p.BroadcastID = query.Get("broadcast_id")
+	p.ClickedURL = query.Get("clicked_url")
 	p.TemplateID = query.Get("template_id")
 
 	// Parse limit
@@ -404,6 +407,14 @@ func parseTimeParam(query url.Values, paramName string, target **time.Time) erro
 }
 
 func (p *MessageListParams) Validate() error {
+	if p.ClickedURL != "" {
+		if p.BroadcastID == "" {
+			return fmt.Errorf("clicked_url requires broadcast_id")
+		}
+		if len(p.ClickedURL) > 2048 || strings.ContainsRune(p.ClickedURL, 0) {
+			return fmt.Errorf("invalid clicked_url")
+		}
+	}
 	if _, _, err := p.SortDates(); err != nil {
 		return err
 	}

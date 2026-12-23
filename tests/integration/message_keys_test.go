@@ -108,6 +108,21 @@ func TestMessageReservation(t *testing.T) {
 		}
 		require.NoError(t, history.Create(ctx, ws.ID, ws.Settings.SecretKey, msg))
 	}
+	link := "https://example.org/books?offer=10%25&ref=summer"
+	require.NoError(t, history.SetClicked(ctx, ws.ID, "broadcast", time.Now(), link))
+	onlyLink := domain.MessageListParams{ClickedURL: link}
+	require.Error(t, onlyLink.Validate())
+	onlyLink.BroadcastID = "example"
+	require.NoError(t, onlyLink.Validate())
+	for _, n := range []int{1, 0} {
+		counted, err := history.CountMessages(ctx, ws.ID, onlyLink)
+		require.NoError(t, err)
+		require.EqualValues(t, n, counted.Total)
+		matched, _, err := history.ListMessages(ctx, ws.ID, ws.Settings.SecretKey, onlyLink)
+		require.NoError(t, err)
+		require.Len(t, matched, n)
+		onlyLink.ClickedURL += "x"
+	}
 	_, err = db.Exec("UPDATE message_history SET delivered_at=now(),opened_at=now() WHERE id='automation'")
 	require.NoError(t, err)
 	for _, origin := range []string{"automation", "transactional", "broadcast", "other"} {

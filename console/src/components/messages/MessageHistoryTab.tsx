@@ -61,6 +61,7 @@ const filterKeys = [
   'list_id',
   'template_id',
   'broadcast_id',
+  'clicked_url',
   'has_error'
 ]
 
@@ -227,6 +228,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
       { key: 'list_id', label: t`List ID` },
       { key: 'template_id', label: t`Template ID` },
       { key: 'broadcast_id', label: t`Broadcast ID` },
+      { key: 'clicked_url', label: t`Link URL` },
       {
         key: 'has_error',
         label: t`Has Error`,
@@ -346,7 +348,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
 
     filterKeys.forEach((key) => {
       const value = searchParams.get(key)
-      if (value) {
+      if (value && (key !== 'clicked_url' || searchParams.get('broadcast_id'))) {
         initialFilters.push({
           field: key,
           value,
@@ -430,7 +432,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
   // Handle applying a filter
   const applyFilter = (field: string, value: string) => {
     // Remove any existing filter for this field
-    const updatedFilters = activeFilters.filter((f) => f.field !== field)
+    const updatedFilters = activeFilters.filter((f) => f.field !== field && !(field === 'broadcast_id' && f.field === 'clicked_url'))
 
     // Add the new filter if it has a value
     if (value) {
@@ -450,7 +452,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
 
   // Handle clearing a filter
   const clearFilter = (field: string) => {
-    setActiveFilters(activeFilters.filter((f) => f.field !== field))
+    setActiveFilters(activeFilters.filter((f) => f.field !== field && !(field === 'broadcast_id' && f.field === 'clicked_url')))
     setTempFilterValues({ ...tempFilterValues, [field]: '' })
     setOpenPopovers({ ...openPopovers, [field]: false })
   }
@@ -466,6 +468,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
   // Render filter buttons for a specific filter group
   const renderFilterGroup = (options: FilterOption[]) => {
     return options.map((option) => {
+      if (option.key === 'clicked_url' && !apiFilters.broadcast_id) return null
       const isActive = activeFilters.some((f) => f.field === option.key)
       const activeFilter = activeFilters.find((f) => f.field === option.key)
 
@@ -559,7 +562,7 @@ export const MessageHistoryTab: React.FC<MessageHistoryTabProps> = ({ workspaceI
         >
           <Button type={isActive ? 'primary' : 'default'} size="small">
             {isActive ? (
-              <span>
+              <span className="truncate" style={{ maxWidth: 250 }} title={activeFilter!.value}>
                 {option.label}: {activeFilter!.value}
               </span>
             ) : (

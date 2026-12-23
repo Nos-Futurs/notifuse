@@ -21,3 +21,16 @@ for (const tab of ['incoming-webhooks', 'outgoing-webhooks']) {
     }
   })
 }
+
+test('opens the exact link and variation in message history', async ({ authenticatedPageWithData: page }) => {
+  const link = 'https://example.org/books?offer=10%25&ref=summer'
+  const query = new URLSearchParams({ tab: 'messages', broadcast_id: 'bc1', template_id: 'tpl-1', clicked_url: link })
+  const requests: URLSearchParams[] = []
+  await page.route('**/api/messages.list**', route => {
+    requests.push(new URL(route.request().url()).searchParams)
+    return route.fulfill({ json: { messages: [] } })
+  })
+  await page.goto(`/console/workspace/test-workspace/logs?${query}`)
+  await expect.poll(() => requests.some(p => p.get('clicked_url') === link &&
+    p.get('broadcast_id') === 'bc1' && p.get('template_id') === 'tpl-1')).toBe(true)
+})

@@ -133,7 +133,13 @@ describe('BroadcastLinkStats', () => {
     const { container } = renderComponent()
 
     await screen.findByText('https://evil.example.com/phish')
-    expect(container.querySelector('a')).toBeNull()
+    const anchor = container.querySelector('a')!
+    const url = new URL(anchor.href)
+    expect(url.origin).toBe(window.location.origin)
+    expect(url.pathname).toBe('/console/workspace/ws1/logs')
+    expect(url.searchParams.get('clicked_url')).toBe('https://evil.example.com/phish')
+    expect(url.searchParams.get('broadcast_id')).toBe('bc1')
+    expect(url.searchParams.get('template_id')).toBe('tpl-1')
   })
 
   it('offers a copy-to-clipboard action for each URL', async () => {

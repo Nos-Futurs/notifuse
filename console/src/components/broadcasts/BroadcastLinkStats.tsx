@@ -135,7 +135,7 @@ export function BroadcastLinkStats({
             width: 220,
             defaultSortOrder: 'descend' as const,
             sorter: (a: LinkClickStats, b: LinkClickStats) => a.unique_clicks - b.unique_clicks,
-            render: (value: number) => (
+            render: (value: number, row: LinkClickStats) => (
               <div className="flex items-center gap-2">
                 {/* Inline magnitude bar: width relative to the top link so "which link
                     won" is scannable at a glance. Left-baselined, 4px rounded right end. */}
@@ -152,9 +152,16 @@ export function BroadcastLinkStats({
                     }}
                   />
                 </div>
-                <span className="tabular-nums text-right" style={{ minWidth: 40 }}>
+                <a
+                  className="tabular-nums text-right underline"
+                  style={{ minWidth: 40 }}
+                  href={`/console/workspace/${encodeURIComponent(workspaceId)}/logs?${new URLSearchParams({
+                    tab: 'messages', broadcast_id: broadcastId, clicked_url: row.url,
+                    ...(templateId ? { template_id: templateId } : {})
+                  })}`}
+                >
                   {value.toLocaleString()}
-                </span>
+                </a>
               </div>
             )
           },

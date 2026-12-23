@@ -57,6 +57,7 @@ export interface MessageListParams {
   limit?: number
 
   // Filters
+  clicked_url?: string
   id?: string
   external_id?: string
   list_id?: string
@@ -117,6 +118,7 @@ export function listMessages(
   if (params.channel) queryParams.append('channel', params.channel)
   if (params.contact_email) queryParams.append('contact_email', params.contact_email)
   if (params.broadcast_id) queryParams.append('broadcast_id', params.broadcast_id)
+  if (params.clicked_url) queryParams.set('clicked_url', params.clicked_url)
   if (params.template_id) queryParams.append('template_id', params.template_id)
   if (params.has_error !== undefined) queryParams.append('has_error', String(params.has_error))
   if (params.is_sent !== undefined) queryParams.append('is_sent', String(params.is_sent))
