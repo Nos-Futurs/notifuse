@@ -8,6 +8,7 @@ import (
 	"github.com/Notifuse/notifuse/internal/audit"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/internal/http/middleware"
@@ -899,6 +900,10 @@ func (h *WorkspaceHandler) handleVerifyInvitationToken(w http.ResponseWriter, r 
 		return
 	}
 
+	if invitation == nil || !invitation.ExpiresAt.After(time.Now()) {
+		WriteJSONError(w, "Invitation expired", http.StatusGone)
+		return
+	}
 	// Verify that the invitation details match the token
 	if invitation.WorkspaceID != workspaceID || invitation.Email != email {
 		h.logger.WithField("invitation_id", invitationID).Error("Invitation details mismatch")

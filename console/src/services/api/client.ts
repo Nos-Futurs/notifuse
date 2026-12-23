@@ -5,15 +5,15 @@ import { router } from '../../router'
 export { ApiError } from './errors'
 import { ApiError, permissionDeniedMessage, permissionDenialFromBody } from './errors'
 
-async function handleResponse<T>(response: Response): Promise<T> {
+async function handleResponse<T>(response: Response, sessionRequest=true): Promise<T> {
   if (!response.ok) {
     const errorData = await response.json().catch(() => null)
 
-    if (
+    if (sessionRequest && (
       response.status === 401 ||
       errorData?.error === 'Session expired' ||
       errorData?.message === 'Session expired'
-    ) {
+    )) {
       localStorage.removeItem('auth_token')
 
       // A 401 also lands while the sign-in page itself is booting: a stale token in
@@ -66,7 +66,8 @@ async function send(endpoint: string, options: RequestInit = {}): Promise<Respon
 }
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  return handleResponse<T>(await send(endpoint, options))
+  const invitation = endpoint === '/api/workspaces.verifyInvitationToken' || endpoint === '/api/workspaces.acceptInvitation'
+  return handleResponse<T>(await send(endpoint, options), !invitation)
 }
 
 export async function downloadCSV(endpoint: string, body: unknown) {

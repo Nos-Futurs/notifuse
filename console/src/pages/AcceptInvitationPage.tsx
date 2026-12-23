@@ -1,9 +1,10 @@
 import { Form, Button, Card, App, Spin, Typography } from 'antd'
+import { ApiError } from '../services/api/errors'
 import { useAuth } from '../contexts/AuthContext'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState, useEffect } from 'react'
 import { workspaceService } from '../services/api/workspace'
-import {SignInProof, type Challenge} from '../components/AccountSecurity'
+import { SignInProof, type Challenge } from '../components/AccountSecurity'
 import { MainLayout } from '../layouts/MainLayout'
 import type { VerifyInvitationTokenResponse } from '../services/api/types'
 import { useLingui } from '@lingui/react/macro'
@@ -12,8 +13,8 @@ const { Title, Text } = Typography
 
 export function AcceptInvitationPage() {
   const { t } = useLingui()
-  const [challenge,setChallenge]=useState<Challenge>()
-  const { signin, signout, user } = useAuth()
+  const [challenge, setChallenge] = useState<Challenge>()
+  const { signin, user } = useAuth()
   const navigate = useNavigate()
   const search = useSearch({ from: '/console/accept-invitation' })
   const [loading, setLoading] = useState(true)
@@ -38,30 +39,34 @@ export function AcceptInvitationPage() {
       return
     }
 
-    // If user is already logged in, sign them out first
-    if (user) {
-      signout()
-    }
+    let active = true
+    setInvitationData(null)
 
     // Verify the invitation token
     const verifyToken = async () => {
       try {
         setLoading(true)
         const response = await workspaceService.verifyInvitationToken(token)
+        if (!active) return
         setInvitationData(response)
         setError(null)
-      } catch (error: unknown) {
-        const errorMessage =
-          error instanceof Error ? error.message : t`Invalid or expired invitation token`
-        setError(errorMessage)
-        message.error(errorMessage)
+      } catch (error) {
+        if (active)
+          setError(
+            error instanceof ApiError && [400, 401, 404, 410].includes(error.status)
+              ? t`This invitation link is invalid or has expired.`
+              : t`Failed to accept invitation`,
+          )
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
 
     verifyToken()
-  }, [token, user, signout, message, accepted, t])
+    return () => {
+      active = false
+    }
+  }, [token, accepted, t])
 
   const handleAcceptInvitation = async () => {
     if (!token || !invitationData) return
@@ -73,7 +78,10 @@ export function AcceptInvitationPage() {
       // Mark invitation as accepted immediately to prevent re-verification
       setAccepted(true)
 
-      if(response.challenge_token){setChallenge(response);return}
+      if (response.challenge_token) {
+        setChallenge(response)
+        return
+      }
       // Sign in the user with the returned token
       await signin(response.token)
 
@@ -93,10 +101,15 @@ export function AcceptInvitationPage() {
   }
 
   const handleDecline = () => {
-    navigate({ to: '/console/signin' })
+    navigate({ to: user ? '/console' : '/console/signin' })
   }
 
-  if(challenge)return <MainLayout><SignInProof challenge={challenge}/></MainLayout>
+  if (challenge)
+    return (
+      <MainLayout>
+        <SignInProof challenge={challenge} />
+      </MainLayout>
+    )
   if (loading) {
     return (
       <MainLayout>
@@ -125,8 +138,12 @@ export function AcceptInvitationPage() {
                 {error || t`This invitation link is invalid or has expired.`}
               </Text>
             </div>
-            <Button type="primary" block onClick={() => navigate({ to: '/console/signin' })}>
-              {t`Go to Sign In`}
+            <Button
+              type="primary"
+              block
+              onClick={() => navigate({ to: user ? '/console' : '/console/signin' })}
+            >
+              {user ? t`Dashboard` : t`Go to Sign In`}
             </Button>
           </Card>
         </div>
