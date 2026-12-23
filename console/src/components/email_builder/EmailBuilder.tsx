@@ -1,5 +1,9 @@
 import React, { useMemo, useState, useEffect } from 'react'
-import { Button, Space, Segmented, Spin } from 'antd'
+import {Library,DragSource,type Manage} from './Library'
+import {afterRemoval,type Slot,type Source} from './placement'
+import {useLingui} from '@lingui/react/macro'
+import {CanvasDrop} from './CanvasDrop'
+import { App, Button, Space, Segmented, Spin } from 'antd'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faRedoAlt, faUndoAlt } from '@fortawesome/free-solid-svg-icons'
 import { OverlayScrollbarsComponent } from 'overlayscrollbars-react'
@@ -29,6 +33,7 @@ interface EmailBuilderProps {
   testData?: Record<string, unknown>
   onTestDataChange: (testData: Record<string, unknown>) => void
   toolbarActions?: React.ReactNode
+  manage?:Manage
   savedBlocks?: SavedBlock[]
   onSaveBlock: (block: EmailBlock, operation: SaveOperation, nameOrId: string) => void
   treePanelRef?: React.RefObject<HTMLDivElement>
@@ -51,7 +56,7 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
   testData,
   onTestDataChange,
   toolbarActions,
-  savedBlocks,
+  savedBlocks,manage,
   onSaveBlock,
   treePanelRef,
   editPanelRef,
@@ -65,6 +70,12 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
   hiddenBlocks,
   height
 }) => {
+  const {t}=useLingui()
+  const {message}=App.useApp()
+  const [library,setLibrary]=useState(false)
+  const [pane,showPane]=useState('canvas')
+  const [source,start]=useState<Source|null>(null)
+  const undoRef=React.useRef<()=>void>(()=>{})
   // State for current selection, UI, and history
   const [state, setState] = useState<
     EmailBuilderState & { history: EmailBlock[]; historyIndex: number }
@@ -125,6 +136,7 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
 
   // Handlers
   const handleSelectBlock = (blockId: string | null) => {
+    showPane("canvas")
     // Update external state if provided
     if (externalOnSelectBlock) {
       externalOnSelectBlock(blockId)
@@ -172,6 +184,7 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
         selectedBlockId: stillExists ? prev.selectedBlockId : null
       }))
 
+      if(!stillExists)externalOnSelectBlock?.(null)
       onTreeChange(emailTree)
     }
   }
@@ -192,6 +205,7 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
         selectedBlockId: stillExists ? prev.selectedBlockId : null
       }))
 
+      if(!stillExists)externalOnSelectBlock?.(null)
       onTreeChange(emailTree)
     }
   }
@@ -239,6 +253,15 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
   // Deps are [treeKey] only (viewMode guarded inside) so entering preview does not
   // double-compile alongside the testData/effectiveViewMode effect above.
   const treeKey = useMemo(() => JSON.stringify(tree), [tree])
+  // Assistant and import operations can replace the tree outside the canvas.
+  useEffect(()=>{
+    setState(prev=>{
+      const current=prev.history[prev.historyIndex]
+      if(current===tree||JSON.stringify(current)===treeKey)return prev
+      const history=[...prev.history.slice(0,prev.historyIndex+1),tree]
+      return {...prev,history,historyIndex:history.length-1}
+    })
+  },[tree,treeKey])
   useEffect(() => {
     if (effectiveViewMode !== 'preview') return
     const timeoutId = setTimeout(() => {
@@ -387,7 +410,7 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
 
           if (newTreeWithWrapper) {
             updateTreeWithHistory(newTreeWithWrapper)
-            setState((prev) => ({ ...prev, selectedBlockId: newBlock.id }))
+            handleSelectBlock(newBlock.id)
 
             // Auto-expand the new wrapper
             expandBlock(newBlock.id)
@@ -521,7 +544,7 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
       }
 
       updateTreeWithHistory(updatedTree)
-      setState((prev) => ({ ...prev, selectedBlockId: newBlock.id }))
+      handleSelectBlock(newBlock.id)
 
       // Auto-expand the new block if it can have children
       const newBlockClass = EmailBlockClass.from(newBlock)
@@ -775,7 +798,7 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
 
     if (updatedTree) {
       updateTreeWithHistory(updatedTree)
-      setState((prev) => ({ ...prev, selectedBlockId: blockWithNewIds.id }))
+      handleSelectBlock(blockWithNewIds.id)
 
       // Auto-expand the new saved block if it can have children
       const newBlockClass = EmailBlockClass.from(blockWithNewIds)
@@ -803,15 +826,27 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
     }
   }
 
+  const insert=(src:Source,slot:Slot)=>{
+    if(src.moving){handleMoveBlock(src.moving,slot.parent.id,afterRemoval(slot,src.moving));return}
+    showPane("canvas")
+    const expected=state.historyIndex+1
+    if(src.saved)handleAddSavedBlock(slot.parent.id,src.saved.block,slot.index)
+    else handleAddBlock(slot.parent.id,src.type,slot.index)
+    const key='block-insert'
+    message.success({key,content:<>{t`Block inserted`} <Button type="link" onClick={()=>{message.destroy(key);undoRef.current()}}>{t`Undo`}</Button></>})
+    pendingUndo.current=expected
+  }
+  const pendingUndo=React.useRef(-1)
+  undoRef.current=()=>{if(state.historyIndex===pendingUndo.current)handleUndo()}
   const headingInfo = outline(tree)
   const canUndo = state.historyIndex > 0
   const canRedo = state.historyIndex < state.history.length - 1
 
   return (
-    <Headings.Provider value={headingInfo.skips}>
-    <div className="flex flex-col w-screen bg-gray-50" style={{ height: height || '100vh' }}>
+    <DragSource.Provider value={start}><Headings.Provider value={headingInfo.skips}>
+    <div className="flex flex-col w-full min-h-0 bg-gray-50" style={{ height: height || '100vh' }}>
       {/* Top Toolbar */}
-      <div className="bg-gray-50 border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0">
+      <div className="bg-gray-50 border-b border-gray-200 px-6 py-4 flex items-center justify-between flex-shrink-0 overflow-x-auto">
         {/* Left section - Undo/Redo buttons */}
         <div className="flex items-center">
           <Space style={{ opacity: effectiveViewMode === 'edit' ? 1 : 0 }}>
@@ -875,11 +910,12 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
       {/* Three Column Layout */}
       {effectiveViewMode === 'edit' && (
         <>
-          <div className="flex flex-1 min-h-0">
+          <div className="editor-panes"><Segmented block value={pane} options={[{value:'blocks',label:t`Blocks`},{value:'canvas',label:t`Canvas`},{value:'settings',label:t`Settings`}]} onChange={showPane}/></div>
+          <div className="flex flex-1 min-h-0 editor-columns" data-pane={pane}>
             {/* Left Panel - Tree Component (only show in edit mode) */}
             <div
               ref={treePanelRef}
-              className="w-80 bg-gray-50 border-r border-gray-200 flex flex-col"
+              className="w-80 bg-gray-50 border-r border-gray-200 flex flex-col" data-library-panel
             >
               <OverlayScrollbarsComponent
                 defer
@@ -891,8 +927,8 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
                   }
                 }}
               >
-                <div className="pt-4 px-6 text-gray-900 text-sm font-bold">Content structure</div>
-                <TreePanel
+                <div className="p-3"><Segmented block value={library?'library':'structure'} options={[{value:'structure',label:t`Structure`},{value:'library',label:t`Library`}]} onChange={v=>setLibrary(v==='library')}/></div>
+                {library?<Library entries={savedBlocks??[]} selected={selectedBlock} tree={tree} hidden={hiddenBlocks} manage={manage} insert={insert}/>:<TreePanel
                   emailTree={tree}
                   selectedBlockId={effectiveSelectedBlockId}
                   onSelectBlock={handleSelectBlock}
@@ -905,13 +941,13 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
                   expandedKeys={expandedKeys}
                   onTreeExpand={handleTreeExpand}
                   hiddenBlocks={hiddenBlocks}
-                />
+                />}
               </OverlayScrollbarsComponent>
             </div>
 
             {/* Center Panel - Content Area */}
-            <div ref={editPanelRef} className="flex-1 flex flex-col min-w-0">
-              <div className="flex-1 overflow-auto">
+            <div ref={editPanelRef} data-canvas-panel className="flex-1 flex flex-col min-w-0">
+              <CanvasDrop tree={tree} source={source} insert={insert} end={()=>start(null)}>
                 <div
                   style={{
                     background:
@@ -928,17 +964,17 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
                     onDeleteBlock={handleDeleteBlock}
                     testData={testData}
                     onTestDataChange={onTestDataChange}
-                    onSaveBlock={onSaveBlock}
+                    onSaveBlock={async (...args)=>{await onSaveBlock(...args);setLibrary(true);showPane("blocks")}}
                     savedBlocks={savedBlocks}
                   />
                 </div>
-              </div>
+              </CanvasDrop>
             </div>
 
             {/* Right Panel - Settings (only show in edit mode) */}
 
             <div
-              ref={settingsPanelRef}
+              ref={settingsPanelRef} data-settings-panel
               className="w-96 bg-gray-50 border-l border-gray-200 flex flex-col"
             >
               <OverlayScrollbarsComponent
@@ -970,7 +1006,7 @@ const EmailBuilderContent: React.FC<EmailBuilderProps> = ({
         </>
       )}
     </div>
-    </Headings.Provider>
+    </Headings.Provider></DragSource.Provider>
   )
 }
 

@@ -24,3 +24,21 @@ test('groups share a row with columns while preserving existing proportions', ()
   fitSections(fixed, removed)
   expect(removed).toEqual(before)
 })
+
+test.each(['mj-group','mj-section'] as const)('adding, reordering and removing columns preserves proportions in %s',type=>{
+ const row:BaseBlock={id:'row',type,children:['75%','25%'].map((width,i)=>({id:String(i),type:'mj-column',attributes:{width}}))}
+ const next=structuredClone(row)
+ next.children!.push({id:'extra',type:'mj-column'})
+ for(const c of next.children!)c.attributes={width:'33.333%'}
+ fitSections(row,next)
+ expect(next.children!.map(c=>c.attributes?.width)).toEqual(['50%','16.66667%','33.33333%'])
+ const removed=structuredClone(next)
+ removed.children!.pop()
+ removed.children!.reverse()
+ fitSections(next,removed)
+ expect(removed.children!.map(c=>c.attributes?.width)).toEqual(['25%','75%'])
+ const edited=structuredClone(row)
+ edited.children![0].attributes={width:'42%'}
+ fitSections(row,edited)
+ expect(edited.children![0].attributes.width).toBe('42%')
+})

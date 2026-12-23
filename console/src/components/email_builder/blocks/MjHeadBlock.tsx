@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { MJMLComponentType } from '../types'
@@ -31,7 +33,7 @@ export class MjHeadBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Head'
+    return i18n.locale ? i18n._(msg`Head`) : 'Head'
   }
 
   getDescription(): React.ReactNode {

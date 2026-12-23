@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { MJMLComponentType } from '../types'
@@ -29,7 +31,7 @@ export class MjAttributesBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Default attributes'
+    return i18n.locale ? i18n._(msg`Default attributes`) : 'Default attributes'
   }
 
   getDescription(): React.ReactNode {

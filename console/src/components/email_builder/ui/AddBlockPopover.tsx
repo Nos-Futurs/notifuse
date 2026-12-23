@@ -1,3 +1,4 @@
+import {BlockSample} from '../Library'
 import React, { useState } from 'react'
 import { Popover, Button, Row, Col, Typography, Space, Tabs } from 'antd'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -39,6 +40,7 @@ interface BlockOption {
 }
 
 interface SavedBlockOption {
+  blocked?:boolean
   id: string
   name: string
   block: EmailBlock
@@ -134,26 +136,9 @@ export const AddBlockPopover: React.FC<AddBlockPopoverProps> = ({
   const getSavedBlockOptions = (): SavedBlockOption[] => {
     if (!savedBlocks) return []
 
-    // Filter saved blocks based on whether they can be added to the current parent
-    const validSavedBlocks = savedBlocks.filter((savedBlock) => {
-      // Filter out hidden blocks
-      if (hiddenBlocks?.includes(savedBlock.block.type)) {
-        return false
-      }
-
-      if (mode === 'header') {
-        // In header mode, only allow header blocks
-        return headerBlockTypes.includes(savedBlock.block.type)
-      } else {
-        // In content mode, check if the saved block type is allowed for this parent
-        if (!parentType) return false
-
-        const availableBlockTypes = EmailBlockFactory.getAvailableBlocksForParent(parentType)
-        return availableBlockTypes.some((blockOption) => blockOption.type === savedBlock.block.type)
-      }
-    })
-
-    return validSavedBlocks.map((savedBlock) => ({
+    const types=blockOptions.map(item=>item.type)
+    return savedBlocks.filter(row=>row.block&&!hiddenBlocks?.includes(row.block.type)&&(mode==='content'||types.includes(row.block.type))).map(savedBlock=>({
+      blocked:!types.includes(savedBlock.block.type),
       id: savedBlock.id,
       name: savedBlock.name,
       block: savedBlock.block,
@@ -164,7 +149,7 @@ export const AddBlockPopover: React.FC<AddBlockPopoverProps> = ({
 
   const handleAddSavedBlock = (savedBlockId: string) => {
     const savedBlock = savedBlocks?.find((block) => block.id === savedBlockId)
-    if (!savedBlock || !onAddSavedBlock) return
+    if (!savedBlock || !onAddSavedBlock || !blockOptions.some(option=>option.type===savedBlock.block.type)) return
 
     // Use the onAddSavedBlock handler to insert the saved block
     onAddSavedBlock(parentId, savedBlock.block, position)
@@ -308,14 +293,15 @@ export const AddBlockPopover: React.FC<AddBlockPopoverProps> = ({
                   {selectedSavedBlock.name}
                 </Title>
                 <div style={{ fontSize: 12, lineHeight: 1.5, color: 'rgba(0, 0, 0, 0.65)' }}>
-                  {selectedSavedBlock.description}
+                  <BlockSample block={selectedSavedBlock.block}/>
+                  {selectedSavedBlock.blocked?t`This block does not fit here.`:selectedSavedBlock.description}
                 </div>
                 <div style={{ marginTop: 'auto', paddingTop: 16 }}>
                   <Button
                     type="primary"
                     size="small"
                     block
-                    onClick={() => handleAddSavedBlock(selectedSavedBlock.id)}
+                    disabled={selectedSavedBlock.blocked} onClick={() => handleAddSavedBlock(selectedSavedBlock.id)}
                   >
                     <FontAwesomeIcon icon={faPlus} style={{ marginRight: 6 }} />
                     {t`Add ${selectedSavedBlock.name}`}
@@ -415,7 +401,7 @@ const SavedBlockItem: React.FC<SavedBlockItemProps> = ({
       }
     `}
     onMouseEnter={() => onHover(savedBlock)}
-    onClick={() => onAdd(savedBlock.id)}
+    aria-disabled={savedBlock.blocked} style={{opacity:savedBlock.blocked?0.55:1}} onClick={() => onAdd(savedBlock.id)}
   >
     <Space>
       {savedBlock.icon}

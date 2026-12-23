@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Select, InputNumber, Row, Col, Input, Switch } from 'antd'
@@ -556,7 +558,7 @@ export class MjSocialElementBlock extends BaseEmailBlock {
     const baseName = currentAttributes.name?.replace(/-noshare$/, '')
     return baseName
       ? baseName.charAt(0).toUpperCase() + baseName.slice(1)
-      : 'Social Element'
+      : i18n.locale ? i18n._(msg`Social Element`) : 'Social Element'
   }
 
   getDescription(): React.ReactNode {

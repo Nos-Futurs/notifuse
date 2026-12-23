@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Select, InputNumber, Row, Col } from 'antd'
@@ -176,7 +178,7 @@ export class MjDividerBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Divider'
+    return i18n.locale ? i18n._(msg`Divider`) : 'Divider'
   }
 
   getDescription(): React.ReactNode {

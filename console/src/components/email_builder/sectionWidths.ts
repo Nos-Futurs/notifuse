@@ -12,8 +12,8 @@ export function groupPlaceholder(tree: BaseBlock, id: string): string | undefine
   }
 }
 function sections(tree: BaseBlock, out = new Map<string, BaseBlock>()) {
-  if (tree.type === 'mj-section') out.set(tree.id, tree)
-  else for (const child of tree.children || []) sections(child, out)
+  if (tree.type === 'mj-section' || tree.type==='mj-group') out.set(tree.id, tree)
+  for (const child of tree.children || []) sections(child, out)
   return out
 }
 function widths(nodes: BaseBlock[]) {
@@ -30,8 +30,25 @@ export function fitSections(before: BaseBlock, after: BaseBlock, defaultWidth?: 
     if (!previous) continue
     const past = slots(previous)
     const next = slots(section)
+    if (![...past,...next].some(n=>n.type==='mj-group')) {
+      // The editor may assign equal widths while changing the layout. Recover
+      // the ratios of surviving columns only for a complete percentage row.
+      const prior=new Map(past.map(c=>[c.id,c.attributes?.width]))
+      const sum=past.reduce((n,c)=>n+parseFloat(c.attributes?.width??''),0)
+      if(!past.length||!next.length||!past.every(c=>c.attributes?.width?.endsWith('%')&&parseFloat(c.attributes.width)>0)||Math.abs(sum-100)>0.01)continue
+      const keep=next.filter(c=>prior.has(c.id))
+      if(!keep.length)continue
+      if(widths(past)===widths(next)&&past.every((c,i)=>c.id===next[i].id))continue
+      const weight=keep.reduce((n,c)=>n+parseFloat(prior.get(c.id)!),0)
+      const part=100/next.length
+      for(const col of next){
+        const previous=prior.get(col.id)
+        const width=previous?part*keep.length*parseFloat(previous)/weight:part
+        col.attributes={...col.attributes,width:percent(width)}
+      }
+      continue
+    }
     if (widths(past) === widths(next)) continue
-    if (![...past, ...next].some((n) => n.type === 'mj-group')) continue
     const columns = next.filter((n) => n.type === 'mj-column')
     const prior = new Map(past.map((c) => [c.id, c.attributes?.width]))
     const weights = columns.map((c) => {

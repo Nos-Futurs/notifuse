@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { InputNumber } from 'antd'
@@ -127,7 +129,7 @@ export class MjSpacerBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Spacer'
+    return i18n.locale ? i18n._(msg`Spacer`) : 'Spacer'
   }
 
   getDescription(): React.ReactNode {

@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Input } from 'antd'
@@ -67,7 +69,7 @@ export class MjTitleBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Email Title'
+    return i18n.locale ? i18n._(msg`Email Title`) : 'Email Title'
   }
 
   getDescription(): React.ReactNode {

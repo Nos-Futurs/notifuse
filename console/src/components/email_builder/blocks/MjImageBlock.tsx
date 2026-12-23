@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -192,7 +194,7 @@ export class MjImageBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Image'
+    return i18n.locale ? i18n._(msg`Image`) : 'Image'
   }
 
   getDescription(): React.ReactNode {
@@ -296,7 +298,8 @@ export class MjImageBlock extends BaseEmailBlock {
     const tableStyle: React.CSSProperties = {
       borderCollapse: 'collapse',
       borderSpacing: '0px',
-      display: hasExplicitWidth ? 'inline-block' : 'block',
+      display: hasExplicitWidth ? 'inline-table' : 'table',
+      tableLayout:hasExplicitWidth?'auto':'fixed',
       width: hasExplicitWidth ? undefined : '100%'
     }
 

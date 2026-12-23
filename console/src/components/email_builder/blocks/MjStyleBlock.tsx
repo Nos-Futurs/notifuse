@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React, { useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Switch, Drawer, Button } from 'antd'
@@ -184,7 +186,7 @@ export class MjStyleBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Custom CSS'
+    return i18n.locale ? i18n._(msg`Custom CSS`) : 'Custom CSS'
   }
 
   getDescription(): React.ReactNode {

@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Switch } from 'antd'
@@ -211,7 +213,7 @@ export class MjWrapperBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Wrapper'
+    return i18n.locale ? i18n._(msg`Wrapper`) : 'Wrapper'
   }
 
   getDescription(): React.ReactNode {

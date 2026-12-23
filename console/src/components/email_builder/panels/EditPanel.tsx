@@ -254,7 +254,7 @@ export const EditPanel: React.FC<EditPanelProps> = ({
       ref={editPanelRef}
       style={{
         overflow: 'hidden',
-        height: 'calc(100vh - 58px)',
+        height: '100%',
         position: 'relative'
       }}
       onClick={handleBackgroundClick}
@@ -301,6 +301,7 @@ export const EditPanel: React.FC<EditPanelProps> = ({
             transition: 'width 0.3s ease',
             cursor: 'default'
           }}
+          data-block-id={bodyBlock?.id}
           onClick={(e) => e.stopPropagation()}
         >
           {EmailBlockClass.renderEmailBlock(

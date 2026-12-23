@@ -1,3 +1,5 @@
+import { DragSource } from '../Library'
+import { sample } from '../placement'
 import React, { useState } from 'react'
 import { Button, Popconfirm, Tooltip, Modal, Input, Radio, Select, App } from 'antd'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -22,7 +24,7 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
   onDelete,
   onSave,
   savedBlocks,
-  style
+  style,
 }) => {
   const { t } = useLingui()
   const { message } = App.useApp()
@@ -45,74 +47,27 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
     e.stopPropagation()
     setSaveModalVisible(true)
 
-    // Check if current block already exists in saved blocks
-    if (block && savedBlocks && savedBlocks.length > 0) {
-      const matchingBlock = savedBlocks.find((savedBlock) => {
-        // Match based on block type and content
-        if (savedBlock.block.type !== block.type) return false
-
-        // For blocks with content, match the content
-        if ('content' in block && 'content' in savedBlock.block) {
-          return block.content === savedBlock.block.content
-        }
-
-        // For blocks without content, match based on key attributes
-        const currentAttrs = block.attributes || {}
-        const savedAttrs = savedBlock.block.attributes || {}
-
-        // Get important attributes to compare (excluding dynamic ones like padding, margins)
-        const getComparableAttrs = (attrs: Record<string, unknown>) => {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          const { paddingTop, paddingRight, paddingBottom, paddingLeft, ...comparable } = attrs as {
-            paddingTop?: unknown
-            paddingRight?: unknown
-            paddingBottom?: unknown
-            paddingLeft?: unknown
-            [key: string]: unknown
-          }
-          return comparable
-        }
-
-        const currentComparable = JSON.stringify(getComparableAttrs(currentAttrs as Record<string, unknown>))
-        const savedComparable = JSON.stringify(getComparableAttrs(savedAttrs as Record<string, unknown>))
-
-        return currentComparable === savedComparable
-      })
-
-      if (matchingBlock) {
-        // Pre-select update mode and the matching block
-        setSaveMode('update')
-        setSelectedSavedBlockId(matchingBlock.id)
-        setSaveBlockName('') // Clear the name since we're updating
-      } else {
-        // No match found, use new mode
-        setSaveMode('new')
-        setSelectedSavedBlockId('')
-        setSaveBlockName(`${block.type.replace('mj-', '')} Block`)
-      }
-    } else {
-      // No saved blocks or no current block, use new mode
-      setSaveMode('new')
-      setSelectedSavedBlockId('')
-      if (block) {
-        setSaveBlockName(`${block.type.replace('mj-', '')} Block`)
-      }
-    }
+    setSaveMode('new')
+    setSelectedSavedBlockId('')
+    setSaveBlockName(block ? sample(block) || block.type.slice(3) : '')
   }
+  const start = React.useContext(DragSource)
+  const compatible = (savedBlocks ?? []).filter((saved) => saved.block?.type === block?.type)
 
   const handleSaveBlock = async () => {
-    if (!onSave || !block) return
+    if (!onSave || !block || saving) return
 
+    message.destroy('block-save-error')
     setSaving(true)
 
     try {
       if (saveMode === 'new') {
         if (!saveBlockName.trim()) return
-        onSave(block, 'create', saveBlockName.trim())
+        await onSave(block, 'create', saveBlockName.trim())
         message.success(t`Block saved as "${saveBlockName.trim()}"`)
       } else {
-        if (!selectedSavedBlockId) return
-        onSave(block, 'update', selectedSavedBlockId)
+        if (!compatible.some((row) => row.id === selectedSavedBlockId)) return
+        await onSave(block, 'update', selectedSavedBlockId)
         const selectedBlock = savedBlocks?.find((b) => b.id === selectedSavedBlockId)
         message.success(t`Block "${selectedBlock?.name}" updated`)
       }
@@ -121,6 +76,11 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
       setSaveBlockName('')
       setSaveMode('new')
       setSelectedSavedBlockId('')
+    } catch (error) {
+      message.error({
+        key: 'block-save-error',
+        content: error instanceof Error ? error.message : t`Failed to save template block`,
+      })
     } finally {
       setSaving(false)
     }
@@ -144,11 +104,27 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
           backgroundColor: 'rgba(255, 255, 255, 0.8)',
           boxShadow: '0 0 7px 2px #00000014',
           backdropFilter: 'blur(8px)',
-          ...style
+          ...style,
         }}
         onClick={(e) => e.stopPropagation()}
         onMouseDown={(e) => e.stopPropagation()}
       >
+        {block && block.type !== 'mj-body' && (
+          <span
+            role="img"
+            aria-label={t`Move block`}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.effectAllowed = 'move'
+              e.dataTransfer.setData('text/plain', block.id)
+              start({ type: block.type, moving: block.id })
+            }}
+            onDragEnd={() => start(null)}
+            style={{ cursor: 'grab', textAlign: 'center', letterSpacing: 2 }}
+          >
+            ⠿
+          </span>
+        )}
         <Tooltip title={t`Clone Block`} placement="left">
           <Button
             type="text"
@@ -161,7 +137,7 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
               justifyContent: 'center',
               width: '28px',
               height: '28px',
-              padding: 0
+              padding: 0,
             }}
           />
         </Tooltip>
@@ -169,6 +145,7 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
           <Button
             type="text"
             size="small"
+            aria-label={t`Save Block`}
             icon={<FontAwesomeIcon icon={faFloppyDisk} />}
             onClick={handleSaveClick}
             style={{
@@ -177,12 +154,15 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
               justifyContent: 'center',
               width: '28px',
               height: '28px',
-              padding: 0
+              padding: 0,
             }}
           />
         </Tooltip>
         <Tooltip title={t`Delete Block`} placement="left">
-          <Popconfirm title={t`Are you sure you want to delete this block?`} onConfirm={handleDelete}>
+          <Popconfirm
+            title={t`Are you sure you want to delete this block?`}
+            onConfirm={handleDelete}
+          >
             <Button
               type="text"
               size="small"
@@ -193,7 +173,7 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
                 justifyContent: 'center',
                 width: '28px',
                 height: '28px',
-                padding: 0
+                padding: 0,
               }}
             />
           </Popconfirm>
@@ -204,13 +184,16 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
       <Modal
         title={t`Save Block`}
         open={saveModalVisible}
-        onOk={handleSaveBlock}
+        onOk={() => {
+          void handleSaveBlock()
+        }}
+        confirmLoading={saving}
         onCancel={handleCancelSave}
         okText={saveMode === 'new' ? t`Save` : t`Update`}
         cancelText={t`Cancel`}
         okButtonProps={{
           disabled: saveMode === 'new' ? !saveBlockName.trim() : !selectedSavedBlockId,
-          loading: saving
+          'aria-label': saveMode === 'new' ? t`Save` : t`Update`,
         }}
       >
         {block && (
@@ -220,10 +203,12 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
         )}
 
         <div style={{ marginBottom: 16 }}>
-          <label style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}>{t`Save Mode`}</label>
+          <label
+            style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}
+          >{t`Save Mode`}</label>
           <Radio.Group value={saveMode} onChange={(e) => setSaveMode(e.target.value)}>
             <Radio value="new">{t`Save as new block`}</Radio>
-            <Radio value="update" disabled={!savedBlocks || savedBlocks.length === 0}>
+            <Radio value="update" disabled={!compatible.length}>
               {t`Update existing block`}
             </Radio>
           </Radio.Group>
@@ -231,7 +216,9 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
 
         {saveMode === 'new' ? (
           <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}>{t`Block Name`}</label>
+            <label
+              style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}
+            >{t`Block Name`}</label>
             <Input
               placeholder={t`Enter a name for this block`}
               value={saveBlockName}
@@ -243,6 +230,7 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
           <div style={{ marginBottom: 16 }}>
             <label style={{ display: 'block', marginBottom: 8, fontWeight: 500 }}>
               {t`Select Block to Update`}
+              <p>{t`Templates already using this block will stay unchanged.`}</p>
             </label>
             <Select
               style={{ width: '100%' }}
@@ -255,15 +243,15 @@ export const BlockToolbar: React.FC<BlockToolbarProps> = ({
                 return option.label.toLowerCase().indexOf(input.toLowerCase()) >= 0
               }}
               options={
-                savedBlocks
-                  ?.sort((a, b) => {
+                compatible
+                  .sort((a, b) => {
                     const dateA = a.created ? new Date(a.created).getTime() : 0
                     const dateB = b.created ? new Date(b.created).getTime() : 0
                     return dateB - dateA
                   })
                   ?.map((savedBlock) => ({
                     value: savedBlock.id,
-                    label: `${savedBlock.name} (${savedBlock.block.type})`
+                    label: `${savedBlock.name} (${savedBlock.block.type})`,
                   })) || []
               }
             />

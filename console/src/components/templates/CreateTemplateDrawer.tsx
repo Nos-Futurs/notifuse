@@ -1,5 +1,5 @@
 import { nameCount } from '../../utils/fieldLimits'
-import { useState, useMemo, useRef } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import {
   Button,
@@ -24,7 +24,8 @@ import { useTemplateConflictModal } from './useTemplateConflictModal'
 import { templateBlocksApi } from '../../services/api/template_blocks'
 import type { Template, Workspace } from '../../services/api/types'
 import EmailBuilder from '../email_builder/EmailBuilder'
-import type { EmailBlock } from '../email_builder/types'
+import type { Manage } from '../email_builder/Library'
+import type { EmailBlock, SavedBlock } from '../email_builder/types'
 import type { PreviewRef } from '../email_builder/panels/Preview'
 import { kebabCase } from 'lodash'
 import IphoneEmailPreview from './PhonePreview'
@@ -100,6 +101,7 @@ const validateLiquidTags = (text: string): { isValid: boolean; error?: string } 
 }
 
 interface CreateTemplateDrawerProps {
+  manageLibrary?:boolean
   workspace: Workspace
   template?: Template
   fromTemplate?: Template
@@ -176,6 +178,7 @@ export const renderCategoryTag = (category: string) => {
 }
 
 export function CreateTemplateDrawer({
+  manageLibrary=false,
   workspace,
   template,
   fromTemplate,
@@ -548,57 +551,26 @@ export function CreateTemplateDrawer({
     setVisualEditorTree(tree)
   }
 
-  const handleSaveBlock = async (
-    block: EmailBlock,
-    operation: 'create' | 'update' | 'delete',
-    nameOrId: string
-  ) => {
-    try {
-      if (operation === 'create') {
-        // Create new template block
-        await templateBlocksApi.create({
-          workspace_id: workspace.id,
-          name: nameOrId,
-          block: block
-        })
-        message.success(t`Template block "${nameOrId}" saved successfully`)
-      } else if (operation === 'update') {
-        // Update existing template block
-        const existingBlock = workspace.settings.template_blocks?.find((b) => b.id === nameOrId)
-        if (!existingBlock) {
-          message.error(t`Template block not found`)
-          return
-        }
-        await templateBlocksApi.update({
-          workspace_id: workspace.id,
-          id: nameOrId,
-          name: existingBlock.name, // Preserve the existing name
-          block: block
-        })
-        message.success(t`Template block "${existingBlock.name}" updated successfully`)
-      } else if (operation === 'delete') {
-        // Delete template block
-        await templateBlocksApi.delete({
-          workspace_id: workspace.id,
-          id: nameOrId
-        })
-        const existingBlock = workspace.settings.template_blocks?.find((b) => b.id === nameOrId)
-        message.success(t`Template block "${existingBlock?.name || nameOrId}" deleted successfully`)
-      } else {
-        return // Invalid operation
-      }
-
-      // Invalidate workspace query to refetch latest data
-      queryClient.invalidateQueries({ queryKey: ['workspace', workspace.id] })
-
-      // Refresh workspaces in AuthContext to immediately update the workspace state
-      // This ensures the EmailBuilder shows the saved blocks without requiring a page refresh
-      await refreshWorkspaces()
-    } catch (error) {
-      console.error('Failed to save template block:', error)
-      const err = error as Error
-      message.error(err?.message || t`Failed to save template block`)
+  const [library,setLibrary]=useState<SavedBlock[]>(workspace.settings.template_blocks??[])
+  useEffect(()=>{setLibrary(workspace.settings.template_blocks??[])},[workspace.id,workspace.settings.template_blocks])
+  const persist:Manage=async (entry,action,name)=>{
+    const workspace_id=workspace.id
+    if(action==='delete'){
+      await templateBlocksApi.delete({workspace_id,id:entry.id})
+      setLibrary(old=>old.filter(row=>row.id!==entry.id))
+    }else{
+      const data={workspace_id,name,block:entry.block}
+      const {block}=action==='create'?await templateBlocksApi.create(data):await templateBlocksApi.update({...data,id:entry.id})
+      setLibrary(old=>[block,...old.filter(row=>row.id!==block.id)])
     }
+    void queryClient.invalidateQueries({queryKey:['workspace',workspace.id]})
+    void refreshWorkspaces().catch(()=>message.warning(t`Refresh`))
+  }
+  const handleSaveBlock=async(block:EmailBlock,operation:'create'|'update',nameOrId:string)=>{
+    const prior=library.find(row=>row.id===nameOrId)
+    if(operation==='update'&&(!prior||prior.block.type!==block.type))throw new Error(t`Template block not found`)
+    const name=operation==='create'?nameOrId:prior!.name
+    await persist({block,name,id:operation==='create'?'':nameOrId},operation,name)
   }
 
   const goNext = () => {
@@ -1160,7 +1132,8 @@ export function CreateTemplateDrawer({
                         }
                         templateDataRef={templateDataRef as React.RefObject<PreviewRef>}
                         forcedViewMode={forcedViewMode}
-                        savedBlocks={workspace.settings.template_blocks || []}
+                        savedBlocks={library}
+                        manage={manageLibrary?persist:undefined}
                         onSaveBlock={handleSaveBlock}
                         onSelectBlock={setSelectedBlockId}
                         selectedBlockId={selectedBlockId}
@@ -1207,7 +1180,8 @@ export function CreateTemplateDrawer({
                     defaultMjmlSource={mjmlSource}
                     testData={form.getFieldValue('test_data')}
                     onTestDataChange={(newTestData) => form.setFieldsValue({ test_data: newTestData })}
-                    savedBlocks={workspace.settings.template_blocks || []}
+                    savedBlocks={library}
+                        manage={manageLibrary?persist:undefined}
                     onSaveBlock={handleSaveBlock}
                   />
                 </div>

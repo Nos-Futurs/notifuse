@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Alert } from 'antd'
@@ -88,7 +90,7 @@ export class MjBodyBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Body'
+    return i18n.locale ? i18n._(msg`Body`) : 'Body'
   }
 
   getDescription(): React.ReactNode {

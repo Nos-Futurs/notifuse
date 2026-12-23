@@ -15769,3 +15769,99 @@ msgstr "Outra lista já usa este ID."
 
 msgid "This ID is reserved by a deleted list."
 msgstr "Este ID está reservado por uma lista excluída."
+
+msgid "Library"
+msgstr "Biblioteca"
+
+msgid "Structure"
+msgstr "Estrutura"
+
+msgid "Canvas"
+msgstr "Tela"
+
+msgid "Block inserted"
+msgstr "Bloco inserido"
+
+msgid "Move block"
+msgstr "Mover bloco"
+
+msgid "Basic blocks"
+msgstr "Blocos básicos"
+
+msgid "Saved blocks"
+msgstr "Blocos salvos"
+
+msgid "Select a compatible container first."
+msgstr "Selecione um contêiner compatível."
+
+msgid "Templates already using this block will stay unchanged."
+msgstr "Os modelos que já usam este bloco não mudarão."
+
+msgid "Replace with selected block"
+msgstr "Substituir pelo bloco selecionado"
+
+msgid "This block does not fit here."
+msgstr "Este bloco não cabe aqui."
+
+msgid "No results"
+msgstr "Nenhum resultado"
+
+msgid "Rename"
+msgstr "Renomear"
+
+msgid "Duplicate"
+msgstr "Duplicar"
+
+msgid "Section"
+msgstr "Seção"
+
+msgid "Column"
+msgstr "Coluna"
+
+msgid "Group"
+msgstr "Grupo"
+
+msgid "Wrapper"
+msgstr "Contêiner"
+
+msgid "Divider"
+msgstr "Divisor"
+
+msgid "Spacer"
+msgstr "Espaçador"
+
+msgid "Button"
+msgstr "Botão"
+
+msgid "Social"
+msgstr "Redes sociais"
+
+msgid "Social Element"
+msgstr "Rede social"
+
+msgid "Raw HTML"
+msgstr "HTML bruto"
+
+msgid "Body"
+msgstr "Corpo"
+
+msgid "Default attributes"
+msgstr "Atributos padrão"
+
+msgid "Font Import"
+msgstr "Importar fonte"
+
+msgid "Custom CSS"
+msgstr "CSS personalizado"
+
+msgid "Email Title"
+msgstr "Título do e-mail"
+
+msgid "Head"
+msgstr "Cabeçalho"
+
+msgid "Breakpoint"
+msgstr "Ponto de quebra"
+
+msgid "Liquid"
+msgstr "Liquid"

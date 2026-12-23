@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { InputNumber, Row, Col } from 'antd'
@@ -416,7 +418,7 @@ export class MjButtonBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Button'
+    return i18n.locale ? i18n._(msg`Button`) : 'Button'
   }
 
   getDescription(): React.ReactNode {

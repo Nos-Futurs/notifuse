@@ -1,3 +1,4 @@
+import {parentOf,canPlace,afterRemoval} from '../placement'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Tree, Tooltip, Popconfirm } from 'antd'
@@ -25,6 +26,7 @@ interface TreePanelProps {
 
 // Constants
 const DRAGGABLE_NODES: MJMLComponentType[] = [
+  'mj-wrapper',
   'mj-section',
   'mj-column',
   'mj-group',
@@ -607,7 +609,9 @@ export const TreePanel: React.FC<TreePanelProps> = ({
       targetPosition = 0
     }
 
-    onMoveBlock(dragKey, targetParentId, targetPosition)
+    const parent=EmailBlockClass.findBlockById(emailTree,targetParentId)
+    if(!parent||!canPlace(parent,{type:dragNode.blockType,moving:dragKey},emailTree))return
+    onMoveBlock(dragKey,targetParentId,afterRemoval({parent,index:targetPosition},dragKey))
   }
 
   // Common tree props
@@ -653,10 +657,8 @@ export const TreePanel: React.FC<TreePanelProps> = ({
               treeData={bodyTreeData}
               onDrop={handleDrop}
               allowDrop={({ dragNode, dropNode, dropPosition }) => {
-                if (dropPosition !== 0) {
-                  return true // Sibling drop - let handleDrop validate
-                }
-                return allowDrop(dragNode.blockType, dropNode.blockType)
+                const parent=dropPosition===0?EmailBlockClass.findBlockById(emailTree,String(dropNode.key)):parentOf(emailTree,String(dropNode.key))
+                return !!parent && canPlace(parent,{type:dragNode.blockType,moving:String(dragNode.key)},emailTree)
               }}
             />
           </div>

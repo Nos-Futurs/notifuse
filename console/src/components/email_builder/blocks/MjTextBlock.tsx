@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
@@ -277,7 +279,7 @@ export class MjTextBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Text'
+    return i18n.locale ? i18n._(msg`Text`) : 'Text'
   }
 
   getDescription(): React.ReactNode {

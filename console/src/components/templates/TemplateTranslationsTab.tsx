@@ -35,6 +35,7 @@ interface TemplateTranslationsTabProps {
   testData?: Record<string, unknown>
   onTestDataChange: (testData: Record<string, unknown>) => void
   savedBlocks: SavedBlock[]
+  manage?:import('../email_builder/Library').Manage
   onSaveBlock: (block: EmailBlock, operation: SaveOperation, nameOrId: string) => void
 }
 
@@ -50,7 +51,7 @@ const TemplateTranslationsTab: React.FC<TemplateTranslationsTabProps> = ({
   testData,
   onTestDataChange,
   savedBlocks,
-  onSaveBlock
+  manage,onSaveBlock
 }) => {
   const { t } = useLingui()
   const [editorDrawerLang, setEditorDrawerLang] = useState<string | null>(null)
@@ -338,7 +339,7 @@ const TemplateTranslationsTab: React.FC<TemplateTranslationsTabProps> = ({
               testData={testData}
               onTestDataChange={onTestDataChange}
               savedBlocks={savedBlocks}
-              onSaveBlock={onSaveBlock}
+              manage={manage} onSaveBlock={onSaveBlock}
               hiddenBlocks={['mj-title', 'mj-preview']}
               height="calc(100vh - 66px)"
             />

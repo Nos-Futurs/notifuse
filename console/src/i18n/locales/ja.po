@@ -572,7 +572,7 @@ msgstr "ID「{id}」のセグメントはすでに存在します"
 
 #: src/services/api/permissions.ts:629
 msgid "A send-only key really is send-only, and this is new in 39.0: /api/transactional.send still creates the recipient contact, but without Contacts write it stores nothing beyond the email address, and without Contacts read it refuses cc and bcc outright — the subject line is rendered against each recipient's whole record. The SMTP bridge is a second front door to the same switch, so this is also exactly what the SMTP username can do. Note that the write verb sends real mail from three separate endpoints, including one that only claims to \"test\" a provider."
-msgstr "送信専用キーは本当に送信専用です。これは39.0からの新しい挙動です: /api/transactional.send は引き続き受信者のコンタクトを作成しますが、コンタクトの書き込みがなければメールアドレス以外は一切保存せず、コンタクトの読み取りがなければ cc と bcc を完全に拒否します — 件名は各受信者のレコード全体を使ってレンダリングされるためです。SMTPブリッジは同じスイッチへのもう一つの入り口であり、SMTPユーザー名にできることもまさにこれと同じです。書き込みの動詞は3つの異なるエンドポイントから実際のメールを送信することにご注意ください。そのうち1つはプロバイダーを「テスト」すると称しているだけのものです。"
+msgstr "送信専用キーは本当に送信専用です。これは39.0からの新しい挙動です: /api/transactional.sendは引き続き受信者のコンタクトを作成しますが、コンタクトの書き込みがなければメールアドレス以外は一切保存せず、コンタクトの読み取りがなければccとbccを完全に拒否します — 件名は各受信者のレコード全体を使ってレンダリングされるためです。SMTPブリッジは同じスイッチへのもう一つの入り口であり、SMTPユーザー名にできることもまさにこれと同じです。書き込みの動詞は3つの異なるエンドポイントから実際のメールを送信することにご注意ください。そのうち1つはプロバイダーを「テスト」すると称しているだけのものです。"
 
 #: src/components/segment/button_upsert.tsx:759
 msgid "A tree is required"
@@ -904,7 +904,7 @@ msgstr "住所2"
 
 #: src/components/settings/WebAnalyticsSettings.tsx:363
 msgid "Adds a signed identity to the links of tracked emails, so a recipient who clicks one is recognised on landing without any code on your site. Their visit is then tied to their contact record — timeline entries, goals and automation enrolments. Unlike identify(), which your own server calls, this one is minted by Notifuse for every recipient of every tracked send, which is why it is off by default."
-msgstr "トラッキング対象メールのリンクに署名付きの識別情報を追加します。これにより、リンクをクリックした受信者は、サイトにコードを設置しなくても着地時に識別されます。その訪問はコンタクトレコードに紐づけられます — タイムラインの記録、ゴール、オートメーションへの登録です。自社サーバーが呼び出す identify() とは異なり、こちらはトラッキング対象の送信すべての受信者ごとにNotifuseが発行します。そのため既定では無効になっています。"
+msgstr "トラッキング対象メールのリンクに署名付きの識別情報を追加します。これにより、リンクをクリックした受信者は、サイトにコードを設置しなくても着地時に識別されます。その訪問はコンタクトレコードに紐づけられます — タイムラインの記録、ゴール、オートメーションへの登録です。自社サーバーが呼び出すidentify() とは異なり、こちらはトラッキング対象の送信すべての受信者ごとにNotifuseが発行します。そのため既定では無効になっています。"
 
 #: src/pages/SetupWizard.tsx:369
 msgid "Admin email is required"
@@ -1167,7 +1167,7 @@ msgstr "注釈"
 
 #: src/services/api/permissions.ts:796
 msgid "Annotations have no permission of their own: they deliberately answer to this switch, so a Web Analytics grant is also the right to write on the shared timeline everyone reads. Write reaches workspace configuration too — /api/workspaces.setWebAnalyticsSettings answers to Web Analytics write rather than Workspace write, including the email-link identification setting that ties recipients to their browsing. The public /track collector is governed by nothing at all: it accepts data without any authentication, and no grant here changes that."
-msgstr "注釈には独自の権限がありません。意図的にこのスイッチに従うため、Webアナリティクスの付与は、全員が読む共有タイムラインに書き込む権利でもあります。書き込みはワークスペース設定にも及びます — /api/workspaces.setWebAnalyticsSettings はワークスペースの書き込みではなくWebアナリティクスの書き込みに従い、受信者を閲覧行動に紐づけるメールリンク識別の設定も含まれます。公開されている /track コレクターは何によっても制御されていません。認証なしでデータを受け付け、ここでのどの付与もそれを変えることはありません。"
+msgstr "注釈には独自の権限がありません。意図的にこのスイッチに従うため、Webアナリティクスの付与は、全員が読む共有タイムラインに書き込む権利でもあります。書き込みはワークスペース設定にも及びます — /api/workspaces.setWebAnalyticsSettingsはワークスペースの書き込みではなくWebアナリティクスの書き込みに従い、受信者を閲覧行動に紐づけるメールリンク識別の設定も含まれます。公開されている /trackコレクターは何によっても制御されていません。認証なしでデータを受け付け、ここでのどの付与もそれを変えることはありません。"
 
 #: src/components/segment/input.tsx:959
 msgid "ANY"
@@ -1605,7 +1605,7 @@ msgstr "利用可能なブロック"
 
 #: src/components/automations/UpsertAutomationDrawer.tsx:215
 msgid "Available once you connect an email provider that supports inbound replies (currently Mailgun and Amazon SES — more providers coming soon). It stops this automation for a contact as soon as they reply to one of its emails."
-msgstr "受信返信に対応したメールプロバイダー (現在は Mailgun と Amazon SES — 対応プロバイダーは順次追加予定) を接続すると利用できます。コンタクトがこのオートメーションのメールに返信した時点で、そのコンタクトに対するオートメーションを停止します。"
+msgstr "受信返信に対応したメールプロバイダー (現在はMailgunとAmazon SES — 対応プロバイダーは順次追加予定) を接続すると利用できます。コンタクトがこのオートメーションのメールに返信した時点で、そのコンタクトに対するオートメーションを停止します。"
 
 #: src/components/integrations/FirecrawlIntegration.tsx:101
 msgid "Available Tools"
@@ -1847,7 +1847,7 @@ msgstr "ブログタイトル"
 
 #: src/services/api/permissions.ts:486
 msgid "Blog write publishes JavaScript on your own domain. A theme carries its own `scripts.js`, and /api/blogThemes.publish makes it live for every visitor of the blog's custom domain — so this switch is the right to run any script on your site, not just to edit content. It also reaches workspace configuration: /api/workspaces.setBlogSettings answers to Blog write rather than Workspace write, so whoever you hand the blog to can also switch the blog feature itself on or off."
-msgstr "ブログの書き込みは、自社ドメイン上でJavaScriptを公開します。テーマは独自の `scripts.js` を持ち、/api/blogThemes.publish はそれをブログのカスタムドメインのすべての訪問者に対して有効にします — つまりこのスイッチは、コンテンツを編集する権利にとどまらず、サイト上で任意のスクリプトを実行する権利です。ワークスペース設定にも及びます: /api/workspaces.setBlogSettings はワークスペースの書き込みではなくブログの書き込みに従うため、ブログを任せた相手はブログ機能そのものの有効・無効も切り替えられます。"
+msgstr "ブログの書き込みは、自社ドメイン上でJavaScriptを公開します。テーマは独自の `scripts.js` を持ち、/api/blogThemes.publishはそれをブログのカスタムドメインのすべての訪問者に対して有効にします — つまりこのスイッチは、コンテンツを編集する権利にとどまらず、サイト上で任意のスクリプトを実行する権利です。ワークスペース設定にも及びます: /api/workspaces.setBlogSettingsはワークスペースの書き込みではなくブログの書き込みに従うため、ブログを任せた相手はブログ機能そのものの有効・無効も切り替えられます。"
 
 #: src/components/email_builder/blocks/MjBodyBlock.tsx:43
 msgid "Body Attributes"
@@ -2114,7 +2114,7 @@ msgstr "ブロードキャスト"
 
 #: src/services/api/permissions.ts:580
 msgid "Broadcasts write sends. The same switch that lets someone draft a campaign lets them push it to the entire audience — through /api/broadcasts.schedule, and again through /api/tasks.trigger and /api/tasks.reset on the underlying send task. Note that Broadcasts read does NOT give delivery statistics: open/click/bounce numbers come from /api/messages.broadcastStats and siblings, which are gated on Message History read. It also does not grant the recipient list — that is Contacts read."
-msgstr "ブロードキャストの書き込みは送信を行います。キャンペーンの下書きを作れるのと同じスイッチで、オーディエンス全体へ配信できます — /api/broadcasts.schedule 経由で、さらに配下の送信タスクに対する /api/tasks.trigger と /api/tasks.reset 経由でも可能です。ブロードキャストの読み取りでは配信統計は得られないことにご注意ください: 開封・クリック・バウンスの数値は /api/messages.broadcastStats とその同系エンドポイントから得られ、これらはメッセージ履歴の読み取りで制御されています。受信者リストも付与されません — それはコンタクトの読み取りです。"
+msgstr "ブロードキャストの書き込みは送信を行います。キャンペーンの下書きを作れるのと同じスイッチで、オーディエンス全体へ配信できます — /api/broadcasts.schedule経由で、さらに配下の送信タスクに対する /api/tasks.triggerと /api/tasks.reset経由でも可能です。ブロードキャストの読み取りでは配信統計は得られないことにご注意ください: 開封・クリック・バウンスの数値は /api/messages.broadcastStatsとその同系エンドポイントから得られ、これらはメッセージ履歴の読み取りで制御されています。受信者リストも付与されません — それはコンタクトの読み取りです。"
 
 #: src/components/email_builder/ui/FileSrc.tsx:30
 msgid "Browse Files"
@@ -2190,7 +2190,7 @@ msgstr "ボタンサイズ"
 
 #: src/components/settings/WebAnalyticsSettings.tsx:453
 msgid "Call identify() once you know who the visitor is. The signature must be computed on your server with your workspace secret key — the tracking endpoint is public, so an unsigned address is ignored."
-msgstr "訪問者が誰かわかったら identify() を呼び出します。署名はワークスペースのシークレットキーを使ってサーバー側で計算する必要があります — トラッキングエンドポイントは公開されているため、署名のないアドレスは無視されます。"
+msgstr "訪問者が誰かわかったらidentify() を呼び出します。署名はワークスペースのシークレットキーを使ってサーバー側で計算する必要があります — トラッキングエンドポイントは公開されているため、署名のないアドレスは無視されます。"
 
 #: src/pages/WebAnalyticsLivePage.tsx:201
 msgid "Campaign"
@@ -3269,7 +3269,7 @@ msgstr "カバー"
 
 #: src/services/api/permissions.ts:406
 msgid "Covers more than templates: reusable blocks answer to the same switch, and editing a block edits every template that embeds it. Blocks are kept with the workspace's own settings, so their content also comes back from /api/workspaces.get and from /api/workspaces.list, which needs no permission at all — Templates read is not the only way to see block content. And /api/templates.compile only checks this grant for calls arriving over the API; when the workspace compiles a template for itself, nothing is checked."
-msgstr "テンプレート以外にも及びます: 再利用可能なブロックも同じスイッチに従い、ブロックを編集するとそれを埋め込んでいるすべてのテンプレートが編集されます。ブロックはワークスペース自体の設定とともに保存されるため、その内容は /api/workspaces.get や、権限を一切必要としない /api/workspaces.list からも返ってきます — ブロックの内容を見る手段はテンプレートの読み取りだけではありません。また /api/templates.compile がこの付与を確認するのはAPI経由で届いた呼び出しのみです。ワークスペースが自分自身のためにテンプレートをコンパイルする場合は、何もチェックされません。"
+msgstr "テンプレート以外にも及びます: 再利用可能なブロックも同じスイッチに従い、ブロックを編集するとそれを埋め込んでいるすべてのテンプレートが編集されます。ブロックはワークスペース自体の設定とともに保存されるため、その内容は /api/workspaces.getや、権限を一切必要としない /api/workspaces.listからも返ってきます — ブロックの内容を見る手段はテンプレートの読み取りだけではありません。また /api/templates.compileがこの付与を確認するのはAPI経由で届いた呼び出しのみです。ワークスペースが自分自身のためにテンプレートをコンパイルする場合は、何もチェックされません。"
 
 #: src/components/automations/UpsertAutomationDrawer.tsx:173
 #: src/components/blog/CategoryDrawer.tsx:114
@@ -3511,7 +3511,7 @@ msgstr "Zapierが作成"
 #. placeholder {0}: data.theme.version
 #: src/components/blog/ThemeEditorDrawer.tsx:246
 msgid "Created new version v{0}"
-msgstr "新しいバージョン v{0} を作成しました"
+msgstr "新しいバージョンv{0} を作成しました"
 
 #: src/components/settings/ZapierSettings.tsx:187
 #~ msgid "Creates a key limited to the permissions Zapier needs: contacts, lists and webhook subscriptions."
@@ -3622,7 +3622,7 @@ msgstr "カスタムディメンション"
 
 #: src/components/settings/GeneralSettings.tsx:269
 msgid "Custom domain for email links (unsubscribe, tracking, notification center). By default, the config API endpoint is used. Leave empty to use the default."
-msgstr "メールリンク用カスタムドメイン（配信停止、トラッキング、通知センター）。デフォルトではAPI設定のエンドポイントが使用されます。デフォルトを使用する場合は空欄にしてください。"
+msgstr "メールリンク用カスタムドメイン（購読解除、トラッキング、通知センター）。デフォルトではAPI設定のエンドポイントが使用されます。デフォルトを使用する場合は空欄にしてください。"
 
 #: src/components/settings/GeneralSettings.tsx:171
 #: src/components/settings/GeneralSettings.tsx:268
@@ -4325,7 +4325,7 @@ msgstr "区切り線の幅"
 
 #: src/components/settings/GeneralSettings.tsx:286
 msgid "DNS Record Required:"
-msgstr "DNS レコードが必要:"
+msgstr "DNSレコードが必要:"
 
 #: src/components/settings/GeneralSettings.tsx:314
 msgid "DNS verification prevents domain squatting"
@@ -4484,7 +4484,7 @@ msgstr "例: 製品ローンチ"
 
 #: src/components/web_analytics/filters/FilterFormDrawer.tsx:123
 msgid "e.g. Set channel for Google Ads"
-msgstr "例: Google Ads のチャネルを設定"
+msgstr "例: Google Adsのチャネルを設定"
 
 #: src/components/segment/input_event_property_filters.tsx:167
 msgid "e.g. sku"
@@ -4587,7 +4587,7 @@ msgstr "オーディエンスとテンプレートを含む、ブロードキャ
 
 #: src/services/api/permissions.ts:474
 msgid "Edit a theme version, including its scripts.js"
-msgstr "scripts.js を含む、テーマのバージョンを編集する"
+msgstr "scripts.jsを含む、テーマのバージョンを編集する"
 
 #: src/services/api/permissions.ts:605
 msgid "Edit a transactional notification"
@@ -4722,7 +4722,7 @@ msgstr "テーマを編集"
 #. placeholder {0}: theme.version
 #: src/components/blog/ThemeEditorDrawer.tsx:302
 msgid "Edit Theme v{0}"
-msgstr "テーマ v{0} を編集"
+msgstr "テーマv{0} を編集"
 
 #: src/components/email_builder/ui/StringPopoverInput.tsx:148
 #: src/components/email_builder/ui/StringPopoverInput.tsx:155
@@ -5368,7 +5368,7 @@ msgstr "抜粋のみ"
 
 #: src/pages/BroadcastsPage.tsx:1052
 msgid "Exclude Unsubscribed"
-msgstr "配信停止者を除外"
+msgstr "購読解除者を除外"
 
 #: src/components/broadcasts/UpsertBroadcastDrawer.tsx:594
 msgid "Exclude unsubscribed, bounced & complained recipients"
@@ -6358,7 +6358,7 @@ msgstr "フルスクリーン"
 
 #: src/components/integrations/LLMIntegration.tsx:249
 msgid "gemini-3.1-pro-preview or a custom model ID"
-msgstr "gemini-3.1-pro-preview またはカスタムのモデルID"
+msgstr "gemini-3.1-pro-previewまたはカスタムのモデルID"
 
 #: src/components/integrations/LLMIntegration.tsx:226
 #~ msgid "gemini-3.5-flash, gemini-3.1-pro-preview, or a custom model ID"
@@ -6699,7 +6699,7 @@ msgstr "{0}のHTMLプレビュー"
 
 #: src/components/email_builder/blocks/MjSocialElementBlock.tsx:135
 msgid "https://example.com or {{ url }}"
-msgstr "https://example.com または {{ url }}"
+msgstr "https://example.comまたは {{ url }}"
 
 #: src/components/email_builder/ui/ImportFontInput.tsx:141
 msgid "https://fonts.googleapis.com/css?family=... or {{ font_url }}"
@@ -7459,7 +7459,7 @@ msgstr "左から右"
 
 #: src/pages/SetupWizard.tsx:688
 msgid "Let users sign in with an external identity provider (Google Workspace, Keycloak, Okta, …) alongside magic codes."
-msgstr "マジックコードに加えて、外部のIDプロバイダー (Google Workspace、Keycloak、Okta など) でのサインインを許可します。"
+msgstr "マジックコードに加えて、外部のIDプロバイダー (Google Workspace、Keycloak、Oktaなど) でのサインインを許可します。"
 
 #: src/components/templates/CreateTemplateDrawer.tsx:1225
 msgid "Let's take a quick tour to help you get started with building beautiful emails using MJML."
@@ -8336,7 +8336,7 @@ msgstr "スロットに名前を付けると、表示されるすべての場所
 
 #: src/components/settings/Integrations.tsx:2214
 msgid "Needs these extra IAM permissions: ses:CreateTenant, ses:CreateTenantResourceAssociation, ses:GetTenant, ses:PutTenantSuppressionAttributes, ses:ListEmailIdentities. Add ses:ListTenants and ses:ListTenantResources for the pickers below, and ses:DeleteTenant plus ses:DeleteTenantResourceAssociation so the tenant is removed with the integration instead of billing forever."
-msgstr "次の追加のIAM権限が必要です: ses:CreateTenant、ses:CreateTenantResourceAssociation、ses:GetTenant、ses:PutTenantSuppressionAttributes、ses:ListEmailIdentities。下の選択リストのために ses:ListTenants と ses:ListTenantResources を、またテナントが永久に課金され続けるのではなくインテグレーションとともに削除されるように ses:DeleteTenant と ses:DeleteTenantResourceAssociation を追加してください。"
+msgstr "次の追加のIAM権限が必要です: ses:CreateTenant、ses:CreateTenantResourceAssociation、ses:GetTenant、ses:PutTenantSuppressionAttributes、ses:ListEmailIdentities。下の選択リストのためにses:ListTenantsとses:ListTenantResourcesを、またテナントが永久に課金され続けるのではなくインテグレーションとともに削除されるようにses:DeleteTenantとses:DeleteTenantResourceAssociationを追加してください。"
 
 #: src/components/blog/BlogSidebar.tsx:108
 msgid "New Category"
@@ -9020,7 +9020,7 @@ msgstr "オフ (平文)"
 
 #: src/pages/SetupWizard.tsx:717
 msgid "OIDC issuer base URL — discovery happens at <issuer>/.well-known/openid-configuration"
-msgstr "OIDC発行者のベースURL — ディスカバリーは <issuer>/.well-known/openid-configuration で行われます"
+msgstr "OIDC発行者のベースURL — ディスカバリーは <issuer>/.well-known/openid-configurationで行われます"
 
 #: src/components/templates/ImportExportButton.tsx:491
 msgid "OK"
@@ -9037,7 +9037,7 @@ msgstr "コンタクトごとに1回"
 
 #: src/services/api/permissions.ts:883
 msgid "One endpoint, but it is the whole assistant: /api/llm.chat streams through the workspace's own provider integration, on the workspace's own billing. When a Firecrawl integration is configured it also lets the assistant run the scrape and search tools from the server, so this grant reaches the open web through your credentials."
-msgstr "エンドポイントは1つですが、それがアシスタント全体です: /api/llm.chat はワークスペース自身のプロバイダーインテグレーションを通じて、ワークスペース自身の課金でストリーミングします。Firecrawlのインテグレーションが設定されている場合は、アシスタントがサーバーからスクレイピングと検索のツールを実行することも可能になります。つまりこの付与は、あなたの認証情報を通じてオープンなWebにまで及びます。"
+msgstr "エンドポイントは1つですが、それがアシスタント全体です: /api/llm.chatはワークスペース自身のプロバイダーインテグレーションを通じて、ワークスペース自身の課金でストリーミングします。Firecrawlのインテグレーションが設定されている場合は、アシスタントがサーバーからスクレイピングと検索のツールを実行することも可能になります。つまりこの付与は、あなたの認証情報を通じてオープンなWebにまで及びます。"
 
 #: src/components/settings/WebhookCard.tsx:342
 msgid "Only a workspace owner can view or rotate the signing secret"
@@ -9199,11 +9199,11 @@ msgstr "任意。推論モデルがどれだけ思考するかを制御します
 
 #: src/components/integrations/LLMIntegration.tsx:216
 msgid "Optional. For OpenAI-compatible providers (Ollama, vLLM, LiteLLM, Azure, etc.). Leave empty for the default OpenAI endpoint."
-msgstr "任意。OpenAI互換のプロバイダー (Ollama、vLLM、LiteLLM、Azure など) 向けです。空欄の場合はデフォルトのOpenAIエンドポイントを使用します。"
+msgstr "任意。OpenAI互換のプロバイダー (Ollama、vLLM、LiteLLM、Azureなど) 向けです。空欄の場合はデフォルトのOpenAIエンドポイントを使用します。"
 
 #: src/components/automations/config/WebhookConfigForm.tsx:48
 msgid "Optional. If provided, sent as Authorization: Bearer <secret>"
-msgstr "任意。指定すると Authorization: Bearer <secret> として送信"
+msgstr "任意。指定するとAuthorization: Bearer <secret> として送信"
 
 #: src/components/broadcasts/UpsertBroadcastDrawer.tsx:538
 msgid "Optionally filter contacts by segments within the selected lists"
@@ -9705,7 +9705,7 @@ msgstr "リストを選択してください"
 
 #: src/components/contacts/BulkUpdateDrawer.tsx:388
 msgid "Please select a list for unsubscribe operation"
-msgstr "配信停止操作のリストを選択してください"
+msgstr "購読解除操作のリストを選択してください"
 
 #: src/components/integrations/LLMIntegration.tsx:197
 msgid "Please select a model"
@@ -10040,11 +10040,11 @@ msgstr "処理済み"
 #: src/components/contacts/BulkUpdateDrawer.tsx:752
 #: src/components/contacts/ContactsCsvUploadDrawer.tsx:887
 msgid "Processed {0} contacts: {1} successful, {2} failed"
-msgstr "{0}件の連絡先を処理: {1}件成功、{2}件失敗"
+msgstr "{0}件のコンタクトを処理: {1}件成功、{2}件失敗"
 
 #: src/components/contacts/BulkUpdateDrawer.tsx:372
 msgid "Processed {successful} contacts successfully, {failed} failed"
-msgstr "{successful}件の連絡先を処理しました。{failed}件失敗"
+msgstr "{successful}件のコンタクトを処理しました。{failed}件失敗"
 
 #. placeholder {0}: currentRow.toLocaleString()
 #. placeholder {1}: totalRows.toLocaleString()
@@ -10054,12 +10054,12 @@ msgstr "バッチ{currentBatch}/{totalBatches}を処理中（{0}/{1}行）"
 
 #: src/components/contacts/SegmentsFilter.tsx:84
 msgid "Processing contacts"
-msgstr "連絡先を処理中"
+msgstr "コンタクトを処理中"
 
 #: src/components/contacts/BulkActionProgressModal.tsx:75
 #: src/components/contacts/BulkUpdateDrawer.tsx:684
 msgid "Processing contacts..."
-msgstr "連絡先を処理中..."
+msgstr "コンタクトを処理中..."
 
 #: src/components/contacts/BulkActionProgressModal.tsx:114
 #: src/components/contacts/BulkUpdateDrawer.tsx:700
@@ -10278,7 +10278,7 @@ msgstr "保存されている任意のバージョンで、1件のテンプレ�
 
 #: src/services/api/permissions.ts:435
 msgid "Read one theme version, including its scripts.js"
-msgstr "scripts.js を含む、1件のテーマのバージョンを読み取る"
+msgstr "scripts.jsを含む、1件のテーマのバージョンを読み取る"
 
 #: src/services/api/permissions.ts:593
 msgid "Read one transactional notification's channel and template configuration"
@@ -10354,7 +10354,7 @@ msgstr "最近の失敗したメッセージ"
 
 #: src/components/analytics/NewContactsTable.tsx:205
 msgid "Recent New Contacts"
-msgstr "最近の新規連絡先"
+msgstr "最近の新規コンタクト"
 
 #: src/components/blog_editor/components/colors/ColorGrid.tsx:48
 #: src/components/blog_editor/toolbars/components/ColorPicker.tsx:121
@@ -10478,7 +10478,7 @@ msgstr "リストを更新"
 
 #: src/components/contacts/ContactDetailsDrawer.tsx:680
 msgid "Refreshing contact data..."
-msgstr "連絡先データを更新中..."
+msgstr "コンタクトデータを更新中..."
 
 #: src/components/settings/WebhookCard.tsx:363
 msgid "Regenerate"
@@ -11519,7 +11519,7 @@ msgstr "リストを選択（任意）"
 
 #: src/components/contacts/ContactsCsvUploadDrawer.tsx:999
 msgid "Select lists to add contacts to"
-msgstr "連絡先を追加するリストを選択"
+msgstr "コンタクトを追加するリストを選択"
 
 #: src/components/settings/Integrations.tsx:1922
 msgid "Select OAuth2 Provider"
@@ -11590,15 +11590,15 @@ msgstr "このトリガーを適用するリストを選択"
 
 #: src/components/automations/config/AddToListConfigForm.tsx:34
 msgid "Select which list to add the contact to"
-msgstr "連絡先を追加するリストを選択"
+msgstr "コンタクトを追加するリストを選択"
 
 #: src/components/automations/config/ListStatusBranchConfigForm.tsx:25
 msgid "Select which list to check the contact's status in"
-msgstr "連絡先のステータスを確認するリストを選択"
+msgstr "コンタクトのステータスを確認するリストを選択"
 
 #: src/components/automations/config/RemoveFromListConfigForm.tsx:28
 msgid "Select which list to remove the contact from"
-msgstr "連絡先を削除するリストを選択"
+msgstr "コンタクトを削除するリストを選択"
 
 #: src/components/automations/config/TriggerConfigForm.tsx:296
 msgid "Select which segment this trigger applies to"
@@ -11638,7 +11638,7 @@ msgstr "指定した1件のアドレスにブロードキャストを送信す�
 
 #: src/services/api/permissions.ts:617
 msgid "Send a real test email through a chosen integration and sender; cc or bcc additionally needs Contacts read"
-msgstr "選択したインテグレーションと送信者を使って実際のテストメールを送信する。cc または bcc を使う場合は、追加でコンタクトの読み取りが必要"
+msgstr "選択したインテグレーションと送信者を使って実際のテストメールを送信する。ccまたはbccを使う場合は、追加でコンタクトの読み取りが必要"
 
 #: src/services/api/permissions.ts:621
 msgid "Send a real test email through the workspace's stored provider credentials"
@@ -11646,7 +11646,7 @@ msgstr "ワークスペースに保存されたプロバイダーの認証情報
 
 #: src/services/api/permissions.ts:613
 msgid "Send a real transactional email to any address; adding cc or bcc additionally needs Contacts read, and writing contact fields beyond the recipient's email additionally needs Contacts write"
-msgstr "任意のアドレスに実際のトランザクションメールを送信する。cc または bcc を追加する場合は追加でコンタクトの読み取りが必要で、受信者のメールアドレス以外のコンタクトフィールドを書き込む場合は追加でコンタクトの書き込みが必要"
+msgstr "任意のアドレスに実際のトランザクションメールを送信する。ccまたはbccを追加する場合は追加でコンタクトの読み取りが必要で、受信者のメールアドレス以外のコンタクトフィールドを書き込む場合は追加でコンタクトの書き込みが必要"
 
 #: src/components/templates/SendTemplateModal.tsx:284
 msgid "Send a test email using this template to verify how it will look."
@@ -11654,7 +11654,7 @@ msgstr "このテンプレートを使用してテストメールを送信し、
 
 #: src/services/api/permissions.ts:625
 msgid "Send a transactional notification by SMTP using the key's API email address as the username — the same gate as /api/transactional.send"
-msgstr "キーのAPIメールアドレスをユーザー名として、SMTPでトランザクション通知を送信する — /api/transactional.send と同じ制御下にある"
+msgstr "キーのAPIメールアドレスをユーザー名として、SMTPでトランザクション通知を送信する — /api/transactional.sendと同じ制御下にある"
 
 #: src/components/transactional/ApiCommandModal.tsx:899
 msgid "Send a transactional notification using Go:"
@@ -11707,7 +11707,7 @@ msgstr "テストメールを送信"
 
 #: src/components/transactional/ApiCommandModal.tsx:923
 msgid "Send transactional notifications using SMTP bridge. Perfect for integrating with existing email systems or applications that support SMTP."
-msgstr "SMTPリレーを使用してトランザクション通知を送信。既存のメールシステムやSMTPをサポートするアプリケーションとの統合に最適です。"
+msgstr "SMTPリレーを使用してトランザクション通知を送信。既存のメールシステムやSMTPをサポートするアプリケーションとの連携に最適です。"
 
 #: src/components/templates/CreateTemplateDrawer.tsx:906
 #: src/components/templates/SendTemplateModal.tsx:303
@@ -11877,11 +11877,11 @@ msgstr "環境変数で設定済み"
 
 #: src/services/api/permissions.ts:191
 msgid "Set cc or bcc on a test send (also needs Transactional write)"
-msgstr "テスト送信で cc または bcc を設定する (トランザクションの書き込みも必要)"
+msgstr "テスト送信でccまたはbccを設定する (トランザクションの書き込みも必要)"
 
 #: src/services/api/permissions.ts:187
 msgid "Set cc or bcc on a transactional send, which renders the subject against those recipients' whole records (also needs Transactional write)"
-msgstr "トランザクション送信で cc または bcc を設定する。件名はそれらの受信者のレコード全体を使ってレンダリングされる (トランザクションの書き込みも必要)"
+msgstr "トランザクション送信でccまたはbccを設定する。件名はそれらの受信者のレコード全体を使ってレンダリングされる (トランザクションの書き込みも必要)"
 
 #: src/components/email_builder/blocks/MjBodyBlock.tsx:75
 msgid "Set class"
@@ -11901,7 +11901,7 @@ msgstr "デフォルトに設定"
 
 #: src/components/settings/CustomFieldsConfiguration.tsx:157
 msgid "Set friendly display names for contact custom fields."
-msgstr "連絡先カスタムフィールドのわかりやすい表示名を設定します。"
+msgstr "コンタクトカスタムフィールドのわかりやすい表示名を設定します。"
 
 #: src/components/email_builder/blocks/MjGroupBlock.tsx:73
 #: src/components/email_builder/blocks/MjSocialElementBlock.tsx:353
@@ -13155,7 +13155,7 @@ msgstr "テーマバージョン"
 
 #: src/components/settings/Integrations.tsx:2290
 msgid "These AWS credentials can't list tenants or configuration sets (needs ses:ListTenants). Type the names instead."
-msgstr "このAWS認証情報ではテナントやコンフィギュレーションセットを一覧表示できません (ses:ListTenants が必要です)。代わりに名前を直接入力してください。"
+msgstr "このAWS認証情報ではテナントやコンフィギュレーションセットを一覧表示できません (ses:ListTenantsが必要です)。代わりに名前を直接入力してください。"
 
 #: src/components/contacts/BulkActionsBar.tsx:105
 msgid "These contacts will be marked as unsubscribed from the selected list. They stay in the list with status \"unsubscribed\"."
@@ -13302,7 +13302,7 @@ msgstr "これはビジュアルメールエディターです。メール内の
 
 #: src/components/settings/WebAnalyticsSettings.tsx:316
 msgid "This list does two things. It filters incoming beats — other origins are silently ignored. It also gates email-click identification: a tracked link only carries an identity token for a domain listed here, so while this is empty no email link can identify a contact. Use *.example.com to cover both example.com and its subdomains — example.com on its own does not match www.example.com."
-msgstr "このリストには2つの役割があります。1つは受信するビーコンのフィルタリングです — 他のオリジンからのものは黙って無視されます。もう1つはメールクリックによる識別の制御です: トラッキング対象のリンクが識別トークンを持つのは、ここに登録されたドメインの場合だけです。そのため、この欄が空のあいだは、どのメールリンクもコンタクトを識別できません。example.com とそのサブドメインの両方を対象にするには *.example.com を使用してください — example.com 単体では www.example.com には一致しません。"
+msgstr "このリストには2つの役割があります。1つは受信するビーコンのフィルタリングです — 他のオリジンからのものは黙って無視されます。もう1つはメールクリックによる識別の制御です: トラッキング対象のリンクが識別トークンを持つのは、ここに登録されたドメインの場合だけです。そのため、この欄が空のあいだは、どのメールリンクもコンタクトを識別できません。example.comとそのサブドメインの両方を対象にするには *.example.comを使用してください — example.com単体ではwww.example.comには一致しません。"
 
 #: src/components/transactional/UpsertTransactionalNotificationDrawer.tsx:268
 msgid "This notification is managed by an integration and cannot be renamed"
@@ -13378,7 +13378,7 @@ msgstr "このトークンは一度だけ表示されます。安全な場所に
 
 #: src/services/api/permissions.ts:873
 msgid "This verb gates nothing today. /api/llm.chat is the only LLM endpoint and it answers to LLM write, so there is nothing left for read to govern. The switch is granted and locked rather than denied, because storing it as \"off\" would be permanent: filling in a missing permission only ever adds what a grant lacks, so nothing would widen it if a later release gives this verb something real to gate."
-msgstr "この動詞は現在、何も制御していません。/api/llm.chat が唯一のLLMエンドポイントで、これはLLMの書き込みに従うため、読み取りが制御するものは残っていません。このスイッチは拒否ではなく、付与されたうえでロックされています。「オフ」として保存すると、それが恒久的になってしまうためです: 欠けている権限の補完は、付与に不足しているものを追加するだけなので、将来のリリースでこの動詞に実際に制御すべきものができても、それを広げるものが何もなくなってしまいます。"
+msgstr "この動詞は現在、何も制御していません。/api/llm.chatが唯一のLLMエンドポイントで、これはLLMの書き込みに従うため、読み取りが制御するものは残っていません。このスイッチは拒否ではなく、付与されたうえでロックされています。「オフ」として保存すると、それが恒久的になってしまうためです: 欠けている権限の補完は、付与に不足しているものを追加するだけなので、将来のリリースでこの動詞に実際に制御すべきものができても、それを広げるものが何もなくなってしまいます。"
 
 #: src/services/api/permissions.ts:717
 msgid "This verb gates nothing today. Every message history call the API offers is a read, and rows are written by the sending pipeline itself, never by anything you can call. The switch is granted and locked rather than denied, because storing it as \"off\" would be permanent: filling in a missing permission only ever adds what a grant lacks, so nothing would widen it if a later release gives this verb something real to gate."
@@ -13386,7 +13386,7 @@ msgstr "この動詞は現在、何も制御していません。APIが提供す
 
 #: src/services/api/permissions.ts:864
 msgid "This verb gates nothing today. Exactly one inbound webhook event call is permission-checked and it is a read; the rows themselves arrive on the provider callback routes /webhooks/email and /webhooks/email/inbound, which carry no workspace session and so consult no grant. Unlike the two verbs the matrix locks on, this one is still yours to switch — turning it off simply changes nothing today."
-msgstr "この動詞は現在、何も制御していません。受信Webhookイベントの呼び出しのうち権限がチェックされるのはちょうど1つだけで、それは読み取りです。行そのものはプロバイダーのコールバックルート /webhooks/email および /webhooks/email/inbound に届きますが、これらはワークスペースのセッションを持たないため、どの付与も参照しません。マトリクスがオンで固定している2つの動詞とは異なり、これは自由に切り替えられます — オフにしても、現時点では何も変わらないというだけです。"
+msgstr "この動詞は現在、何も制御していません。受信Webhookイベントの呼び出しのうち権限がチェックされるのはちょうど1つだけで、それは読み取りです。行そのものはプロバイダーのコールバックルート /webhooks/emailおよび /webhooks/email/inboundに届きますが、これらはワークスペースのセッションを持たないため、どの付与も参照しません。マトリクスがオンで固定している2つの動詞とは異なり、これは自由に切り替えられます — オフにしても、現時点では何も変わらないというだけです。"
 
 #: src/components/settings/WebhookCard.tsx:325
 msgid "This webhook belongs to a Zap. Turn that Zap off in Zapier and Zapier removes the webhook for you."
@@ -14857,7 +14857,7 @@ msgstr "ワークスペース設定が正常に更新されました"
 
 #: src/services/api/permissions.ts:932
 msgid "Workspace write is far narrower than its name: the only workspace endpoint it gates is /api/workspaces.setCustomFieldLabels. Renaming or deleting the workspace, and creating, updating or deleting an integration, are owner-only and consult no permission at all — granting this does not confer them, and an owner has them without it. /api/workspaces.list is not gated either: it returns the workspaces you belong to whatever this switch says. Two settings endpoints that look like workspace configuration answer elsewhere — /api/workspaces.setBlogSettings to Blog write, and /api/workspaces.setWebAnalyticsSettings to Web Analytics write."
-msgstr "ワークスペースの書き込みは、その名前が示すよりもはるかに限定的です: これが制御する唯一のワークスペースのエンドポイントは /api/workspaces.setCustomFieldLabels です。ワークスペースの名称変更や削除、インテグレーションの作成・更新・削除はオーナー専用であり、権限を一切参照しません — これを付与してもそれらは与えられませんし、オーナーはこれがなくても行えます。/api/workspaces.list も制御されていません: このスイッチの状態にかかわらず、自分が所属するワークスペースを返します。ワークスペース設定のように見える2つの設定エンドポイントは別の権限に従います — /api/workspaces.setBlogSettings はブログの書き込みに、/api/workspaces.setWebAnalyticsSettings はWebアナリティクスの書き込みに従います。"
+msgstr "ワークスペースの書き込みは、その名前が示すよりもはるかに限定的です: これが制御する唯一のワークスペースのエンドポイントは /api/workspaces.setCustomFieldLabelsです。ワークスペースの名称変更や削除、インテグレーションの作成・更新・削除はオーナー専用であり、権限を一切参照しません — これを付与してもそれらは与えられませんし、オーナーはこれがなくても行えます。/api/workspaces.listも制御されていません: このスイッチの状態にかかわらず、自分が所属するワークスペースを返します。ワークスペース設定のように見える2つの設定エンドポイントは別の権限に従います — /api/workspaces.setBlogSettingsはブログの書き込みに、/api/workspaces.setWebAnalyticsSettingsはWebアナリティクスの書き込みに従います。"
 
 #: src/pages/AcceptInvitationPage.tsx:148
 msgid "Workspace:"
@@ -14879,7 +14879,7 @@ msgstr "受信者のメールアドレス以外のコンタクトフィールド
 
 #: src/services/api/permissions.ts:849
 msgid "Write decides where the workspace's event stream goes: create and update both accept any URL, and the delivery log that read opens carries the event payloads themselves. Two neighbours on the same routes answer to something else — /api/webhookSubscriptions.regenerateSecret is owner-only whatever this switch says, and /api/webhookSubscriptions.eventTypes is a fixed catalogue that checks nothing at all. Reading a subscription hides its signing secret from everyone but an owner."
-msgstr "書き込みは、ワークスペースのイベントストリームの送信先を決定します: 作成も更新も任意のURLを受け付け、読み取りで開ける配信ログにはイベントのペイロードそのものが含まれます。同じルート上の2つの隣接エンドポイントは別の権限に従います — /api/webhookSubscriptions.regenerateSecret はこのスイッチの状態にかかわらずオーナー専用であり、/api/webhookSubscriptions.eventTypes は固定のカタログで何もチェックしません。サブスクリプションを読み取る際、署名シークレットはオーナー以外には伏せられます。"
+msgstr "書き込みは、ワークスペースのイベントストリームの送信先を決定します: 作成も更新も任意のURLを受け付け、読み取りで開ける配信ログにはイベントのペイロードそのものが含まれます。同じルート上の2つの隣接エンドポイントは別の権限に従います — /api/webhookSubscriptions.regenerateSecretはこのスイッチの状態にかかわらずオーナー専用であり、/api/webhookSubscriptions.eventTypesは固定のカタログで何もチェックしません。サブスクリプションを読み取る際、署名シークレットはオーナー以外には伏せられます。"
 
 #: src/services/api/permissions.ts:231
 msgid "Write includes permanent deletion and bulk overwriting: `/api/contacts.import` overwrites every field each row carries, so a single call can rewrite your whole contact database. This is not \"can add contacts\". Read also covers custom events and the contact timeline, which the name does not suggest. Two other grants reach contact data without this one: Lists write on its own lets anyone create or overwrite a complete contact record through `/api/lists.subscribe`, and Automations write can send the complete contact record to any URL through a webhook node."
@@ -14887,7 +14887,7 @@ msgstr "書き込みには、完全な削除と一括上書きが含まれます
 
 #: src/components/email_builder/blocks/MjLiquidBlock.tsx:33
 msgid "Write MJML markup with Liquid template tags. This content is injected directly into the email and processed by the Liquid engine before MJML compilation. Use for-loops, conditionals, and variables to generate dynamic structural content."
-msgstr "Liquidのテンプレートタグを使ってMJMLマークアップを記述します。このコンテンツはメールに直接挿入され、MJMLのコンパイル前にLiquidエンジンによって処理されます。for ループ、条件分岐、変数を使って、動的な構造コンテンツを生成できます。"
+msgstr "Liquidのテンプレートタグを使ってMJMLマークアップを記述します。このコンテンツはメールに直接挿入され、MJMLのコンパイル前にLiquidエンジンによって処理されます。forループ、条件分岐、変数を使って、動的な構造コンテンツを生成できます。"
 
 #: src/components/web_analytics/toolbar.tsx:29
 msgid "Year to date"
@@ -15080,7 +15080,7 @@ msgstr "招待されています"
 
 #: src/components/settings/Integrations.tsx:1102
 msgid "Your AWS credentials cannot create SES tenants. Grant ses:CreateTenant and ses:CreateTenantResourceAssociation, then save again."
-msgstr "このAWS認証情報ではSESテナントを作成できません。ses:CreateTenant と ses:CreateTenantResourceAssociation を付与してから、もう一度保存してください。"
+msgstr "このAWS認証情報ではSESテナントを作成できません。ses:CreateTenantとses:CreateTenantResourceAssociationを付与してから、もう一度保存してください。"
 
 #: src/components/settings/BlogSettings.tsx:494
 msgid "Your blog settings have not been saved. Leaving this page discards them."
@@ -15260,15 +15260,15 @@ msgstr "TimeScoreは人間の訪問者のアクティブ時間の中央値です
 
 #: src/components/contacts/DeleteContactModal.tsx
 msgid "Forget opt-outs, bounces and complaints"
-msgstr "配信停止、バウンス、苦情の記録も削除する"
+msgstr "購読解除、バウンス、苦情の記録も削除する"
 
 #: src/components/contacts/DeleteContactModal.tsx
 msgid "By default, a keyed address hash preserves these choices for three years if the contact returns."
-msgstr "通常は連絡先の再登録に備え、アドレスの鍵付きハッシュでこれらの設定を3年間保持します。"
+msgstr "通常はコンタクトの再登録に備え、アドレスの鍵付きハッシュでこれらの設定を3年間保持します。"
 
 #: src/components/contacts/ContactDetailsDrawer.tsx
 msgid "Resubscribe this contact?"
-msgstr "この連絡先を再登録しますか？"
+msgstr "このコンタクトを再登録しますか？"
 
 #: src/components/contacts/ContactDetailsDrawer.tsx
 msgid "Confirm that the contact has given fresh consent and the address can receive email."
@@ -15283,7 +15283,7 @@ msgid "Web version of the email"
 msgstr "メールのウェブ版"
 
 msgid "Keep UTM parameters only"
-msgstr "UTM パラメータのみ保持"
+msgstr "UTMパラメータのみ保持"
 
 msgid "Disable open and click tracking for this broadcast."
 msgstr "この配信の開封とクリックの計測を無効にします。"
@@ -15298,7 +15298,7 @@ msgstr "クリックを計測"
 
 #: src/components/settings/GeneralSettings.tsx
 msgid "Contacts without recorded consent"
-msgstr "同意の記録がない連絡先"
+msgstr "同意の記録がないコンタクト"
 
 #: src/components/settings/GeneralSettings.tsx
 msgid "Do not track"
@@ -15337,15 +15337,15 @@ msgstr "シークレットキー"
 
 #: src/components/settings/CaptchaSettings.tsx
 msgid "Enable captcha"
-msgstr "CAPTCHA を有効にする"
+msgstr "CAPTCHAを有効にする"
 
 #: src/components/settings/CaptchaSettings.tsx
 msgid "Protect public sign-up forms with Cloudflare Turnstile. Blog forms are protected automatically."
-msgstr "Cloudflare Turnstile で公開登録フォームを保護します。ブログのフォームは自動的に保護されます。"
+msgstr "Cloudflare Turnstileで公開登録フォームを保護します。ブログのフォームは自動的に保護されます。"
 
 #: src/components/settings/CaptchaSettings.tsx
 msgid "Before enabling, add this script to external pages that submit sign-ups using fetch."
-msgstr "有効にする前に、fetch で登録を送信する外部ページにこのスクリプトを追加してください。"
+msgstr "有効にする前に、fetchで登録を送信する外部ページにこのスクリプトを追加してください。"
 
 #: src/layouts/PhoneWorkspace.tsx
 msgid "Read only"
@@ -15377,7 +15377,7 @@ msgstr "アプリ"
 
 #: src/components/settings/SigningDomains.tsx
 msgid "AI models"
-msgstr "AI モデル"
+msgstr "AIモデル"
 
 #: src/components/settings/SigningDomains.tsx
 msgid "Email tracking"
@@ -15389,15 +15389,15 @@ msgstr "不一致"
 
 #: src/components/settings/SigningDomains.tsx
 msgid "Check the TXT record and try again."
-msgstr "TXT レコードを確認して再試行してください。"
+msgstr "TXTレコードを確認して再試行してください。"
 
 #: src/components/settings/SigningDomains.tsx
 msgid "Publish the TXT record for your sending domain to sign SMTP emails."
-msgstr "送信ドメインの TXT レコードを公開して SMTP メールに署名します。"
+msgstr "送信ドメインのTXTレコードを公開してSMTPメールに署名します。"
 
 #: src/components/settings/SigningDomains.tsx
 msgid "Replace this key and stop signing until the new TXT record is published?"
-msgstr "鍵を置き換え、新しい TXT レコードを公開するまで署名を停止しますか？"
+msgstr "鍵を置き換え、新しいTXTレコードを公開するまで署名を停止しますか？"
 
 #: src/components/settings/SigningDomains.tsx
 msgid "Delete this key and stop signing for this domain?"
@@ -15769,3 +15769,99 @@ msgstr "このIDは別のリストで使用中です。"
 
 msgid "This ID is reserved by a deleted list."
 msgstr "削除済みのリストのIDは再利用できません。"
+
+msgid "Library"
+msgstr "ライブラリ"
+
+msgid "Structure"
+msgstr "構造"
+
+msgid "Canvas"
+msgstr "キャンバス"
+
+msgid "Block inserted"
+msgstr "ブロックを挿入しました"
+
+msgid "Move block"
+msgstr "ブロックを移動"
+
+msgid "Basic blocks"
+msgstr "基本ブロック"
+
+msgid "Saved blocks"
+msgstr "保存済みブロック"
+
+msgid "Select a compatible container first."
+msgstr "対応するコンテナを選択してください。"
+
+msgid "Templates already using this block will stay unchanged."
+msgstr "既存のテンプレートには影響しません。"
+
+msgid "Replace with selected block"
+msgstr "選択したブロックで置換"
+
+msgid "This block does not fit here."
+msgstr "この位置には挿入できません。"
+
+msgid "No results"
+msgstr "結果なし"
+
+msgid "Rename"
+msgstr "名前を変更"
+
+msgid "Duplicate"
+msgstr "複製"
+
+msgid "Section"
+msgstr "セクション"
+
+msgid "Column"
+msgstr "カラム"
+
+msgid "Group"
+msgstr "グループ"
+
+msgid "Wrapper"
+msgstr "ラッパー"
+
+msgid "Divider"
+msgstr "区切り線"
+
+msgid "Spacer"
+msgstr "スペーサー"
+
+msgid "Button"
+msgstr "ボタン"
+
+msgid "Social"
+msgstr "SNS"
+
+msgid "Social Element"
+msgstr "SNSアイコン"
+
+msgid "Raw HTML"
+msgstr "生のHTML"
+
+msgid "Body"
+msgstr "本文"
+
+msgid "Default attributes"
+msgstr "既定の属性"
+
+msgid "Font Import"
+msgstr "フォントの読み込み"
+
+msgid "Custom CSS"
+msgstr "カスタムCSS"
+
+msgid "Email Title"
+msgstr "メールのタイトル"
+
+msgid "Head"
+msgstr "ヘッダー"
+
+msgid "Breakpoint"
+msgstr "ブレークポイント"
+
+msgid "Liquid"
+msgstr "Liquid"

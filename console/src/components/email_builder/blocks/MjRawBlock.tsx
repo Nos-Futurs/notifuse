@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React, { useRef, useEffect, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { MJMLComponentType, EmailBlock, MJRawAttributes } from '../types'
@@ -319,7 +321,7 @@ export class MjRawBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Raw HTML'
+    return i18n.locale ? i18n._(msg`Raw HTML`) : 'Raw HTML'
   }
 
   getDescription(): React.ReactNode {

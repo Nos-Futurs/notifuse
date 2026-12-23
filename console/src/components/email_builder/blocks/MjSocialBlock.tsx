@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { MJMLComponentType, MJSocialAttributes } from '../types'
@@ -137,7 +139,7 @@ export class MjSocialBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Social'
+    return i18n.locale ? i18n._(msg`Social`) : 'Social'
   }
 
   getDescription(): React.ReactNode {

@@ -15769,3 +15769,99 @@ msgstr "Una altra llista ja utilitza aquest identificador."
 
 msgid "This ID is reserved by a deleted list."
 msgstr "Aquest identificador està reservat per una llista suprimida."
+
+msgid "Library"
+msgstr "Biblioteca"
+
+msgid "Structure"
+msgstr "Estructura"
+
+msgid "Canvas"
+msgstr "Llenç"
+
+msgid "Block inserted"
+msgstr "Bloc inserit"
+
+msgid "Move block"
+msgstr "Mou el bloc"
+
+msgid "Basic blocks"
+msgstr "Blocs bàsics"
+
+msgid "Saved blocks"
+msgstr "Blocs desats"
+
+msgid "Select a compatible container first."
+msgstr "Tria un contenidor compatible."
+
+msgid "Templates already using this block will stay unchanged."
+msgstr "Les plantilles que ja usen aquest bloc no canviaran."
+
+msgid "Replace with selected block"
+msgstr "Substitueix pel bloc seleccionat"
+
+msgid "This block does not fit here."
+msgstr "Aquest bloc no hi cap."
+
+msgid "No results"
+msgstr "Cap resultat"
+
+msgid "Rename"
+msgstr "Canvia el nom"
+
+msgid "Duplicate"
+msgstr "Duplica"
+
+msgid "Section"
+msgstr "Secció"
+
+msgid "Column"
+msgstr "Columna"
+
+msgid "Group"
+msgstr "Grup"
+
+msgid "Wrapper"
+msgstr "Contenidor"
+
+msgid "Divider"
+msgstr "Separador"
+
+msgid "Spacer"
+msgstr "Espaiador"
+
+msgid "Button"
+msgstr "Botó"
+
+msgid "Social"
+msgstr "Xarxes socials"
+
+msgid "Social Element"
+msgstr "Xarxa social"
+
+msgid "Raw HTML"
+msgstr "HTML en brut"
+
+msgid "Body"
+msgstr "Cos"
+
+msgid "Default attributes"
+msgstr "Atributs per defecte"
+
+msgid "Font Import"
+msgstr "Importació de font"
+
+msgid "Custom CSS"
+msgstr "CSS personalitzat"
+
+msgid "Email Title"
+msgstr "Títol del correu"
+
+msgid "Head"
+msgstr "Capçalera"
+
+msgid "Breakpoint"
+msgstr "Punt de ruptura"
+
+msgid "Liquid"
+msgstr "Liquid"

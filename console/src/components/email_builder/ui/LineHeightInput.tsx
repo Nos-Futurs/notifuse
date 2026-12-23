@@ -8,35 +8,21 @@ interface LineHeightInputProps {
   placeholder?: string
 }
 
-const LineHeightInput: React.FC<LineHeightInputProps> = ({
-  value,
-  onChange,
-  placeholder
-}) => {
+const LineHeightInput: React.FC<LineHeightInputProps> = ({ value, onChange, placeholder }) => {
   const { t } = useLingui()
   const [numericValue, setNumericValue] = useState<number | undefined>()
   const resolvedPlaceholder = placeholder || t`Enter height`
-  const [unit, setUnit] = useState<'px' | '%'>('%')
+  const [unit, setUnit] = useState<'px' | '%' | ''>('%')
 
   // Parse incoming value to extract number and unit
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
     if (value && value !== 'normal') {
-      const match = value.match(/^(\d+(?:\.\d+)?)(px|%)$/)
-      if (match) {
-        setNumericValue(parseFloat(match[1]))
-        setUnit(match[2] as 'px' | '%')
-      } else {
-        // Try to parse as just a number (assume %)
-        const numValue = parseFloat(value)
-        if (!isNaN(numValue)) {
-          setNumericValue(numValue)
-          setUnit('%')
-        } else {
-          setNumericValue(undefined)
-          setUnit('%')
-        }
-      }
+      const match = String(value)
+        .trim()
+        .match(/^(\d+(?:\.\d+)?|\.\d+)(px|%)?$/)
+      setNumericValue(match ? Number(match[1]) : undefined)
+      setUnit(match ? ((match[2] ?? '') as 'px' | '%' | '') : '%')
     } else {
       setNumericValue(undefined)
       setUnit('%')
@@ -45,7 +31,7 @@ const LineHeightInput: React.FC<LineHeightInputProps> = ({
   }, [value])
 
   const handleNumberChange = (newValue: number | null) => {
-    setNumericValue(newValue || undefined)
+    setNumericValue(newValue ?? undefined)
     if (newValue !== null && newValue !== undefined) {
       onChange(`${newValue}${unit}`)
     } else {
@@ -54,7 +40,7 @@ const LineHeightInput: React.FC<LineHeightInputProps> = ({
   }
 
   const handleUnitChange = (newUnit: string) => {
-    const unitValue = newUnit as 'px' | '%'
+    const unitValue = newUnit as 'px' | '%' | ''
     setUnit(unitValue)
     if (numericValue !== undefined && numericValue !== null) {
       onChange(`${numericValue}${unitValue}`)
@@ -69,10 +55,9 @@ const LineHeightInput: React.FC<LineHeightInputProps> = ({
         onChange={handleNumberChange}
         placeholder={resolvedPlaceholder}
         min={0}
-        step={unit === '%' ? 10 : 1}
+        step={unit === '%' ? 10 : unit === 'px' ? 1 : 0.1}
         className="flex-1"
-        style={{ width: 80 }}
-        precision={0}
+        style={{ width: 64, minWidth: 48 }}
       />
       <Segmented
         size="small"
@@ -80,9 +65,10 @@ const LineHeightInput: React.FC<LineHeightInputProps> = ({
         onChange={handleUnitChange}
         options={[
           { label: '%', value: '%' },
-          { label: 'px', value: 'px' }
+          { label: 'px', value: 'px' },
+          { label: '×', value: '' },
         ]}
-        style={{ width: 70 }}
+        style={{ width: 90 }}
       />
     </div>
   )

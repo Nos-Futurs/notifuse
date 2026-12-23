@@ -1,3 +1,5 @@
+import { i18n } from '@lingui/core'
+import { msg } from '@lingui/core/macro'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Switch, Radio, Tooltip } from 'antd'
@@ -225,7 +227,7 @@ export class MjSectionBlock extends BaseEmailBlock {
   }
 
   getLabel(): string {
-    return 'Section'
+    return i18n.locale ? i18n._(msg`Section`) : 'Section'
   }
 
   getDescription(): React.ReactNode {

@@ -15769,3 +15769,99 @@ msgstr "Another list already uses this ID."
 
 msgid "This ID is reserved by a deleted list."
 msgstr "This ID is reserved by a deleted list."
+
+msgid "Library"
+msgstr "Library"
+
+msgid "Structure"
+msgstr "Structure"
+
+msgid "Canvas"
+msgstr "Canvas"
+
+msgid "Block inserted"
+msgstr "Block inserted"
+
+msgid "Move block"
+msgstr "Move block"
+
+msgid "Basic blocks"
+msgstr "Basic blocks"
+
+msgid "Saved blocks"
+msgstr "Saved blocks"
+
+msgid "Select a compatible container first."
+msgstr "Select a compatible container first."
+
+msgid "Templates already using this block will stay unchanged."
+msgstr "Templates already using this block will stay unchanged."
+
+msgid "Replace with selected block"
+msgstr "Replace with selected block"
+
+msgid "This block does not fit here."
+msgstr "This block does not fit here."
+
+msgid "No results"
+msgstr "No results"
+
+msgid "Rename"
+msgstr "Rename"
+
+msgid "Duplicate"
+msgstr "Duplicate"
+
+msgid "Section"
+msgstr "Section"
+
+msgid "Column"
+msgstr "Column"
+
+msgid "Group"
+msgstr "Group"
+
+msgid "Wrapper"
+msgstr "Wrapper"
+
+msgid "Divider"
+msgstr "Divider"
+
+msgid "Spacer"
+msgstr "Spacer"
+
+msgid "Button"
+msgstr "Button"
+
+msgid "Social"
+msgstr "Social"
+
+msgid "Social Element"
+msgstr "Social Element"
+
+msgid "Raw HTML"
+msgstr "Raw HTML"
+
+msgid "Body"
+msgstr "Body"
+
+msgid "Default attributes"
+msgstr "Default attributes"
+
+msgid "Font Import"
+msgstr "Font Import"
+
+msgid "Custom CSS"
+msgstr "Custom CSS"
+
+msgid "Email Title"
+msgstr "Email Title"
+
+msgid "Head"
+msgstr "Head"
+
+msgid "Breakpoint"
+msgstr "Breakpoint"
+
+msgid "Liquid"
+msgstr "Liquid"
