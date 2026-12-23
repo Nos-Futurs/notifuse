@@ -16033,3 +16033,12 @@ msgstr "サイドバーを固定"
 
 msgid "Unpin sidebar"
 msgstr "固定を解除"
+
+msgid "Join"
+msgstr "参加"
+
+msgid "Your email domain is not allowed for single sign-on."
+msgstr "このメールドメインではシングルサインオンを利用できません。"
+
+msgid "Enter both SMTP credentials or leave both blank."
+msgstr "SMTPのユーザー名とパスワードを両方入力するか、両方とも空欄にしてください。"

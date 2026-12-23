@@ -249,6 +249,8 @@ func (h *OIDCHandler) warn(msg string, err error) {
 // mapCallbackError maps a service error to a fixed enumerated SPA error reason.
 func mapCallbackError(err error) string {
 	switch {
+	case errors.Is(err, domain.ErrOIDCDomainNotAllowed):
+		return "domain_denied"
 	case errors.Is(err, domain.ErrOIDCAccountNotProvisioned):
 		return "not_provisioned"
 	case errors.Is(err, domain.ErrOIDCIdentityConflict):
@@ -265,7 +267,7 @@ func mapCallbackError(err error) string {
 // isExpectedCallbackError reports whether the error is a normal policy outcome
 // (logged at most at info) rather than an unexpected failure worth a warn log.
 func isExpectedCallbackError(err error) bool {
-	return errors.Is(err, domain.ErrOIDCAccountNotProvisioned) ||
+	return errors.Is(err, domain.ErrOIDCDomainNotAllowed) || errors.Is(err, domain.ErrOIDCAccountNotProvisioned) ||
 		errors.Is(err, domain.ErrOIDCIdentityConflict) ||
 		errors.Is(err, domain.ErrOIDCEmailNotVerified)
 }

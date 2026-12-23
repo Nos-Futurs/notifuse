@@ -40,6 +40,7 @@ const (
 
 // OIDCServiceConfig configures the OIDC service.
 type OIDCServiceConfig struct {
+	HasInvitation         func(context.Context, string) (bool, error)
 	UserRepo              domain.UserRepository
 	FederatedIdentityRepo domain.FederatedIdentityRepository
 	AuthService           domain.AuthService
@@ -63,6 +64,7 @@ type OIDCServiceConfig struct {
 // a second session-minter alongside magic-code login: after verifying the IdP ID
 // token it creates the SAME session row + HS256 JWT the magic-code path produces.
 type OIDCService struct {
+	hasInvitation func(context.Context, string) (bool, error)
 	userRepo      domain.UserRepository
 	fedRepo       domain.FederatedIdentityRepository
 	authService   domain.AuthService
@@ -95,7 +97,7 @@ func NewOIDCService(cfg OIDCServiceConfig) *OIDCService {
 	if httpTimeout <= 0 {
 		httpTimeout = 10 * time.Second
 	}
-	return &OIDCService{
+	return &OIDCService{hasInvitation: cfg.HasInvitation,
 		userRepo:      cfg.UserRepo,
 		fedRepo:       cfg.FederatedIdentityRepo,
 		authService:   cfg.AuthService,
@@ -288,6 +290,7 @@ func (s *OIDCService) HandleCallback(ctx context.Context, in domain.OIDCCallback
 		return "", fmt.Errorf("oidc nonce mismatch")
 	}
 	var claims struct {
+		invitationClaims
 		Sub           string        `json:"sub"`
 		Email         string        `json:"email"`
 		EmailVerified *flexibleBool `json:"email_verified"` // nil = claim absent; tolerates string "true"/"false"
@@ -312,7 +315,7 @@ func (s *OIDCService) HandleCallback(ctx context.Context, in domain.OIDCCallback
 	s.tracer.AddAttribute(ctx, "oidc.sub", sub)
 	s.tracer.AddAttribute(ctx, "oidc.issuer", issuer)
 
-	user, err := s.resolveOrProvisionUser(ctx, issuer, sub, email, (*bool)(claims.EmailVerified), claims.Name)
+	user, err := s.resolveOrProvisionUser(ctx, issuer, sub, email, (*bool)(claims.EmailVerified), claims.Name, claims.invitationClaims)
 	if err != nil {
 		return "", err // typed errors flow to the HTTP layer for redirect mapping
 	}
@@ -360,9 +363,32 @@ func (b *flexibleBool) UnmarshalJSON(data []byte) error {
 	}
 }
 
+type invitationClaims struct {
+	Hosted     string       `json:"hd"`
+	Tenant     string       `json:"tid"`
+	OwnsDomain flexibleBool `json:"xms_edov"`
+	Account    *int         `json:"acct"`
+}
+
+func (p invitationClaims) tenantMember(issuer string) bool {
+	return p.Tenant != "" && issuer == "https://login.microsoftonline.com/"+p.Tenant+"/v2.0" && bool(p.OwnsDomain) && p.Account != nil && *p.Account == 0
+}
+func (p invitationClaims) authoritative(issuer, email string, verified *bool) bool {
+	if strings.HasPrefix(issuer, "https://login.microsoftonline.com/") {
+		return p.tenantMember(issuer) && (verified == nil || *verified)
+	}
+	if verified == nil || !*verified {
+		return false
+	}
+	if issuer == "https://accounts.google.com" || issuer == "accounts.google.com" {
+		return strings.HasSuffix(email, "@gmail.com") || strings.TrimSpace(p.Hosted) != ""
+	}
+	return true
+}
+
 // resolveOrProvisionUser implements the identity/linking state machine.
 func (s *OIDCService) resolveOrProvisionUser(
-	ctx context.Context, issuer, sub, email string, emailVerified *bool, name string,
+	ctx context.Context, issuer, sub, email string, emailVerified *bool, name string, proof ...invitationClaims,
 ) (*domain.User, error) {
 
 	// (1) Stable identity lookup by (issuer, sub). Email NOT used for auth here.
@@ -389,6 +415,21 @@ func (s *OIDCService) resolveOrProvisionUser(
 		return nil, fmt.Errorf("oidc federated lookup: %w", err)
 	}
 
+	invited := false
+	if s.hasInvitation != nil {
+		invited, err = s.hasInvitation(ctx, email)
+		if err != nil {
+			return nil, fmt.Errorf("check pending invitations: %w", err)
+		}
+		var assertions invitationClaims
+		if len(proof) > 0 {
+			assertions = proof[0]
+		}
+		if invited && !assertions.authoritative(issuer, email, emailVerified) {
+			return nil, domain.ErrOIDCEmailNotVerified
+		}
+	}
+
 	// NOT FOUND -> first login. email_verified gate applies to every link/provision.
 	// Explicit false ALWAYS rejects; an absent claim (nil) rejects unless
 	// OIDC_ALLOW_UNVERIFIED_EMAIL=true, because some IdPs (Microsoft Entra ID,
@@ -400,7 +441,7 @@ func (s *OIDCService) resolveOrProvisionUser(
 				Warn("OIDC first-login rejected: email_verified=false")
 		}
 		return nil, domain.ErrOIDCEmailNotVerified
-	case emailVerified == nil && !s.cfg.AllowUnverifiedEmail:
+	case emailVerified == nil && !s.cfg.AllowUnverifiedEmail && !invited:
 		if s.logger != nil {
 			s.logger.WithField("oidc_sub", sub).WithField("issuer", issuer).
 				Warn("OIDC login rejected: email_verified claim absent from id_token. " +
@@ -486,8 +527,7 @@ func (s *OIDCService) resolveOrProvisionUser(
 		return nil, fmt.Errorf("oidc user-by-email lookup: %w", uerr)
 	}
 
-	// Provisioning policy.
-	if !s.cfg.AutoCreateUsers {
+	if !invited && !s.cfg.AutoCreateUsers {
 		if s.logger != nil {
 			s.logger.WithField("email", email).WithField("oidc_sub", sub).
 				Warn("OIDC login rejected: no Notifuse account (invited-only)")
@@ -504,10 +544,10 @@ func (s *OIDCService) resolveOrProvisionUser(
 		}
 		return nil, domain.ErrOIDCAccountNotProvisioned
 	}
-	if len(s.cfg.AllowedDomains) == 0 { // defense in depth (boot fails otherwise)
+	if !invited && len(s.cfg.AllowedDomains) == 0 { // defense in depth (boot fails otherwise)
 		return nil, domain.ErrOIDCAccountNotProvisioned
 	}
-	if !domainAllowed(email, s.cfg.AllowedDomains) {
+	if !invited && !domainAllowed(email, s.cfg.AllowedDomains) {
 		if s.logger != nil {
 			s.logger.WithField("email", email).Warn("OIDC JIT rejected: domain not in allowlist")
 		}

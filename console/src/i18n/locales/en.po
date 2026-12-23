@@ -16033,3 +16033,12 @@ msgstr "Pin sidebar"
 
 msgid "Unpin sidebar"
 msgstr "Unpin sidebar"
+
+msgid "Join"
+msgstr "Join"
+
+msgid "Your email domain is not allowed for single sign-on."
+msgstr "Your email domain is not allowed for single sign-on."
+
+msgid "Enter both SMTP credentials or leave both blank."
+msgstr "Enter both SMTP credentials or leave both blank."

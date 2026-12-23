@@ -595,6 +595,11 @@ func (a *App) InitServices() error {
 	// entry carries its own TTL from oidcExchangeTTL at Set time.
 	a.oidcExchangeCache = cache.NewInMemoryCache(30 * time.Second)
 	a.oidcService = service.NewOIDCService(service.OIDCServiceConfig{
+		HasInvitation: func(ctx context.Context, email string) (bool, error) {
+			var found bool
+			err := a.db.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM workspace_invitations WHERE lower(email)=lower($1) AND expires_at>now())", email).Scan(&found)
+			return found, err
+		},
 		UserRepo:              a.userRepo,
 		FederatedIdentityRepo: a.fedRepo,
 		AuthService:           a.authService,
@@ -1427,6 +1432,7 @@ func (a *App) InitHandlers() error {
 	userHandler.RegisterRoutes(a.mux)
 	oidcHandler.RegisterRoutes(a.mux)
 	workspaceHandler.RegisterRoutes(a.mux)
+	httpHandler.PendingInvitations{DB: a.db, Users: a.userService, Demo: a.config.IsDemo(), Limit: a.config.MaxUsers}.Register(a.mux, getJWTSecret)
 	rootHandler.RegisterRoutes(a.mux)
 	contactHandler.RegisterRoutes(a.mux)
 	listHandler.RegisterRoutes(a.mux)

@@ -824,3 +824,40 @@ func TestHandleCallback_TokenEndpointBodyNeverReachesTheCaller(t *testing.T) {
 		"the token endpoint's response body must not reach the caller, which logs this error")
 	assert.Contains(t, err.Error(), "502", "the status must survive so the failure is still diagnosable")
 }
+
+func TestResolve_InvitedOutsideAllowlist(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	cfg := enabledCfg()
+	cfg.AutoCreateUsers = false
+	cfg.AllowedDomains = []string{"other.test"}
+	svc, m := newTestOIDCService(t, ctrl, cfg, nil)
+
+	svc.hasInvitation = func(context.Context, string) (bool, error) { return true, nil }
+	m.fedRepo.EXPECT().GetByIssuerSubject(gomock.Any(), testIssuer, "sub-1").Return(nil, notFoundFI())
+	m.userRepo.EXPECT().GetUserByEmailInsensitive(gomock.Any(), "new@corp.com").Return(nil, notFoundUsr())
+	m.userRepo.EXPECT().CreateUser(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, u *domain.User) error {
+			assert.Equal(t, "new@corp.com", u.Email)
+			assert.Equal(t, domain.UserTypeUser, u.Type)
+			assert.Equal(t, domain.DefaultLanguageCode, u.Language)
+			return nil
+		})
+	m.fedRepo.EXPECT().Create(gomock.Any(), gomock.Any()).Return(nil)
+
+	u, err := svc.resolveOrProvisionUser(context.Background(), testIssuer, "sub-1", "new@corp.com", boolPtr(true), "New User")
+	require.NoError(t, err)
+	assert.Equal(t, "new@corp.com", u.Email)
+}
+
+func TestInvitationAuthority(t *testing.T) {
+	p := invitationClaims{}
+	assert.False(t, p.authoritative("https://accounts.google.com", "guest@other.test", boolPtr(true)))
+	assert.True(t, p.authoritative("https://accounts.google.com", "user@gmail.com", boolPtr(true)))
+	assert.False(t, p.authoritative(testIssuer, "user@example.com", nil))
+	acct := 0
+	p = invitationClaims{Tenant: "contoso", OwnsDomain: true, Account: &acct}
+	assert.True(t, p.authoritative("https://login.microsoftonline.com/contoso/v2.0", "user@example.com", nil))
+	acct = 1
+	assert.False(t, p.authoritative("https://login.microsoftonline.com/contoso/v2.0", "user@example.com", nil))
+}

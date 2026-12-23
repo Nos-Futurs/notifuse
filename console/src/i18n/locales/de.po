@@ -16033,3 +16033,12 @@ msgstr "Seitenleiste anheften"
 
 msgid "Unpin sidebar"
 msgstr "Seitenleiste lösen"
+
+msgid "Join"
+msgstr "Beitreten"
+
+msgid "Your email domain is not allowed for single sign-on."
+msgstr "Ihre E-Mail-Domain ist für Single Sign-on nicht zugelassen."
+
+msgid "Enter both SMTP credentials or leave both blank."
+msgstr "Geben Sie beide SMTP-Zugangsdaten ein oder lassen Sie beide Felder leer."

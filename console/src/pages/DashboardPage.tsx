@@ -1,24 +1,57 @@
-import { Card, Typography, Button, Empty } from 'antd'
+import { useEffect, useState } from 'react'
+import { api } from '../services/api/client'
+import { App, Card, Typography, Button, Empty } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
 import { useAuth } from '../contexts/AuthContext'
 import { useNavigate } from '@tanstack/react-router'
 import { MainLayout, MainLayoutSidebar } from '../layouts/MainLayout'
 import { isRootUser } from '../services/api/auth'
 import { useLingui } from '@lingui/react/macro'
-import {AccountSecurity} from '../components/AccountSecurity'
+import { AccountSecurity } from '../components/AccountSecurity'
 import { SystemSettingsDrawer } from '../components/settings/SystemSettingsDrawer'
 
 const { Text } = Typography
 
 export function DashboardPage() {
   const { t } = useLingui()
-  const { workspaces, user } = useAuth()
+  const { workspaces, user, refreshWorkspaces } = useAuth()
+  const { message } = App.useApp()
+  const [joining, setJoining] = useState('')
+  type Invitation = { id: string; name: string; workspace_id: string }
+  const [pending, setPending] = useState<Invitation[]>([])
+  useEffect(() => {
+    let current = true
+    setPending([])
+    if (user?.email)
+      api
+        .get<Invitation[]>('/api/workspaces.pendingInvitations')
+        .then((rows) => {
+          if (current && Array.isArray(rows)) setPending(rows)
+        })
+        .catch(() => {})
+    return () => {
+      current = false
+    }
+  }, [user?.email])
+  async function join(id: string) {
+    setJoining(id)
+    try {
+      const result = await api.post<{ workspace_id: string }>('/api/workspaces.join', { id })
+      setPending((old) => old.filter((item) => item.id !== id))
+      await refreshWorkspaces()
+      handleWorkspaceClick(result.workspace_id)
+    } catch {
+      message.error(t`Failed to accept invitation`)
+    } finally {
+      setJoining('')
+    }
+  }
   const navigate = useNavigate()
 
   const handleWorkspaceClick = (workspaceId: string) => {
     navigate({
       to: '/console/workspace/$workspaceId',
-      params: { workspaceId }
+      params: { workspaceId },
     })
   }
 
@@ -45,8 +78,30 @@ export function DashboardPage() {
           ) : undefined
         }
       >
-        <AccountSecurity/>
-        {workspaces.length === 0 ? (
+        <AccountSecurity />
+        {pending.map((item) => (
+          <Card size="small" key={item.id} style={{ marginBottom: 12 }}>
+            <div
+              style={{
+                display: 'flex',
+                gap: 12,
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <Text>
+                {t`You've been invited to join`} <strong>{item.name}</strong>
+              </Text>
+              <Button
+                type="primary"
+                loading={joining === item.id}
+                disabled={!!joining}
+                onClick={() => join(item.id)}
+              >{t`Join`}</Button>
+            </div>
+          </Card>
+        ))}
+        {workspaces.length === 0 && !pending.length ? (
           <Empty description={t`No workspaces`} style={{ margin: '24px 0' }} />
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -68,7 +123,7 @@ export function DashboardPage() {
                       justifyContent: 'center',
                       background: workspace.settings.logo_url ? '#f5f5f5' : '#e6f7ff',
                       borderRadius: '4px',
-                      overflow: 'hidden'
+                      overflow: 'hidden',
                     }}
                   >
                     {workspace.settings.logo_url ? (
@@ -78,7 +133,7 @@ export function DashboardPage() {
                         style={{
                           maxWidth: '100%',
                           maxHeight: '100%',
-                          objectFit: 'contain'
+                          objectFit: 'contain',
                         }}
                       />
                     ) : (

@@ -16033,3 +16033,12 @@ msgstr "Fixa la barra lateral"
 
 msgid "Unpin sidebar"
 msgstr "Desfixa la barra lateral"
+
+msgid "Join"
+msgstr "Uneix-m’hi"
+
+msgid "Your email domain is not allowed for single sign-on."
+msgstr "El domini del correu no està permès per a l’inici de sessió únic."
+
+msgid "Enter both SMTP credentials or leave both blank."
+msgstr "Introduïu les dues credencials SMTP o deixeu els dos camps buits."

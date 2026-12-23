@@ -4,16 +4,20 @@ import { RootLayout } from '../layouts/RootLayout'
 import { useAuth } from '../contexts/AuthContext'
 import { useNavigate, useMatch } from '@tanstack/react-router'
 
+vi.mock('../services/api/auth', () => ({
+  isRootUser: (email?: string) => email === 'owner@example.org',
+}))
+
 // Mock the auth context
 vi.mock('../contexts/AuthContext', () => ({
-  useAuth: vi.fn()
+  useAuth: vi.fn(),
 }))
 
 // Mock the react router
 vi.mock('@tanstack/react-router', () => ({
   Outlet: () => <div data-testid="outlet">Outlet content</div>,
   useNavigate: vi.fn(),
-  useMatch: vi.fn()
+  useMatch: vi.fn(),
 }))
 
 describe('RootLayout', () => {
@@ -35,7 +39,7 @@ describe('RootLayout', () => {
       ...originalLocation,
       pathname: '/console/',
       search: '',
-      href: 'http://localhost:3000/console/'
+      href: 'http://localhost:3000/console/',
     } as Location
   })
 
@@ -49,7 +53,7 @@ describe('RootLayout', () => {
     useAuth.mockReturnValue({
       isAuthenticated: false,
       loading: true,
-      workspaces: []
+      workspaces: [],
     })
 
     // Mock all matches as false
@@ -66,7 +70,7 @@ describe('RootLayout', () => {
     useAuth.mockReturnValue({
       isAuthenticated: false,
       loading: false,
-      workspaces: []
+      workspaces: [],
     })
 
     // Mock all matches as false
@@ -77,7 +81,7 @@ describe('RootLayout', () => {
     expect(mockNavigate).toHaveBeenCalledWith({
       to: '/console/signin',
       search: undefined,
-      replace: true
+      replace: true,
     })
   })
 
@@ -86,7 +90,7 @@ describe('RootLayout', () => {
     useAuth.mockReturnValue({
       isAuthenticated: false,
       loading: false,
-      workspaces: []
+      workspaces: [],
     })
 
     // Mock all matches as false
@@ -98,14 +102,14 @@ describe('RootLayout', () => {
       ...originalLocation,
       pathname: '/console/',
       search: '?email=demo@notifuse.com',
-      href: 'http://localhost:3000/console/?email=demo@notifuse.com'
+      href: 'http://localhost:3000/console/?email=demo@notifuse.com',
     } as Location
 
     render(<RootLayout />)
     expect(mockNavigate).toHaveBeenCalledWith({
       to: '/console/signin',
       search: { email: 'demo@notifuse.com' },
-      replace: true
+      replace: true,
     })
   })
 
@@ -114,7 +118,7 @@ describe('RootLayout', () => {
     useAuth.mockReturnValue({
       isAuthenticated: false,
       loading: false,
-      workspaces: []
+      workspaces: [],
     })
 
     // Mock all matches as false (simulating race condition)
@@ -126,7 +130,7 @@ describe('RootLayout', () => {
       ...originalLocation,
       pathname: '/console/signin',
       search: '?email=demo@notifuse.com',
-      href: 'http://localhost:3000/console/signin?email=demo@notifuse.com'
+      href: 'http://localhost:3000/console/signin?email=demo@notifuse.com',
     } as Location
 
     render(<RootLayout />)
@@ -139,7 +143,7 @@ describe('RootLayout', () => {
     useAuth.mockReturnValue({
       isAuthenticated: false,
       loading: false,
-      workspaces: []
+      workspaces: [],
     })
 
     // Mock all matches as false (simulating race condition)
@@ -151,7 +155,7 @@ describe('RootLayout', () => {
       ...originalLocation,
       pathname: '/console/signin',
       search: '',
-      href: 'http://localhost:3000/console/signin'
+      href: 'http://localhost:3000/console/signin',
     } as Location
 
     render(<RootLayout />)
@@ -159,12 +163,26 @@ describe('RootLayout', () => {
     expect(mockNavigate).not.toHaveBeenCalled()
   })
 
-  it('redirects to workspace create when authenticated but has no workspaces', () => {
-    // @ts-expect-error - we're mocking the return value
-    useAuth.mockReturnValue({
+  it('leaves the workspace list visible to an invited account', () => {
+    vi.mocked(useAuth).mockReturnValue({
+      user: { email: 'guest@example.org' },
       isAuthenticated: true,
       loading: false,
-      workspaces: []
+      workspaces: [],
+    } as unknown as ReturnType<typeof useAuth>)
+    vi.mocked(useMatch).mockImplementation(() => false as never)
+    render(<RootLayout />)
+    expect(mockNavigate).not.toHaveBeenCalled()
+    expect(screen.getByTestId('outlet')).toBeInTheDocument()
+  })
+
+  it('redirects a root account with no workspaces to workspace creation', () => {
+    // @ts-expect-error - we're mocking the return value
+    useAuth.mockReturnValue({
+      user: { email: 'owner@example.org' },
+      isAuthenticated: true,
+      loading: false,
+      workspaces: [],
     })
 
     // Mock all matches as false
@@ -180,7 +198,7 @@ describe('RootLayout', () => {
     useAuth.mockReturnValue({
       isAuthenticated: true,
       loading: false,
-      workspaces: [{ id: '1', name: 'Test Workspace' }]
+      workspaces: [{ id: '1', name: 'Test Workspace' }],
     })
 
     // Mock all matches as false

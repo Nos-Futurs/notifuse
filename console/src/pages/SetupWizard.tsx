@@ -66,7 +66,7 @@ export default function SetupWizard() {
 
   const handleTestConnection = async () => {
     try {
-      await form.validateFields(['smtp_host', 'smtp_port'])
+      await form.validateFields(['smtp_host', 'smtp_port', 'smtp_username', 'smtp_password'])
       setTesting(true)
 
       const values = form.getFieldsValue()
@@ -487,12 +487,20 @@ export default function SetupWizard() {
 
                       <Row gutter={16}>
                         <Col span={12}>
-                          <Form.Item label={t`SMTP Username`} name="smtp_username">
+                          <Form.Item label={t`SMTP Username`} name="smtp_username" dependencies={['smtp_password']}
+                  rules={[({ getFieldValue }) => ({
+                    required: Boolean(getFieldValue('smtp_password')),
+                    message: t`Enter both SMTP credentials or leave both blank.`
+                  })]}>
                             <Input placeholder="user@example.com" />
                           </Form.Item>
                         </Col>
                         <Col span={12}>
-                          <Form.Item label={t`SMTP Password`} name="smtp_password">
+                          <Form.Item label={t`SMTP Password`} name="smtp_password" dependencies={['smtp_username']}
+                  rules={[({ getFieldValue }) => ({
+                    required: Boolean(getFieldValue('smtp_username')),
+                    message: t`Enter both SMTP credentials or leave both blank.`
+                  })]}>
                             <Input.Password placeholder="••••••••" />
                           </Form.Item>
                         </Col>

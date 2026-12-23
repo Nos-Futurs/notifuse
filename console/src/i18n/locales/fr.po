@@ -16033,3 +16033,12 @@ msgstr "Épingler le menu"
 
 msgid "Unpin sidebar"
 msgstr "Détacher le menu"
+
+msgid "Join"
+msgstr "Rejoindre"
+
+msgid "Your email domain is not allowed for single sign-on."
+msgstr "Le domaine de votre adresse e-mail n’est pas autorisé pour la connexion unique."
+
+msgid "Enter both SMTP credentials or leave both blank."
+msgstr "Saisissez l’identifiant et le mot de passe SMTP ou laissez les deux champs vides."

@@ -16033,3 +16033,12 @@ msgstr "Fixar barra lateral"
 
 msgid "Unpin sidebar"
 msgstr "Desafixar barra lateral"
+
+msgid "Join"
+msgstr "Entrar"
+
+msgid "Your email domain is not allowed for single sign-on."
+msgstr "O domínio do seu e-mail não é permitido para login único."
+
+msgid "Enter both SMTP credentials or leave both blank."
+msgstr "Informe o usuário e a senha SMTP ou deixe ambos em branco."

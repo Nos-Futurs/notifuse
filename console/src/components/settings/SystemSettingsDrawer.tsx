@@ -103,7 +103,7 @@ export function SystemSettingsDrawer() {
   const handleTestSmtp = async () => {
     setTestingSmtp(true)
     try {
-      const values = form.getFieldsValue()
+      const values = await form.validateFields(['smtp_host', 'smtp_port', 'smtp_username', 'smtp_password', 'smtp_use_tls', 'smtp_ehlo_hostname'])
       await settingsApi.testSmtp({
         smtp_host: values.smtp_host,
         smtp_port: values.smtp_port,
@@ -396,7 +396,11 @@ export function SystemSettingsDrawer() {
               <Col span={12}>
                 <Form.Item
                   label={t`SMTP Username`}
-                  name="smtp_username"
+                  name="smtp_username" dependencies={['smtp_password']}
+                  rules={[({ getFieldValue }) => ({
+                    required: Boolean(getFieldValue('smtp_password')),
+                    message: t`Enter both SMTP credentials or leave both blank.`
+                  })]}
                   help={renderEnvHint('smtp_username')}
                 >
                   <Input
@@ -409,7 +413,11 @@ export function SystemSettingsDrawer() {
               <Col span={12}>
                 <Form.Item
                   label={t`SMTP Password`}
-                  name="smtp_password"
+                  name="smtp_password" dependencies={['smtp_username']}
+                  rules={[({ getFieldValue }) => ({
+                    required: Boolean(getFieldValue('smtp_username')),
+                    message: t`Enter both SMTP credentials or leave both blank.`
+                  })]}
                   help={renderEnvHint('smtp_password')}
                 >
                   <Input.Password

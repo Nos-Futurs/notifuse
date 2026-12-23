@@ -97,6 +97,7 @@ export function SignInPage() {
   const mapOidcError = useCallback(
     (code: string): string => {
       switch (code) {
+        case 'domain_denied': return t`Your email domain is not allowed for single sign-on.`
         case 'not_provisioned':
           return t`No Notifuse account is linked to that identity. Ask an administrator to invite you first.`
         case 'email_unverified':
