@@ -215,7 +215,6 @@ func TestSettingsHandler_Get_Success(t *testing.T) {
 	_ = settingRepo.Set(ctx, "smtp_from_email", "noreply@example.com")
 	_ = settingRepo.Set(ctx, "smtp_from_name", "Notifuse")
 	_ = settingRepo.Set(ctx, "smtp_use_tls", "true")
-	_ = settingRepo.Set(ctx, "telemetry_enabled", "true")
 	_ = settingRepo.Set(ctx, "check_for_updates", "false")
 
 	req := httptest.NewRequest(http.MethodGet, "/api/settings.get", nil)
@@ -237,7 +236,6 @@ func TestSettingsHandler_Get_Success(t *testing.T) {
 	assert.Equal(t, "noreply@example.com", response.Settings.SMTPFromEmail)
 	assert.Equal(t, "Notifuse", response.Settings.SMTPFromName)
 	assert.True(t, response.Settings.SMTPUseTLS)
-	assert.True(t, response.Settings.TelemetryEnabled)
 	assert.False(t, response.Settings.CheckForUpdates)
 }
 
@@ -535,15 +533,14 @@ func TestSettingsHandler_Update_Success(t *testing.T) {
 	_ = settingRepo.Set(ctx, "root_email", testRootEmail)
 
 	updateData := SystemSettingsData{
-		RootEmail:        testRootEmail,
-		APIEndpoint:      "https://new-api.example.com",
-		SMTPHost:         "new-smtp.example.com",
-		SMTPPort:         465,
-		SMTPFromEmail:    "new@example.com",
-		SMTPFromName:     "NewName",
-		SMTPUseTLS:       true,
-		TelemetryEnabled: true,
-		CheckForUpdates:  true,
+		RootEmail:       testRootEmail,
+		APIEndpoint:     "https://new-api.example.com",
+		SMTPHost:        "new-smtp.example.com",
+		SMTPPort:        465,
+		SMTPFromEmail:   "new@example.com",
+		SMTPFromName:    "NewName",
+		SMTPUseTLS:      true,
+		CheckForUpdates: true,
 	}
 	updateData.Name = "Field Notes"
 	updateData.HideHelp = true
@@ -567,7 +564,6 @@ func TestSettingsHandler_Update_Success(t *testing.T) {
 	assert.Equal(t, "https://new-api.example.com", settingRepo.settings["api_endpoint"])
 	assert.Equal(t, "new-smtp.example.com", settingRepo.settings["smtp_host"])
 	assert.Equal(t, "465", settingRepo.settings["smtp_port"])
-	assert.Equal(t, "true", settingRepo.settings["telemetry_enabled"])
 	assert.Equal(t, "true", settingRepo.settings["check_for_updates"])
 }
 
@@ -925,7 +921,6 @@ const consoleSettingsSaveBody = `{
 	"smtp_from_name": "Acme",
 	"smtp_use_tls": true,
 	"smtp_ehlo_hostname": "",
-	"telemetry_enabled": true,
 	"check_for_updates": true,
 	"smtp_bridge_enabled": false,
 	"smtp_bridge_domain": "",

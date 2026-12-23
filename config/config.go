@@ -31,7 +31,6 @@ type Config struct {
 	TaskScheduler       TaskSchedulerConfig
 	AutomationScheduler AutomationSchedulerConfig
 	Plan                PlanLimitsConfig
-	Telemetry           bool
 	CheckForUpdates     bool
 	RootEmail           string
 	Environment         string
@@ -237,7 +236,6 @@ type SystemSettings struct {
 	SMTPFromName            string
 	SMTPUseTLS              bool
 	SMTPEHLOHostname        string
-	TelemetryEnabled        bool
 	CheckForUpdates         bool
 	SMTPBridgeEnabled       bool
 	SMTPBridgeDomain        string
@@ -360,11 +358,6 @@ func loadSystemSettings(db *sql.DB, secretKey string) (*SystemSettings, error) {
 			if decrypted, err := crypto.DecryptFromHexString(encryptedPassword, secretKey); err == nil {
 				settings.SMTPPassword = decrypted
 			}
-		}
-
-		// Load telemetry setting
-		if telemetry, ok := settingsMap["telemetry_enabled"]; ok {
-			settings.TelemetryEnabled = telemetry == "true"
 		}
 
 		// Load check for updates setting
@@ -857,16 +850,9 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 		smtpBridgeConfig.TLSMode = resolved
 	}
 
-	// Telemetry and check for updates settings - env var overrides database
-	var telemetryEnabled, checkForUpdates bool
+	var checkForUpdates bool
 	if isInstalled && systemSettings != nil {
 		// Check if env var is set (IsSet checks if the key exists, not if it's true)
-		if v.IsSet("TELEMETRY") {
-			telemetryEnabled = v.GetBool("TELEMETRY")
-		} else {
-			telemetryEnabled = systemSettings.TelemetryEnabled
-		}
-
 		if v.IsSet("CHECK_FOR_UPDATES") {
 			checkForUpdates = v.GetBool("CHECK_FOR_UPDATES")
 		} else {
@@ -874,7 +860,6 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 		}
 	} else {
 		// First-run: use env vars only (defaults to false if not set)
-		telemetryEnabled = v.GetBool("TELEMETRY")
 		checkForUpdates = v.GetBool("CHECK_FOR_UPDATES")
 	}
 
@@ -942,7 +927,6 @@ func LoadWithOptions(opts LoadOptions) (*Config, error) {
 			FileManagerAccessKey: v.GetString("DEMO_FILE_MANAGER_ACCESS_KEY"),
 			FileManagerSecretKey: v.GetString("DEMO_FILE_MANAGER_SECRET_KEY"),
 		},
-		Telemetry:       telemetryEnabled,
 		CheckForUpdates: checkForUpdates,
 		Tracing: TracingConfig{
 			Enabled:             v.GetBool("TRACING_ENABLED"),

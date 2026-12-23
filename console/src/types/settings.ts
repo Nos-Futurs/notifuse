@@ -19,7 +19,6 @@ export interface SystemSettingsData extends InstanceBranding {
   smtp_from_name: string
   smtp_use_tls: boolean
   smtp_ehlo_hostname: string
-  telemetry_enabled: boolean
   check_for_updates: boolean
   smtp_bridge_enabled: boolean
   smtp_bridge_domain: string

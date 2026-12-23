@@ -26,7 +26,6 @@ type SetupConfig struct {
 	SMTPFromName            string
 	SMTPUseTLS              bool
 	SMTPEHLOHostname        string
-	TelemetryEnabled        bool
 	CheckForUpdates         bool
 	SMTPBridgeEnabled       bool
 	SMTPBridgeDomain        string
@@ -427,7 +426,6 @@ func (s *SetupService) Initialize(ctx context.Context, config *SetupConfig) erro
 		SMTPFromName:            smtpFromName,
 		SMTPUseTLS:              smtpUseTLS,
 		SMTPEHLOHostname:        smtpEHLOHostname,
-		TelemetryEnabled:        config.TelemetryEnabled,
 		CheckForUpdates:         config.CheckForUpdates,
 		SMTPBridgeEnabled:       smtpBridgeEnabled,
 		SMTPBridgeDomain:        smtpBridgeDomain,

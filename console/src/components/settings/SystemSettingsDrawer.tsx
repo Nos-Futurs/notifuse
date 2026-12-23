@@ -15,13 +15,9 @@ import {
   Tooltip,
   Space,
   Spin,
-  Select
+  Select,
 } from 'antd'
-import {
-  SettingOutlined,
-  ThunderboltOutlined,
-  InfoCircleOutlined
-} from '@ant-design/icons'
+import { SettingOutlined, ThunderboltOutlined, InfoCircleOutlined } from '@ant-design/icons'
 import { useLingui } from '@lingui/react/macro'
 import { settingsApi } from '../../services/api/settings'
 import { parseRootEmails } from '../../services/api/auth'
@@ -29,8 +25,8 @@ import type { SystemSettingsData } from '../../types/settings'
 
 const { Text, Title } = Typography
 
-import {RetentionDefaults} from './RetentionSettings'
-import {AccountSecurity} from '../AccountSecurity'
+import { RetentionDefaults } from './RetentionSettings'
+import { AccountSecurity } from '../AccountSecurity'
 export function SystemSettingsDrawer() {
   const { t } = useLingui()
   const { message } = App.useApp()
@@ -49,7 +45,7 @@ export function SystemSettingsDrawer() {
       // Convert 0 port values to undefined so optional port fields appear empty
       const settings = {
         ...response.settings,
-        smtp_bridge_port: response.settings.smtp_bridge_port || undefined
+        smtp_bridge_port: response.settings.smtp_bridge_port || undefined,
       }
       form.setFieldsValue(settings)
       setEnvOverrides(response.env_overrides || {})
@@ -103,14 +99,21 @@ export function SystemSettingsDrawer() {
   const handleTestSmtp = async () => {
     setTestingSmtp(true)
     try {
-      const values = await form.validateFields(['smtp_host', 'smtp_port', 'smtp_username', 'smtp_password', 'smtp_use_tls', 'smtp_ehlo_hostname'])
+      const values = await form.validateFields([
+        'smtp_host',
+        'smtp_port',
+        'smtp_username',
+        'smtp_password',
+        'smtp_use_tls',
+        'smtp_ehlo_hostname',
+      ])
       await settingsApi.testSmtp({
         smtp_host: values.smtp_host,
         smtp_port: values.smtp_port,
         smtp_username: values.smtp_username,
         smtp_password: values.smtp_password,
         smtp_use_tls: values.smtp_use_tls,
-        smtp_ehlo_hostname: values.smtp_ehlo_hostname
+        smtp_ehlo_hostname: values.smtp_ehlo_hostname,
       })
       message.success(t`SMTP connection test successful`)
     } catch (err) {
@@ -129,7 +132,7 @@ export function SystemSettingsDrawer() {
     for (let i = 0; i < maxAttempts; i++) {
       try {
         const response = await fetch(`${endpoint}/api/setup.status?t=${Date.now()}`, {
-          method: 'GET'
+          method: 'GET',
         })
         if (response.ok) {
           return
@@ -146,8 +149,7 @@ export function SystemSettingsDrawer() {
   const handleSave = () => {
     form.validateFields().then((values) => {
       const newApiEndpoint = values.api_endpoint || ''
-      const apiEndpointChanged =
-        newApiEndpoint !== originalApiEndpoint && newApiEndpoint !== ''
+      const apiEndpointChanged = newApiEndpoint !== originalApiEndpoint && newApiEndpoint !== ''
 
       const modalContent: string[] = []
       modalContent.push(t`Saving settings will restart the server. You will need to sign in again.`)
@@ -155,7 +157,7 @@ export function SystemSettingsDrawer() {
       if (apiEndpointChanged) {
         modalContent.push(
           t`The API endpoint has changed. After restart, the console will be available at:` +
-            ` ${newApiEndpoint}/console/`
+            ` ${newApiEndpoint}/console/`,
         )
       }
 
@@ -178,7 +180,7 @@ export function SystemSettingsDrawer() {
             const hideMsg = message.loading({
               content: t`Server is restarting...`,
               duration: 0,
-              key: 'server-restart'
+              key: 'server-restart',
             })
 
             const endpointToCheck = apiEndpointChanged
@@ -190,7 +192,7 @@ export function SystemSettingsDrawer() {
               message.success({
                 content: t`Server restarted successfully!`,
                 key: 'server-restart',
-                duration: 3
+                duration: 3,
               })
 
               if (apiEndpointChanged) {
@@ -203,17 +205,15 @@ export function SystemSettingsDrawer() {
               message.error({
                 content: t`Server restart timeout. Please refresh the page manually.`,
                 key: 'server-restart',
-                duration: 0
+                duration: 0,
               })
               setSaving(false)
             }
           } catch (err) {
-            message.error(
-              err instanceof Error ? err.message : t`Failed to save settings`
-            )
+            message.error(err instanceof Error ? err.message : t`Failed to save settings`)
             setSaving(false)
           }
-        }
+        },
       })
     })
   }
@@ -221,7 +221,8 @@ export function SystemSettingsDrawer() {
   return (
     <>
       <Tooltip title={t`System Settings`}>
-        <Button aria-label={t`System Settings`}
+        <Button
+          aria-label={t`System Settings`}
           type="primary"
           ghost
           icon={<SettingOutlined />}
@@ -242,8 +243,8 @@ export function SystemSettingsDrawer() {
           </Button>
         }
       >
-        <AccountSecurity admin/>
-        <RetentionDefaults/>
+        <AccountSecurity admin />
+        <RetentionDefaults />
         {loading ? (
           <div style={{ textAlign: 'center', padding: '60px 0' }}>
             <Spin size="large" />
@@ -257,19 +258,29 @@ export function SystemSettingsDrawer() {
                   <Input maxLength={80} placeholder="Notifuse" />
                 </Form.Item>
               </Col>
-              {([
-                ['branding_logo_url', t`Logo URL`],
-                ['branding_icon_url', t`Icon URL`],
-                ['branding_background_url', t`Sign-in background URL`]
-              ] as const).map(([field,label]) => (
+              {(
+                [
+                  ['branding_logo_url', t`Logo URL`],
+                  ['branding_icon_url', t`Icon URL`],
+                  ['branding_background_url', t`Sign-in background URL`],
+                ] as const
+              ).map(([field, label]) => (
                 <Col xs={24} sm={12} key={field}>
-                  <Form.Item name={field} label={label} rules={[{ type:'url', pattern:/^https:\/\//i }]}>
+                  <Form.Item
+                    name={field}
+                    label={label}
+                    rules={[{ type: 'url', pattern: /^https:\/\//i }]}
+                  >
                     <Input placeholder="https://" />
                   </Form.Item>
                 </Col>
               ))}
             </Row>
-            <Form.Item name="branding_hide_help_menu" label={t`Hide Help menu`} valuePropName="checked">
+            <Form.Item
+              name="branding_hide_help_menu"
+              label={t`Hide Help menu`}
+              valuePropName="checked"
+            >
               <Switch />
             </Form.Item>
             <Divider />
@@ -284,9 +295,7 @@ export function SystemSettingsDrawer() {
                   // it as a list. Decode string -> string[] for the control and
                   // encode string[] -> string back into the form store.
                   getValueProps={(value) => ({ value: parseRootEmails(value) })}
-                  normalize={(value) =>
-                    Array.isArray(value) ? value.join(',') : value ?? ''
-                  }
+                  normalize={(value) => (Array.isArray(value) ? value.join(',') : (value ?? ''))}
                   rules={[{ validator: validateRootEmails }]}
                   help={renderEnvHint('root_email')}
                 >
@@ -322,7 +331,7 @@ export function SystemSettingsDrawer() {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                marginBottom: 16
+                marginBottom: 16,
               }}
             >
               <Title level={5} style={{ margin: 0 }}>
@@ -345,10 +354,7 @@ export function SystemSettingsDrawer() {
                   rules={[{ required: true, message: t`Required` }]}
                   help={renderEnvHint('smtp_host')}
                 >
-                  <Input
-                    disabled={isOverridden('smtp_host')}
-                    placeholder="smtp.example.com"
-                  />
+                  <Input disabled={isOverridden('smtp_host')} placeholder="smtp.example.com" />
                 </Form.Item>
               </Col>
               <Col span={6}>
@@ -361,8 +367,8 @@ export function SystemSettingsDrawer() {
                       type: 'number',
                       min: 1,
                       max: 65535,
-                      message: t`Port must be 1-65535`
-                    }
+                      message: t`Port must be 1-65535`,
+                    },
                   ]}
                   help={renderEnvHint('smtp_port')}
                   tooltip={t`Common ports: 587 (TLS), 465 (SSL), 25 (unencrypted)`}
@@ -396,11 +402,14 @@ export function SystemSettingsDrawer() {
               <Col span={12}>
                 <Form.Item
                   label={t`SMTP Username`}
-                  name="smtp_username" dependencies={['smtp_password']}
-                  rules={[({ getFieldValue }) => ({
-                    required: Boolean(getFieldValue('smtp_password')),
-                    message: t`Enter both SMTP credentials or leave both blank.`
-                  })]}
+                  name="smtp_username"
+                  dependencies={['smtp_password']}
+                  rules={[
+                    ({ getFieldValue }) => ({
+                      required: Boolean(getFieldValue('smtp_password')),
+                      message: t`Enter both SMTP credentials or leave both blank.`,
+                    }),
+                  ]}
                   help={renderEnvHint('smtp_username')}
                 >
                   <Input
@@ -413,11 +422,14 @@ export function SystemSettingsDrawer() {
               <Col span={12}>
                 <Form.Item
                   label={t`SMTP Password`}
-                  name="smtp_password" dependencies={['smtp_username']}
-                  rules={[({ getFieldValue }) => ({
-                    required: Boolean(getFieldValue('smtp_username')),
-                    message: t`Enter both SMTP credentials or leave both blank.`
-                  })]}
+                  name="smtp_password"
+                  dependencies={['smtp_username']}
+                  rules={[
+                    ({ getFieldValue }) => ({
+                      required: Boolean(getFieldValue('smtp_username')),
+                      message: t`Enter both SMTP credentials or leave both blank.`,
+                    }),
+                  ]}
                   help={renderEnvHint('smtp_password')}
                 >
                   <Input.Password
@@ -435,7 +447,7 @@ export function SystemSettingsDrawer() {
                   name="smtp_from_email"
                   rules={[
                     { required: true, message: t`Required` },
-                    { type: 'email', message: t`Invalid email` }
+                    { type: 'email', message: t`Invalid email` },
                   ]}
                   help={renderEnvHint('smtp_from_email')}
                 >
@@ -522,8 +534,8 @@ export function SystemSettingsDrawer() {
                       type: 'number',
                       min: 1,
                       max: 65535,
-                      message: t`Port must be 1-65535`
-                    }
+                      message: t`Port must be 1-65535`,
+                    },
                   ]}
                   help={renderEnvHint('smtp_bridge_port')}
                 >
@@ -589,7 +601,7 @@ export function SystemSettingsDrawer() {
                   name="oidc_issuer_url"
                   rules={[
                     { required: !!oidcEnabled, message: t`Required when SSO is enabled` },
-                    { type: 'url', message: t`Must be a valid https URL` }
+                    { type: 'url', message: t`Must be a valid https URL` },
                   ]}
                   help={renderEnvHint('oidc_issuer_url')}
                 >
@@ -663,11 +675,7 @@ export function SystemSettingsDrawer() {
                 </Form.Item>
               </Col>
               <Col span={12}>
-                <Form.Item
-                  label={t`Scopes`}
-                  name="oidc_scopes"
-                  help={renderEnvHint('oidc_scopes')}
-                >
+                <Form.Item label={t`Scopes`} name="oidc_scopes" help={renderEnvHint('oidc_scopes')}>
                   <Input
                     disabled={isOverridden('oidc_scopes')}
                     placeholder="openid email profile"
@@ -694,8 +702,8 @@ export function SystemSettingsDrawer() {
                   rules={[
                     {
                       required: !!oidcAutoCreate,
-                      message: t`Required when auto-create is enabled`
-                    }
+                      message: t`Required when auto-create is enabled`,
+                    },
                   ]}
                   help={
                     renderEnvHint('oidc_allowed_domains') || (
@@ -719,15 +727,6 @@ export function SystemSettingsDrawer() {
             {/* Features */}
             <Title level={5}>{t`Features`}</Title>
             <Row gutter={16}>
-              <Col span={12}>
-                <Form.Item
-                  label={t`Telemetry`}
-                  name="telemetry_enabled"
-                  valuePropName="checked"
-                >
-                  <Switch />
-                </Form.Item>
-              </Col>
               <Col span={12}>
                 <Form.Item
                   label={t`Check for Updates`}

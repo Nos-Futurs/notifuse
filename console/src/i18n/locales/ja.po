@@ -4934,10 +4934,6 @@ msgstr "空のカラムです。テキスト、ボタン、または画像を追
 msgid "Enable A/B Testing"
 msgstr "A/Bテストを有効化"
 
-#: src/pages/SetupWizard.tsx:556
-msgid "Enable Anonymous Telemetry"
-msgstr "匿名テレメトリを有効化"
-
 #: src/components/settings/BlogSettings.tsx:304
 #: src/components/settings/BlogSettings.tsx:331
 msgid "Enable Blog"
@@ -6589,10 +6585,6 @@ msgstr "ヘルプ"
 #: src/components/templates/CreateTemplateDrawer.tsx:143
 msgid "Help & Support"
 msgstr "ヘルプ＆サポート"
-
-#: src/pages/SetupWizard.tsx:557
-msgid "Help us improve Notifuse by sending anonymous usage statistics. No personal data or message content is collected."
-msgstr "匿名の使用統計を送信してNotifuseの改善にご協力ください。個人データやメッセージ内容は収集されません。"
 
 #: src/components/blog_editor/components/image/ImageNodeView.tsx:329
 msgid "Helps screen readers describe the image"
@@ -12663,10 +12655,6 @@ msgstr "チームメンバーの上限に達しました。メンバーを追加
 #: src/components/web_analytics/explore/ExploreTemplates.tsx:74
 msgid "Technical performance insights"
 msgstr "技術的なパフォーマンスの分析"
-
-#: src/components/settings/SystemSettingsDrawer.tsx:689
-msgid "Telemetry"
-msgstr "テレメトリー"
 
 #: src/components/segment/form_leaf.tsx:417
 #: src/components/segment/input.tsx:800

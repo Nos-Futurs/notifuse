@@ -35,7 +35,6 @@ function makeSettings(oidc: Partial<SystemSettingsData> = {}): SystemSettingsDat
     smtp_from_name: 'Notifuse',
     smtp_use_tls: true,
     smtp_ehlo_hostname: '',
-    telemetry_enabled: false,
     check_for_updates: false,
     smtp_bridge_enabled: false,
     smtp_bridge_domain: '',

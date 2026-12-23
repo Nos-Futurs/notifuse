@@ -62,7 +62,6 @@ type AppInterface interface {
 	GetMessageHistoryRepository() domain.MessageHistoryRepository
 	GetContactListRepository() domain.ContactListRepository
 	GetTransactionalNotificationRepository() domain.TransactionalNotificationRepository
-	GetTelemetryRepository() domain.TelemetryRepository
 	GetEmailQueueRepository() domain.EmailQueueRepository
 	GetTaskRepository() domain.TaskRepository
 
@@ -118,7 +117,6 @@ type App struct {
 	transactionalNotificationRepo domain.TransactionalNotificationRepository
 	messageHistoryRepo            domain.MessageHistoryRepository
 	inboundWebhookEventRepo       domain.InboundWebhookEventRepository
-	telemetryRepo                 domain.TelemetryRepository
 	analyticsRepo                 domain.AnalyticsRepository
 	contactTimelineRepo           domain.ContactTimelineRepository
 	segmentRepo                   domain.SegmentRepository
@@ -154,7 +152,6 @@ type App struct {
 	messageHistoryService            *service.MessageHistoryService
 	notificationCenterService        *service.NotificationCenterService
 	demoService                      *service.DemoService
-	telemetryService                 *service.TelemetryService
 	analyticsService                 *service.AnalyticsService
 	contactTimelineService           domain.ContactTimelineService
 	segmentService                   *service.SegmentService
@@ -444,7 +441,6 @@ func (a *App) InitRepositories() error {
 	a.transactionalNotificationRepo = repository.NewTransactionalNotificationRepository(a.workspaceRepo)
 	a.messageHistoryRepo = repository.NewMessageHistoryRepository(a.workspaceRepo)
 	a.inboundWebhookEventRepo = repository.NewInboundWebhookEventRepository(a.workspaceRepo)
-	a.telemetryRepo = repository.NewTelemetryRepository(a.workspaceRepo)
 	a.analyticsRepo = repository.NewAnalyticsRepository(a.workspaceRepo, a.logger, a.config.AnalyticsWorkMem)
 	a.webAnalyticsRepo = repository.NewWebAnalyticsRepository(a.workspaceRepo, a.logger)
 	a.contactTimelineRepo = repository.NewContactTimelineRepository(a.workspaceRepo)
@@ -1035,17 +1031,6 @@ func (a *App) InitServices() error {
 		a.automationService,
 	)
 
-	// Initialize telemetry service
-	telemetryConfig := service.TelemetryServiceConfig{
-		Enabled:       a.config.Telemetry,
-		APIEndpoint:   a.config.APIEndpoint,
-		WorkspaceRepo: a.workspaceRepo,
-		TelemetryRepo: a.telemetryRepo,
-		Logger:        a.logger,
-		HTTPClient:    httpClient, // Reuse the HTTP client created above
-	}
-	a.telemetryService = service.NewTelemetryService(telemetryConfig)
-
 	// Initialize analytics service
 	a.analyticsService = service.NewAnalyticsService(
 		a.analyticsRepo,
@@ -1570,12 +1555,6 @@ func (a *App) Start() error {
 		}()
 	}
 
-	// Start daily telemetry scheduler
-	if a.telemetryService != nil {
-		ctx := context.Background()
-		a.telemetryService.StartDailyScheduler(ctx)
-	}
-
 	// Start SMTP bridge server if enabled
 	if a.smtpBridgeServer != nil {
 		go func() {
@@ -1876,12 +1855,6 @@ func (a *App) cleanupResources(_ context.Context) error {
 		}
 	}
 
-	// Stop telemetry service if it exists
-	if a.telemetryService != nil {
-		a.logger.Info("Stopping telemetry service")
-		// The telemetry service should respect context cancellation
-	}
-
 	a.logger.Info("Resource cleanup completed")
 	return nil
 }
@@ -1981,16 +1954,6 @@ func (a *App) Initialize() error {
 
 	a.logger.Info("Application successfully initialized")
 
-	// Send startup telemetry metrics
-	if a.telemetryService != nil {
-		go func() {
-			ctx := context.Background()
-			if err := a.telemetryService.SendMetricsForAllWorkspaces(ctx); err != nil {
-				a.logger.WithField("error", err).Error("Failed to send startup telemetry metrics")
-			}
-		}()
-	}
-
 	return nil
 }
 
@@ -2064,10 +2027,6 @@ func (a *App) GetContactListRepository() domain.ContactListRepository {
 
 func (a *App) GetTransactionalNotificationRepository() domain.TransactionalNotificationRepository {
 	return a.transactionalNotificationRepo
-}
-
-func (a *App) GetTelemetryRepository() domain.TelemetryRepository {
-	return a.telemetryRepo
 }
 
 func (a *App) GetEmailQueueRepository() domain.EmailQueueRepository {

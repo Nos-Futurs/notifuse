@@ -1155,10 +1155,6 @@ func TestApp_RepositoryGetters(t *testing.T) {
 		_ = repo // Just call the getter to increase coverage
 	})
 
-	t.Run("GetTelemetryRepository", func(t *testing.T) {
-		repo := app.GetTelemetryRepository()
-		_ = repo // Just call the getter to increase coverage
-	})
 }
 
 func TestApp_ServiceGetters(t *testing.T) {

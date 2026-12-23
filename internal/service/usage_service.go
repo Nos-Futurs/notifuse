@@ -59,12 +59,6 @@ func (s *UsageService) GetUsage(ctx context.Context, months []time.Time) (*domai
 	for _, workspace := range workspaces {
 		usage, err := s.webAnalyticsRepo.GetUsage(ctx, workspace.ID, months)
 		if err != nil {
-			// Deliberately fatal, and deliberately not the "if err == nil { assign }"
-			// pattern the telemetry repository uses: swallowing this would report a
-			// total missing one workspace's traffic as though it were the whole
-			// installation's, and the control plane cannot tell an under-report from
-			// a quiet month. Failing means no usage is reported, which is the case
-			// the control plane already knows to skip.
 			return nil, fmt.Errorf("failed to read usage for workspace %s: %w", workspace.ID, err)
 		}
 

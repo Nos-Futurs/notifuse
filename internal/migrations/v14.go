@@ -11,7 +11,7 @@ import (
 )
 
 // V14Migration adds channel_options JSONB column to message_history table
-// and sets telemetry/check_for_updates defaults for existing installations
+// and sets check_for_updates defaults for existing installations
 type V14Migration struct{}
 
 func (m *V14Migration) GetMajorVersion() float64 {
@@ -19,7 +19,7 @@ func (m *V14Migration) GetMajorVersion() float64 {
 }
 
 func (m *V14Migration) HasSystemUpdate() bool {
-	return true // System database changes for telemetry settings
+	return true // System database changes for update settings
 }
 
 func (m *V14Migration) HasWorkspaceUpdate() bool {
@@ -27,7 +27,7 @@ func (m *V14Migration) HasWorkspaceUpdate() bool {
 }
 
 func (m *V14Migration) ShouldRestartServer() bool {
-	return true // Restart required to reload telemetry config
+	return true // Restart required to reload update settings
 }
 
 func (m *V14Migration) UpdateSystem(ctx context.Context, config *config.Config, db DBExecutor) error {
@@ -45,30 +45,6 @@ func (m *V14Migration) UpdateSystem(ctx context.Context, config *config.Config, 
 	if isInstalled != "true" {
 		// System not installed, skip
 		return nil
-	}
-
-	// Set telemetry_enabled if not already set
-	var telemetryExists string
-	err = db.QueryRowContext(ctx, "SELECT value FROM settings WHERE key = 'telemetry_enabled'").Scan(&telemetryExists)
-	if err != nil && err != sql.ErrNoRows {
-		return fmt.Errorf("failed to check telemetry_enabled: %w", err)
-	}
-
-	if err == sql.ErrNoRows {
-		// Setting doesn't exist, check env var or default to true
-		telemetryValue := "true"
-		if envVal := os.Getenv("TELEMETRY"); envVal != "" {
-			if envVal == "false" || envVal == "0" {
-				telemetryValue = "false"
-			}
-		}
-
-		_, err = db.ExecContext(ctx,
-			"INSERT INTO settings (key, value, created_at, updated_at) VALUES ($1, $2, NOW(), NOW())",
-			"telemetry_enabled", telemetryValue)
-		if err != nil {
-			return fmt.Errorf("failed to insert telemetry_enabled: %w", err)
-		}
 	}
 
 	// Set check_for_updates if not already set

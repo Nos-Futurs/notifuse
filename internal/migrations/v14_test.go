@@ -62,10 +62,6 @@ func TestV14Migration_UpdateSystem(t *testing.T) {
 		mock.ExpectQuery("SELECT value FROM settings WHERE key = 'is_installed'").
 			WillReturnRows(sqlmock.NewRows([]string{"value"}).AddRow("true"))
 
-		// Mock telemetry_enabled check returning existing value
-		mock.ExpectQuery("SELECT value FROM settings WHERE key = 'telemetry_enabled'").
-			WillReturnRows(sqlmock.NewRows([]string{"value"}).AddRow("true"))
-
 		// Mock check_for_updates check returning existing value
 		mock.ExpectQuery("SELECT value FROM settings WHERE key = 'check_for_updates'").
 			WillReturnRows(sqlmock.NewRows([]string{"value"}).AddRow("true"))

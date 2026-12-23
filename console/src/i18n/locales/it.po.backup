@@ -3343,10 +3343,6 @@ msgstr ""
 msgid "Enable A/B Testing"
 msgstr ""
 
-#: src/pages/SetupWizard.tsx:523
-msgid "Enable Anonymous Telemetry"
-msgstr ""
-
 #: src/components/settings/BlogSettings.tsx:276
 #: src/components/settings/BlogSettings.tsx:303
 msgid "Enable Blog"
@@ -4557,10 +4553,6 @@ msgstr "Aiuto"
 #: src/components/templates/CreateTemplateDrawer.tsx:123
 msgid "Help & Support"
 msgstr "Aiuto e Supporto"
-
-#: src/pages/SetupWizard.tsx:524
-msgid "Help us improve Notifuse by sending anonymous usage statistics. No personal data or message content is collected."
-msgstr "Aiutaci a migliorare Notifuse inviando statistiche di utilizzo anonime. Nessun dato personale o contenuto dei messaggi viene raccolto."
 
 #: src/components/blog_editor/components/image/ImageNodeView.tsx:329
 msgid "Helps screen readers describe the image"

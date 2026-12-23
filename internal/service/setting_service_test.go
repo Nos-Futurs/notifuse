@@ -98,7 +98,6 @@ func TestSettingService_GetSystemConfig(t *testing.T) {
 		repo.settings["smtp_port"] = "587"
 		repo.settings["smtp_from_email"] = "noreply@example.com"
 		repo.settings["smtp_from_name"] = "Test App"
-		repo.settings["telemetry_enabled"] = "true"
 		repo.settings["check_for_updates"] = "false"
 
 		service := NewSettingService(repo)
@@ -112,7 +111,6 @@ func TestSettingService_GetSystemConfig(t *testing.T) {
 		assert.Equal(t, 587, config.SMTPPort)
 		assert.Equal(t, "noreply@example.com", config.SMTPFromEmail)
 		assert.Equal(t, "Test App", config.SMTPFromName)
-		assert.True(t, config.TelemetryEnabled)
 		assert.False(t, config.CheckForUpdates)
 	})
 
@@ -261,17 +259,16 @@ func TestSettingService_SetSystemConfig(t *testing.T) {
 		service := NewSettingService(repo)
 
 		config := &SystemConfig{
-			IsInstalled:      true,
-			RootEmail:        "admin@example.com",
-			APIEndpoint:      "https://api.example.com",
-			SMTPHost:         "smtp.example.com",
-			SMTPPort:         587,
-			SMTPUsername:     "smtp_user",
-			SMTPPassword:     "smtp_pass",
-			SMTPFromEmail:    "noreply@example.com",
-			SMTPFromName:     "Test App",
-			TelemetryEnabled: true,
-			CheckForUpdates:  false,
+			IsInstalled:     true,
+			RootEmail:       "admin@example.com",
+			APIEndpoint:     "https://api.example.com",
+			SMTPHost:        "smtp.example.com",
+			SMTPPort:        587,
+			SMTPUsername:    "smtp_user",
+			SMTPPassword:    "smtp_pass",
+			SMTPFromEmail:   "noreply@example.com",
+			SMTPFromName:    "Test App",
+			CheckForUpdates: false,
 		}
 
 		err := service.SetSystemConfig(ctx, config, testSecretKey)
@@ -285,7 +282,6 @@ func TestSettingService_SetSystemConfig(t *testing.T) {
 		assert.Equal(t, "587", repo.settings["smtp_port"])
 		assert.Equal(t, "noreply@example.com", repo.settings["smtp_from_email"])
 		assert.Equal(t, "Test App", repo.settings["smtp_from_name"])
-		assert.Equal(t, "true", repo.settings["telemetry_enabled"])
 		assert.Equal(t, "false", repo.settings["check_for_updates"])
 
 		// Verify SMTP credentials are encrypted
@@ -316,7 +312,6 @@ func TestSettingService_SetSystemConfig(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, "false", repo.settings["is_installed"])
-		assert.Equal(t, "false", repo.settings["telemetry_enabled"])
 		assert.Equal(t, "false", repo.settings["check_for_updates"])
 		// Other fields should not be set (empty strings not stored)
 		assert.Empty(t, repo.settings["root_email"])
@@ -352,7 +347,6 @@ func TestSettingService_SetSystemConfig(t *testing.T) {
 			SMTPFromEmail:    "noreply@example.com",
 			SMTPFromName:     "Test App",
 			SMTPEHLOHostname: "mail.example.com",
-			TelemetryEnabled: true,
 			CheckForUpdates:  true,
 		}
 
@@ -375,7 +369,6 @@ func TestSettingService_SetSystemConfig(t *testing.T) {
 		assert.Equal(t, originalConfig.SMTPFromEmail, retrievedConfig.SMTPFromEmail)
 		assert.Equal(t, originalConfig.SMTPFromName, retrievedConfig.SMTPFromName)
 		assert.Equal(t, originalConfig.SMTPEHLOHostname, retrievedConfig.SMTPEHLOHostname)
-		assert.Equal(t, originalConfig.TelemetryEnabled, retrievedConfig.TelemetryEnabled)
 		assert.Equal(t, originalConfig.CheckForUpdates, retrievedConfig.CheckForUpdates)
 	})
 }

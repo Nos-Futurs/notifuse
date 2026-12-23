@@ -4934,10 +4934,6 @@ msgstr "Colonna vuota. Aggiungi contenuto testo, bottone o immagine."
 msgid "Enable A/B Testing"
 msgstr "Abilita test A/B"
 
-#: src/pages/SetupWizard.tsx:556
-msgid "Enable Anonymous Telemetry"
-msgstr "Abilita telemetria anonima"
-
 #: src/components/settings/BlogSettings.tsx:304
 #: src/components/settings/BlogSettings.tsx:331
 msgid "Enable Blog"
@@ -6589,10 +6585,6 @@ msgstr "Aiuto"
 #: src/components/templates/CreateTemplateDrawer.tsx:143
 msgid "Help & Support"
 msgstr "Aiuto e Supporto"
-
-#: src/pages/SetupWizard.tsx:557
-msgid "Help us improve Notifuse by sending anonymous usage statistics. No personal data or message content is collected."
-msgstr "Aiutaci a migliorare Notifuse inviando statistiche di utilizzo anonime. Nessun dato personale o contenuto dei messaggi viene raccolto."
 
 #: src/components/blog_editor/components/image/ImageNodeView.tsx:329
 msgid "Helps screen readers describe the image"
@@ -12663,10 +12655,6 @@ msgstr "Limite di membri del team raggiunto. Aggiorna il tuo piano per aggiunger
 #: src/components/web_analytics/explore/ExploreTemplates.tsx:74
 msgid "Technical performance insights"
 msgstr "Approfondimenti sulle prestazioni tecniche"
-
-#: src/components/settings/SystemSettingsDrawer.tsx:689
-msgid "Telemetry"
-msgstr "Telemetria"
 
 #: src/components/segment/form_leaf.tsx:417
 #: src/components/segment/input.tsx:800

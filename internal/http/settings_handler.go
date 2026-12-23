@@ -33,7 +33,6 @@ type SystemSettingsData struct {
 	SMTPFromName            string `json:"smtp_from_name"`
 	SMTPUseTLS              bool   `json:"smtp_use_tls"`
 	SMTPEHLOHostname        string `json:"smtp_ehlo_hostname"`
-	TelemetryEnabled        bool   `json:"telemetry_enabled"`
 	CheckForUpdates         bool   `json:"check_for_updates"`
 	SMTPBridgeEnabled       bool   `json:"smtp_bridge_enabled"`
 	SMTPBridgeDomain        string `json:"smtp_bridge_domain"`
@@ -154,7 +153,6 @@ func (h *SettingsHandler) handleGet(w http.ResponseWriter, r *http.Request) {
 		SMTPFromName:      sysConfig.SMTPFromName,
 		SMTPUseTLS:        sysConfig.SMTPUseTLS,
 		SMTPEHLOHostname:  sysConfig.SMTPEHLOHostname,
-		TelemetryEnabled:  sysConfig.TelemetryEnabled,
 		CheckForUpdates:   sysConfig.CheckForUpdates,
 		SMTPBridgeEnabled: sysConfig.SMTPBridgeEnabled,
 		SMTPBridgeDomain:  sysConfig.SMTPBridgeDomain,
@@ -296,7 +294,6 @@ func systemSettingsFromConfig(c *service.SystemConfig) SystemSettingsData {
 		SMTPFromName:            c.SMTPFromName,
 		SMTPUseTLS:              c.SMTPUseTLS,
 		SMTPEHLOHostname:        c.SMTPEHLOHostname,
-		TelemetryEnabled:        c.TelemetryEnabled,
 		CheckForUpdates:         c.CheckForUpdates,
 		SMTPBridgeEnabled:       c.SMTPBridgeEnabled,
 		SMTPBridgeDomain:        c.SMTPBridgeDomain,
@@ -400,7 +397,6 @@ func (h *SettingsHandler) handleUpdate(w http.ResponseWriter, r *http.Request) {
 		SMTPFromName:            reqData.SMTPFromName,
 		SMTPUseTLS:              reqData.SMTPUseTLS,
 		SMTPEHLOHostname:        reqData.SMTPEHLOHostname,
-		TelemetryEnabled:        reqData.TelemetryEnabled,
 		CheckForUpdates:         reqData.CheckForUpdates,
 		SMTPBridgeEnabled:       reqData.SMTPBridgeEnabled,
 		SMTPBridgeDomain:        reqData.SMTPBridgeDomain,

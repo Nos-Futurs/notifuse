@@ -5,7 +5,6 @@ import { Button, Input, Form, InputNumber, App, Divider, Row, Col, Collapse, Swi
 import { ApiOutlined, CheckOutlined, ArrowRightOutlined } from '@ant-design/icons'
 import { setupApi } from '../services/api/setup'
 import type { SetupConfig } from '../types/setup'
-import { getBrowserTimezone } from '../lib/timezoneNormalizer'
 import { useLingui } from '@lingui/react/macro'
 
 export default function SetupWizard() {
@@ -29,7 +28,7 @@ export default function SetupWizard() {
     api_endpoint_configured: false,
     root_email_configured: false,
     smtp_bridge_configured: false,
-    oidc_configured: false
+    oidc_configured: false,
   })
   const { message } = App.useApp()
 
@@ -52,7 +51,7 @@ export default function SetupWizard() {
           api_endpoint_configured: status.api_endpoint_configured,
           root_email_configured: status.root_email_configured,
           smtp_bridge_configured: status.smtp_bridge_configured,
-          oidc_configured: status.oidc_configured
+          oidc_configured: status.oidc_configured,
         })
       } catch {
         message.error(t`Failed to fetch setup status`)
@@ -76,7 +75,7 @@ export default function SetupWizard() {
         smtp_username: values.smtp_username || '',
         smtp_password: values.smtp_password || '',
         smtp_use_tls: values.smtp_use_tls ?? true,
-        smtp_ehlo_hostname: values.smtp_ehlo_hostname || undefined
+        smtp_ehlo_hostname: values.smtp_ehlo_hostname || undefined,
       }
 
       const result = await setupApi.testSmtp(testConfig)
@@ -98,39 +97,56 @@ export default function SetupWizard() {
 
       // Root email (only if not configured via env)
       if (!configStatus.root_email_configured) {
-        setupConfig.root_email = typeof values.root_email === 'string' ? values.root_email : undefined
+        setupConfig.root_email =
+          typeof values.root_email === 'string' ? values.root_email : undefined
       }
 
       // API endpoint (only if not configured via env)
       if (!configStatus.api_endpoint_configured) {
-        setupConfig.api_endpoint = typeof values.api_endpoint === 'string' ? values.api_endpoint : undefined
+        setupConfig.api_endpoint =
+          typeof values.api_endpoint === 'string' ? values.api_endpoint : undefined
       }
 
       // SMTP configuration (only if not configured via env)
       if (!configStatus.smtp_configured) {
         setupConfig.smtp_host = typeof values.smtp_host === 'string' ? values.smtp_host : undefined
         setupConfig.smtp_port = typeof values.smtp_port === 'number' ? values.smtp_port : undefined
-        setupConfig.smtp_username = typeof values.smtp_username === 'string' ? values.smtp_username : ''
-        setupConfig.smtp_password = typeof values.smtp_password === 'string' ? values.smtp_password : ''
-        setupConfig.smtp_from_email = typeof values.smtp_from_email === 'string' ? values.smtp_from_email : undefined
-        setupConfig.smtp_from_name = typeof values.smtp_from_name === 'string' ? values.smtp_from_name : 'Notifuse'
-        setupConfig.smtp_use_tls = typeof values.smtp_use_tls === 'boolean' ? values.smtp_use_tls : true
+        setupConfig.smtp_username =
+          typeof values.smtp_username === 'string' ? values.smtp_username : ''
+        setupConfig.smtp_password =
+          typeof values.smtp_password === 'string' ? values.smtp_password : ''
+        setupConfig.smtp_from_email =
+          typeof values.smtp_from_email === 'string' ? values.smtp_from_email : undefined
+        setupConfig.smtp_from_name =
+          typeof values.smtp_from_name === 'string' ? values.smtp_from_name : 'Notifuse'
+        setupConfig.smtp_use_tls =
+          typeof values.smtp_use_tls === 'boolean' ? values.smtp_use_tls : true
       }
 
       // SMTP Bridge configuration (only if not configured via env)
       if (!configStatus.smtp_bridge_configured) {
-        setupConfig.smtp_bridge_enabled = typeof values.smtp_bridge_enabled === 'boolean' ? values.smtp_bridge_enabled : false
+        setupConfig.smtp_bridge_enabled =
+          typeof values.smtp_bridge_enabled === 'boolean' ? values.smtp_bridge_enabled : false
         if (values.smtp_bridge_enabled) {
-          setupConfig.smtp_bridge_domain = typeof values.smtp_bridge_domain === 'string' ? values.smtp_bridge_domain : undefined
-          setupConfig.smtp_bridge_port = typeof values.smtp_bridge_port === 'number' ? values.smtp_bridge_port : 587
-          setupConfig.smtp_bridge_tls_cert_base64 = typeof values.smtp_bridge_tls_cert_base64 === 'string' ? values.smtp_bridge_tls_cert_base64 : undefined
-          setupConfig.smtp_bridge_tls_key_base64 = typeof values.smtp_bridge_tls_key_base64 === 'string' ? values.smtp_bridge_tls_key_base64 : undefined
+          setupConfig.smtp_bridge_domain =
+            typeof values.smtp_bridge_domain === 'string' ? values.smtp_bridge_domain : undefined
+          setupConfig.smtp_bridge_port =
+            typeof values.smtp_bridge_port === 'number' ? values.smtp_bridge_port : 587
+          setupConfig.smtp_bridge_tls_cert_base64 =
+            typeof values.smtp_bridge_tls_cert_base64 === 'string'
+              ? values.smtp_bridge_tls_cert_base64
+              : undefined
+          setupConfig.smtp_bridge_tls_key_base64 =
+            typeof values.smtp_bridge_tls_key_base64 === 'string'
+              ? values.smtp_bridge_tls_key_base64
+              : undefined
         }
       }
 
       // OIDC / SSO configuration (only if not configured via env)
       if (!configStatus.oidc_configured) {
-        setupConfig.oidc_enabled = typeof values.oidc_enabled === 'boolean' ? values.oidc_enabled : false
+        setupConfig.oidc_enabled =
+          typeof values.oidc_enabled === 'boolean' ? values.oidc_enabled : false
         if (values.oidc_enabled) {
           setupConfig.oidc_issuer_url =
             typeof values.oidc_issuer_url === 'string' ? values.oidc_issuer_url : undefined
@@ -143,15 +159,18 @@ export default function SetupWizard() {
           setupConfig.oidc_scopes =
             typeof values.oidc_scopes === 'string' ? values.oidc_scopes : undefined
           setupConfig.oidc_auto_create_users =
-            typeof values.oidc_auto_create_users === 'boolean' ? values.oidc_auto_create_users : false
+            typeof values.oidc_auto_create_users === 'boolean'
+              ? values.oidc_auto_create_users
+              : false
           setupConfig.oidc_allowed_domains =
-            typeof values.oidc_allowed_domains === 'string' ? values.oidc_allowed_domains : undefined
+            typeof values.oidc_allowed_domains === 'string'
+              ? values.oidc_allowed_domains
+              : undefined
         }
       }
 
-      // Telemetry and check for updates settings
-      setupConfig.telemetry_enabled = typeof values.telemetry_enabled === 'boolean' ? values.telemetry_enabled : false
-      setupConfig.check_for_updates = typeof values.check_for_updates === 'boolean' ? values.check_for_updates : false
+      setupConfig.check_for_updates =
+        typeof values.check_for_updates === 'boolean' ? values.check_for_updates : false
 
       await setupApi.initialize(setupConfig)
 
@@ -159,43 +178,19 @@ export default function SetupWizard() {
       if (values.subscribe_newsletter && values.root_email) {
         try {
           const contact: Record<string, unknown> = {
-            email: values.root_email
-          }
-
-          // Add timezone from browser (normalized to canonical IANA name)
-          try {
-            const timezone = getBrowserTimezone()
-            if (timezone) {
-              contact.timezone = timezone
-            }
-          } catch {
-            // Fail silently if timezone detection fails
-          }
-
-          // Only include custom fields if values are available
-          const endpoint = values.api_endpoint || apiEndpoint
-          if (endpoint) {
-            contact.custom_string_1 = endpoint
-          }
-
-          if (values.check_for_updates !== undefined) {
-            contact.custom_string_2 = values.check_for_updates ? 'true' : 'false'
-          }
-
-          if (values.telemetry_enabled !== undefined) {
-            contact.custom_string_3 = values.telemetry_enabled ? 'true' : 'false'
+            email: values.root_email,
           }
 
           await fetch('https://email.notifuse.com/subscribe', {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json'
+              'Content-Type': 'application/json',
             },
             body: JSON.stringify({
               workspace_id: 'notifuse',
               contact,
-              list_ids: ['newsletter']
-            })
+              list_ids: ['newsletter'],
+            }),
           })
         } catch {
           // Fail silently - don't block setup if newsletter subscription fails
@@ -210,12 +205,15 @@ export default function SetupWizard() {
       const hideRestartMessage = message.loading({
         content: t`Server is restarting with new configuration...`,
         duration: 0, // Don't auto-dismiss
-        key: 'server-restart'
+        key: 'server-restart',
       })
 
       // Wait for server to restart
       // Use the API endpoint from the form values or the already configured endpoint
-      const endpointToCheck = typeof values.api_endpoint === 'string' ? values.api_endpoint : (apiEndpoint || window.location.origin)
+      const endpointToCheck =
+        typeof values.api_endpoint === 'string'
+          ? values.api_endpoint
+          : apiEndpoint || window.location.origin
 
       try {
         await waitForServerRestart(endpointToCheck)
@@ -224,7 +222,7 @@ export default function SetupWizard() {
         message.success({
           content: t`Server restarted successfully! You can now sign in.`,
           key: 'server-restart',
-          duration: 3
+          duration: 3,
         })
 
         // Don't redirect automatically - let user click the button
@@ -234,7 +232,7 @@ export default function SetupWizard() {
         message.error({
           content: t`Server restart timeout. Please refresh the page manually.`,
           key: 'server-restart',
-          duration: 0
+          duration: 0,
         })
         setLoading(false)
       }
@@ -264,7 +262,7 @@ export default function SetupWizard() {
         // Simple GET request without custom headers to avoid CORS preflight issues
         // Add timestamp to prevent caching
         const response = await fetch(`${apiEndpointUrl}/api/setup.status?t=${Date.now()}`, {
-          method: 'GET'
+          method: 'GET',
         })
 
         if (response.ok) {
@@ -354,8 +352,7 @@ export default function SetupWizard() {
                     smtp_use_tls: true,
                     smtp_from_name: 'Notifuse',
                     subscribe_newsletter: false,
-                    telemetry_enabled: true,
-                    check_for_updates: true
+                    check_for_updates: true,
                   }}
                 >
                   {(!configStatus.root_email_configured ||
@@ -367,7 +364,7 @@ export default function SetupWizard() {
                           name="root_email"
                           rules={[
                             { required: true, message: t`Admin email is required` },
-                            { type: 'email', message: t`Invalid email format` }
+                            { type: 'email', message: t`Invalid email format` },
                           ]}
                           tooltip={t`This email will be used for the root administrator account`}
                         >
@@ -380,7 +377,7 @@ export default function SetupWizard() {
                           name="api_endpoint"
                           rules={[
                             { required: true, message: t`API endpoint is required` },
-                            { type: 'url', message: t`Invalid URL format` }
+                            { type: 'url', message: t`Invalid URL format` },
                           ]}
                           tooltip={t`Public URL where this Notifuse instance is accessible`}
                         >
@@ -487,20 +484,32 @@ export default function SetupWizard() {
 
                       <Row gutter={16}>
                         <Col span={12}>
-                          <Form.Item label={t`SMTP Username`} name="smtp_username" dependencies={['smtp_password']}
-                  rules={[({ getFieldValue }) => ({
-                    required: Boolean(getFieldValue('smtp_password')),
-                    message: t`Enter both SMTP credentials or leave both blank.`
-                  })]}>
+                          <Form.Item
+                            label={t`SMTP Username`}
+                            name="smtp_username"
+                            dependencies={['smtp_password']}
+                            rules={[
+                              ({ getFieldValue }) => ({
+                                required: Boolean(getFieldValue('smtp_password')),
+                                message: t`Enter both SMTP credentials or leave both blank.`,
+                              }),
+                            ]}
+                          >
                             <Input placeholder="user@example.com" />
                           </Form.Item>
                         </Col>
                         <Col span={12}>
-                          <Form.Item label={t`SMTP Password`} name="smtp_password" dependencies={['smtp_username']}
-                  rules={[({ getFieldValue }) => ({
-                    required: Boolean(getFieldValue('smtp_username')),
-                    message: t`Enter both SMTP credentials or leave both blank.`
-                  })]}>
+                          <Form.Item
+                            label={t`SMTP Password`}
+                            name="smtp_password"
+                            dependencies={['smtp_username']}
+                            rules={[
+                              ({ getFieldValue }) => ({
+                                required: Boolean(getFieldValue('smtp_username')),
+                                message: t`Enter both SMTP credentials or leave both blank.`,
+                              }),
+                            ]}
+                          >
                             <Input.Password placeholder="••••••••" />
                           </Form.Item>
                         </Col>
@@ -513,7 +522,7 @@ export default function SetupWizard() {
                             name="smtp_from_email"
                             rules={[
                               { required: true, message: t`From email is required` },
-                              { type: 'email', message: t`Invalid email format` }
+                              { type: 'email', message: t`Invalid email format` },
                             ]}
                           >
                             <Input placeholder="notifications@example.com" />
@@ -559,16 +568,6 @@ export default function SetupWizard() {
                             <Row gutter={16}>
                               <Col span={12}>
                                 <Form.Item
-                                  name="telemetry_enabled"
-                                  valuePropName="checked"
-                                  label={t`Enable Anonymous Telemetry`}
-                                  tooltip={t`Help us improve Notifuse by sending anonymous usage statistics. No personal data or message content is collected.`}
-                                >
-                                  <Switch />
-                                </Form.Item>
-                              </Col>
-                              <Col span={12}>
-                                <Form.Item
                                   name="check_for_updates"
                                   valuePropName="checked"
                                   label={t`Check for Updates`}
@@ -606,7 +605,7 @@ export default function SetupWizard() {
                                         style={{
                                           marginTop: 16,
                                           paddingLeft: 24,
-                                          borderLeft: '3px solid #1890ff'
+                                          borderLeft: '3px solid #1890ff',
                                         }}
                                       >
                                         <Form.Item
@@ -615,8 +614,8 @@ export default function SetupWizard() {
                                           rules={[
                                             {
                                               required: true,
-                                              message: t`SMTP bridge domain is required`
-                                            }
+                                              message: t`SMTP bridge domain is required`,
+                                            },
                                           ]}
                                           tooltip={t`Domain for the SMTP bridge server (e.g., smtp.yourcompany.com)`}
                                         >
@@ -630,8 +629,8 @@ export default function SetupWizard() {
                                           rules={[
                                             {
                                               required: true,
-                                              message: t`SMTP bridge port is required`
-                                            }
+                                              message: t`SMTP bridge port is required`,
+                                            },
                                           ]}
                                           tooltip={t`Port for the SMTP bridge server (default: 587)`}
                                         >
@@ -648,8 +647,8 @@ export default function SetupWizard() {
                                           rules={[
                                             {
                                               required: true,
-                                              message: t`TLS certificate is required`
-                                            }
+                                              message: t`TLS certificate is required`,
+                                            },
                                           ]}
                                           tooltip={t`Base64 encoded TLS certificate. Run: cat fullchain.pem | base64 -w 0`}
                                         >
@@ -666,8 +665,8 @@ export default function SetupWizard() {
                                           rules={[
                                             {
                                               required: true,
-                                              message: t`TLS private key is required`
-                                            }
+                                              message: t`TLS private key is required`,
+                                            },
                                           ]}
                                           tooltip={t`Base64 encoded TLS private key. Run: cat privkey.pem | base64 -w 0`}
                                         >
@@ -712,7 +711,7 @@ export default function SetupWizard() {
                                         style={{
                                           marginTop: 16,
                                           paddingLeft: 24,
-                                          borderLeft: '3px solid #1890ff'
+                                          borderLeft: '3px solid #1890ff',
                                         }}
                                       >
                                         <Form.Item
@@ -720,7 +719,7 @@ export default function SetupWizard() {
                                           name="oidc_issuer_url"
                                           rules={[
                                             { required: true, message: t`Issuer URL is required` },
-                                            { type: 'url', message: t`Must be a valid https URL` }
+                                            { type: 'url', message: t`Must be a valid https URL` },
                                           ]}
                                           tooltip={t`OIDC issuer base URL — discovery happens at <issuer>/.well-known/openid-configuration`}
                                         >
@@ -731,7 +730,7 @@ export default function SetupWizard() {
                                           label={t`Client ID`}
                                           name="oidc_client_id"
                                           rules={[
-                                            { required: true, message: t`Client ID is required` }
+                                            { required: true, message: t`Client ID is required` },
                                           ]}
                                         >
                                           <Input placeholder="xxxxxxxx.apps.googleusercontent.com" />
@@ -741,7 +740,10 @@ export default function SetupWizard() {
                                           label={t`Client Secret`}
                                           name="oidc_client_secret"
                                           rules={[
-                                            { required: true, message: t`Client Secret is required` }
+                                            {
+                                              required: true,
+                                              message: t`Client Secret is required`,
+                                            },
                                           ]}
                                         >
                                           <Input.Password autoComplete="new-password" />
@@ -771,8 +773,8 @@ export default function SetupWizard() {
                                             rules={[
                                               {
                                                 required: true,
-                                                message: t`At least one domain is required when auto-create is enabled`
-                                              }
+                                                message: t`At least one domain is required when auto-create is enabled`,
+                                              },
                                             ]}
                                             tooltip={t`Comma-separated list of email domains permitted to auto-create accounts`}
                                           >
@@ -786,8 +788,8 @@ export default function SetupWizard() {
                               </>
                             )}
                           </>
-                        )
-                      }
+                        ),
+                      },
                     ]}
                   />
 

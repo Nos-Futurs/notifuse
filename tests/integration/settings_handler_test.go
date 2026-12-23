@@ -115,16 +115,16 @@ func TestSettingsHandler_UpdateAndGet(t *testing.T) {
 
 	// Step 2: Update some settings
 	updateReq := map[string]interface{}{
-		"root_email":        rootEmail,
-		"api_endpoint":      settings["api_endpoint"], // keep existing
-		"smtp_host":         "updated-smtp.example.com",
-		"smtp_port":         465,
-		"smtp_from_email":   "updated@example.com",
-		"smtp_from_name":    "Updated Name",
-		"smtp_use_tls":      true,
-		"smtp_ehlo_hostname": "updated-ehlo.example.com",
-		"telemetry_enabled":  true,
-		"check_for_updates":  false,
+		"root_email":          rootEmail,
+		"api_endpoint":        settings["api_endpoint"], // keep existing
+		"smtp_host":           "updated-smtp.example.com",
+		"smtp_port":           465,
+		"smtp_from_email":     "updated@example.com",
+		"smtp_from_name":      "Updated Name",
+		"smtp_use_tls":        true,
+		"smtp_ehlo_hostname":  "updated-ehlo.example.com",
+		"telemetry_enabled":   true,
+		"check_for_updates":   false,
 		"smtp_bridge_enabled": false,
 	}
 
@@ -159,7 +159,7 @@ func TestSettingsHandler_UpdateAndGet(t *testing.T) {
 	assert.Equal(t, "Updated Name", updatedSettings["smtp_from_name"])
 	assert.Equal(t, true, updatedSettings["smtp_use_tls"])
 	assert.Equal(t, "updated-ehlo.example.com", updatedSettings["smtp_ehlo_hostname"])
-	assert.Equal(t, true, updatedSettings["telemetry_enabled"])
+	assert.NotContains(t, updatedSettings, "telemetry_enabled", "legacy clients cannot enable reporting")
 	assert.Equal(t, false, updatedSettings["check_for_updates"])
 }
 
@@ -220,15 +220,20 @@ func TestSettingsHandler_MaskedPasswordRoundTrip(t *testing.T) {
 	rootToken := tokenCache.GetOrCreate(t, rootEmail)
 	suite.APIClient.SetToken(rootToken)
 
-	// Step 1: Set a password
+	// Check that a password alone cannot be saved, then set both credentials.
 	updateReq := map[string]interface{}{
-		"root_email":     rootEmail,
-		"smtp_host":      "smtp.example.com",
-		"smtp_port":      587,
-		"smtp_password":  "my-secret-password",
+		"root_email":      rootEmail,
+		"smtp_host":       "smtp.example.com",
+		"smtp_port":       587,
+		"smtp_password":   "my-secret-password",
 		"smtp_from_email": "test@example.com",
 	}
 
+	refused, err := suite.APIClient.Post("/api/settings.update", updateReq)
+	require.NoError(t, err)
+	refused.Body.Close()
+	require.Equal(t, http.StatusBadRequest, refused.StatusCode)
+	updateReq["smtp_username"] = "relay"
 	resp, err := suite.APIClient.Post("/api/settings.update", updateReq)
 	require.NoError(t, err)
 	defer func() { _ = resp.Body.Close() }()
@@ -250,10 +255,11 @@ func TestSettingsHandler_MaskedPasswordRoundTrip(t *testing.T) {
 
 	// Step 3: Send update with the masked value
 	updateReq2 := map[string]interface{}{
-		"root_email":     rootEmail,
-		"smtp_host":      "smtp.example.com",
-		"smtp_port":      587,
-		"smtp_password":  maskedPassword, // sending back the mask
+		"root_email":      rootEmail,
+		"smtp_host":       "smtp.example.com",
+		"smtp_port":       587,
+		"smtp_username":   "relay",
+		"smtp_password":   maskedPassword, // sending back the mask
 		"smtp_from_email": "test@example.com",
 	}
 

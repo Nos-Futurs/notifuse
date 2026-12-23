@@ -10,6 +10,10 @@ Notifuse is a modern, self-hosted emailing platform that allows you to send news
 
 <img alt="Email Editor" src="https://github.com/user-attachments/assets/f650ac1b-58fd-44fb-884d-e9811255f1e4" />
 
+## Privacy
+
+This fork sends no installation or usage telemetry to Notifuse. Legacy telemetry settings have no effect. Workspace reporting and delivery statistics remain available locally. The optional newsletter subscription in setup shares only the address you submit with the newsletter service.
+
 ## Account security
 
 Choose **Account security** in the account menu to pair an authenticator app. Store the ten single-use recovery codes somewhere safe. Enabling or disabling the authenticator signs out other sessions.

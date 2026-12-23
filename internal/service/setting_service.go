@@ -11,19 +11,18 @@ import (
 
 // SystemConfig holds all system-level configuration
 type SystemConfig struct {
-	IsInstalled            bool
-	RootEmail              string
-	APIEndpoint            string
-	SMTPHost               string
-	SMTPPort               int
-	SMTPUsername           string
-	SMTPPassword           string
-	SMTPFromEmail          string
-	SMTPFromName           string
-	SMTPUseTLS             bool
-	SMTPEHLOHostname       string
-	TelemetryEnabled       bool
-	CheckForUpdates        bool
+	IsInstalled             bool
+	RootEmail               string
+	APIEndpoint             string
+	SMTPHost                string
+	SMTPPort                int
+	SMTPUsername            string
+	SMTPPassword            string
+	SMTPFromEmail           string
+	SMTPFromName            string
+	SMTPUseTLS              bool
+	SMTPEHLOHostname        string
+	CheckForUpdates         bool
 	SMTPBridgeEnabled       bool
 	SMTPBridgeDomain        string
 	SMTPBridgePort          int
@@ -132,11 +131,6 @@ func (s *SettingService) GetSystemConfig(ctx context.Context, secretKey string) 
 			return nil, fmt.Errorf("failed to decrypt SMTP password: %w", err)
 		}
 		config.SMTPPassword = decrypted
-	}
-
-	// Load telemetry setting
-	if setting, err := s.repo.Get(ctx, "telemetry_enabled"); err == nil {
-		config.TelemetryEnabled = setting.Value == "true"
 	}
 
 	// Load check for updates setting
@@ -304,15 +298,6 @@ func (s *SettingService) SetSystemConfig(ctx context.Context, config *SystemConf
 		if err := s.repo.Set(ctx, "encrypted_smtp_password", ""); err != nil {
 			return fmt.Errorf("failed to clear encrypted_smtp_password: %w", err)
 		}
-	}
-
-	// Set telemetry enabled
-	telemetryValue := "false"
-	if config.TelemetryEnabled {
-		telemetryValue = "true"
-	}
-	if err := s.repo.Set(ctx, "telemetry_enabled", telemetryValue); err != nil {
-		return fmt.Errorf("failed to set telemetry_enabled: %w", err)
 	}
 
 	// Set check for updates

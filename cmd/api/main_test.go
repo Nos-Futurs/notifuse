@@ -208,7 +208,6 @@ func (m *MockAppSimple) GetContactListRepository() domain.ContactListRepository 
 func (m *MockAppSimple) GetTransactionalNotificationRepository() domain.TransactionalNotificationRepository {
 	return nil
 }
-func (m *MockAppSimple) GetTelemetryRepository() domain.TelemetryRepository { return nil }
 
 // Server status methods
 func (m *MockAppSimple) IsServerCreated() bool                       { return true }
