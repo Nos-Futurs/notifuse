@@ -62,6 +62,12 @@ func TestSegmentRepair(t *testing.T) {
 		var found string
 		require.NoError(t, tenant.QueryRow("SELECT string_agg(email,',') FROM ("+query+") q", args...).Scan(&found))
 		require.Equal(t, "b@example.org", found)
+		if filter.FieldType == "time" {
+			issue := qb.ContactValueError(ctx, tenant, tree)
+			require.ErrorContains(t, issue, "c@example.org")
+			require.ErrorContains(t, issue, "2026-02-30")
+			require.ErrorContains(t, issue, "custom_json_1.date")
+		}
 		raw, e := json.Marshal(tree)
 		require.NoError(t, e)
 		_, err = tenant.Exec("UPDATE segments SET tree=$1 WHERE id='recent'", string(raw))

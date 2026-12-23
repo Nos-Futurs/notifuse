@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/Notifuse/notifuse/internal/domain"
@@ -536,6 +538,16 @@ func (s *SegmentService) PreviewSegment(ctx context.Context, workspaceID string,
 	// Get count using repository method
 	totalCount, err := s.segmentRepo.PreviewSegment(ctx, workspaceID, sqlQuery, args, limit)
 	if err != nil {
+		// Only a user with contacts.read can reach this preview. Diagnose a
+		// conversion error here, never in background logs or database triggers.
+		var dbErr interface{ SQLState() string }
+		if errors.As(err, &dbErr) && strings.HasPrefix(dbErr.SQLState(), "22") {
+			if db, connectErr := s.workspaceRepo.GetConnection(ctx, workspaceID); connectErr == nil {
+				if issue := s.queryBuilder.ContactValueError(ctx, db, tree); issue != nil {
+					return nil, issue
+				}
+			}
+		}
 		return nil, fmt.Errorf("failed to preview segment: %w", err)
 	}
 
