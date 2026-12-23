@@ -294,8 +294,8 @@ func TestHandleGet(t *testing.T) {
 			GetBroadcast(gomock.Any(), "workspace123", "broadcast123").
 			Return(broadcast, nil)
 
-		// Setup mock template service to return a template when requested
-		template := &domain.Template{
+		// The latest version can be newer than the first saved draft.
+		template := &domain.Template{Version: 7,
 			ID:      "template123",
 			Name:    "Test Template",
 			Channel: "email",
@@ -314,7 +314,7 @@ func TestHandleGet(t *testing.T) {
 			UpdatedAt: time.Now(),
 		}
 		mockTemplateService.EXPECT().
-			GetTemplateByID(gomock.Any(), "workspace123", "template123", gomock.Any()).
+			GetTemplateByID(gomock.Any(), "workspace123", "template123", int64(0)).
 			Return(template, nil)
 
 		// Create request with WithTemplates=true
@@ -345,6 +345,7 @@ func TestHandleGet(t *testing.T) {
 		variation, ok := variations[0].(map[string]interface{})
 		assert.True(t, ok)
 		assert.Contains(t, variation, "template")
+		assert.Equal(t, float64(7), variation["template"].(map[string]interface{})["version"])
 	})
 
 	// Test template fetch error (should continue without failing)
@@ -356,7 +357,7 @@ func TestHandleGet(t *testing.T) {
 		// Setup mock template service to return an error
 		templateError := errors.New("template error")
 		mockTemplateService.EXPECT().
-			GetTemplateByID(gomock.Any(), "workspace123", "template123", gomock.Any()).
+			GetTemplateByID(gomock.Any(), "workspace123", "template123", int64(0)).
 			Return(nil, templateError)
 
 		// Setup mock for logger.WithFields and the warning

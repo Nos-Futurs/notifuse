@@ -146,7 +146,7 @@ func (h *BroadcastHandler) HandleGet(w http.ResponseWriter, r *http.Request) {
 		for i, variation := range broadcast.TestSettings.Variations {
 			if variation.TemplateID != "" {
 				// Fetch the template for this variation
-				template, err := h.templateSvc.GetTemplateByID(r.Context(), req.WorkspaceID, variation.TemplateID, 1)
+				template, err := h.templateSvc.GetTemplateByID(r.Context(), req.WorkspaceID, variation.TemplateID, 0)
 				if err != nil {
 					h.logger.WithFields(map[string]interface{}{
 						"error":        err,
