@@ -1474,3 +1474,25 @@ func journeyContext(raw []byte) map[string]any {
 	}
 	return data
 }
+
+// ClaimJourney compares the observed schedule with the live row just before
+// executing. Other journeys remain due, even if this process stops mid-batch.
+// The first persisted decision replaces the recovery deadline.
+func (r *AutomationRepository) ClaimJourney(ctx context.Context, workspace string, journey *domain.ContactAutomation) (bool, error) {
+	db, err := r.getDB(ctx, workspace)
+	if err != nil {
+		return false, err
+	}
+	result, err := db.ExecContext(ctx, `UPDATE contact_automations ca
+ SET scheduled_at=clock_timestamp()+interval '2 minutes'
+ FROM automations a
+ WHERE ca.id=$1 AND ca.status='active' AND ca.scheduled_at=$2 AND ca.scheduled_at<=now()
+ AND ca.current_node_id IS NOT DISTINCT FROM $3
+ AND a.id=ca.automation_id AND a.status='live' AND a.deleted_at IS NULL`,
+		journey.ID, journey.ScheduledAt, journey.CurrentNodeID)
+	if err != nil {
+		return false, err
+	}
+	n, err := result.RowsAffected()
+	return n == 1, err
+}

@@ -512,6 +512,7 @@ func TestAutomationExecutor_ProcessBatch(t *testing.T) {
 	contact2 := &domain.Contact{Email: "test2@example.com"}
 
 	mockAutomationRepo.EXPECT().GetScheduledContactAutomationsGlobal(gomock.Any(), gomock.Any(), 50).Return(contacts, nil)
+	mockAutomationRepo.EXPECT().ClaimJourney(gomock.Any(), gomock.Any(), gomock.Any()).Return(true, nil).Times(2)
 
 	// For first contact
 	mockAutomationRepo.EXPECT().GetByID(gomock.Any(), workspaceID, "auto1").Return(automation, nil)
@@ -629,6 +630,7 @@ func TestAutomationExecutor_ProcessBatch_PartialFailure(t *testing.T) {
 	contact2 := &domain.Contact{Email: "test2@example.com"}
 
 	mockAutomationRepo.EXPECT().GetScheduledContactAutomationsGlobal(gomock.Any(), gomock.Any(), 50).Return(contacts, nil)
+	mockAutomationRepo.EXPECT().ClaimJourney(gomock.Any(), gomock.Any(), gomock.Any()).Return(true, nil).Times(2)
 
 	// First contact fails
 	mockAutomationRepo.EXPECT().GetByID(gomock.Any(), workspaceID, "auto1").Return(automation, nil)
@@ -2150,4 +2152,20 @@ func TestConcurrentJourneyExitOwnsTerminalEffects(t *testing.T) {
 	require.NoError(t, executor.markAsCompleted(ctx, "ws", &domain.ContactAutomation{}, "completed"))
 	require.NoError(t, executor.markAsExited(ctx, "ws", &domain.ContactAutomation{}, "filter"))
 	require.NoError(t, executor.handleError(ctx, "ws", &domain.ContactAutomation{MaxRetries: 1}, errors.New("failure"), "node"))
+}
+
+func TestJourneyClaimStopsBeforeNextContact(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	repo := mocks.NewMockAutomationRepository(ctrl)
+	executor := &AutomationExecutor{automationRepo: repo, logger: setupMockLogger(ctrl)}
+	contacts := []*domain.ContactAutomationWithWorkspace{{WorkspaceID: "ws"}, {WorkspaceID: "ws"}}
+	repo.EXPECT().GetScheduledContactAutomationsGlobal(gomock.Any(), gomock.Any(), 2).Return(contacts, nil)
+	stop := make(chan struct{})
+	repo.EXPECT().ClaimJourney(gomock.Any(), "ws", gomock.Any()).DoAndReturn(func(context.Context, string, *domain.ContactAutomation) (bool, error) {
+		close(stop)
+		return false, nil
+	})
+	n, err := executor.processUntilStopped(context.Background(), 2, stop)
+	require.NoError(t, err)
+	require.Zero(t, n)
 }

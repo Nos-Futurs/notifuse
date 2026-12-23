@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/Notifuse/notifuse/internal/domain"
@@ -12,6 +13,7 @@ import (
 
 // AutomationExecutor processes contacts through automation workflows
 type AutomationExecutor struct {
+	nextClaimLog    atomic.Int64
 	automationRepo  domain.AutomationRepository
 	contactRepo     domain.ContactRepository
 	workspaceRepo   domain.WorkspaceRepository
@@ -231,6 +233,10 @@ func (e *AutomationExecutor) Execute(ctx context.Context, workspaceID string, co
 
 // ProcessBatch processes a batch of scheduled contacts
 func (e *AutomationExecutor) ProcessBatch(ctx context.Context, limit int) (int, error) {
+	return e.processUntilStopped(ctx, limit, nil)
+}
+
+func (e *AutomationExecutor) processUntilStopped(ctx context.Context, limit int, stop <-chan struct{}) (int, error) {
 	// Get scheduled contacts globally
 	contacts, err := e.automationRepo.GetScheduledContactAutomationsGlobal(ctx, time.Now().UTC(), limit)
 	if err != nil {
@@ -243,7 +249,29 @@ func (e *AutomationExecutor) ProcessBatch(ctx context.Context, limit int) (int, 
 
 	processed := 0
 	for _, ca := range contacts {
-		if err := e.Execute(ctx, ca.WorkspaceID, &ca.ContactAutomation); err != nil {
+		select {
+		case <-ctx.Done():
+			return processed, ctx.Err()
+		case <-stop:
+			return processed, nil
+		default:
+		}
+		claimed, err := e.automationRepo.ClaimJourney(ctx, ca.WorkspaceID, &ca.ContactAutomation)
+		if err != nil {
+			now := time.Now().Unix()
+			if next := e.nextClaimLog.Load(); now >= next && e.nextClaimLog.CompareAndSwap(next, now+300) {
+				e.logger.WithFields(map[string]any{"workspace_id": ca.WorkspaceID, "error": err.Error()}).Error("Could not claim automation journey")
+			}
+			continue
+		}
+		if !claimed {
+			continue
+		}
+		// Finish before the shortest recovery interval for an intermediate step.
+		run, cancel := context.WithTimeout(ctx, 50*time.Second)
+		err = e.Execute(run, ca.WorkspaceID, &ca.ContactAutomation)
+		cancel()
+		if err != nil {
 			e.logger.WithFields(map[string]interface{}{
 				"contact_email": ca.ContactEmail,
 				"automation_id": ca.AutomationID,

@@ -332,6 +332,33 @@ func TestAutomationTransitionRace(t *testing.T) {
 		ca, err := repo.GetContactAutomationByEmail(ctx, workspaceID, id, email)
 		require.NoError(t, err)
 		require.NotNil(t, ca.Context)
+		type outcome struct {
+			won bool
+			err error
+		}
+		results := make(chan outcome, 8)
+		for range 8 {
+			go func() { won, err := repo.ClaimJourney(ctx, workspaceID, ca); results <- outcome{won, err} }()
+		}
+		wins := 0
+		for range 8 {
+			result := <-results
+			require.NoError(t, result.err)
+			if result.won {
+				wins++
+			}
+		}
+		require.Equal(t, 1, wins)
+		_, err = workspaceDB.Exec("UPDATE contact_automations SET scheduled_at=now()-interval '1 second' WHERE id=$1", ca.ID)
+		require.NoError(t, err)
+		stale, err := repo.ClaimJourney(ctx, workspaceID, ca)
+		require.NoError(t, err)
+		require.False(t, stale)
+		recovered, err := repo.GetContactAutomationByEmail(ctx, workspaceID, id, email)
+		require.NoError(t, err)
+		won, err := repo.ClaimJourney(ctx, workspaceID, recovered)
+		require.NoError(t, err)
+		require.True(t, won)
 		for _, expected := range []int{1, 0} {
 			n, err := repo.ExitContactJourneysOnReply(ctx, workspaceID, email, &id, "replied", time.Now().Add(time.Hour))
 			require.NoError(t, err)

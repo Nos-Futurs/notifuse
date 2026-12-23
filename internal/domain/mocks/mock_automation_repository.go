@@ -37,6 +37,21 @@ func (m *MockAutomationRepository) EXPECT() *MockAutomationRepositoryMockRecorde
 	return m.recorder
 }
 
+// ClaimJourney mocks base method.
+func (m *MockAutomationRepository) ClaimJourney(arg0 context.Context, arg1 string, arg2 *domain.ContactAutomation) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ClaimJourney", arg0, arg1, arg2)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ClaimJourney indicates an expected call of ClaimJourney.
+func (mr *MockAutomationRepositoryMockRecorder) ClaimJourney(arg0, arg1, arg2 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ClaimJourney", reflect.TypeOf((*MockAutomationRepository)(nil).ClaimJourney), arg0, arg1, arg2)
+}
+
 // Create mocks base method.
 func (m *MockAutomationRepository) Create(arg0 context.Context, arg1 string, arg2 *domain.Automation) error {
 	m.ctrl.T.Helper()

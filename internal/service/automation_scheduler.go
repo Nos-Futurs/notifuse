@@ -107,7 +107,7 @@ func (s *AutomationScheduler) run(ctx context.Context) {
 func (s *AutomationScheduler) processBatch(ctx context.Context) {
 	startTime := time.Now()
 
-	processed, err := s.executor.ProcessBatch(ctx, s.batchSize)
+	processed, err := s.executor.processUntilStopped(ctx, s.batchSize, s.stopChan)
 	elapsed := time.Since(startTime)
 
 	if err != nil {

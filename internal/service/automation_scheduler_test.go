@@ -216,6 +216,7 @@ func TestAutomationScheduler_ProcessBatchOnInterval(t *testing.T) {
 	// Use short interval for testing
 	scheduler := NewAutomationScheduler(executor, mockLogger, 50*time.Millisecond, 50)
 
+	mockAutomationRepo.EXPECT().ClaimJourney(gomock.Any(), "ws1", gomock.Any()).Return(true, nil).AnyTimes()
 	// Track how many times ProcessBatch was called
 	var callCount int
 	var mu sync.Mutex

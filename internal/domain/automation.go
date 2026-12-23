@@ -823,6 +823,7 @@ type AutomationRepository interface {
 	ExitContactJourneysOnReply(ctx context.Context, workspaceID, contactEmail string, automationID *string, reason string, before time.Time) (int, error)
 
 	// Global scheduling (across all workspaces with round-robin)
+	ClaimJourney(ctx context.Context, workspace string, journey *ContactAutomation) (bool, error)
 	GetScheduledContactAutomationsGlobal(ctx context.Context, beforeTime time.Time, limit int) ([]*ContactAutomationWithWorkspace, error)
 
 	// Node execution logging
