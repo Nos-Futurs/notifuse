@@ -18,6 +18,7 @@ func TestLiquidContract(t *testing.T) {
 		`{% if order.total == 100 %}{{ name | capitalize }} {{ 0.1 | plus: 0.2 }}{% endif %}`:  "Émile 0.3",
 		`{{ when | date: "%-d" }}`:                                "15",
 		`{% if list contains 'vip' %}no{% else %}yes{% endif %}`:  "yes",
+		`Before {{ name | upcase: 1,2 }} after`:                   "Before  after",
 		`{{ order.size }}|{{ order["size"] }}`:                    "2|",
 		`{{ unsafe }}|{% echo unsafe %}|{% cycle unsafe, name %}`: "&lt;b&gt;hi&lt;/b&gt;|&lt;b&gt;hi&lt;/b&gt;|&lt;b&gt;hi&lt;/b&gt;",
 		`{{ unsafe | escape | strip }}|{{ unsafe | raw }}`:        "&lt;b&gt;hi&lt;/b&gt;|<b>hi</b>",
@@ -28,7 +29,7 @@ func TestLiquidContract(t *testing.T) {
 			require.Equal(t, want, got)
 		})
 	}
-	for _, source := range []string{"{{ name | upcase: 1,2 }}", "{% snippet %}", "{% render name %}"} {
+	for _, source := range []string{"{{ name | replace }}", "{% snippet %}", "{% render name %}"} {
 		_, err := processLiquidContent(source, data, "contract")
 		require.Error(t, err, source)
 	}

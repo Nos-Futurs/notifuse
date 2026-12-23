@@ -2,6 +2,7 @@ package notifuse_mjml
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -49,12 +50,24 @@ func (s *SecureLiquidEngine) RenderWithTimeout(content string, data map[string]i
 	if err != nil {
 		return "", fmt.Errorf("liquid parsing failed: %w", err)
 	}
-	res, err := tmpl.Render(ctx, data, liquid.RaiseErrors())
+	res, err := tmpl.Render(ctx, data)
 	if ctx.Err() != nil {
 		return "", fmt.Errorf("liquid rendering timeout after %v: %w", s.timeout, ctx.Err())
 	}
 	if err != nil {
 		return "", fmt.Errorf("liquid rendering failed: %w", err)
+	}
+	// Liquid returns nil to the output for filters with excess arguments.
+	// Discard the whole render for every other recorded error.
+	for _, problem := range res.Errors {
+		var args *liquid.ArgumentError
+		var given, expected int
+		if errors.As(problem, &args) {
+			if _, scanErr := fmt.Sscanf(args.GetError().Message, "wrong number of arguments (given %d, expected %d)", &given, &expected); scanErr == nil && given > expected {
+				continue
+			}
+		}
+		return "", fmt.Errorf("liquid rendering failed: %w", problem)
 	}
 	return res.Output, nil
 }
