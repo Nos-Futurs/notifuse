@@ -2,6 +2,9 @@ package http
 
 import (
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/pkg/crypto"
+	"github.com/Notifuse/notifuse/pkg/notifuse_mjml"
+	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -38,10 +41,20 @@ func BrowserCopy(api string, workspaces domain.WorkspaceRepository, templates do
 			return
 		}
 		token := strings.TrimPrefix(r.URL.Path, "/v/")
-		link, ok := domain.ParseBrowserLink(token)
-		if !ok {
-			miss()
-			return
+		link, currentFormat := domain.ParseBrowserLink(token)
+		var prior []string
+		if !currentFormat {
+			if len(token) > 1536 {
+				miss()
+				return
+			}
+			decoded, err := crypto.DecryptTrackingToken(token)
+			prior = strings.SplitN(decoded, "\n", 4)
+			if err != nil || len(prior) != 4 || prior[0] == "" || prior[1] == "" || len(prior[1]) > 20 || prior[3] == "" {
+				miss()
+				return
+			}
+			link = domain.BrowserLink{Message: prior[0], Workspace: prior[1], Host: strings.ToLower(prior[3])}
 		}
 		host := strings.ToLower(readerHost(r))
 		apiHost := endpoint != nil && host != "" && strings.EqualFold(host, endpoint.Host)
@@ -51,7 +64,15 @@ func BrowserCopy(api string, workspaces domain.WorkspaceRepository, templates do
 		}
 		ctx := r.Context()
 		ws, err := workspaces.GetByID(ctx, link.Workspace)
-		if err != nil || ws == nil || !link.Valid(token, ws.Settings.SecretKey) {
+		if err != nil || ws == nil || ws.ID != link.Workspace {
+			miss()
+			return
+		}
+		valid := link.Valid(token, ws.Settings.SecretKey)
+		if !currentFormat {
+			valid = crypto.VerifyDeliveredLink(ws.Settings.SecretKey, "v", prior)
+		}
+		if !valid {
 			miss()
 			return
 		}
@@ -72,7 +93,7 @@ func BrowserCopy(api string, workspaces domain.WorkspaceRepository, templates do
 		}
 		msg := rows[0]
 		html, _ := msg.MessageData.Data[domain.BrowserCopyKey].(string)
-		if msg.ID != link.Message || msg.FailedAt != nil || html == "" || msg.ContactEmail == "DELETED_EMAIL" || (msg.BroadcastID == nil && msg.AutomationID == nil) {
+		if msg.ID != link.Message || msg.FailedAt != nil || (currentFormat && html == "") || msg.ContactEmail == "DELETED_EMAIL" || (msg.BroadcastID == nil && msg.AutomationID == nil) {
 			miss()
 			return
 		}
@@ -81,9 +102,57 @@ func BrowserCopy(api string, workspaces domain.WorkspaceRepository, templates do
 			miss()
 			return
 		}
+		if !currentFormat {
+			if msg.TemplateVersion <= 0 {
+				miss()
+				return
+			}
+			original, err := templates.GetTemplateByID(ctx, ws.ID, msg.TemplateID, msg.TemplateVersion)
+			if err != nil || original == nil || original.DeletedAt != nil || original.Version != msg.TemplateVersion {
+				miss()
+				return
+			}
+			html = deliveredPage(msg, original, ws, api, token)
+			if html == "" {
+				miss()
+				return
+			}
+		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if r.Method == http.MethodGet {
 			_, _ = w.Write([]byte(html))
 		}
 	}
+}
+
+// Messages sent before snapshots were stored can be rendered only with the
+// recorded link, original template revision and retained personalization.
+func deliveredPage(m *domain.MessageHistory, tpl *domain.Template, ws *domain.Workspace, api, token string) string {
+	data := maps.Clone(m.MessageData.Data)
+	href, _ := data["view_in_browser_url"].(string)
+	u, err := url.Parse(href)
+	if err != nil || u.Host == "" || u.Path != "/v/"+token {
+		return ""
+	}
+	data["tracking_opens_url"] = ""
+	lang, recorded := m.MessageData.Metadata["rendered_language"].(string)
+	fallback := ""
+	if !recorded {
+		contact, _ := data["contact"].(map[string]any)
+		lang, _ = contact["language"].(string)
+		fallback = ws.Settings.DefaultLanguage
+	}
+	content := tpl.ResolveEmailContent(lang, fallback)
+	if content == nil {
+		return ""
+	}
+	req := notifuse_mjml.CompileTemplateRequest{Channel: "email", MessageID: m.ID, WorkspaceID: ws.ID, TemplateData: data}
+	req.TrackingSettings.Endpoint = ws.Settings.ResolveEndpoint(api)
+	content.ApplyToCompileRequest(&req, nil)
+	req.Text = nil
+	out, err := notifuse_mjml.CompileTemplate(req)
+	if err != nil || out == nil || !out.Success || out.HTML == nil || !strings.Contains(*out.HTML, href) {
+		return ""
+	}
+	return *out.HTML
 }

@@ -246,7 +246,7 @@ func (h *EmailHandler) handleEncryptedOpen(w http.ResponseWriter, r *http.Reques
 
 	messageID := parts[0]
 	workspaceID := parts[1]
-	tsParam := parts[2]
+	tsParam, _, _ := strings.Cut(parts[2], ".")
 
 	// Bot detection: check user agent
 	shouldRecord := true
@@ -301,7 +301,7 @@ func (h *EmailHandler) handleEncryptedClick(w http.ResponseWriter, r *http.Reque
 
 	messageID := parts[0]
 	workspaceID := parts[1]
-	tsParam := parts[2]
+	tsParam, _, _ := strings.Cut(parts[2], ".")
 	redirectTo := parts[3]
 
 	if redirectTo == "" {
@@ -337,7 +337,14 @@ func (h *EmailHandler) handleEncryptedClick(w http.ResponseWriter, r *http.Reque
 	if h.workspaces != nil && workspaceID != "" {
 		workspace, _ = h.workspaces.GetByID(r.Context(), workspaceID)
 	}
-	verified := workspace != nil && crypto.ValidClick(workspace.Settings.SecretKey, token, proof)
+	verified := false
+	if workspace != nil {
+		if strings.Contains(r.URL.Path, ".") {
+			verified = crypto.ValidClick(workspace.Settings.SecretKey, token, proof)
+		} else {
+			verified = crypto.VerifyDeliveredLink(workspace.Settings.SecretKey, "r", parts)
+		}
+	}
 	if shouldRecord {
 		ctx := r.Context()
 		if verified {

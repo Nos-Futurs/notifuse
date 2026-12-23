@@ -596,3 +596,43 @@ func TestClickProofAndDestination(t *testing.T) {
 		require.Equal(t, code, w.Code)
 	}
 }
+
+// Fixtures issued by the previous 45.1 installation using only synthetic data.
+func TestDeliveredLinks(t *testing.T) {
+	const click = "4Wb-cLSvnRjYsObWcLgvoYZ-zGt8TFgKMJ3gg0z80ooA0ClnncmqB0nNWWUeBhNtq76d_e_iaURh68NCVYtxteVdIESHE3hJHmVJVnNfl39-ofUm1iWbGdIBvhNROu22JTU"
+	const view = "NHO87oW2W8teiwOnpYBlBJFB5Yzi7oSxFFQFN03mHwaBSLd6CTyRqzqZsl8zkGt0_ma7cUoK_KeQ0axAgJwD9cR79OwyD-UdR4KALpI1vlbpdQFoVA"
+	const key = "workspace-key"
+	ctrl := gomock.NewController(t)
+	mail := mocks.NewMockEmailServiceInterface(ctrl)
+	spaces := mocks.NewMockWorkspaceRepository(ctrl)
+	spaces.EXPECT().GetByID(gomock.Any(), "ws").Return(&domain.Workspace{ID: "ws", Settings: domain.WorkspaceSettings{SecretKey: key}}, nil).AnyTimes()
+	handler := NewEmailHandler(mail, nil, pkgmocks.NewMockLogger(ctrl), "")
+	handler.ConfigureLinks(spaces, "https://api.example.org")
+	mail.EXPECT().VisitLink(gomock.Any(), "msg", "ws", "https://shop.example.org/cart", gomock.Any()).Do(func(ctx context.Context, _, _, _, _ string) { require.True(t, domain.IsVerifiedClick(ctx)) }).Return(nil)
+	w := httptest.NewRecorder()
+	r := httptest.NewRequest("GET", "/r/"+click, nil)
+	r.Header.Set("User-Agent", "Mozilla/5.0 Chrome/120.0.0.0")
+	handler.handleEncryptedClick(w, r)
+	require.Equal(t, 303, w.Code)
+	require.Equal(t, "https://shop.example.org/cart", w.Header().Get("Location"))
+	templates := mocks.NewMockTemplateRepository(ctrl)
+	history := mocks.NewMockMessageHistoryRepository(ctrl)
+	page := BrowserCopy("https://api.example.org", spaces, templates, history)
+	read := func(token string) *httptest.ResponseRecorder {
+		rr := httptest.NewRecorder()
+		page(rr, httptest.NewRequest("GET", "https://api.example.org/v/"+token, nil))
+		return rr
+	}
+	require.Equal(t, 404, read(click).Code)
+	source := `<mjml><mj-body><mj-section><mj-column><mj-text>Hello {{ name }} <a href="{{ view_in_browser_url }}">Reader</a> {{ tracking_opens_url }}</mj-text></mj-column></mj-section></mj-body></mjml>`
+	broadcast := "bc"
+	data := map[string]any{"name": "Sam", "view_in_browser_url": "https://news.example.org/v/" + view, "tracking_opens_url": "https://example.org/pixel"}
+	msg := &domain.MessageHistory{ID: "msg", TemplateID: "tpl", TemplateVersion: 7, BroadcastID: &broadcast, MessageData: domain.MessageData{Data: data}}
+	history.EXPECT().ListMessages(gomock.Any(), "ws", key, gomock.Any()).Return([]*domain.MessageHistory{msg}, "", nil)
+	templates.EXPECT().GetTemplateByID(gomock.Any(), "ws", "tpl", int64(0)).Return(&domain.Template{Version: 8}, nil)
+	templates.EXPECT().GetTemplateByID(gomock.Any(), "ws", "tpl", int64(7)).Return(&domain.Template{Version: 7, Email: &domain.EmailTemplate{EditorMode: domain.EditorModeCode, MjmlSource: &source}}, nil)
+	got := read(view)
+	require.Equal(t, 200, got.Code)
+	require.Contains(t, got.Body.String(), "Hello Sam")
+	require.NotContains(t, got.Body.String(), "example.org/pixel")
+}
