@@ -2,6 +2,13 @@ package domain
 
 import "errors"
 
+var ErrExternalMessageMissing = errors.New("message history not found")
+
+// DeliveryInput contains only public guidance about request or workspace settings.
+type DeliveryInput string
+
+func (e DeliveryInput) Error() string { return string(e) }
+
 var ErrSessionExpired = errors.New("session expired")
 var ErrMissingIdentity = errors.New("user not found")
 

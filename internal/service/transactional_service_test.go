@@ -1464,7 +1464,7 @@ func TestTransactionalNotificationService_SendNotification(t *testing.T) {
 			if scenario == "ConcurrentRetry" {
 				key := "same-key"
 				params.ExternalID = &key
-				mockMsgHistoryRepo.EXPECT().GetByExternalID(gomock.Any(), workspace, gomock.Any(), key).Return(nil, errors.New("not found"))
+				mockMsgHistoryRepo.EXPECT().GetByExternalID(gomock.Any(), workspace, gomock.Any(), key).Return(nil, domain.ErrExternalMessageMissing)
 				result = &domain.ExistingMessage{ID: "first-message"}
 			}
 			// Expect auth service to authenticate the user

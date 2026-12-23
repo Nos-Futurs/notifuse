@@ -103,6 +103,11 @@ func writeServiceError(w http.ResponseWriter, err error, fallback string) bool {
 	if writePermissionError(w, err) {
 		return true
 	}
+	var delivery domain.DeliveryInput
+	if errors.As(err, &delivery) {
+		WriteJSONError(w, delivery.Error(), http.StatusBadRequest)
+		return true
+	}
 	var managed domain.ManagedResource
 	if errors.As(err, &managed) {
 		WriteJSONError(w, managed.Error(), 400)

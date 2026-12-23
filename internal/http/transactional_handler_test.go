@@ -311,7 +311,7 @@ func TestTransactionalNotificationHandler_HandleGet(t *testing.T) {
 			setupMock: func() {
 				mockService.EXPECT().
 					GetNotification(gomock.Any(), workspaceID, notificationID).
-					Return(nil, errors.New("notification not found"))
+					Return(nil, domain.MissingResource("notification not found"))
 			},
 			expectedStatus: http.StatusNotFound,
 			checkResponse:  nil,
@@ -480,13 +480,7 @@ func TestTransactionalNotificationHandler_HandleCreate(t *testing.T) {
 			setupMock: func() {
 				mockService.EXPECT().
 					CreateNotification(gomock.Any(), workspaceID, gomock.Any()).
-					Return(nil, errors.New("invalid template: missing required field"))
-
-				mockLogger.EXPECT().
-					WithField("error", "invalid template: missing required field").
-					Return(mockLogger)
-				mockLogger.EXPECT().
-					Error("Failed to create transactional notification")
+					Return(nil, domain.DeliveryInput("invalid template: missing required field"))
 			},
 			expectedStatus: http.StatusBadRequest,
 			checkResponse:  nil,
@@ -615,7 +609,7 @@ func TestTransactionalNotificationHandler_HandleUpdate(t *testing.T) {
 			setupMock: func() {
 				mockService.EXPECT().
 					UpdateNotification(gomock.Any(), workspaceID, notificationID, gomock.Any()).
-					Return(nil, errors.New("notification not found"))
+					Return(nil, domain.MissingResource("notification not found"))
 			},
 			expectedStatus: http.StatusNotFound,
 			checkResponse:  nil,
@@ -649,7 +643,7 @@ func TestTransactionalNotificationHandler_HandleUpdate(t *testing.T) {
 			setupMock: func() {
 				mockService.EXPECT().
 					UpdateNotification(gomock.Any(), workspaceID, notificationID, gomock.Any()).
-					Return(nil, errors.New("invalid template: missing required field"))
+					Return(nil, domain.DeliveryInput("invalid template: missing required field"))
 			},
 			expectedStatus: http.StatusBadRequest,
 			checkResponse:  nil,
@@ -771,7 +765,7 @@ func TestTransactionalNotificationHandler_HandleDelete(t *testing.T) {
 			setupMock: func() {
 				mockService.EXPECT().
 					DeleteNotification(gomock.Any(), workspaceID, notificationID).
-					Return(errors.New("notification not found"))
+					Return(domain.MissingResource("notification not found"))
 			},
 			expectedStatus: http.StatusNotFound,
 			checkResponse:  nil,
@@ -945,15 +939,9 @@ func TestTransactionalNotificationHandler_HandleSend(t *testing.T) {
 			setupMock: func() {
 				mockService.EXPECT().
 					SendNotification(gomock.Any(), gomock.Eq(workspaceID), gomock.Any()).
-					Return("", errors.New("notification not found"))
-
-				mockLogger.EXPECT().
-					WithField(gomock.Eq("error"), gomock.Any()).
-					Return(mockLogger)
-				mockLogger.EXPECT().
-					Error(gomock.Eq("Failed to send transactional notification"))
+					Return("", domain.MissingResource("notification not found"))
 			},
-			expectedStatus: http.StatusBadRequest,
+			expectedStatus: http.StatusNotFound,
 			checkResponse:  nil,
 		},
 		{
@@ -963,15 +951,9 @@ func TestTransactionalNotificationHandler_HandleSend(t *testing.T) {
 			setupMock: func() {
 				mockService.EXPECT().
 					SendNotification(gomock.Any(), gomock.Eq(workspaceID), gomock.Any()).
-					Return("", errors.New("notification not active"))
-
-				mockLogger.EXPECT().
-					WithField(gomock.Eq("error"), gomock.Any()).
-					Return(mockLogger)
-				mockLogger.EXPECT().
-					Error(gomock.Eq("Failed to send transactional notification"))
+					Return("", domain.Conflict("notification not active"))
 			},
-			expectedStatus: http.StatusBadRequest,
+			expectedStatus: http.StatusConflict,
 			checkResponse:  nil,
 		},
 		{
@@ -981,13 +963,7 @@ func TestTransactionalNotificationHandler_HandleSend(t *testing.T) {
 			setupMock: func() {
 				mockService.EXPECT().
 					SendNotification(gomock.Any(), gomock.Eq(workspaceID), gomock.Any()).
-					Return("", errors.New("no valid channels"))
-
-				mockLogger.EXPECT().
-					WithField(gomock.Eq("error"), gomock.Any()).
-					Return(mockLogger)
-				mockLogger.EXPECT().
-					Error(gomock.Eq("Failed to send transactional notification"))
+					Return("", domain.DeliveryInput("no valid channels"))
 			},
 			expectedStatus: http.StatusBadRequest,
 			checkResponse:  nil,
@@ -1123,13 +1099,7 @@ func TestTransactionalNotificationHandler_HandleSend(t *testing.T) {
 			setupMock: func() {
 				mockService.EXPECT().
 					SendNotification(gomock.Any(), gomock.Eq(workspaceID), gomock.Any()).
-					Return("", errors.New("no email provider configured for transactional notifications"))
-
-				mockLogger.EXPECT().
-					WithField(gomock.Eq("error"), gomock.Any()).
-					Return(mockLogger)
-				mockLogger.EXPECT().
-					Error(gomock.Eq("Failed to send transactional notification"))
+					Return("", domain.DeliveryInput("no email provider configured for transactional notifications"))
 			},
 			expectedStatus: http.StatusBadRequest,
 			checkResponse:  nil,
@@ -1141,7 +1111,7 @@ func TestTransactionalNotificationHandler_HandleSend(t *testing.T) {
 			setupMock: func() {
 				mockService.EXPECT().
 					SendNotification(gomock.Any(), gomock.Eq(workspaceID), gomock.Any()).
-					Return("", errors.New("service error"))
+					Return("", errors.New("database shard not found"))
 
 				mockLogger.EXPECT().
 					WithField(gomock.Eq("error"), gomock.Any()).

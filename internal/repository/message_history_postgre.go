@@ -321,7 +321,7 @@ func (r *MessageHistoryRepository) GetByExternalID(ctx context.Context, workspac
 
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, fmt.Errorf("message history with external_id %s not found", externalID)
+			return nil, domain.ErrExternalMessageMissing
 		}
 		return nil, fmt.Errorf("failed to get message history by external_id: %w", err)
 	}

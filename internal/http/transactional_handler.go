@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/internal/http/middleware"
@@ -104,10 +103,6 @@ func (h *TransactionalNotificationHandler) handleGet(w http.ResponseWriter, r *h
 		if writeServiceError(w, err, "Access denied") {
 			return
 		}
-		if strings.Contains(err.Error(), "not found") {
-			WriteJSONError(w, "Notification not found", http.StatusNotFound)
-			return
-		}
 		h.logger.WithField("error", err.Error()).Error("Failed to get transactional notification")
 		WriteJSONError(w, "Failed to get notification", http.StatusInternalServerError)
 		return
@@ -144,11 +139,6 @@ func (h *TransactionalNotificationHandler) handleCreate(w http.ResponseWriter, r
 
 		h.logger.WithField("error", err.Error()).Error("Failed to create transactional notification")
 
-		if strings.Contains(err.Error(), "invalid template") {
-			WriteJSONError(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-
 		WriteJSONError(w, "Failed to create notification", http.StatusInternalServerError)
 		return
 	}
@@ -181,14 +171,6 @@ func (h *TransactionalNotificationHandler) handleUpdate(w http.ResponseWriter, r
 		if writeServiceError(w, err, "Access denied") {
 			return
 		}
-		if strings.Contains(err.Error(), "not found") {
-			WriteJSONError(w, "Notification not found", http.StatusNotFound)
-			return
-		}
-		if strings.Contains(err.Error(), "invalid template") {
-			WriteJSONError(w, err.Error(), http.StatusBadRequest)
-			return
-		}
 		h.logger.WithField("error", err.Error()).Error("Failed to update transactional notification")
 		WriteJSONError(w, "Failed to update notification", http.StatusInternalServerError)
 		return
@@ -219,10 +201,6 @@ func (h *TransactionalNotificationHandler) handleDelete(w http.ResponseWriter, r
 
 	if err := h.service.DeleteNotification(r.Context(), req.WorkspaceID, req.ID); err != nil {
 		if writeServiceError(w, err, "Access denied") {
-			return
-		}
-		if strings.Contains(err.Error(), "not found") {
-			WriteJSONError(w, "Notification not found", http.StatusNotFound)
 			return
 		}
 		h.logger.WithField("error", err.Error()).Error("Failed to delete transactional notification")
@@ -260,24 +238,6 @@ func (h *TransactionalNotificationHandler) handleSend(w http.ResponseWriter, r *
 		}
 
 		h.logger.WithField("error", err.Error()).Error("Failed to send transactional notification")
-
-		// A workspace with no email provider belongs with the other four: it is a setup the
-		// caller has to change, it is never transient, and it names itself — where the 500 it
-		// used to fall into answered a bare "Failed to send notification" with the cause only
-		// in our logs.
-		//
-		// "failed to send notification through any channel" deliberately does NOT join them.
-		// It is the catch-all for every SendEmailForTemplate failure — provider outage, rate
-		// limit, timeout or provider error — with the real cause logged and dropped, so it names
-		// nothing a 400 would help the caller fix, and telling a client not to retry a
-		// provider that was briefly down loses a send that would have gone out.
-		if strings.Contains(err.Error(), "not found") ||
-			strings.Contains(err.Error(), "not active") ||
-			strings.Contains(err.Error(), "no valid channels") ||
-			strings.Contains(err.Error(), "no email provider configured") {
-			WriteJSONError(w, err.Error(), http.StatusBadRequest)
-			return
-		}
 
 		WriteJSONError(w, "Failed to send notification", http.StatusInternalServerError)
 		return

@@ -137,7 +137,11 @@ func (s *TransactionalNotificationService) CreateNotification(
 			}).Error("Invalid template for channel")
 
 			tracing.MarkSpanError(ctx, err)
-			return nil, fmt.Errorf("invalid template for channel %s: %w", channel, err)
+			var missing *domain.ErrTemplateNotFound
+			if errors.As(err, &missing) {
+				return nil, domain.DeliveryInput("Select an existing template for this channel")
+			}
+			return nil, fmt.Errorf("lookup template for channel %s: %w", channel, err)
 		}
 	}
 
@@ -251,7 +255,11 @@ func (s *TransactionalNotificationService) UpdateNotification(
 					}).Error("Invalid template for channel in update")
 
 					tracing.MarkSpanError(ctx, err)
-					return nil, fmt.Errorf("invalid template for channel %s: %w", channel, err)
+					var missing *domain.ErrTemplateNotFound
+					if errors.As(err, &missing) {
+						return nil, domain.DeliveryInput("Select an existing template for this channel")
+					}
+					return nil, fmt.Errorf("lookup template for channel %s: %w", channel, err)
 				}
 			}
 			notification.Channels = params.Channels
@@ -597,7 +605,7 @@ func (s *TransactionalNotificationService) SendNotification(
 	notification, err := s.transactionalRepo.Get(ctx, workspaceID, params.ID)
 	if err != nil {
 		tracing.MarkSpanError(ctx, err)
-		return "", fmt.Errorf("notification not found: %w", err)
+		return "", fmt.Errorf("get notification: %w", err)
 	}
 
 	span.AddAttributes(
@@ -657,7 +665,7 @@ func (s *TransactionalNotificationService) SendNotification(
 	}
 
 	if len(channelsToSend) == 0 {
-		err := fmt.Errorf("no valid channels to send notification")
+		err := domain.DeliveryInput("no valid channels to send notification")
 		tracing.MarkSpanError(ctx, err)
 		return "", err
 	}
@@ -687,7 +695,7 @@ func (s *TransactionalNotificationService) SendNotification(
 			return existingMessage.ID, nil
 		}
 		// If error is not "not found", it's a real error
-		if err != nil && !strings.Contains(err.Error(), "not found") {
+		if err != nil && !errors.Is(err, domain.ErrExternalMessageMissing) {
 			tracing.MarkSpanError(ctx, err)
 			return "", fmt.Errorf("failed to check for existing message: %w", err)
 		}
@@ -762,7 +770,7 @@ func (s *TransactionalNotificationService) SendNotification(
 
 			// Validate that the provider is configured
 			if emailProvider == nil || emailProvider.Kind == "" {
-				err := fmt.Errorf("no email provider configured for transactional notifications")
+				err := domain.DeliveryInput("no email provider configured for transactional notifications")
 				tracing.MarkSpanError(childCtx, err)
 				childSpan.End()
 				return "", err

@@ -268,7 +268,7 @@ func TestMessageHistoryRepository_GetByExternalID(t *testing.T) {
 		result, err := repo.GetByExternalID(ctx, workspaceID, testSecretKey, externalID)
 		require.Error(t, err)
 		require.Nil(t, result)
-		require.Contains(t, err.Error(), "message history with external_id ext-123 not found")
+		require.ErrorIs(t, err, domain.ErrExternalMessageMissing)
 	})
 
 	t.Run("workspace connection error", func(t *testing.T) {
