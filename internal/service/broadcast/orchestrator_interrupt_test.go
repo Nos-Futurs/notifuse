@@ -2,6 +2,7 @@ package broadcast_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -48,9 +49,9 @@ func TestProcess_LastRetryInterrupted_PausesBroadcastAndWritesOnALiveContext(t *
 		Times(1)
 
 	// The terminal status write in Process's defer then reloads the broadcast.
-	mockBroadcastRepository.EXPECT().
-		GetBroadcast(gomock.Any(), "workspace-123", broadcastID).
-		DoAndReturn(func(ctx context.Context, _, _ string) (*domain.Broadcast, error) {
+	mockBroadcastRepository.EXPECT().WithTransaction(gomock.Any(), "workspace-123", gomock.Any()).DoAndReturn(func(_ context.Context, _ string, fn func(*sql.Tx) error) error { return fn(nil) })
+	mockBroadcastRepository.EXPECT().GetBroadcastTx(gomock.Any(), gomock.Any(), "workspace-123", broadcastID).
+		DoAndReturn(func(ctx context.Context, _ *sql.Tx, _, _ string) (*domain.Broadcast, error) {
 			assert.NoError(t, ctx.Err(),
 				"the terminal read must not ride on the cancelled context")
 			return stored, nil
@@ -59,8 +60,8 @@ func TestProcess_LastRetryInterrupted_PausesBroadcastAndWritesOnALiveContext(t *
 
 	var update terminalUpdate
 	mockBroadcastRepository.EXPECT().
-		UpdateBroadcast(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(ctx context.Context, b *domain.Broadcast) error {
+		UpdateBroadcastStatusTx(gomock.Any(), gomock.Any(), gomock.Any()).
+		DoAndReturn(func(ctx context.Context, _ *sql.Tx, b *domain.Broadcast) error {
 			update.called = true
 			update.status = b.Status
 			update.pausedAt = b.PausedAt
@@ -92,8 +93,8 @@ func TestProcess_LastRetryInterrupted_PausesBroadcastAndWritesOnALiveContext(t *
 		ID:          "task-123",
 		WorkspaceID: "workspace-123",
 		BroadcastID: &broadcastID,
-		// Last attempt: 2 >= MaxRetries-1.
-		RetryCount: 2,
+		// All retries exhausted.
+		RetryCount: 3,
 		MaxRetries: 3,
 		State: &domain.TaskState{
 			SendBroadcast: &domain.SendBroadcastState{
@@ -139,15 +140,15 @@ func TestProcess_LastRetryGenuineError_StillMarksFailed(t *testing.T) {
 		Return(nil, errors.New("no such broadcast")).
 		Times(1)
 
-	mockBroadcastRepository.EXPECT().
-		GetBroadcast(gomock.Any(), "workspace-123", broadcastID).
+	mockBroadcastRepository.EXPECT().WithTransaction(gomock.Any(), "workspace-123", gomock.Any()).DoAndReturn(func(_ context.Context, _ string, fn func(*sql.Tx) error) error { return fn(nil) })
+	mockBroadcastRepository.EXPECT().GetBroadcastTx(gomock.Any(), gomock.Any(), "workspace-123", broadcastID).
 		Return(stored, nil).
 		Times(1)
 
 	var update terminalUpdate
 	mockBroadcastRepository.EXPECT().
-		UpdateBroadcast(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, b *domain.Broadcast) error {
+		UpdateBroadcastStatusTx(gomock.Any(), gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, _ *sql.Tx, b *domain.Broadcast) error {
 			update.called = true
 			update.status = b.Status
 			return nil
@@ -164,7 +165,7 @@ func TestProcess_LastRetryGenuineError_StillMarksFailed(t *testing.T) {
 		ID:          "task-123",
 		WorkspaceID: "workspace-123",
 		BroadcastID: &broadcastID,
-		RetryCount:  2,
+		RetryCount:  3,
 		MaxRetries:  3,
 		State: &domain.TaskState{
 			SendBroadcast: &domain.SendBroadcastState{
@@ -257,15 +258,15 @@ func TestProcess_InterruptionMaskedByTxDone_StillPauses(t *testing.T) {
 		Return(nil, txDone).
 		Times(1)
 
-	mockBroadcastRepository.EXPECT().
-		GetBroadcast(gomock.Any(), "workspace-123", broadcastID).
+	mockBroadcastRepository.EXPECT().WithTransaction(gomock.Any(), "workspace-123", gomock.Any()).DoAndReturn(func(_ context.Context, _ string, fn func(*sql.Tx) error) error { return fn(nil) })
+	mockBroadcastRepository.EXPECT().GetBroadcastTx(gomock.Any(), gomock.Any(), "workspace-123", broadcastID).
 		Return(stored, nil).
 		Times(1)
 
 	var update terminalUpdate
 	mockBroadcastRepository.EXPECT().
-		UpdateBroadcast(gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, b *domain.Broadcast) error {
+		UpdateBroadcastStatusTx(gomock.Any(), gomock.Any(), gomock.Any()).
+		DoAndReturn(func(_ context.Context, _ *sql.Tx, b *domain.Broadcast) error {
 			update.called = true
 			update.status = b.Status
 			if b.PauseReason != nil {
@@ -283,7 +284,7 @@ func TestProcess_InterruptionMaskedByTxDone_StillPauses(t *testing.T) {
 
 	task := &domain.Task{
 		ID: "task-123", WorkspaceID: "workspace-123", BroadcastID: &broadcastID,
-		RetryCount: 2, MaxRetries: 3,
+		RetryCount: 3, MaxRetries: 3,
 		State: &domain.TaskState{
 			SendBroadcast: &domain.SendBroadcastState{BroadcastID: broadcastID, TotalRecipients: 0},
 		},

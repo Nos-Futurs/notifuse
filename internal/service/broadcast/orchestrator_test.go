@@ -1615,7 +1615,11 @@ func TestBroadcastOrchestrator_Process_ValidateTemplatesFailure(t *testing.T) {
 	bcast := &domain.Broadcast{ID: "broadcast-123", WorkspaceID: "workspace-123", Audience: domain.AudienceSettings{}, Status: domain.BroadcastStatusProcessing, TestSettings: domain.BroadcastTestSettings{Variations: []domain.BroadcastVariation{{TemplateID: "tpl1"}}}}
 	mockBroadcastRepo.EXPECT().GetBroadcast(gomock.Any(), "workspace-123", "broadcast-123").Return(bcast, nil).AnyTimes()
 
-	// Expect the UpdateBroadcast call when the error occurs and status is set to failed
+	mockBroadcastRepo.EXPECT().WithTransaction(gomock.Any(), "workspace-123", gomock.Any()).DoAndReturn(func(_ context.Context, _ string, fn func(*sql.Tx) error) error { return fn(nil) })
+	paused := *bcast
+	paused.Status = domain.BroadcastStatusPaused
+	mockBroadcastRepo.EXPECT().GetBroadcastTx(gomock.Any(), gomock.Any(), "workspace-123", "broadcast-123").Return(&paused, nil)
+	// A pause during the final attempt must survive.
 	mockBroadcastRepo.EXPECT().UpdateBroadcast(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
 	// Load template that will fail validation (missing subject)
@@ -3232,7 +3236,7 @@ func TestProcessBroadcastTask_RecipientFeedFailure_NotMarkedAsFailed(t *testing.
 		Type:        "send_broadcast",
 		BroadcastID: stringPtr("broadcast-123"),
 		State:       &domain.TaskState{Progress: 0, Message: "Starting", SendBroadcast: &domain.SendBroadcastState{BroadcastID: "broadcast-123", TotalRecipients: 1, RecipientOffset: 0}},
-		RetryCount:  2, // isLastRetry = true (2 >= 3-1)
+		RetryCount:  3,
 		MaxRetries:  3,
 	}
 

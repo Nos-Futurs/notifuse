@@ -2,6 +2,7 @@ package broadcast_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"testing"
@@ -608,7 +609,7 @@ func TestProcess_GetTotalRecipientCountError(t *testing.T) {
 		WorkspaceID: "workspace-123",
 		Type:        "send_broadcast",
 		Status:      domain.TaskStatusRunning,
-		RetryCount:  0,
+		RetryCount:  2,
 		MaxRetries:  3,
 		BroadcastID: &broadcastID,
 		State: &domain.TaskState{
@@ -698,14 +699,14 @@ func TestProcess_LastRetryError(t *testing.T) {
 	}
 	mockWorkspaceRepo.EXPECT().GetByID(gomock.Any(), "workspace-123").Return(mockWorkspace, nil).AnyTimes()
 
-	// Create a task with RetryCount = MaxRetries-1 (last retry)
+	// Create a task with RetryCount = MaxRetries (last retry)
 	broadcastID := "broadcast-123"
 	task := &domain.Task{
 		ID:          "task-123",
 		WorkspaceID: "workspace-123",
 		Type:        "send_broadcast",
 		Status:      domain.TaskStatusRunning,
-		RetryCount:  2, // Last retry (MaxRetries-1)
+		RetryCount:  3,
 		MaxRetries:  3,
 		BroadcastID: &broadcastID,
 		State: &domain.TaskState{
@@ -730,11 +731,12 @@ func TestProcess_LastRetryError(t *testing.T) {
 		Return(0, expectedErr).
 		Times(1)
 
-	// Mock broadcast update to verify broadcast is marked as failed
+	mockBroadcastRepository.EXPECT().WithTransaction(gomock.Any(), "workspace-123", gomock.Any()).DoAndReturn(func(_ context.Context, _ string, fn func(*sql.Tx) error) error { return fn(nil) })
+	mockBroadcastRepository.EXPECT().GetBroadcastTx(gomock.Any(), gomock.Any(), "workspace-123", broadcastID).Return(mockBroadcast, nil)
 	updatedBroadcast := gomock.AssignableToTypeOf(&domain.Broadcast{})
 	mockBroadcastRepository.EXPECT().
-		UpdateBroadcast(gomock.Any(), updatedBroadcast).
-		DoAndReturn(func(_ context.Context, broadcast *domain.Broadcast) error {
+		UpdateBroadcastStatusTx(gomock.Any(), gomock.Any(), updatedBroadcast).
+		DoAndReturn(func(_ context.Context, _ *sql.Tx, broadcast *domain.Broadcast) error {
 			// Verify the broadcast is marked as failed
 			assert.Equal(t, domain.BroadcastStatusFailed, broadcast.Status)
 			return nil

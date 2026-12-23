@@ -2,6 +2,7 @@ package broadcast
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"time"
@@ -455,7 +456,7 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 
 	// Store initial state for use in the defer function
 	var broadcastID string
-	isLastRetry := task.RetryCount >= task.MaxRetries-1 // Current attempt is the last one before max
+	isLastRetry := task.RetryCount >= task.MaxRetries
 
 	// Create a deferred function to update broadcast status to failed if we're returning an error on the last retry
 	var err error
@@ -517,34 +518,27 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 			// here is that very context being cancelled, and the failed write
 			// left the broadcast stranded in "processing" for good, with its
 			// task dead and no way back.
-			finalizeCtx := context.WithoutCancel(ctx)
-
-			// Get the broadcast
-			broadcast, getBroadcastErr := o.broadcastRepo.GetBroadcast(finalizeCtx, task.WorkspaceID, broadcastID)
-			if getBroadcastErr != nil {
-				o.logger.WithFields(map[string]interface{}{
-					"task_id":      task.ID,
-					"broadcast_id": broadcastID,
-					"error":        getBroadcastErr.Error(),
-				}).Error("Failed to get broadcast for status update on last retry")
-				return
-			}
-
-			if broadcast.Status == domain.BroadcastStatusDraft {
-				return
-			}
-			broadcast.Status = targetStatus
-			broadcast.UpdatedAt = time.Now().UTC()
-			if interrupted {
-				pausedAt := time.Now().UTC()
-				broadcast.PausedAt = &pausedAt
-				reason := fmt.Sprintf("Sending was interrupted and stopped after %d attempts: %v. Resume to continue where it left off.",
-					task.RetryCount+1, err)
-				broadcast.PauseReason = &reason
-			}
-
-			// Save the updated broadcast
-			updateErr := o.broadcastRepo.UpdateBroadcast(finalizeCtx, broadcast)
+			finalizeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			defer cancel()
+			updateErr := o.broadcastRepo.WithTransaction(finalizeCtx, task.WorkspaceID, func(tx *sql.Tx) error {
+				broadcast, readErr := o.broadcastRepo.GetBroadcastTx(finalizeCtx, tx, task.WorkspaceID, broadcastID)
+				if readErr != nil {
+					return readErr
+				}
+				switch broadcast.Status {
+				case domain.BroadcastStatusProcessing, domain.BroadcastStatusScheduled, domain.BroadcastStatusTesting, domain.BroadcastStatusWinnerSelected:
+				default:
+					return nil
+				}
+				broadcast.Status = targetStatus
+				if interrupted {
+					now := time.Now().UTC()
+					broadcast.PausedAt = &now
+					reason := fmt.Sprintf("Sending was interrupted and stopped after %d attempts: %v. Resume to continue where it left off.", task.RetryCount+1, err)
+					broadcast.PauseReason = &reason
+				}
+				return o.broadcastRepo.UpdateBroadcastStatusTx(finalizeCtx, tx, broadcast)
+			})
 			if updateErr != nil {
 				o.logger.WithFields(map[string]interface{}{
 					"task_id":      task.ID,
