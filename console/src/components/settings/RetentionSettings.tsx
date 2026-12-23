@@ -113,7 +113,7 @@ export function RetentionSettings({ workspaceId: id }: { workspaceId?: string })
     Object.entries(r).map(([k, c]) => (
       <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
         <span>{labels[k] ?? k}</span>
-        <strong>{c.affected.toLocaleString()}</strong>
+        <strong>{c.affected.toLocaleString(document.documentElement.lang || undefined)}</strong>
       </div>
     ))
   async function action(kind: 'preview' | 'save' | 'cancel' | 'export') {

@@ -37,7 +37,6 @@ import {
 import { contactListApi } from '../services/api/contact_list'
 import dayjs from '../lib/dayjs'
 import { useAuth, useWorkspacePermissions } from '../contexts/AuthContext'
-import numbro from 'numbro'
 import { PlusOutlined, DownloadOutlined, UploadOutlined } from '@ant-design/icons'
 import { ExportContactsModal } from '../components/contacts/ExportContactsModal'
 import { useContactsCsvUpload } from '../components/contacts/ContactsCsvUploadProvider'
@@ -1179,10 +1178,7 @@ export function ContactsPage() {
               <div className="text-2xl font-medium">{t`Contacts`}</div>
               {totalContactsData?.total_contacts !== undefined && (
                 <Tag variant="filled" color="blue">
-                  {numbro(totalContactsData.total_contacts).format({
-                    thousandSeparated: true,
-                    mantissa: 0,
-                  })}
+                  {Number(totalContactsData.total_contacts).toLocaleString(document.documentElement.lang || undefined)}
                 </Tag>
               )}
             </div>
@@ -1323,7 +1319,7 @@ export function ContactsPage() {
             size="small"
             footer={() => (
               <span>
-                {t`Rows shown`} · {contacts.length.toLocaleString()}
+                {t`Rows shown`} · {contacts.length.toLocaleString(document.documentElement.lang || undefined)}
               </span>
             )}
             columns={columns}

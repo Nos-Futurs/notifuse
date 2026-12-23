@@ -132,7 +132,7 @@ export const ChartVisualization: React.FC<ChartVisualizationProps> = ({
               result += `<div style="display: flex; align-items: center; margin: 2px 0;">
                 <span style="display: inline-block; width: 10px; height: 10px; background-color: ${color}; border-radius: 50%; margin-right: 8px;"></span>
                 <span style="font-weight: 500;">${title}:</span>
-                <span style="margin-left: 8px; font-weight: 600;">${value.toLocaleString()}</span>
+                <span style="margin-left: 8px; font-weight: 600;">${value.toLocaleString(document.documentElement.lang || undefined)}</span>
               </div>`
             })
 
@@ -202,7 +202,7 @@ export const ChartVisualization: React.FC<ChartVisualizationProps> = ({
               result += `<div style="display: flex; align-items: center; margin: 2px 0;">
                 <span style="display: inline-block; width: 10px; height: 10px; background-color: ${color}; border-radius: 50%; margin-right: 8px;"></span>
                 <span style="font-weight: 500;">${title}:</span>
-                <span style="margin-left: 8px; font-weight: 600;">${value.toLocaleString()}</span>
+                <span style="margin-left: 8px; font-weight: 600;">${value.toLocaleString(document.documentElement.lang || undefined)}</span>
               </div>`
             })
 

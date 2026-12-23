@@ -101,7 +101,7 @@ export function BackfillStatus(props: BackfillStatusProps) {
               {partitionTotal > 0 ? (
                 <span>{t`Partition ${state.partition_index} of ${partitionTotal}`}</span>
               ) : null}
-              <span>{t`${state.rows_updated.toLocaleString()} rows rewritten`}</span>
+              <span>{t`${state.rows_updated.toLocaleString(document.documentElement.lang || undefined)} rows rewritten`}</span>
             </Space>
           </div>
         ) : null}

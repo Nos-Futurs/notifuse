@@ -358,7 +358,7 @@ export function ExportContactsModal({
           <div className="my-4">
             <Space align="center">
               <Spin size="small" />
-              <span>{t`Fetched ${fetchedCount.toLocaleString()} contacts...`}</span>
+              <span>{t`Fetched ${fetchedCount.toLocaleString(document.documentElement.lang || undefined)} contacts...`}</span>
             </Space>
             {elapsedTime > 0 && (
               <div className="text-gray-500 text-sm mt-2">

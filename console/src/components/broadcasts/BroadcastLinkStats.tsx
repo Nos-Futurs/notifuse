@@ -160,7 +160,7 @@ export function BroadcastLinkStats({
                     ...(templateId ? { template_id: templateId } : {})
                   })}`}
                 >
-                  {value.toLocaleString()}
+                  {value.toLocaleString(document.documentElement.lang || undefined)}
                 </a>
               </div>
             )
@@ -192,7 +192,7 @@ export function BroadcastLinkStats({
             align: 'right' as const,
             sorter: (a: LinkClickStats, b: LinkClickStats) => a.total_clicks - b.total_clicks,
             render: (value: number) => (
-              <span className="tabular-nums text-gray-500">{value.toLocaleString()}</span>
+              <span className="tabular-nums text-gray-500">{value.toLocaleString(document.documentElement.lang || undefined)}</span>
             )
           }
         ]}

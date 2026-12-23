@@ -55,7 +55,7 @@ export function SendingProgress({
           <span className="font-medium text-gray-700">{t`Sending emails...`}</span>
         </Space>
         <Text type="secondary">
-          {t`${processed.toLocaleString()} of ${enqueuedCount.toLocaleString()}`}
+          {t`${processed.toLocaleString(document.documentElement.lang || undefined)} of ${enqueuedCount.toLocaleString(document.documentElement.lang || undefined)}`}
           {eta && <span className="ml-2">(~{eta})</span>}
         </Text>
       </div>

@@ -2210,8 +2210,8 @@ export function Integrations({ workspace, onSave, loading, isOwner, assistant }:
 
         {(rateLimitPerMinute || 25) > 0 && (
           <div className="text-xs text-gray-600 -mt-4 mb-4">
-            <div>≈ {((rateLimitPerMinute || 25) * 60).toLocaleString()} {t`emails per hour`}</div>
-            <div>≈ {((rateLimitPerMinute || 25) * 60 * 24).toLocaleString()} {t`emails per day`}</div>
+            <div>≈ {((rateLimitPerMinute || 25) * 60).toLocaleString(document.documentElement.lang || undefined)} {t`emails per hour`}</div>
+            <div>≈ {((rateLimitPerMinute || 25) * 60 * 24).toLocaleString(document.documentElement.lang || undefined)} {t`emails per day`}</div>
           </div>
         )}
 
@@ -2517,8 +2517,8 @@ export function Integrations({ workspace, onSave, loading, isOwner, assistant }:
       <Descriptions.Item key="rate_limit" label={t`Rate Limit for Marketing`}>
         <div>{provider.rate_limit_per_minute} emails/min</div>
         <div className="text-xs text-gray-600 mt-1">
-          <div>≈ {(provider.rate_limit_per_minute * 60).toLocaleString()} {t`emails per hour`}</div>
-          <div>≈ {(provider.rate_limit_per_minute * 60 * 24).toLocaleString()} {t`emails per day`}</div>
+          <div>≈ {(provider.rate_limit_per_minute * 60).toLocaleString(document.documentElement.lang || undefined)} {t`emails per hour`}</div>
+          <div>≈ {(provider.rate_limit_per_minute * 60 * 24).toLocaleString(document.documentElement.lang || undefined)} {t`emails per day`}</div>
         </div>
       </Descriptions.Item>
     )

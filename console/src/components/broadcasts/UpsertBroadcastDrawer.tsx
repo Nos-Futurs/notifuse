@@ -564,7 +564,7 @@ export function UpsertBroadcastDrawer({
                               {segment.name}
                               {segment.users_count !== undefined && (
                                 <span className="ml-1">
-                                  ({segment.users_count.toLocaleString()})
+                                  ({segment.users_count.toLocaleString(document.documentElement.lang || undefined)})
                                 </span>
                               )}
                             </Tag>
@@ -585,7 +585,7 @@ export function UpsertBroadcastDrawer({
                               {segment.name}
                               {segment.users_count !== undefined && (
                                 <span className="ml-1">
-                                  ({segment.users_count.toLocaleString()})
+                                  ({segment.users_count.toLocaleString(document.documentElement.lang || undefined)})
                                 </span>
                               )}
                             </Tag>

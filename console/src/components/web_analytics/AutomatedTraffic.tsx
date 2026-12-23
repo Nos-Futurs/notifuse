@@ -41,7 +41,7 @@ export function AutomatedTraffic({ current, previous }: Props) {
         <h3 className="mb-2 text-sm font-medium">{t`Automated traffic`}</h3>
         <div className="flex items-center gap-2">
           <strong className="text-xl tabular-nums">
-            {share.toLocaleString(undefined, { maximumFractionDigits: 2 })}%
+            {share.toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 2 })}%
           </strong>
           {previous && (
             <Delta
@@ -52,7 +52,7 @@ export function AutomatedTraffic({ current, previous }: Props) {
           )}
         </div>
         <div className="mt-1 text-sm text-gray-600">
-          {t`Sessions`} · {count.toLocaleString()} / {toNumber(current.sessions).toLocaleString()}
+          {t`Sessions`} · {count.toLocaleString(document.documentElement.lang || undefined)} / {toNumber(current.sessions).toLocaleString(document.documentElement.lang || undefined)}
         </div>
       </div>
       {count > 0 && (
@@ -82,7 +82,7 @@ export function AutomatedTraffic({ current, previous }: Props) {
                     <span className="truncate" title={name}>
                       {dimension === 'country' ? countryName(name) : name}
                     </span>
-                    <span className="tabular-nums">{toNumber(row.sessions).toLocaleString()}</span>
+                    <span className="tabular-nums">{toNumber(row.sessions).toLocaleString(document.documentElement.lang || undefined)}</span>
                   </li>
                 )
               })}

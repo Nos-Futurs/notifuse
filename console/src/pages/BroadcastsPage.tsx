@@ -185,21 +185,21 @@ const StatusBadge = ({ broadcast, remainingTime, progressStats }: StatusBadgePro
       )
     case 'processed': {
       if (progressStats && progressStats.remaining > 0) {
-        const tooltipText = t`Emails are being delivered. ${progressStats.processed.toLocaleString()} sent, ${progressStats.remaining.toLocaleString()} remaining.`
+        const tooltipText = t`Emails are being delivered. ${progressStats.processed.toLocaleString(document.documentElement.lang || undefined)} sent, ${progressStats.remaining.toLocaleString(document.documentElement.lang || undefined)} remaining.`
         return (
           <Tooltip title={tooltipText}>
             <span>
               <Badge
                 status="warning"
-                text={t`Sending ${progressStats.remaining.toLocaleString()} remaining`}
+                text={t`Sending ${progressStats.remaining.toLocaleString(document.documentElement.lang || undefined)} remaining`}
               />
             </span>
           </Tooltip>
         )
       }
-      if(progressStats?.failedCount)return <Badge status="warning" text={t`Completed`+' · '+progressStats.failedCount.toLocaleString()+' '+t`failed`}/>
+      if(progressStats?.failedCount)return <Badge status="warning" text={t`Completed`+' · '+progressStats.failedCount.toLocaleString(document.documentElement.lang || undefined)+' '+t`failed`}/>
       const completeTooltip = progressStats
-        ? t`All ${progressStats.enqueuedCount.toLocaleString()} emails have been processed.`
+        ? t`All ${progressStats.enqueuedCount.toLocaleString(document.documentElement.lang || undefined)} emails have been processed.`
         : t`All emails have been sent.`
       return (
         <Tooltip title={completeTooltip}>

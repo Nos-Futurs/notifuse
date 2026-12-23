@@ -5,7 +5,6 @@ import { useLingui } from '@lingui/react/macro'
 import { deleteSegment, rebuildSegment, type Segment } from '../../services/api/segment'
 import { taskApi } from '../../services/api/task'
 import ButtonUpsertSegment from '../segment/button_upsert'
-import numbro from 'numbro'
 
 interface SegmentsFilterProps {
   workspaceId: string
@@ -70,16 +69,16 @@ function SegmentButton({
                 />
                 <div>
                   {t`Processed`}:{' '}
-                  {numbro(buildState.processed_count).format({ thousandSeparated: true })}
+                  {Number(buildState.processed_count).toLocaleString(document.documentElement.lang || undefined)}
                 </div>
                 <div>
                   {t`Matched`}:{' '}
-                  {numbro(buildState.matched_count).format({ thousandSeparated: true })}
+                  {Number(buildState.matched_count).toLocaleString(document.documentElement.lang || undefined)}
                 </div>
                 {buildState.total_contacts > 0 && (
                   <div>
                     {t`Total`}:{' '}
-                    {numbro(buildState.total_contacts).format({ thousandSeparated: true })}
+                    {Number(buildState.total_contacts).toLocaleString(document.documentElement.lang || undefined)}
                   </div>
                 )}
               </div>
@@ -115,10 +114,7 @@ function SegmentButton({
             {segment.users_count !== undefined && (
               <span style={{ marginLeft: '4px', opacity: 0.8 }}>
                 (
-                {numbro(segment.users_count).format({
-                  thousandSeparated: true,
-                  mantissa: 0,
-                })}
+                {Number(segment.users_count).toLocaleString(document.documentElement.lang || undefined)}
                 )
               </span>
             )}

@@ -1,6 +1,5 @@
 import React from 'react'
 import { Tag, Tooltip } from 'antd'
-import numbro from 'numbro'
 import dayjs, { localTimestamp } from '../lib/dayjs'
 
 /**
@@ -17,21 +16,8 @@ export const formatValue = (value: unknown, timezone?: string): React.ReactNode 
     return <Tag color={value ? 'green' : 'red'}>{value ? 'true' : 'false'}</Tag>
   }
 
-  // Format number values with numbro
   if (typeof value === 'number') {
-    // For currency-like fields (decimals)
-    if (String(value).includes('.') && value > 0) {
-      return numbro(value).format({
-        thousandSeparated: true,
-        mantissa: 2,
-        trimMantissa: true
-      })
-    }
-    // For integer values
-    return numbro(value).format({
-      thousandSeparated: true,
-      mantissa: 0
-    })
+    return value.toLocaleString(document.documentElement.lang || undefined, { maximumFractionDigits: 2 })
   }
 
   // Handle date strings (ISO 8601 format)

@@ -490,7 +490,7 @@ export function ContactTimeline({
                       <Tag color={value ? 'green' : 'red'}>{value ? 'true' : 'false'}</Tag>
                     )
                   } else if (typeof value === 'number') {
-                    displayValue = <Text strong>{value.toLocaleString()}</Text>
+                    displayValue = <Text strong>{value.toLocaleString(document.documentElement.lang || undefined)}</Text>
                   } else if (typeof value === 'string' && value.match(/^\d{4}-\d{2}-\d{2}T/)) {
                     // Likely a date string
                     displayValue = (
@@ -744,7 +744,7 @@ export function ContactTimeline({
               {goalValue !== undefined && goalValue !== null && (
                 <Tag color="cyan" variant="filled">
                   {goalType === 'purchase' || goalType === 'subscription' ? '$' : ''}
-                  {goalValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {goalValue.toLocaleString(document.documentElement.lang || undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </Tag>
               )}
               {customEventData?.source && getSourceBadge(customEventData.source)}

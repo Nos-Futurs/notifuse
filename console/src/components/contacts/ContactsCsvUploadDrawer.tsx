@@ -599,8 +599,8 @@ export function ContactsCsvUploadDrawer({
 
           message.success(
             failureCount > 0
-              ? t`Imported ${successCount.toLocaleString()} contacts (${failureCount.toLocaleString()} failed, see details below)`
-              : t`Imported ${successCount.toLocaleString()} contacts`,
+              ? t`Imported ${successCount.toLocaleString(document.documentElement.lang || undefined)} contacts (${failureCount.toLocaleString(document.documentElement.lang || undefined)} failed, see details below)`
+              : t`Imported ${successCount.toLocaleString(document.documentElement.lang || undefined)} contacts`,
           )
           return
         }
@@ -780,8 +780,8 @@ export function ContactsCsvUploadDrawer({
 
           message.success(
             failureCount > 0
-              ? t`Imported ${successCount.toLocaleString()} contacts (${failureCount.toLocaleString()} failed, see details below)`
-              : t`Imported ${successCount.toLocaleString()} contacts`,
+              ? t`Imported ${successCount.toLocaleString(document.documentElement.lang || undefined)} contacts (${failureCount.toLocaleString(document.documentElement.lang || undefined)} failed, see details below)`
+              : t`Imported ${successCount.toLocaleString(document.documentElement.lang || undefined)} contacts`,
           )
         }
       }
@@ -890,8 +890,8 @@ export function ContactsCsvUploadDrawer({
               <strong>{t`Resume Upload`}</strong>
               {recents.map((item) => (
                 <div key={item.fileName}>
-                  {item.fileName} · {item.currentRow.toLocaleString()} /{' '}
-                  {item.totalRows.toLocaleString()}
+                  {item.fileName} · {item.currentRow.toLocaleString(document.documentElement.lang || undefined)} /{' '}
+                  {item.totalRows.toLocaleString(document.documentElement.lang || undefined)}
                 </div>
               ))}
             </div>
@@ -931,7 +931,7 @@ export function ContactsCsvUploadDrawer({
           <Progress percent={uploadProgress} status={paused ? 'exception' : undefined} />
           <div style={{ marginTop: 12, textAlign: 'center' }}>
             <Text>
-              {t`Processing batch ${currentBatch} of ${totalBatches} (${currentRow.toLocaleString()} of ${totalRows.toLocaleString()} rows)`}
+              {t`Processing batch ${currentBatch} of ${totalBatches} (${currentRow.toLocaleString(document.documentElement.lang || undefined)} of ${totalRows.toLocaleString(document.documentElement.lang || undefined)} rows)`}
               {paused && t` (Paused)`}
             </Text>
           </div>
@@ -951,7 +951,7 @@ export function ContactsCsvUploadDrawer({
         <div style={{ marginTop: 24, marginBottom: 24 }}>
           <Alert
             title={t`Upload Complete`}
-            description={t`Processed ${totalRows.toLocaleString()} contacts: ${successCount.toLocaleString()} successful, ${failureCount.toLocaleString()} failed`}
+            description={t`Processed ${totalRows.toLocaleString(document.documentElement.lang || undefined)} contacts: ${successCount.toLocaleString(document.documentElement.lang || undefined)} successful, ${failureCount.toLocaleString(document.documentElement.lang || undefined)} failed`}
             type={failureCount === 0 ? 'success' : 'warning'}
             showIcon
             style={{ marginBottom: 24 }}
@@ -969,7 +969,7 @@ export function ContactsCsvUploadDrawer({
           {failureCount > 0 && (
             <>
               <Typography.Title level={4}>
-                {t`Errors (${Math.min(failureCount, 100)} of ${failureCount.toLocaleString()} shown)`}
+                {t`Errors (${Math.min(failureCount, 100)} of ${failureCount.toLocaleString(document.documentElement.lang || undefined)} shown)`}
               </Typography.Title>
               <div style={{ overflowY: 'auto', maxHeight: '400px' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -1043,11 +1043,11 @@ export function ContactsCsvUploadDrawer({
               <Text strong>{t`File`}: </Text>
               <Text>{fileName}</Text>
               <Text style={{ marginLeft: 8 }}>
-                ({csvData.rows.length.toLocaleString()} {t`rows`})
+                ({csvData.rows.length.toLocaleString(document.documentElement.lang || undefined)} {t`rows`})
               </Text>
               {currentRow > 0 && (
                 <Text type="success" style={{ marginLeft: 8 }}>
-                  {t`Will resume from row ${currentRow.toLocaleString()}`}
+                  {t`Will resume from row ${currentRow.toLocaleString(document.documentElement.lang || undefined)}`}
                 </Text>
               )}
             </div>
