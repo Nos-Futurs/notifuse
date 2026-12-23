@@ -58,6 +58,7 @@ func (h *MessageHistoryHandler) RegisterRoutes(mux *http.ServeMux) {
 	requireAuth := authMiddleware.RequireAuth()
 
 	// Register RPC-style endpoints with dot notation
+	mux.Handle("/api/messages.count", requireAuth(http.HandlerFunc(h.handleList)))
 	mux.Handle("/api/messages.list", requireAuth(http.HandlerFunc(h.handleList)))
 	mux.Handle("/api/messages.broadcastStats", requireAuth(http.HandlerFunc(h.handleBroadcastStats)))
 	mux.Handle("/api/messages.broadcastVariationStats", requireAuth(http.HandlerFunc(h.handleBroadcastVariationStats)))
@@ -106,11 +107,29 @@ func (h *MessageHistoryHandler) handleList(w http.ResponseWriter, r *http.Reques
 
 	// Create and parse query parameters
 	var params domain.MessageListParams
-	if err := params.FromQuery(r.URL.Query()); err != nil {
+	query := r.URL.Query()
+	count := r.URL.Path == "/api/messages.count"
+	if count {
+		for _, k := range []string{"cursor", "order", "order_by", "limit"} {
+			query.Del(k)
+		}
+	}
+	if err := params.FromQuery(query); err != nil {
 		WriteJSONError(w, err.Error(), http.StatusBadRequest)
 		return
 	}
 
+	if count {
+		counts, err := h.service.CountMessages(ctx, workspaceID, params)
+		if err != nil {
+			if !writeServiceError(w, err, "Access denied") {
+				WriteJSONError(w, "Failed to count messages", 500)
+			}
+			return
+		}
+		writeJSON(w, 200, counts)
+		return
+	}
 	// Call service to get the messages with pagination and filtering
 	result, err := h.service.ListMessages(ctx, workspaceID, params)
 	if err != nil {

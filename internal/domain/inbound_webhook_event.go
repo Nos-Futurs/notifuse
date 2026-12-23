@@ -159,6 +159,7 @@ type GetEventsByMessageIDRequest struct {
 	Offset    int    `json:"offset,omitempty"`
 }
 type InboundWebhookEventListParams struct {
+	Source WebhookSource `json:"source,omitempty"`
 	// Cursor-based pagination
 	Cursor string `json:"cursor,omitempty"`
 	Limit  int    `json:"limit,omitempty"`
@@ -181,6 +182,12 @@ func (p *InboundWebhookEventListParams) FromQuery(query url.Values) error {
 	// Parse cursor and basic string filters
 	p.Cursor = query.Get("cursor")
 	p.WorkspaceID = query.Get("workspace_id")
+	p.Source = WebhookSource(query.Get("source"))
+	switch p.Source {
+	case "", WebhookSourceSES, WebhookSourcePostmark, WebhookSourceMailgun, WebhookSourceSparkPost, WebhookSourceMailjet, WebhookSourceSMTP, WebhookSourceSupabase, WebhookSourceSendGrid, WebhookSourceBrevo:
+	default:
+		return fmt.Errorf("invalid webhook source")
+	}
 	p.EventType = EmailEventType(query.Get("event_type"))
 	p.RecipientEmail = query.Get("recipient_email")
 	p.MessageID = query.Get("message_id")
@@ -230,7 +237,7 @@ func (p *InboundWebhookEventListParams) Validate() error {
 			string(EmailEventBounce),
 			string(EmailEventComplaint), string(EmailEventUnsubscribe),
 			string(EmailEventReply),
-			string(EmailEventAutoReply),
+			string(EmailEventAutoReply), string(EmailEventAuthEmail), string(EmailEventBeforeUserCreated),
 		}
 		if !govalidator.IsIn(string(p.EventType), validEventTypes...) {
 			return fmt.Errorf("invalid event type: %s", p.EventType)

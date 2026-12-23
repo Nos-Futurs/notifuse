@@ -180,6 +180,9 @@ func (r *inboundWebhookEventRepository) ListEvents(ctx context.Context, workspac
 	).From("inbound_webhook_events")
 
 	// Apply filters using squirrel
+	if params.Source != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"source": params.Source})
+	}
 	if params.EventType != "" {
 		queryBuilder = queryBuilder.Where(sq.Eq{"type": params.EventType})
 	}

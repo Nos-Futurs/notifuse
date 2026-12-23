@@ -159,3 +159,22 @@ func (s *MessageHistoryService) GetBroadcastVariationStats(ctx context.Context, 
 
 	return stats, nil
 }
+
+func (s *MessageHistoryService) CountMessages(ctx context.Context, workspaceID string, params domain.MessageListParams) (*domain.MessageCounts, error) {
+	var err error
+	ctx, _, userWorkspace, err := s.authService.AuthenticateUserForWorkspace(ctx, workspaceID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to authenticate user: %w", err)
+	}
+
+	// Check permission for reading message history
+	if !userWorkspace.HasPermission(domain.PermissionResourceMessageHistory, domain.PermissionTypeRead) {
+		return nil, domain.NewPermissionError(
+			domain.PermissionResourceMessageHistory,
+			domain.PermissionTypeRead,
+			"Insufficient permissions: read access to message history required",
+		)
+	}
+
+	return s.repo.CountMessages(ctx, workspaceID, params)
+}

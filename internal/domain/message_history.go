@@ -158,6 +158,7 @@ type LinkClickStats struct {
 
 // MessageHistoryRepository defines methods for message history persistence
 type MessageHistoryRepository interface {
+	CountMessages(ctx context.Context, workspaceID string, params MessageListParams) (*MessageCounts, error)
 	// DeliveryTargets retrieves recorded recipients for a batch of message IDs.
 	DeliveryTargets(ctx context.Context, workspaceID string, ids []string) (map[string]string, error)
 	// Create adds a new message history record
@@ -205,6 +206,7 @@ type MessageHistoryRepository interface {
 
 // MessageHistoryService defines methods for interacting with message history
 type MessageHistoryService interface {
+	CountMessages(ctx context.Context, workspaceID string, params MessageListParams) (*MessageCounts, error)
 	// ListMessages retrieves messages for a workspace with cursor-based pagination and filters
 	ListMessages(ctx context.Context, workspaceID string, params MessageListParams) (*MessageListResult, error)
 
@@ -221,7 +223,19 @@ type MessageHistoryService interface {
 }
 
 // MessageListParams contains parameters for listing messages with pagination and filtering
+const MessageOriginSQL = `CASE WHEN broadcast_id IS NOT NULL THEN 'broadcast' WHEN automation_id IS NOT NULL THEN 'automation' WHEN transactional_notification_id IS NOT NULL THEN 'transactional' ELSE 'other' END`
+
+type MessageCounts struct {
+	Total      int64 `json:"total"`
+	Delivered  int64 `json:"delivered"`
+	Opened     int64 `json:"opened"`
+	Clicked    int64 `json:"clicked"`
+	Bounced    int64 `json:"bounced"`
+	Failed     int64 `json:"failed"`
+	Complained int64 `json:"complained"`
+}
 type MessageListParams struct {
+	Origin                      string     `json:"origin,omitempty"`
 	OrderBy                     string     `json:"order_by,omitempty"`
 	Order                       string     `json:"order,omitempty"`
 	AutomationID                string     `json:"automation_id,omitempty"`
@@ -261,6 +275,12 @@ func (p *MessageListParams) FromQuery(query url.Values) error {
 	p.Cursor = query.Get("cursor")
 	p.OrderBy = query.Get("order_by")
 	p.Order = query.Get("order")
+	p.Origin = query.Get("origin")
+	switch p.Origin {
+	case "", "broadcast", "automation", "transactional", "other":
+	default:
+		return fmt.Errorf("invalid message origin")
+	}
 	p.AutomationID = query.Get("automation_id")
 	p.TransactionalNotificationID = query.Get("transactional_notification_id")
 	if err := parseTimeParam(query, "created_after", &p.CreatedAfter); err != nil {

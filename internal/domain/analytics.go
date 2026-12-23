@@ -20,6 +20,7 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				SQL:         "COUNT(*)",
 				Description: "Total number of message history records",
 			},
+			"last_sent_at": {Type: "max", Title: "Last successful send", SQL: "sent_at", Description: "Latest non-failed send", Filters: []analytics.MeasureFilter{{SQL: "failed_at IS NULL"}}},
 			"count_sent": {
 				Type:        "count",
 				Title:       "Sent",
@@ -129,7 +130,7 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				SQL:         "*",
 				Description: "Total number of transactional messages",
 				Filters: []analytics.MeasureFilter{
-					{SQL: "broadcast_id IS NULL"},
+					{SQL: "transactional_notification_id IS NOT NULL"},
 				},
 			},
 			"count_recent_messages": {
@@ -196,6 +197,10 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				SQL:         "external_id",
 				Description: "Client-provided transactional notification identifier",
 			},
+			"origin":        {Type: "string", Title: "Origin", SQL: MessageOriginSQL, Description: "Message source"},
+			"automation_id": {Type: "string", Title: "Automation ID", SQL: "automation_id", Description: "Automation identifier"},
+			"opened_at":     {Type: "time", Title: "Opened", SQL: "opened_at", Description: "First recorded open"},
+			"clicked_at":    {Type: "time", Title: "Clicked", SQL: "clicked_at", Description: "First recorded click"},
 			"transactional_notification_id": {
 				Type:        "string",
 				Title:       "Transactional Notification ID",

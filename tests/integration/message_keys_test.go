@@ -94,4 +94,31 @@ func TestMessageReservation(t *testing.T) {
 	require.Equal(t, 1, inserts)
 	require.Equal(t, 1, sends)
 	require.Len(t, ids, 1)
+	for _, origin := range []string{"automation", "transactional", "broadcast"} {
+		now := time.Now().UTC()
+		msg := &domain.MessageHistory{ID: origin, ContactEmail: "same@example.org", TemplateID: "welcome", TemplateVersion: 7, Channel: "email", SentAt: now, CreatedAt: now, UpdatedAt: now}
+		id := "example"
+		switch origin {
+		case "automation":
+			msg.AutomationID = &id
+		case "transactional":
+			msg.TransactionalNotificationID = &id
+		case "broadcast":
+			msg.BroadcastID = &id
+		}
+		require.NoError(t, history.Create(ctx, ws.ID, ws.Settings.SecretKey, msg))
+	}
+	_, err = db.Exec("UPDATE message_history SET delivered_at=now(),opened_at=now() WHERE id='automation'")
+	require.NoError(t, err)
+	for _, origin := range []string{"automation", "transactional", "broadcast", "other"} {
+		p := domain.MessageListParams{Origin: origin, ContactEmail: "same@example.org"}
+		counts, err := history.CountMessages(ctx, ws.ID, p)
+		require.NoError(t, err)
+		require.EqualValues(t, 1, counts.Total)
+		require.Equal(t, origin == "automation", counts.Delivered == 1 && counts.Opened == 1)
+		matches, _, err := history.ListMessages(ctx, ws.ID, ws.Settings.SecretKey, p)
+		require.NoError(t, err)
+		require.Len(t, matches, 1)
+	}
+
 }

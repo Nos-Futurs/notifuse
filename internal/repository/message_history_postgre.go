@@ -583,132 +583,10 @@ func (r *MessageHistoryRepository) ListMessages(ctx context.Context, workspaceID
 		"unsubscribed_at", "created_at", "updated_at",
 	).From("message_history")
 
-	// Apply filters using squirrel
-	if params.ID != "" {
-		queryBuilder = queryBuilder.Where(sq.Eq{"id": params.ID})
-	}
-
-	if params.ExternalID != "" {
-		queryBuilder = queryBuilder.Where(sq.Eq{"external_id": params.ExternalID})
-	}
-
-	if params.ListID != "" {
-		// Check if the list_id matches the specified list ID
-		queryBuilder = queryBuilder.Where(sq.Eq{"list_id": params.ListID})
-	}
-
-	if params.Channel != "" {
-		queryBuilder = queryBuilder.Where(sq.Eq{"channel": params.Channel})
-	}
-
-	if params.ContactEmail != "" {
-		queryBuilder = queryBuilder.Where(sq.Eq{"contact_email": params.ContactEmail})
-	}
-
-	if params.BroadcastID != "" {
-		queryBuilder = queryBuilder.Where(sq.Eq{"broadcast_id": params.BroadcastID})
-	}
-
-	if params.TemplateID != "" {
-		queryBuilder = queryBuilder.Where(sq.Eq{"template_id": params.TemplateID})
-	}
-
-	if params.IsSent != nil {
-		if *params.IsSent {
-			queryBuilder = queryBuilder.Where(sq.NotEq{"sent_at": nil})
-		} else {
-			queryBuilder = queryBuilder.Where(sq.Eq{"sent_at": nil})
-		}
-	}
-
-	if params.IsDelivered != nil {
-		if *params.IsDelivered {
-			queryBuilder = queryBuilder.Where(sq.NotEq{"delivered_at": nil})
-		} else {
-			queryBuilder = queryBuilder.Where(sq.Eq{"delivered_at": nil})
-		}
-	}
-
-	if params.IsFailed != nil {
-		if *params.IsFailed {
-			queryBuilder = queryBuilder.Where(sq.NotEq{"failed_at": nil})
-		} else {
-			queryBuilder = queryBuilder.Where(sq.Eq{"failed_at": nil})
-		}
-	}
-
-	if params.IsOpened != nil {
-		if *params.IsOpened {
-			queryBuilder = queryBuilder.Where(sq.NotEq{"opened_at": nil})
-		} else {
-			queryBuilder = queryBuilder.Where(sq.Eq{"opened_at": nil})
-		}
-	}
-
-	if params.IsClicked != nil {
-		if *params.IsClicked {
-			queryBuilder = queryBuilder.Where(sq.NotEq{"clicked_at": nil})
-		} else {
-			queryBuilder = queryBuilder.Where(sq.Eq{"clicked_at": nil})
-		}
-	}
-
-	if params.IsBounced != nil {
-		if *params.IsBounced {
-			queryBuilder = queryBuilder.Where(sq.NotEq{"bounced_at": nil})
-		} else {
-			queryBuilder = queryBuilder.Where(sq.Eq{"bounced_at": nil})
-		}
-	}
-
-	if params.IsComplained != nil {
-		if *params.IsComplained {
-			queryBuilder = queryBuilder.Where(sq.NotEq{"complained_at": nil})
-		} else {
-			queryBuilder = queryBuilder.Where(sq.Eq{"complained_at": nil})
-		}
-	}
-
-	if params.IsUnsubscribed != nil {
-		if *params.IsUnsubscribed {
-			queryBuilder = queryBuilder.Where(sq.NotEq{"unsubscribed_at": nil})
-		} else {
-			queryBuilder = queryBuilder.Where(sq.Eq{"unsubscribed_at": nil})
-		}
-	}
-
-	// Time range filters
-	if params.SentAfter != nil {
-		queryBuilder = queryBuilder.Where(sq.GtOrEq{"sent_at": params.SentAfter})
-	}
-
-	if params.SentBefore != nil {
-		queryBuilder = queryBuilder.Where(sq.LtOrEq{"sent_at": params.SentBefore})
-	}
-
-	if params.UpdatedAfter != nil {
-		queryBuilder = queryBuilder.Where(sq.GtOrEq{"updated_at": params.UpdatedAfter})
-	}
-
-	if params.UpdatedBefore != nil {
-		queryBuilder = queryBuilder.Where(sq.LtOrEq{"updated_at": params.UpdatedBefore})
-	}
-
+	queryBuilder = filterMessages(queryBuilder, params)
 	column, direction, err := params.SortDates()
 	if err != nil {
 		return nil, "", domain.InvalidInput{Cause: err}
-	}
-	if params.CreatedAfter != nil {
-		queryBuilder = queryBuilder.Where(sq.GtOrEq{"created_at": params.CreatedAfter})
-	}
-	if params.CreatedBefore != nil {
-		queryBuilder = queryBuilder.Where(sq.LtOrEq{"created_at": params.CreatedBefore})
-	}
-	if params.AutomationID != "" {
-		queryBuilder = queryBuilder.Where(sq.Eq{"automation_id": params.AutomationID})
-	}
-	if params.TransactionalNotificationID != "" {
-		queryBuilder = queryBuilder.Where(sq.Eq{"transactional_notification_id": params.TransactionalNotificationID})
 	}
 	// Keep legacy cursors readable. All other cursors are bound to their sort.
 	prefix := ""
@@ -1220,4 +1098,154 @@ func (r *MessageHistoryRepository) DeliveryTargets(ctx context.Context, workspac
 		targets[id] = address
 	}
 	return targets, rows.Err()
+}
+
+func filterMessages(queryBuilder sq.SelectBuilder, params domain.MessageListParams) sq.SelectBuilder {
+	if params.Origin != "" {
+		queryBuilder = queryBuilder.Where(domain.MessageOriginSQL+" = ?", params.Origin)
+	}
+	// Apply filters using squirrel
+	if params.ID != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"id": params.ID})
+	}
+
+	if params.ExternalID != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"external_id": params.ExternalID})
+	}
+
+	if params.ListID != "" {
+		// Check if the list_id matches the specified list ID
+		queryBuilder = queryBuilder.Where(sq.Eq{"list_id": params.ListID})
+	}
+
+	if params.Channel != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"channel": params.Channel})
+	}
+
+	if params.ContactEmail != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"contact_email": params.ContactEmail})
+	}
+
+	if params.BroadcastID != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"broadcast_id": params.BroadcastID})
+	}
+
+	if params.TemplateID != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"template_id": params.TemplateID})
+	}
+
+	if params.IsSent != nil {
+		if *params.IsSent {
+			queryBuilder = queryBuilder.Where(sq.NotEq{"sent_at": nil})
+		} else {
+			queryBuilder = queryBuilder.Where(sq.Eq{"sent_at": nil})
+		}
+	}
+
+	if params.IsDelivered != nil {
+		if *params.IsDelivered {
+			queryBuilder = queryBuilder.Where(sq.NotEq{"delivered_at": nil})
+		} else {
+			queryBuilder = queryBuilder.Where(sq.Eq{"delivered_at": nil})
+		}
+	}
+
+	if params.IsFailed != nil {
+		if *params.IsFailed {
+			queryBuilder = queryBuilder.Where(sq.NotEq{"failed_at": nil})
+		} else {
+			queryBuilder = queryBuilder.Where(sq.Eq{"failed_at": nil})
+		}
+	}
+
+	if params.IsOpened != nil {
+		if *params.IsOpened {
+			queryBuilder = queryBuilder.Where(sq.NotEq{"opened_at": nil})
+		} else {
+			queryBuilder = queryBuilder.Where(sq.Eq{"opened_at": nil})
+		}
+	}
+
+	if params.IsClicked != nil {
+		if *params.IsClicked {
+			queryBuilder = queryBuilder.Where(sq.NotEq{"clicked_at": nil})
+		} else {
+			queryBuilder = queryBuilder.Where(sq.Eq{"clicked_at": nil})
+		}
+	}
+
+	if params.IsBounced != nil {
+		if *params.IsBounced {
+			queryBuilder = queryBuilder.Where(sq.NotEq{"bounced_at": nil})
+		} else {
+			queryBuilder = queryBuilder.Where(sq.Eq{"bounced_at": nil})
+		}
+	}
+
+	if params.IsComplained != nil {
+		if *params.IsComplained {
+			queryBuilder = queryBuilder.Where(sq.NotEq{"complained_at": nil})
+		} else {
+			queryBuilder = queryBuilder.Where(sq.Eq{"complained_at": nil})
+		}
+	}
+
+	if params.IsUnsubscribed != nil {
+		if *params.IsUnsubscribed {
+			queryBuilder = queryBuilder.Where(sq.NotEq{"unsubscribed_at": nil})
+		} else {
+			queryBuilder = queryBuilder.Where(sq.Eq{"unsubscribed_at": nil})
+		}
+	}
+
+	// Time range filters
+	if params.SentAfter != nil {
+		queryBuilder = queryBuilder.Where(sq.GtOrEq{"sent_at": params.SentAfter})
+	}
+
+	if params.SentBefore != nil {
+		queryBuilder = queryBuilder.Where(sq.LtOrEq{"sent_at": params.SentBefore})
+	}
+
+	if params.UpdatedAfter != nil {
+		queryBuilder = queryBuilder.Where(sq.GtOrEq{"updated_at": params.UpdatedAfter})
+	}
+
+	if params.UpdatedBefore != nil {
+		queryBuilder = queryBuilder.Where(sq.LtOrEq{"updated_at": params.UpdatedBefore})
+	}
+
+	if params.CreatedAfter != nil {
+		queryBuilder = queryBuilder.Where(sq.GtOrEq{"created_at": params.CreatedAfter})
+	}
+	if params.CreatedBefore != nil {
+		queryBuilder = queryBuilder.Where(sq.LtOrEq{"created_at": params.CreatedBefore})
+	}
+	if params.AutomationID != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"automation_id": params.AutomationID})
+	}
+	if params.TransactionalNotificationID != "" {
+		queryBuilder = queryBuilder.Where(sq.Eq{"transactional_notification_id": params.TransactionalNotificationID})
+	}
+
+	return queryBuilder
+}
+
+// Compute every status against a single snapshot, without selecting message bodies.
+func (r *MessageHistoryRepository) CountMessages(ctx context.Context, workspaceID string, p domain.MessageListParams) (*domain.MessageCounts, error) {
+	db, err := r.workspaceRepo.GetConnection(ctx, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	q := sq.Select("count(*)", "count(delivered_at)", "count(opened_at)", "count(clicked_at)", "count(bounced_at)", "count(failed_at)", "count(complained_at)").From("message_history").PlaceholderFormat(sq.Dollar)
+	query, args, err := filterMessages(q, p).ToSql()
+	if err != nil {
+		return nil, err
+	}
+	var result domain.MessageCounts
+	err = db.QueryRowContext(ctx, query, args...).Scan(&result.Total, &result.Delivered, &result.Opened, &result.Clicked, &result.Bounced, &result.Failed, &result.Complained)
+	if err != nil {
+		return nil, err
+	}
+	return &result, nil
 }
