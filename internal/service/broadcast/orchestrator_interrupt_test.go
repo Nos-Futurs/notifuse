@@ -33,6 +33,10 @@ type terminalUpdate struct {
 }
 
 func TestProcess_LastRetryInterrupted_PausesBroadcastAndWritesOnALiveContext(t *testing.T) {
+	t.Run("committed", func(t *testing.T) { checkInterruptedOutcome(t, nil) })
+	t.Run("commit failure", func(t *testing.T) { checkInterruptedOutcome(t, errors.New("commit failed")) })
+}
+func checkInterruptedOutcome(t *testing.T, commitErr error) {
 	ctrl, mockMessageSender, mockBroadcastRepository, mockTemplateRepo,
 		mockContactRepo, mockTaskRepo, mockWorkspaceRepo, mockLogger, mockTimeProvider, mockEventBus := setupTestEnvironment(t)
 	defer ctrl.Finish()
@@ -49,7 +53,12 @@ func TestProcess_LastRetryInterrupted_PausesBroadcastAndWritesOnALiveContext(t *
 		Times(1)
 
 	// The terminal status write in Process's defer then reloads the broadcast.
-	mockBroadcastRepository.EXPECT().WithTransaction(gomock.Any(), "workspace-123", gomock.Any()).DoAndReturn(func(_ context.Context, _ string, fn func(*sql.Tx) error) error { return fn(nil) })
+	mockBroadcastRepository.EXPECT().WithTransaction(gomock.Any(), "workspace-123", gomock.Any()).DoAndReturn(func(_ context.Context, _ string, fn func(*sql.Tx) error) error {
+		if err := fn(nil); err != nil {
+			return err
+		}
+		return commitErr
+	})
 	mockBroadcastRepository.EXPECT().GetBroadcastTx(gomock.Any(), gomock.Any(), "workspace-123", broadcastID).
 		DoAndReturn(func(ctx context.Context, _ *sql.Tx, _, _ string) (*domain.Broadcast, error) {
 			assert.NoError(t, ctx.Err(),
@@ -110,6 +119,12 @@ func TestProcess_LastRetryInterrupted_PausesBroadcastAndWritesOnALiveContext(t *
 	completed, err := orchestrator.Process(ctx, task, time.Now().Add(30*time.Second))
 
 	require.Error(t, err)
+	if commitErr != nil {
+		require.ErrorIs(t, err, domain.ErrBroadcastOutcome)
+		require.ErrorIs(t, err, commitErr)
+	} else {
+		require.NotErrorIs(t, err, domain.ErrBroadcastOutcome)
+	}
 	assert.False(t, completed)
 	assert.True(t, broadcast.IsInterrupted(err),
 		"a cancelled run must be classified as interrupted, got %v", err)
