@@ -263,15 +263,29 @@ func smtpAuthLogin(c *smtpConnection, username, password string) error {
 // sendRawEmailWithSettings sends an email using raw SMTP commands with full settings support.
 // It supports both basic authentication and OAuth2 (XOAUTH2) authentication.
 func sendRawEmailWithSettings(settings *domain.SMTPSettings, from string, to []string, msg []byte, oauth2Provider OAuth2TokenProvider) error {
+	return sendSMTPContext(context.Background(), settings, from, to, msg, oauth2Provider)
+}
+func sendSMTPContext(parent context.Context, settings *domain.SMTPSettings, from string, to []string, msg []byte, oauth2Provider OAuth2TokenProvider) (result error) {
+	ctx, cancel := context.WithTimeout(parent, 100*time.Second)
+	defer cancel()
 	addr := net.JoinHostPort(settings.Host, fmt.Sprintf("%d", settings.Port))
 
 	// Connect to SMTP server with configurable timeout
 	dialer := &net.Dialer{Timeout: getSMTPDialTimeout()}
-	conn, err := dialer.Dial("tcp", addr)
+	conn, err := dialer.DialContext(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("failed to connect: %w", err)
 	}
 
+	// Retain the original socket even if TLS replaces conn below.
+	socket := conn
+	stop := context.AfterFunc(ctx, func() { _ = socket.Close() })
+	defer stop()
+	defer func() {
+		if result != nil && ctx.Err() != nil {
+			result = ctx.Err()
+		}
+	}()
 	// On the SMTPS port the server starts with a TLS handshake instead of a
 	// plaintext greeting, so the connection must be upgraded before any SMTP
 	// exchange. STARTTLS is skipped later on such connections.
@@ -663,7 +677,7 @@ func (s *SMTPService) SendEmail(ctx context.Context, request domain.SendEmailPro
 	}
 	// Send using native net/smtp (avoids BODY=8BITMIME extension issues - fix for issue #172)
 	// Use sendRawEmailWithSettings for OAuth2 support
-	if err := sendRawEmailWithSettings(
+	if err := sendSMTPContext(ctx,
 		smtpSettings,
 		request.FromAddress,
 		recipients,

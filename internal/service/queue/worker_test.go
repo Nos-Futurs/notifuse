@@ -706,7 +706,8 @@ func TestEmailQueueWorker_ProcessWorkspace(t *testing.T) {
 		)
 
 		worker.ctx = context.Background()
-		worker.processWorkspace(workspace)
+		worker.dispatch(workspace, &worker.wg)
+		worker.wg.Wait()
 	})
 
 	t.Run("handles empty queue", func(t *testing.T) {
@@ -735,7 +736,8 @@ func TestEmailQueueWorker_ProcessWorkspace(t *testing.T) {
 		)
 
 		worker.ctx = context.Background()
-		worker.processWorkspace(workspace)
+		worker.dispatch(workspace, &worker.wg)
+		worker.wg.Wait()
 		// Should complete without processing anything
 	})
 
@@ -769,7 +771,8 @@ func TestEmailQueueWorker_ProcessWorkspace(t *testing.T) {
 		)
 
 		worker.ctx = context.Background()
-		worker.processWorkspace(workspace)
+		worker.dispatch(workspace, &worker.wg)
+		worker.wg.Wait()
 		// Should log error and return
 	})
 }
@@ -1060,7 +1063,7 @@ func TestEmailQueueWorker_DefaultRateLimit(t *testing.T) {
 	worker.processEntry(workspace, entry)
 
 	// Check the rate limiter has the integration with default rate
-	rate := worker.rateLimiter.GetCurrentRate(integrationID)
+	rate := worker.rateLimiter.GetCurrentRate(workspaceID + "/" + integrationID)
 	// Default is 60/min = 1/sec
 	assert.InDelta(t, 1.0, rate, 0.001)
 }
@@ -1340,146 +1343,72 @@ func TestEmailQueueWorker_ProcessEntry_SESCapturesMessageID(t *testing.T) {
 	}
 }
 
-func TestEmailQueueWorker_GetMinEmailRateLimit(t *testing.T) {
+func TestWorkerProviderIsolationAndDrain(t *testing.T) {
+	t.Setenv("EMAIL_QUEUE_CONCURRENCY", "2")
+	t.Setenv("EMAIL_QUEUE_SMTP_CONCURRENCY", "1")
 	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
-
-	mockQueueRepo := mocks.NewMockEmailQueueRepository(ctrl)
-	mockWorkspaceRepo := mocks.NewMockWorkspaceRepository(ctrl)
-	mockEmailService := mocks.NewMockEmailServiceInterface(ctrl)
-	mockMessageHistoryRepo := mocks.NewMockMessageHistoryRepository(ctrl)
-	mockLogger := pkgmocks.NewMockLogger(ctrl)
-
-	worker := NewEmailQueueWorker(
-		mockQueueRepo,
-		mockWorkspaceRepo,
-		mockEmailService,
-		mockMessageHistoryRepo,
-		nil,
-		mockLogger,
-	)
-
-	t.Run("returns default when no email integrations", func(t *testing.T) {
-		workspace := &domain.Workspace{
-			ID:           "workspace-1",
-			Integrations: []domain.Integration{},
+	q := mocks.NewMockEmailQueueRepository(ctrl)
+	service := mocks.NewMockEmailServiceInterface(ctrl)
+	history := mocks.NewMockMessageHistoryRepository(ctrl)
+	log := pkgmocks.NewMockLogger(ctrl)
+	log.EXPECT().WithFields(gomock.Any()).Return(log).AnyTimes()
+	log.EXPECT().Debug(gomock.Any()).AnyTimes()
+	log.EXPECT().Info(gomock.Any()).AnyTimes()
+	w := NewEmailQueueWorker(q, nil, service, history, DefaultWorkerConfig(), log)
+	w.ctx, w.cancel = context.WithCancel(t.Context())
+	defer w.cancel()
+	w.running = true
+	ws := &domain.Workspace{ID: "ws", Integrations: []domain.Integration{
+		{ID: "smtp", EmailProvider: domain.EmailProvider{Kind: domain.EmailProviderKindSMTP, RateLimitPerMinute: 60000}},
+		{ID: "api", EmailProvider: domain.EmailProvider{Kind: domain.EmailProviderKindSES, RateLimitPerMinute: 60000}},
+	}}
+	var rows []*domain.EmailQueueEntry
+	for i, id := range []string{"smtp", "smtp", "api", "api", "api"} {
+		rows = append(rows, &domain.EmailQueueEntry{ID: string(rune('a' + i)), IntegrationID: id, SourceType: domain.EmailQueueSourceBroadcast, MaxAttempts: 3})
+	}
+	q.EXPECT().FetchPending(gomock.Any(), "ws", gomock.Any()).Return(rows, nil).Times(2)
+	q.EXPECT().MarkAsProcessing(gomock.Any(), "ws", gomock.Any()).Return(nil).Times(3)
+	q.EXPECT().MarkAsSent(gomock.Any(), "ws", gomock.Any()).DoAndReturn(func(ctx context.Context, _, _ string) error { assert.NoError(t, ctx.Err()); return nil }).Times(3)
+	history.EXPECT().Upsert(gomock.Any(), "ws", gomock.Any(), gomock.Any()).Return(nil).Times(3)
+	started := make(chan string, 5)
+	release := make(chan struct{})
+	service.EXPECT().SendEmail(gomock.Any(), gomock.Any(), true).DoAndReturn(func(ctx context.Context, r domain.SendEmailProviderRequest, _ bool) error {
+		started <- r.IntegrationID
+		select {
+		case <-release:
+		case <-time.After(3 * time.Second):
+			t.Error("send timed out")
 		}
-
-		rate := worker.getMinEmailRateLimit(workspace)
-		assert.Equal(t, 60, rate)
-	})
-
-	t.Run("returns single integration rate", func(t *testing.T) {
-		workspace := &domain.Workspace{
-			ID: "workspace-1",
-			Integrations: []domain.Integration{
-				{
-					ID:   "integration-1",
-					Type: domain.IntegrationTypeEmail,
-					EmailProvider: domain.EmailProvider{
-						Kind:               domain.EmailProviderKindSMTP,
-						RateLimitPerMinute: 20,
-					},
-				},
-			},
+		assert.NoError(t, ctx.Err())
+		return nil
+	}).Times(3)
+	w.dispatch(ws, &w.wg)
+	w.dispatch(ws, &w.wg)
+	var ids []string
+	for range 3 {
+		select {
+		case id := <-started:
+			ids = append(ids, id)
+		case <-time.After(time.Second):
+			t.Fatal("provider blocked")
 		}
-
-		rate := worker.getMinEmailRateLimit(workspace)
-		assert.Equal(t, 20, rate)
-	})
-
-	t.Run("returns minimum across multiple integrations", func(t *testing.T) {
-		workspace := &domain.Workspace{
-			ID: "workspace-1",
-			Integrations: []domain.Integration{
-				{
-					ID:   "integration-1",
-					Type: domain.IntegrationTypeEmail,
-					EmailProvider: domain.EmailProvider{
-						Kind:               domain.EmailProviderKindSMTP,
-						RateLimitPerMinute: 100,
-					},
-				},
-				{
-					ID:   "integration-2",
-					Type: domain.IntegrationTypeEmail,
-					EmailProvider: domain.EmailProvider{
-						Kind:               domain.EmailProviderKindSES,
-						RateLimitPerMinute: 20, // This is the minimum
-					},
-				},
-				{
-					ID:   "integration-3",
-					Type: domain.IntegrationTypeEmail,
-					EmailProvider: domain.EmailProvider{
-						Kind:               domain.EmailProviderKindSMTP,
-						RateLimitPerMinute: 50,
-					},
-				},
-			},
-		}
-
-		rate := worker.getMinEmailRateLimit(workspace)
-		assert.Equal(t, 20, rate)
-	})
-
-	t.Run("ignores non-email integrations", func(t *testing.T) {
-		workspace := &domain.Workspace{
-			ID: "workspace-1",
-			Integrations: []domain.Integration{
-				{
-					ID:   "integration-1",
-					Type: domain.IntegrationTypeSupabase,
-				},
-				{
-					ID:   "integration-2",
-					Type: domain.IntegrationTypeEmail,
-					EmailProvider: domain.EmailProvider{
-						Kind:               domain.EmailProviderKindSMTP,
-						RateLimitPerMinute: 30,
-					},
-				},
-			},
-		}
-
-		rate := worker.getMinEmailRateLimit(workspace)
-		assert.Equal(t, 30, rate)
-	})
+	}
+	assert.ElementsMatch(t, []string{"api", "api", "smtp"}, ids)
+	done := make(chan struct{})
+	go func() { w.Stop(); close(done) }()
+	<-w.ctx.Done()
+	select {
+	case <-done:
+		t.Error("stopped before persistence")
+	default:
+	}
+	close(release)
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("shutdown stalled")
+	}
 }
-
-func TestEmailQueueWorker_DynamicBatchSize(t *testing.T) {
-	t.Run("calculates effective batch size based on rate limit", func(t *testing.T) {
-		// Test the formula: (minRate * 45) / 60
-		testCases := []struct {
-			name              string
-			minRate           int
-			configBatchSize   int
-			expectedBatchSize int
-		}{
-			{"low rate 20/min", 20, 50, 15},      // (20*45)/60 = 15
-			{"medium rate 60/min", 60, 50, 45},   // (60*45)/60 = 45
-			{"high rate 1000/min", 1000, 50, 50}, // (1000*45)/60 = 750, capped at 50
-			{"very low rate 10/min", 10, 50, 7},  // (10*45)/60 = 7
-			{"rate 1/min", 1, 50, 1},             // (1*45)/60 = 0, min is 1
-		}
-
-		for _, tc := range testCases {
-			t.Run(tc.name, func(t *testing.T) {
-				// Apply the same formula as in processWorkspace
-				effectiveBatchSize := (tc.minRate * 45) / 60
-				if effectiveBatchSize < 1 {
-					effectiveBatchSize = 1
-				}
-				if effectiveBatchSize > tc.configBatchSize {
-					effectiveBatchSize = tc.configBatchSize
-				}
-
-				assert.Equal(t, tc.expectedBatchSize, effectiveBatchSize)
-			})
-		}
-	})
-}
-
 func TestEmailQueueWorker_ProcessEntry_JITGuardCancelsExitedJourney(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	defer ctrl.Finish()

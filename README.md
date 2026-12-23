@@ -10,6 +10,10 @@ Notifuse is a modern, self-hosted emailing platform that allows you to send news
 
 <img alt="Email Editor" src="https://github.com/user-attachments/assets/f650ac1b-58fd-44fb-884d-e9811255f1e4" />
 
+## Sending limits
+
+Each email integration has its own sending rate and concurrency limit. Set `EMAIL_QUEUE_CONCURRENCY` for API providers (default 10) and `EMAIL_QUEUE_SMTP_CONCURRENCY` for SMTP (default 1). Both accept integers from 1 to 256. Limits apply per worker process. Leave enough provider capacity for transactional messages and other instances.
+
 ## Privacy
 
 This fork sends no installation or usage telemetry to Notifuse. Legacy telemetry settings have no effect. Workspace reporting and delivery statistics remain available locally. The optional newsletter subscription in setup shares only the address you submit with the newsletter service.

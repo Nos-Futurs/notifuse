@@ -268,7 +268,11 @@ func (e *AutomationExecutor) processUntilStopped(ctx context.Context, limit int,
 			continue
 		}
 		// Finish before the shortest recovery interval for an intermediate step.
-		run, cancel := context.WithTimeout(ctx, 50*time.Second)
+		parent := ctx
+		if stop != nil {
+			parent = context.WithoutCancel(ctx)
+		}
+		run, cancel := context.WithTimeout(parent, 34*time.Second)
 		err = e.Execute(run, ca.WorkspaceID, &ca.ContactAutomation)
 		cancel()
 		if err != nil {

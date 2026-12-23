@@ -45,6 +45,7 @@ type CircuitBreaker struct {
 	lastFailure    time.Time
 	lastError      *emailerror.ClassifiedError
 	isOpen         bool
+	probing        bool
 	mutex          sync.RWMutex
 }
 
@@ -244,4 +245,39 @@ func (icb *IntegrationCircuitBreaker) Clear() {
 // Remove removes the circuit breaker for a specific integration
 func (icb *IntegrationCircuitBreaker) Remove(integrationID string) {
 	icb.breakers.Delete(integrationID)
+}
+
+// After cooldown exactly one delivery may probe the provider. A stale claim,
+// cancelled send or unavailable journey releases the slot without closing it.
+func (cb *CircuitBreaker) admit() (allowed, probe bool) {
+	cb.mutex.Lock()
+	defer cb.mutex.Unlock()
+	if !cb.isOpen {
+		return true, false
+	}
+	if cb.probing || time.Since(cb.lastFailure) < cb.cooldownPeriod {
+		return false, false
+	}
+	cb.probing = true
+	return true, true
+}
+
+func (cb *CircuitBreaker) finishDelivery(probe, accepted bool) {
+	cb.mutex.Lock()
+	defer cb.mutex.Unlock()
+	if probe {
+		cb.probing = false
+	}
+	if !accepted || (cb.isOpen && !probe) {
+		return
+	}
+	cb.isOpen = false
+	cb.failures = 0
+	cb.lastError = nil
+}
+
+func (cb *CircuitBreaker) blocked() bool {
+	cb.mutex.RLock()
+	defer cb.mutex.RUnlock()
+	return cb.isOpen
 }

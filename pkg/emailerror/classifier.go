@@ -1,6 +1,9 @@
 package emailerror
 
 import (
+	"context"
+	"errors"
+	"net"
 	"regexp"
 	"strconv"
 	"strings"
@@ -22,6 +25,10 @@ func (c *Classifier) Classify(err error, provider domain.EmailProviderKind) *Cla
 		return nil
 	}
 
+	var timeout net.Error
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) || (errors.As(err, &timeout) && timeout.Timeout()) {
+		return &ClassifiedError{Original: err, Provider: string(provider), Retryable: true, Type: ErrorTypeProvider}
+	}
 	errStr := err.Error()
 	httpStatus := extractHTTPStatus(errStr)
 

@@ -1,6 +1,8 @@
 package schema
 
 const MessageEventIndexes = `
+CREATE INDEX IF NOT EXISTS idx_queue_dispatch ON email_queue(priority,created_at) WHERE status IN ('pending','failed','processing');
+CREATE INDEX IF NOT EXISTS idx_queue_dispatch_provider ON email_queue(integration_id,priority,created_at) WHERE status IN ('pending','failed','processing');
 CREATE INDEX IF NOT EXISTS idx_history_recent_failures ON message_history (failed_at DESC) WHERE failed_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_history_recent_bounces ON message_history (bounced_at DESC) WHERE bounced_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_history_recent_complaints ON message_history (complained_at DESC) WHERE complained_at IS NOT NULL;

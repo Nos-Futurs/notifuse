@@ -204,7 +204,7 @@ func TestEmailQueueRepository_FetchPending(t *testing.T) {
 		)
 
 		mock.ExpectQuery(`SELECT .+ FROM email_queue WHERE`).
-			WithArgs(10).
+			WithArgs(10, "").
 			WillReturnRows(rows)
 
 		entries, err := repo.FetchPending(ctx, "workspace-123", 10)
@@ -228,7 +228,7 @@ func TestEmailQueueRepository_FetchPending(t *testing.T) {
 		})
 
 		mock.ExpectQuery(`SELECT .+ FROM email_queue WHERE`).
-			WithArgs(10).
+			WithArgs(10, "").
 			WillReturnRows(rows)
 
 		entries, err := repo.FetchPending(ctx, "workspace-123", 10)
@@ -243,7 +243,7 @@ func TestEmailQueueRepository_FetchPending(t *testing.T) {
 		repo := NewEmailQueueRepositoryWithDB(db)
 
 		mock.ExpectQuery(`SELECT .+ FROM email_queue WHERE`).
-			WithArgs(10).
+			WithArgs(10, "").
 			WillReturnError(errors.New("database error"))
 
 		entries, err := repo.FetchPending(ctx, "workspace-123", 10)
@@ -347,7 +347,7 @@ func TestEmailQueueRepository_MarkAsFailed(t *testing.T) {
 
 		nextRetry := time.Now().Add(time.Minute)
 
-		mock.ExpectExec(`UPDATE email_queue SET status = 'failed'`).
+		mock.ExpectExec(`UPDATE email_queue SET status = CASE WHEN`).
 			WithArgs("entry-123", sqlmock.AnyArg(), "send failed", &nextRetry).
 			WillReturnResult(sqlmock.NewResult(0, 1))
 
@@ -362,7 +362,7 @@ func TestEmailQueueRepository_MarkAsFailed(t *testing.T) {
 
 		repo := NewEmailQueueRepositoryWithDB(db)
 
-		mock.ExpectExec(`UPDATE email_queue SET status = 'failed'`).
+		mock.ExpectExec(`UPDATE email_queue SET status = CASE WHEN`).
 			WithArgs("entry-123", sqlmock.AnyArg(), "permanent failure", nil).
 			WillReturnResult(sqlmock.NewResult(0, 1))
 
@@ -376,7 +376,7 @@ func TestEmailQueueRepository_MarkAsFailed(t *testing.T) {
 
 		repo := NewEmailQueueRepositoryWithDB(db)
 
-		mock.ExpectExec(`UPDATE email_queue SET status = 'failed'`).
+		mock.ExpectExec(`UPDATE email_queue SET status = CASE WHEN`).
 			WillReturnError(errors.New("database error"))
 
 		err := repo.MarkAsFailed(ctx, "workspace-123", "entry-123", "error", nil)
@@ -615,7 +615,7 @@ func TestEmailQueueRepository_FetchPending_StuckProcessing(t *testing.T) {
 
 		// The query should include the stuck processing condition
 		mock.ExpectQuery(`SELECT .+ FROM email_queue WHERE .+ OR \(status = 'processing' AND updated_at < NOW\(\) - INTERVAL '2 minutes'\)`).
-			WithArgs(10).
+			WithArgs(10, "").
 			WillReturnRows(rows)
 
 		entries, err := repo.FetchPending(ctx, "workspace-123", 10)

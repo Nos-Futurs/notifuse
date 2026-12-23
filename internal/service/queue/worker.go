@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"strconv"
 	"sync"
 	"time"
 
@@ -14,10 +16,11 @@ import (
 
 // EmailQueueWorkerConfig holds configuration for the worker pool
 type EmailQueueWorkerConfig struct {
-	WorkerCount  int           // Number of concurrent workers per workspace (default: 5)
-	PollInterval time.Duration // How often to poll for new work (default: 1s)
-	BatchSize    int           // How many emails to fetch per poll (default: 50)
-	MaxRetries   int           // Max retry attempts before permanent failure (default: 3)
+	Concurrency, SMTPConcurrency int
+	WorkerCount                  int           // Maximum simultaneous workspace polls (default: 5)
+	PollInterval                 time.Duration // How often to poll for new work (default: 1s)
+	BatchSize                    int           // How many emails to fetch per poll (default: 50)
+	MaxRetries                   int           // Max retry attempts before permanent failure (default: 3)
 
 	// Circuit breaker settings
 	CircuitBreakerThreshold int           // Provider errors before opening circuit (default: 5)
@@ -27,7 +30,7 @@ type EmailQueueWorkerConfig struct {
 // DefaultWorkerConfig returns sensible default configuration
 func DefaultWorkerConfig() *EmailQueueWorkerConfig {
 	return &EmailQueueWorkerConfig{
-		WorkerCount:             5,
+		WorkerCount: 5, Concurrency: queueConcurrency("EMAIL_QUEUE_CONCURRENCY", 10), SMTPConcurrency: queueConcurrency("EMAIL_QUEUE_SMTP_CONCURRENCY", 1),
 		PollInterval:            1 * time.Second,
 		BatchSize:               50,
 		MaxRetries:              3,
@@ -63,6 +66,7 @@ type EmailQueueWorker struct {
 	ctx     context.Context
 	cancel  context.CancelFunc
 	wg      sync.WaitGroup
+	active  sync.Map
 	running bool
 	mu      sync.RWMutex
 
@@ -123,6 +127,7 @@ func (w *EmailQueueWorker) Start(ctx context.Context) error {
 		return nil
 	}
 	w.ctx, w.cancel = context.WithCancel(ctx)
+	w.wg.Add(1)
 	w.running = true
 	w.mu.Unlock()
 
@@ -133,7 +138,6 @@ func (w *EmailQueueWorker) Start(ctx context.Context) error {
 	}).Info("Starting email queue worker")
 
 	// Start the main processing loop
-	w.wg.Add(1)
 	go w.processLoop()
 
 	return nil
@@ -190,6 +194,7 @@ func (w *EmailQueueWorker) processAllWorkspaces() {
 
 	// Process each workspace concurrently
 	var processWg sync.WaitGroup
+	defer processWg.Wait()
 	semaphore := make(chan struct{}, w.config.WorkerCount)
 
 	for _, workspace := range workspaces {
@@ -199,61 +204,116 @@ func (w *EmailQueueWorker) processAllWorkspaces() {
 		default:
 		}
 
-		semaphore <- struct{}{}
+		select {
+		case semaphore <- struct{}{}:
+		case <-w.ctx.Done():
+			return
+		}
 		processWg.Add(1)
 
 		go func(ws *domain.Workspace) {
 			defer processWg.Done()
 			defer func() { <-semaphore }()
 
-			w.processWorkspace(ws)
+			w.dispatch(ws, &w.wg)
 		}(workspace)
 	}
 
-	processWg.Wait()
 }
 
-// processWorkspace processes pending emails for a single workspace
-func (w *EmailQueueWorker) processWorkspace(workspace *domain.Workspace) {
-	// Calculate dynamic batch size based on rate limit
-	// Use 45 seconds as time budget (leave 15s buffer for shutdown)
-	minRate := w.getMinEmailRateLimit(workspace)
-	effectiveBatchSize := (minRate * 45) / 60 // 75% of what we can send in 1 minute
-	if effectiveBatchSize < 1 {
-		effectiveBatchSize = 1
+func queueConcurrency(name string, fallback int) int {
+	n, err := strconv.Atoi(os.Getenv(name))
+	if err != nil || n < 1 || n > 256 {
+		return fallback
 	}
-	if effectiveBatchSize > w.config.BatchSize {
-		effectiveBatchSize = w.config.BatchSize
-	}
+	return n
+}
 
-	// Fetch pending emails
-	entries, err := w.queueRepo.FetchPending(w.ctx, workspace.ID, effectiveBatchSize)
+type providerReader interface {
+	FetchProvider(context.Context, string, string, int) ([]*domain.EmailQueueEntry, error)
+}
+
+func (w *EmailQueueWorker) dispatch(ws *domain.Workspace, group *sync.WaitGroup) {
+	limit := max(1, w.config.BatchSize)
+	entries, err := w.queueRepo.FetchPending(w.ctx, ws.ID, limit)
 	if err != nil {
-		w.logger.WithFields(map[string]interface{}{
-			"workspace_id": workspace.ID,
-			"error":        err.Error(),
-		}).Error("Failed to fetch pending emails")
+		w.logger.WithFields(map[string]any{"workspace_id": ws.ID, "error": err.Error()}).Error("Failed to fetch pending emails")
 		return
 	}
-
 	if len(entries) == 0 {
 		return
 	}
+	batches := map[string][]*domain.EmailQueueEntry{}
+	for _, e := range entries {
+		batches[e.IntegrationID] = append(batches[e.IntegrationID], e)
+	}
+	reader, _ := w.queueRepo.(providerReader)
+	// A full first page can conceal other providers behind a slow backlog.
+	if len(entries) == limit && reader != nil {
+		for _, i := range ws.GetIntegrationsByType(domain.IntegrationTypeEmail) {
+			if _, seen := batches[i.ID]; !seen {
+				batches[i.ID] = nil
+			}
+		}
+	}
+	for id, batch := range batches {
+		key := [2]string{ws.ID, id}
+		if _, busy := w.active.LoadOrStore(key, true); busy {
+			continue
+		}
+		group.Add(1)
+		go func(rows []*domain.EmailQueueEntry) {
+			defer group.Done()
+			defer w.active.Delete(key)
+			width := w.config.Concurrency
+			budget := limit
+			if i := ws.GetIntegrationByID(id); i != nil {
+				rate := i.EmailProvider.RateLimitPerMinute
+				if rate <= 0 {
+					rate = 60
+				}
+				budget = min(limit, max(1, rate/12))
+			}
+			if i := ws.GetIntegrationByID(id); i != nil && i.EmailProvider.Kind == domain.EmailProviderKindSMTP {
+				width = w.config.SMTPConcurrency
+			}
+			until := time.Now().Add(5 * time.Second)
+			for w.ctx.Err() == nil {
+				if len(rows) > 0 {
+					w.sendBatch(ws, rows[:min(len(rows), budget)], max(1, width))
+					if w.circuitBreaker.getOrCreateBreaker(ws.ID + "/" + id).blocked() {
+						return
+					}
+				}
+				if reader == nil || id == "" || time.Now().After(until) || w.ctx.Err() != nil || (len(rows) > 0 && len(rows) < limit && len(entries) < limit) {
+					return
+				}
+				next, err := reader.FetchProvider(w.ctx, ws.ID, id, budget)
+				if err != nil {
+					w.logger.WithFields(map[string]any{"workspace_id": ws.ID, "error": err.Error()}).Error("Failed to refill delivery queue")
+					return
+				}
+				if len(next) == 0 {
+					return
+				}
+				rows = next
+			}
+		}(batch)
+	}
+}
 
-	w.logger.WithFields(map[string]interface{}{
-		"workspace_id": workspace.ID,
-		"count":        len(entries),
-	}).Debug("Processing queued emails")
-
-	// Process each entry
-	for _, entry := range entries {
+func (w *EmailQueueWorker) sendBatch(ws *domain.Workspace, rows []*domain.EmailQueueEntry, width int) {
+	slots := make(chan struct{}, width)
+	var sends sync.WaitGroup
+	defer sends.Wait()
+	for _, e := range rows {
 		select {
+		case slots <- struct{}{}:
 		case <-w.ctx.Done():
 			return
-		default:
 		}
-
-		w.processEntry(workspace, entry)
+		sends.Add(1)
+		go func() { defer sends.Done(); defer func() { <-slots }(); w.processEntry(ws, e) }()
 	}
 }
 
@@ -276,35 +336,33 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 			}).Warn("Failed to mark entry as processing")
 			return
 		}
-		w.handleError(workspace, entry, fmt.Errorf("integration not found: %s", entry.IntegrationID), nil)
+		w.handleError(w.ctx, workspace, entry, fmt.Errorf("integration not found: %s", entry.IntegrationID), nil)
 		return
 	}
 
-	// Check circuit breaker BEFORE MarkAsProcessing to avoid incrementing attempts
-	if w.circuitBreaker.IsOpen(entry.IntegrationID) {
-		w.logger.WithFields(map[string]interface{}{
-			"entry_id":       entry.ID,
-			"integration_id": entry.IntegrationID,
-		}).Debug("Circuit breaker open, scheduling retry without incrementing attempts")
-
-		// Schedule for retry after cooldown WITHOUT incrementing attempts
-		nextRetry := time.Now().Add(w.circuitBreaker.GetConfig().CooldownPeriod)
-		if err := w.queueRepo.SetNextRetry(w.ctx, workspace.ID, entry.ID, nextRetry); err != nil {
-			w.logger.WithFields(map[string]interface{}{
-				"entry_id": entry.ID,
-				"error":    err.Error(),
-			}).Warn("Failed to set next retry for circuit breaker skip")
+	breaker := w.circuitBreaker.getOrCreateBreaker(workspace.ID + "/" + entry.IntegrationID)
+	if breaker.blocked() {
+		allowed, probe := breaker.admit()
+		if !allowed {
+			return
 		}
+		// Reserve this provider's only probe until this attempt finishes.
+		defer breaker.finishDelivery(probe, false)
+		w.deliver(workspace, entry, *integration, breaker, probe)
 		return
 	}
+	w.deliver(workspace, entry, *integration, breaker, false)
+}
 
+func (w *EmailQueueWorker) deliver(workspace *domain.Workspace, entry *domain.EmailQueueEntry, integration domain.Integration, breaker *CircuitBreaker, probe bool) {
+	key := workspace.ID + "/" + entry.IntegrationID
 	// Wait for rate limiter - always use current integration rate limit (not stale payload value)
 	ratePerMinute := integration.EmailProvider.RateLimitPerMinute
 	if ratePerMinute <= 0 {
 		ratePerMinute = 60 // Default to 1 per second if not configured
 	}
 
-	if err := w.rateLimiter.Wait(w.ctx, entry.IntegrationID, ratePerMinute); err != nil {
+	if err := w.rateLimiter.Wait(w.ctx, key, ratePerMinute); err != nil {
 		// Context cancelled, don't mark as failed
 		w.logger.WithFields(map[string]interface{}{
 			"entry_id": entry.ID,
@@ -313,6 +371,9 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 		return
 	}
 
+	if w.ctx.Err() != nil || (!probe && breaker.blocked()) {
+		return
+	}
 	// Mark as processing (this increments attempts)
 	if err := w.queueRepo.MarkAsProcessing(w.ctx, workspace.ID, entry.ID); err != nil {
 		w.logger.WithFields(map[string]interface{}{
@@ -322,6 +383,21 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 		return
 	}
 
+	// Once claimed, finish the provider exchange and persist its result even
+	// when the poller stops. Stay inside the server shutdown grace period.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(w.ctx), 100*time.Second)
+	defer cancel()
+	sendCtx := ctx
+	stopDrain := context.AfterFunc(w.ctx, func() {
+		timer := time.NewTimer(40 * time.Second)
+		defer timer.Stop()
+		select {
+		case <-timer.C:
+			cancel()
+		case <-sendCtx.Done():
+		}
+	})
+	defer stopDrain()
 	// Build the send request
 	request := entry.Payload.ToSendEmailProviderRequest(
 		workspace.ID,
@@ -356,11 +432,11 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 		var ca *domain.ContactAutomation
 		lookupErr := errors.New("journey repository unavailable")
 		if w.automationRepo != nil {
-			ca, lookupErr = w.automationRepo.GetContactAutomation(w.ctx, workspace.ID, *journey)
+			ca, lookupErr = w.automationRepo.GetContactAutomation(ctx, workspace.ID, *journey)
 		}
 		if lookupErr != nil && !errors.Is(lookupErr, domain.ErrJourneyNotFound) {
 			w.logger.WithFields(map[string]interface{}{"entry_id": entry.ID, "error": lookupErr.Error()}).Warn("Deferring email until journey status is available")
-			if err := w.queueRepo.DeferLimited(w.ctx, workspace.ID, entry.ID, time.Now().Add(time.Minute), ""); err != nil {
+			if err := w.queueRepo.DeferLimited(ctx, workspace.ID, entry.ID, time.Now().Add(time.Minute), ""); err != nil {
 				w.logger.WithFields(map[string]interface{}{"entry_id": entry.ID, "error": err.Error()}).Warn("Failed to release queue claim for retry")
 			}
 			return
@@ -368,7 +444,7 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 		if lookupErr != nil || ca == nil || (ca.Status != domain.ContactAutomationStatusActive && ca.Status != domain.ContactAutomationStatusCompleted) {
 			w.logger.WithFields(map[string]interface{}{"entry_id": entry.ID, "contact_automation_id": *journey}).Info("Skipping automation email for missing or stopped journey")
 			// Remove the entry from the queue without sending.
-			if delErr := w.queueRepo.MarkAsSent(w.ctx, workspace.ID, entry.ID); delErr != nil {
+			if delErr := w.queueRepo.MarkAsSent(ctx, workspace.ID, entry.ID); delErr != nil {
 				w.logger.WithFields(map[string]interface{}{
 					"entry_id": entry.ID,
 					"error":    delErr.Error(),
@@ -384,11 +460,18 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 	// window before the post-send upsert. The post-send upsert below preserves the value
 	// (ON CONFLICT COALESCE). Only matters for automation sends where we set the Message-ID.
 	if entry.SourceType == domain.EmailQueueSourceAutomation && domain.ProviderSetsOwnMessageID(entry.ProviderKind) {
-		w.upsertMessageHistory(w.ctx, workspace.ID, workspace.Settings.SecretKey, entry, "", nil)
+		w.upsertMessageHistory(ctx, workspace.ID, workspace.Settings.SecretKey, entry, "", nil)
 	}
 
 	// Send the email
-	err := w.emailService.SendEmail(w.ctx, *request, true) // isMarketing = true
+	err := w.emailService.SendEmail(ctx, *request, true)
+	if err != nil && ctx.Err() != nil {
+		err = ctx.Err()
+	}
+	cancel()
+	// A timed-out provider must not cancel the write that schedules its retry.
+	outcome, finish := context.WithTimeout(context.WithoutCancel(w.ctx), 10*time.Second)
+	defer finish()
 	if err != nil {
 		// Classify the error
 		classifiedErr := w.errorClassifier.Classify(err, integration.EmailProvider.Kind)
@@ -408,38 +491,38 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 			reason := ""
 			if quota {
 				reason = "Email provider quota exhausted"
-			} else if w.rateLimiter.refused(entry.IntegrationID, now) {
+			} else if w.rateLimiter.refused(key, now) {
 				reason = "Email provider continued throttling at minimum speed"
 			}
-			retry := now.Add(time.Duration(float64(time.Minute) / (float64(ratePerMinute) * w.rateLimiter.factor(entry.IntegrationID))))
+			retry := now.Add(time.Duration(float64(time.Minute) / (float64(ratePerMinute) * w.rateLimiter.factor(key))))
 			if reason != "" {
 				retry = now.Add(time.Minute)
 			}
-			if err := w.queueRepo.DeferLimited(w.ctx, workspace.ID, entry.ID, retry, reason); err != nil {
+			if err := w.queueRepo.DeferLimited(outcome, workspace.ID, entry.ID, retry, reason); err != nil {
 				w.logger.WithField("entry_id", entry.ID).Error(fmt.Sprintf("Cannot defer throttled message: %v", err))
 			}
 			return
 		}
 		// Record failure to circuit breaker (only counts provider errors)
-		if w.circuitBreaker.RecordFailure(entry.IntegrationID, classifiedErr) && w.circuitBreaker.IsOpen(entry.IntegrationID) && entry.SourceType == domain.EmailQueueSourceBroadcast {
+		if w.circuitBreaker.RecordFailure(key, classifiedErr) && breaker.blocked() {
 			reason := "Repeated provider refusals. Check the message log and provider settings before resuming."
-			w.upsertMessageHistory(w.ctx, workspace.ID, workspace.Settings.SecretKey, entry, "", err)
-			if pauseErr := w.queueRepo.DeferLimited(w.ctx, workspace.ID, entry.ID, time.Now().Add(time.Minute), reason); pauseErr != nil {
+			w.upsertMessageHistory(outcome, workspace.ID, workspace.Settings.SecretKey, entry, "", err)
+			if pauseErr := w.queueRepo.DeferLimited(outcome, workspace.ID, entry.ID, time.Now().Add(time.Minute), reason); pauseErr != nil {
 				w.logger.WithField("entry_id", entry.ID).Error(fmt.Sprintf("Cannot pause after repeated refusals: %v", pauseErr))
 			}
 			return
 		}
 
-		w.handleError(workspace, entry, err, classifiedErr)
+		w.handleError(outcome, workspace, entry, err, classifiedErr)
 		return
 	}
 
-	w.rateLimiter.accepted(entry.IntegrationID)
+	w.rateLimiter.accepted(key)
 	// Record success to reset circuit breaker
-	w.circuitBreaker.RecordSuccess(entry.IntegrationID)
+	breaker.finishDelivery(probe, true)
 
 	// Mark as sent
-	if err := w.queueRepo.MarkAsSent(w.ctx, workspace.ID, entry.ID); err != nil {
+	if err := w.queueRepo.MarkAsSent(outcome, workspace.ID, entry.ID); err != nil {
 		w.logger.WithFields(map[string]interface{}{
 			"entry_id": entry.ID,
 			"error":    err.Error(),
@@ -449,7 +532,7 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 
 	// Upsert message history (success - clears any previous failure). capturedMessageID
 	// carries the SES-returned Message-ID for the reply-matching row (empty for others).
-	w.upsertMessageHistory(w.ctx, workspace.ID, workspace.Settings.SecretKey, entry, capturedMessageID, nil)
+	w.upsertMessageHistory(outcome, workspace.ID, workspace.Settings.SecretKey, entry, capturedMessageID, nil)
 
 	w.logger.WithFields(map[string]interface{}{
 		"entry_id":     entry.ID,
@@ -468,7 +551,7 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 
 // handleError handles a send error, scheduling a retry or finalizing a permanent failure
 // classifiedErr may be nil for internal errors (e.g., integration not found)
-func (w *EmailQueueWorker) handleError(workspace *domain.Workspace, entry *domain.EmailQueueEntry, sendErr error, classifiedErr *emailerror.ClassifiedError) {
+func (w *EmailQueueWorker) handleError(ctx context.Context, workspace *domain.Workspace, entry *domain.EmailQueueEntry, sendErr error, classifiedErr *emailerror.ClassifiedError) {
 	entry.Attempts++ // Increment since MarkAsProcessing already did this
 
 	// Determine if this is a permanent failure (non-retryable recipient error or max attempts)
@@ -492,7 +575,7 @@ func (w *EmailQueueWorker) handleError(workspace *domain.Workspace, entry *domai
 	w.logger.WithFields(logFields).Warn("Failed to send email")
 
 	// Upsert message history with failure info (no captured Message-ID on a failed send).
-	w.upsertMessageHistory(w.ctx, workspace.ID, workspace.Settings.SecretKey, entry, "", sendErr)
+	w.upsertMessageHistory(ctx, workspace.ID, workspace.Settings.SecretKey, entry, "", sendErr)
 
 	if isPermanent {
 		// Retain the original broadcast payload for a manual retry.
@@ -504,9 +587,9 @@ func (w *EmailQueueWorker) handleError(workspace *domain.Workspace, entry *domai
 
 		var err error
 		if entry.SourceType == domain.EmailQueueSourceBroadcast {
-			err = w.queueRepo.MarkAsFailed(w.ctx, workspace.ID, entry.ID, sendErr.Error(), nil)
+			err = w.queueRepo.MarkAsFailed(ctx, workspace.ID, entry.ID, sendErr.Error(), nil)
 		} else {
-			err = w.queueRepo.Delete(w.ctx, workspace.ID, entry.ID)
+			err = w.queueRepo.Delete(ctx, workspace.ID, entry.ID)
 		}
 		if err != nil {
 			w.logger.WithFields(map[string]interface{}{
@@ -524,7 +607,7 @@ func (w *EmailQueueWorker) handleError(workspace *domain.Workspace, entry *domai
 
 	// Schedule retry with exponential backoff
 	nextRetry := domain.CalculateNextRetryTime(entry.Attempts)
-	if err := w.queueRepo.MarkAsFailed(w.ctx, workspace.ID, entry.ID, sendErr.Error(), &nextRetry); err != nil {
+	if err := w.queueRepo.MarkAsFailed(ctx, workspace.ID, entry.ID, sendErr.Error(), &nextRetry); err != nil {
 		w.logger.WithFields(map[string]interface{}{
 			"entry_id": entry.ID,
 			"error":    err.Error(),
@@ -624,21 +707,4 @@ func (w *EmailQueueWorker) GetConfig() *EmailQueueWorkerConfig {
 // GetCircuitBreakerStats returns statistics about all circuit breakers
 func (w *EmailQueueWorker) GetCircuitBreakerStats() map[string]CircuitBreakerStats {
 	return w.circuitBreaker.GetStats()
-}
-
-// getMinEmailRateLimit returns the minimum rate limit across all email integrations
-// Returns default of 60 if no email integrations found
-func (w *EmailQueueWorker) getMinEmailRateLimit(workspace *domain.Workspace) int {
-	emailIntegrations := workspace.GetIntegrationsByType(domain.IntegrationTypeEmail)
-	if len(emailIntegrations) == 0 {
-		return 60 // Default: 1 per second
-	}
-
-	minRate := emailIntegrations[0].EmailProvider.RateLimitPerMinute
-	for _, integration := range emailIntegrations[1:] {
-		if integration.EmailProvider.RateLimitPerMinute < minRate {
-			minRate = integration.EmailProvider.RateLimitPerMinute
-		}
-	}
-	return minRate
 }

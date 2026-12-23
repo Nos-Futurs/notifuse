@@ -227,6 +227,10 @@ func TestProviderPressure(t *testing.T) {
 	}
 	entries[0].Attempts = 1
 	require.NoError(t, q.Enqueue(ctx, ws.ID, entries))
+	isolated, e := q.FetchProvider(ctx, ws.ID, "b", 10)
+	require.NoError(t, e)
+	require.Len(t, isolated, 1)
+	require.Equal(t, entries[2].ID, isolated[0].ID)
 	retry := time.Now().Add(time.Minute)
 	require.NoError(t, q.MarkAsProcessing(ctx, ws.ID, entries[0].ID))
 	require.NoError(t, q.DeferLimited(ctx, ws.ID, entries[0].ID, retry, ""))

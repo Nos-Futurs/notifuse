@@ -71,7 +71,7 @@ func (s *AutomationScheduler) Stop() {
 	select {
 	case <-s.stoppedChan:
 		s.logger.Info("Automation scheduler stopped successfully")
-	case <-time.After(5 * time.Second):
+	case <-time.After(35 * time.Second):
 		s.logger.Warn("Automation scheduler stop timeout exceeded")
 	}
 }

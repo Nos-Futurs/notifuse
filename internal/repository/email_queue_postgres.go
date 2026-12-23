@@ -28,7 +28,7 @@ func NewEmailQueueRepository(workspaceRepo domain.WorkspaceRepository) domain.Em
 }
 
 // NewNotifyingQueue publishes one event for each newly paused broadcast after commit.
-func NewNotifyingQueue(repo domain.WorkspaceRepository, events domain.EventBus) domain.EmailQueueRepository {
+func NewNotifyingQueue(repo domain.WorkspaceRepository, events domain.EventBus) *EmailQueueRepository {
 	return &EmailQueueRepository{workspaceRepo: repo, events: events}
 }
 
@@ -145,6 +145,10 @@ func (r *EmailQueueRepository) EnqueueTx(ctx context.Context, tx *sql.Tx, entrie
 // FetchPending retrieves pending emails for processing
 // Uses FOR UPDATE SKIP LOCKED for safe concurrent worker access
 func (r *EmailQueueRepository) FetchPending(ctx context.Context, workspaceID string, limit int) ([]*domain.EmailQueueEntry, error) {
+	return r.FetchProvider(ctx, workspaceID, "", limit)
+}
+
+func (r *EmailQueueRepository) FetchProvider(ctx context.Context, workspaceID, provider string, limit int) ([]*domain.EmailQueueEntry, error) {
 	db, err := r.getDB(ctx, workspaceID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get database connection: %w", err)
@@ -158,15 +162,15 @@ func (r *EmailQueueRepository) FetchPending(ctx context.Context, workspaceID str
 		       contact_email, message_id, template_id, payload, attempts, max_attempts,
 		       last_error, next_retry_at, created_at, updated_at, processed_at
 		FROM email_queue
-		WHERE (status = 'pending' AND (next_retry_at IS NULL OR next_retry_at <= NOW()))
+		WHERE ((status = 'pending' AND attempts < max_attempts AND (next_retry_at IS NULL OR next_retry_at <= NOW()))
 		   OR (status = 'failed' AND attempts < max_attempts AND next_retry_at <= NOW())
-		   OR (status = 'processing' AND updated_at < NOW() - INTERVAL '2 minutes')
+		   OR (status = 'processing' AND updated_at < NOW() - INTERVAL '2 minutes')) AND ($2='' OR integration_id=$2)
 		ORDER BY priority ASC, created_at ASC
 		LIMIT $1
 		FOR UPDATE SKIP LOCKED
 	`
 
-	rows, err := db.QueryContext(ctx, query, limit)
+	rows, err := db.QueryContext(ctx, query, limit, provider)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query pending emails: %w", err)
 	}
@@ -249,7 +253,7 @@ func (r *EmailQueueRepository) MarkAsFailed(ctx context.Context, workspaceID str
 	now := time.Now().UTC()
 	query := `
 		UPDATE email_queue
-		SET status = 'failed', updated_at = $2, last_error = $3, next_retry_at = $4, attempts=CASE WHEN $4::timestamptz IS NULL THEN max_attempts ELSE attempts END
+		SET status = CASE WHEN $4::timestamptz IS NOT NULL AND source_type='broadcast' AND EXISTS (SELECT FROM broadcasts WHERE id=email_queue.source_id AND status='paused') THEN 'paused' ELSE 'failed' END, updated_at = $2, last_error = $3, next_retry_at = $4, attempts=CASE WHEN $4::timestamptz IS NULL THEN max_attempts ELSE attempts END
 		WHERE id = $1
 	`
 

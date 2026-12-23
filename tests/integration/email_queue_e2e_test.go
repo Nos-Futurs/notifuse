@@ -334,7 +334,7 @@ func testCircuitBreaker(t *testing.T, suite *testutil.IntegrationTestSuite, queu
 		var lastStats map[string]interface{}
 		success := assert.Eventually(t, func() bool {
 			stats := worker.GetCircuitBreakerStats()
-			if stat, ok := stats[failingIntegration.ID]; ok {
+			if stat, ok := stats[workspaceID+"/"+failingIntegration.ID]; ok {
 				lastStats = map[string]interface{}{
 					"isOpen":   stat.IsOpen,
 					"failures": stat.Failures,
@@ -358,7 +358,7 @@ func testCircuitBreaker(t *testing.T, suite *testutil.IntegrationTestSuite, queu
 
 		// Verify the circuit breaker stats
 		stats := worker.GetCircuitBreakerStats()
-		stat, exists := stats[failingIntegration.ID]
+		stat, exists := stats[workspaceID+"/"+failingIntegration.ID]
 		require.True(t, exists, "Should have stats for failing integration")
 		assert.True(t, stat.IsOpen, "Circuit breaker should be open after failures")
 		assert.GreaterOrEqual(t, stat.Failures, 5, "Should have at least 5 failures")

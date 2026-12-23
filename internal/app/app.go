@@ -1677,22 +1677,18 @@ func (a *App) Shutdown(ctx context.Context) error {
 		a.webAnalyticsBuffer.Stop()
 	}
 
-	// Stop task scheduler first (before stopping server)
+	// Start all grace periods together while the databases are still available.
+	var drains sync.WaitGroup
 	if a.taskScheduler != nil {
-		a.taskScheduler.Stop()
+		drains.Go(a.taskScheduler.Stop)
 	}
-
-	// Stop automation scheduler
 	if a.automationScheduler != nil {
-		a.logger.Info("Stopping automation scheduler...")
-		a.automationScheduler.Stop()
+		drains.Go(a.automationScheduler.Stop)
 	}
-
-	// Stop email queue worker
 	if a.emailQueueWorker != nil {
-		a.logger.Info("Stopping email queue worker...")
-		a.emailQueueWorker.Stop()
+		drains.Go(a.emailQueueWorker.Stop)
 	}
+	drains.Wait()
 
 	// Stop global rate limiter
 	if a.rateLimiter != nil {

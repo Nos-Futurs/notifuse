@@ -325,3 +325,24 @@ func TestGetCircuitBreakerCooldown(t *testing.T) {
 		assert.Equal(t, 1*time.Minute, getCircuitBreakerCooldown())
 	})
 }
+
+func TestDeliveryProbe(t *testing.T) {
+	b := NewCircuitBreaker(1, 0)
+	b.RecordFailure(&emailerror.ClassifiedError{Type: emailerror.ErrorTypeProvider})
+	b.finishDelivery(false, true)
+	assert.True(t, b.blocked())
+	allowed, probe := b.admit()
+	assert.True(t, allowed && probe)
+	contenders := make(chan bool, 10)
+	for range 10 {
+		go func() { a, _ := b.admit(); contenders <- a }()
+	}
+	for range 10 {
+		assert.False(t, <-contenders)
+	}
+	b.finishDelivery(true, false)
+	allowed, probe = b.admit()
+	assert.True(t, allowed && probe)
+	b.finishDelivery(true, true)
+	assert.False(t, b.blocked())
+}
