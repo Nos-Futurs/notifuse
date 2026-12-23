@@ -64,7 +64,7 @@ export function BlogAIAssistant({
   }
 
   const buildSystemPrompt = () => {
-    let systemPrompt = BLOG_AI_SYSTEM_PROMPT
+    let systemPrompt = BLOG_AI_SYSTEM_PROMPT+'\nComplete the requested article edits in this response. Write the body first and the title and metadata last. Issue all needed edits together without waiting for results. Finish with a brief plain text reply.'
 
     if (currentMetadata?.title) {
       systemPrompt += `\n\nCurrent blog title: "${currentMetadata.title}"`
@@ -148,6 +148,7 @@ export function BlogAIAssistant({
   const assistant = useAIAssistant({
     workspace,
     config,
+    summarizeEdits:true,
     tools: BLOG_AI_TOOLS,
     toolHandlers,
     buildSystemPrompt

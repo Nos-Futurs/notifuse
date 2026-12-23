@@ -1312,7 +1312,7 @@ export function CreateTemplateDrawer({
           />
 
           {/* AI Email Assistant - persists across tab switches, hidden in code mode */}
-          <EmailAIAssistant
+          <EmailAIAssistant category={categoryValue}
               hidden={tab !== 'template' || editorMode === 'code'}
               workspace={workspace}
               currentSubject={emailSubject}
@@ -1350,7 +1350,7 @@ export function CreateTemplateDrawer({
               }}
               callbacks={{
                 getEmailTree: () => visualEditorTreeRef.current,
-                setEmailTree: setVisualEditorTree,
+                setEmailTree: tree=>{dirtyRef.current=true;setVisualEditorTree(tree)},
                 onAddBlock: (parentId, blockType, position, content, attributes) => {
                   dirtyRef.current = true
                   // Use functional updater to ensure we have the latest state

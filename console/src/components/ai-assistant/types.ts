@@ -93,6 +93,7 @@ export interface UseAIAssistantOptions {
   // a non-silent ToolResult is followed by another request carrying that output, up to
   // this many rounds. Clamped to 1..5 by the hook.
   maxToolRounds?: number
+  summarizeEdits?:boolean
   // Icon per tool name, for the step line a tool posts while it runs.
   //
   // The hook knows only the two tools the SERVER runs (scrape_url, search_web) and

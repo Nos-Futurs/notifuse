@@ -13,7 +13,9 @@ import {
 } from './email-ai-tools'
 import { EMAIL_AI_SYSTEM_PROMPT } from './email-ai-system-prompt'
 
+import {categoryInstructions,keepFooter} from './categoryInstructions'
 interface EmailAIAssistantProps {
+  category?:string
   workspace: Workspace
   callbacks: EmailAIAgentCallbacks
   currentSubject?: string
@@ -43,6 +45,7 @@ const config: AIAssistantConfig = {
 }
 
 export function EmailAIAssistant({
+  category,
   workspace,
   callbacks,
   currentSubject,
@@ -53,7 +56,7 @@ export function EmailAIAssistant({
   hidden = false
 }: EmailAIAssistantProps) {
   const buildSystemPrompt = () => {
-    let systemPrompt = EMAIL_AI_SYSTEM_PROMPT
+    let systemPrompt = EMAIL_AI_SYSTEM_PROMPT+'\n'+categoryInstructions(category)
 
     const currentTree = callbacks.getEmailTree()
     if (currentTree) {
@@ -151,7 +154,7 @@ export function EmailAIAssistant({
           return
         }
 
-        const treeWithNewIds = EmailBlockClass.regenerateIds(input.tree)
+        const treeWithNewIds = EmailBlockClass.regenerateIds(keepFooter(category,input.tree,callbacks.getEmailTree()))
         callbacks.setEmailTree(treeWithNewIds)
         insert('Email structure replaced', TOOL_NAMES.SET_EMAIL_TREE)
         message.success('Email template updated')
@@ -187,6 +190,7 @@ export function EmailAIAssistant({
   const assistant = useAIAssistant({
     workspace,
     config,
+    summarizeEdits:true,
     tools: EMAIL_AI_TOOLS,
     toolHandlers,
     buildSystemPrompt,

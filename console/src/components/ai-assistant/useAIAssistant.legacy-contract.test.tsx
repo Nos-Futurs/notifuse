@@ -119,6 +119,22 @@ describe('useAIAssistant legacy (no maxToolRounds) contract', () => {
     vi.mocked(llmApi.streamChat).mockReset()
   })
 
+  it.each([['',2],['Finished',1]] as const)('only narrates otherwise silent edits (%s)',async (answer,requests)=>{
+    vi.mocked(llmApi.streamChat).mockImplementation(async (_params,onEvent)=>{
+      if(answer)onEvent({type:'text',content:answer} as LLMChatEvent)
+      onEvent({type:'tool_use',tool_name:'legacy_tool',tool_input:{}} as LLMChatEvent)
+      onEvent({type:'done'} as LLMChatEvent)
+    })
+    const {result}=setupLegacy({summarizeEdits:true})
+    await send(result,'Update the email')
+    expect(sentTranscripts()).toHaveLength(requests)
+    expect(result.current.messages.filter(m=>m.toolName==='legacy_tool')).toHaveLength(1)
+    if(requests===2){
+      expect(vi.mocked(llmApi.streamChat).mock.calls[1][0].tools).toEqual([])
+      expect(JSON.stringify(sentTranscripts()[1])).toContain('done')
+    }
+  })
+
   it('runs a two-parameter handler and still shows its tool bubble', async () => {
     vi.mocked(llmApi.streamChat).mockImplementation(async (_params, onEvent) => {
       onEvent({ type: 'text', content: 'On it.' } as LLMChatEvent)

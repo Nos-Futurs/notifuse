@@ -223,8 +223,7 @@ The content supports Liquid template variables:
 - {{ contact.last_name }} - Contact's last name
 - {{ contact.email }} - Contact's email
 - {{ workspace.base_url }} - Workspace base URL (compose links as {{ workspace.base_url }}/path)
-- {{ unsubscribe_url }} - Unsubscribe link
-- {{ notification_center_url }} - Notification preferences link
+Use only the links available for this template category as specified below.
 
 ## Tool Selection Strategy
 
