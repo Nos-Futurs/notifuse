@@ -126,4 +126,31 @@ func TestAnalyticsGroupWindow(t *testing.T) {
 	_, err = q.Query(ctx, tx, schema)
 	var invalid *analytics.InputError
 	require.ErrorAs(t, err, &invalid)
+	_, err = tx.Exec("DELETE FROM events WHERE region>2")
+	require.NoError(t, err)
+	schema.Measures["maximum"] = analytics.MeasureDefinition{Type: "max", SQL: "region"}
+	schema.Measures["rows_count"] = analytics.MeasureDefinition{Type: "count", SQL: "*"}
+	q.Measures = []string{"total", "maximum"}
+	q.Order = map[string]string{"rows_count": "asc"}
+	q.TimeDimensions = []analytics.TimeDimension{{Dimension: "stamp", Granularity: "day", DateRange: &[2]string{"2026-01-01", "2026-01-02"}}}
+	res, err = q.Query(ctx, tx, schema)
+	require.NoError(t, err)
+	require.Len(t, res.Data, 4)
+	for i, row := range res.Data {
+		require.NotContains(t, row, "rows_count")
+		require.EqualValues(t, 1+i%2, row["region"])
+		require.EqualValues(t, i/2, row["total"])
+		if i < 2 {
+			require.Nil(t, row["maximum"])
+		} else {
+			require.EqualValues(t, 1+i%2, row["maximum"])
+		}
+	}
+	q.TimeDimensions = nil
+	q.Measures = []string{"total"}
+	q.Order = map[string]string{"maximum": "desc"}
+	res, err = q.Query(ctx, tx, schema)
+	require.NoError(t, err)
+	require.EqualValues(t, 2, res.Data[0]["region"])
+	require.NotContains(t, res.Data[0], "maximum")
 }

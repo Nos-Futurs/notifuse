@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"slices"
 	"time"
 )
 
@@ -157,6 +158,14 @@ func (q *Query) Query(ctx context.Context, db Querier, schema SchemaDefinition) 
 	plan := *q
 	wrap, local := q.groupWindow()
 	if len(plan.TimeDimensions) == 1 && plan.TimeDimensions[0].DateRange != nil {
+		// Sorting follows gap filling. Carry hidden measures through that
+		// operation without modifying the caller's selection or response.
+		plan.Measures = slices.Clone(q.Measures)
+		for _, key := range q.sortKeys() {
+			if _, ok := schema.Measures[key]; ok && !slices.Contains(plan.Measures, key) {
+				plan.Measures = append(plan.Measures, key)
+			}
+		}
 		plan.Limit, plan.Offset, plan.Order = nil, nil, nil
 	}
 	if plan.Limit == nil && wrap == nil {
@@ -180,6 +189,7 @@ func (q *Query) Query(ctx context.Context, db Querier, schema SchemaDefinition) 
 
 	// Process rows with time series gap filling
 	input := *q
+	input.Measures = plan.Measures
 	if wrap != nil {
 		input.Offset = &local
 	}
@@ -189,6 +199,11 @@ func (q *Query) Query(ctx context.Context, db Querier, schema SchemaDefinition) 
 		return nil, err
 	}
 
+	for _, key := range plan.Measures[len(q.Measures):] {
+		for _, row := range data {
+			delete(row, key)
+		}
+	}
 	// Create response with debug information
 	response := &Response{
 		Data: data,
