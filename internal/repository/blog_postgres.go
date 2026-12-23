@@ -745,6 +745,9 @@ func (r *blogPostRepository) ListPosts(ctx context.Context, params domain.ListBl
 		whereConditions = append(whereConditions, "published_at IS NULL")
 	case domain.BlogPostStatusPublished:
 		whereConditions = append(whereConditions, "published_at IS NOT NULL")
+		if params.LiveOnly {
+			whereConditions = append(whereConditions, "published_at <= now() AT TIME ZONE 'UTC'")
+		}
 		// BlogPostStatusAll means no filter on published_at
 	}
 
@@ -865,9 +868,9 @@ func (r *blogPostRepository) ListFeedPosts(ctx context.Context, categorySlug *st
 		JOIN blog_categories c ON c.id = p.category_id AND c.deleted_at IS NULL
 		WHERE p.deleted_at IS NULL
 		  AND p.published_at IS NOT NULL
-		  AND p.published_at <= NOW()
+		  AND p.published_at <= NOW() AT TIME ZONE 'UTC'
 		  %s
-		ORDER BY p.published_at DESC
+		ORDER BY p.published_at DESC, p.id DESC
 		LIMIT %s
 	`, categoryFilter, limitPlaceholder)
 
@@ -935,14 +938,14 @@ func (r *blogPostRepository) GetFeedFingerprint(ctx context.Context, categorySlu
 	// emitting 1970-01-01 which some CDNs treat as uncacheable.
 	query := fmt.Sprintf(`
 		WITH top_posts AS (
-			SELECT p.id, p.updated_at AS post_updated, c.updated_at AS cat_updated
+			SELECT p.id, GREATEST(p.updated_at,p.published_at) AS post_updated, c.updated_at AS cat_updated
 			FROM blog_posts p
 			JOIN blog_categories c ON c.id = p.category_id AND c.deleted_at IS NULL
 			WHERE p.deleted_at IS NULL
 			  AND p.published_at IS NOT NULL
-			  AND p.published_at <= NOW()
+			  AND p.published_at <= NOW() AT TIME ZONE 'UTC'
 			  %s
-			ORDER BY p.published_at DESC
+			ORDER BY p.published_at DESC, p.id DESC
 			LIMIT %s
 		)
 		SELECT

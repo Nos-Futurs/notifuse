@@ -8,6 +8,7 @@ interface SEOSettingsFormProps {
   namePrefix?: (string | number)[] // For nested forms like ['web_publication_settings']
   titlePlaceholder?: string
   descriptionPlaceholder?: string
+  showCanonical?: boolean
   twoColumns?: boolean // Layout OpenGraph fields in a second column
 }
 
@@ -15,7 +16,8 @@ export function SEOSettingsForm({
   namePrefix = ['web_publication_settings'],
   titlePlaceholder,
   descriptionPlaceholder,
-  twoColumns = false
+  showCanonical = true,
+  twoColumns = false,
 }: SEOSettingsFormProps) {
   const { t } = useLingui()
   const resolvedTitlePlaceholder = titlePlaceholder ?? t`SEO title for search engines`
@@ -71,7 +73,9 @@ export function SEOSettingsForm({
               label={
                 <span>
                   {t`Search Engine Indexing`}&nbsp;
-                  <Tooltip title={t`Control how search engines index and follow links on your blog`}>
+                  <Tooltip
+                    title={t`Control how search engines index and follow links on your blog`}
+                  >
                     <InfoCircleOutlined style={{ cursor: 'pointer' }} className="pl-1" />
                   </Tooltip>
                 </span>
@@ -87,19 +91,21 @@ export function SEOSettingsForm({
               </Select>
             </Form.Item>
 
-            <Form.Item
-              name={[...namePrefix, 'canonical_url']}
-              label={
-                <span>
-                  {t`Canonical URL`}&nbsp;
-                  <Tooltip title={t`Preferred URL for this content (advanced)`}>
-                    <InfoCircleOutlined style={{ cursor: 'pointer' }} className="pl-1" />
-                  </Tooltip>
-                </span>
-              }
-            >
-              <Input placeholder="https://example.com/original-post" />
-            </Form.Item>
+            {showCanonical && (
+              <Form.Item
+                name={[...namePrefix, 'canonical_url']}
+                label={
+                  <span>
+                    {t`Canonical URL`}&nbsp;
+                    <Tooltip title={t`Preferred URL for this content (advanced)`}>
+                      <InfoCircleOutlined style={{ cursor: 'pointer' }} className="pl-1" />
+                    </Tooltip>
+                  </span>
+                }
+              >
+                <Input placeholder="https://example.com/original-post" />
+              </Form.Item>
+            )}
           </Col>
 
           <Col span={12}>
@@ -199,19 +205,21 @@ export function SEOSettingsForm({
         </Select>
       </Form.Item>
 
-      <Form.Item
-        name={[...namePrefix, 'canonical_url']}
-        label={
-          <span>
-            {t`Canonical URL`}&nbsp;
-            <Tooltip title={t`Preferred URL for this content (advanced)`}>
-              <InfoCircleOutlined style={{ cursor: 'pointer' }} className="pl-1" />
-            </Tooltip>
-          </span>
-        }
-      >
-        <Input placeholder="https://example.com/original-post" />
-      </Form.Item>
+      {showCanonical && (
+        <Form.Item
+          name={[...namePrefix, 'canonical_url']}
+          label={
+            <span>
+              {t`Canonical URL`}&nbsp;
+              <Tooltip title={t`Preferred URL for this content (advanced)`}>
+                <InfoCircleOutlined style={{ cursor: 'pointer' }} className="pl-1" />
+              </Tooltip>
+            </span>
+          }
+        >
+          <Input placeholder="https://example.com/original-post" />
+        </Form.Item>
+      )}
 
       <Subtitle className="mb-6" borderBottom primary>
         {t`Social Share`}

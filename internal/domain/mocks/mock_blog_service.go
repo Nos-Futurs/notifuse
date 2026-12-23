@@ -36,6 +36,20 @@ func (m *MockBlogService) EXPECT() *MockBlogServiceMockRecorder {
 	return m.recorder
 }
 
+// BlogCacheUntil mocks base method.
+func (m *MockBlogService) BlogCacheUntil(arg0 context.Context, arg1 string) time.Time {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BlogCacheUntil", arg0, arg1)
+	ret0, _ := ret[0].(time.Time)
+	return ret0
+}
+
+// BlogCacheUntil indicates an expected call of BlogCacheUntil.
+func (mr *MockBlogServiceMockRecorder) BlogCacheUntil(arg0, arg1 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BlogCacheUntil", reflect.TypeOf((*MockBlogService)(nil).BlogCacheUntil), arg0, arg1)
+}
+
 // BuildFeed mocks base method.
 func (m *MockBlogService) BuildFeed(arg0 context.Context, arg1 string, arg2 *string) (*domain.BlogFeed, error) {
 	m.ctrl.T.Helper()
@@ -333,6 +347,21 @@ func (m *MockBlogService) ListThemes(arg0 context.Context, arg1 *domain.ListBlog
 func (mr *MockBlogServiceMockRecorder) ListThemes(arg0, arg1 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListThemes", reflect.TypeOf((*MockBlogService)(nil).ListThemes), arg0, arg1)
+}
+
+// PublicCategories mocks base method.
+func (m *MockBlogService) PublicCategories(arg0 context.Context) ([]*domain.BlogCategory, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PublicCategories", arg0)
+	ret0, _ := ret[0].([]*domain.BlogCategory)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PublicCategories indicates an expected call of PublicCategories.
+func (mr *MockBlogServiceMockRecorder) PublicCategories(arg0 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublicCategories", reflect.TypeOf((*MockBlogService)(nil).PublicCategories), arg0)
 }
 
 // PublishPost mocks base method.

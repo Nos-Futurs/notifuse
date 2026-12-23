@@ -228,12 +228,16 @@ func (s *BlogService) UpdateCategory(ctx context.Context, request *domain.Update
 
 	// Check if slug is changing and if new slug already exists
 	if category.Slug != request.Slug {
+		if err := domain.ValidateCategoryRoute(request.Slug); err != nil {
+			return nil, domain.InvalidInput{Cause: err}
+		}
 		existing, err := s.categoryRepo.GetCategoryBySlug(ctx, request.Slug)
 		if err == nil && existing != nil && existing.ID != request.ID {
 			return nil, domain.Conflict(fmt.Sprintf("category with slug '%s' already exists", request.Slug))
 		}
 	}
 
+	previous := category.Slug
 	// Update the category fields
 	category.Slug = request.Slug
 	category.Settings.Name = request.Name
@@ -242,7 +246,7 @@ func (s *BlogService) UpdateCategory(ctx context.Context, request *domain.Update
 	category.UpdatedAt = time.Now().UTC()
 
 	// Validate the updated category
-	if err := category.Validate(); err != nil {
+	if err := category.ValidateChange(previous); err != nil {
 		s.logger.Error("Failed to validate updated category")
 		return nil, domain.InvalidInput{Cause: err}
 	}
@@ -801,7 +805,7 @@ func (s *BlogService) GetPublicPostByCategoryAndSlug(ctx context.Context, catego
 	}
 
 	// Only return published posts
-	if !post.IsPublished() {
+	if !post.IsPublished() || post.PublishedAt.After(time.Now()) {
 		return nil, fmt.Errorf("post not found")
 	}
 
@@ -812,6 +816,7 @@ func (s *BlogService) GetPublicPostByCategoryAndSlug(ctx context.Context, catego
 func (s *BlogService) ListPublicPosts(ctx context.Context, params *domain.ListBlogPostsRequest) (*domain.BlogPostListResponse, error) {
 	// Force status to published
 	params.Status = domain.BlogPostStatusPublished
+	params.LiveOnly = true
 
 	// Validate the request
 	if err := params.Validate(); err != nil {
@@ -1179,9 +1184,9 @@ func (s *BlogService) RenderHomePage(ctx context.Context, workspaceID string, pa
 
 	// Get published posts for home page
 	params := &domain.ListBlogPostsRequest{
-		Status: domain.BlogPostStatusPublished,
-		Page:   page,
-		Limit:  pageSize,
+		Status: domain.BlogPostStatusPublished, LiveOnly: true,
+		Page:  page,
+		Limit: pageSize,
 	}
 	// Validate will calculate offset
 	if err := params.Validate(); err != nil {
@@ -1358,7 +1363,7 @@ func (s *BlogService) RenderPostPage(ctx context.Context, workspaceID, categoryS
 	}
 
 	// Check if post is published
-	if !post.IsPublished() {
+	if !post.IsPublished() || post.PublishedAt.After(time.Now()) {
 		return "", &domain.BlogRenderError{
 			Code:    domain.ErrCodePostNotFound,
 			Message: "Post is not published",
@@ -1514,7 +1519,7 @@ func (s *BlogService) RenderPostContent(ctx context.Context, workspaceID, catego
 			Details: err,
 		}
 	}
-	if !post.IsPublished() {
+	if !post.IsPublished() || post.PublishedAt.After(time.Now()) {
 		return "", &domain.BlogRenderError{
 			Code:    domain.ErrCodePostNotFound,
 			Message: "Post is not published",
@@ -1914,9 +1919,9 @@ func (s *BlogService) RenderCategoryPage(ctx context.Context, workspaceID, categ
 	// Get published posts in this category
 	params := &domain.ListBlogPostsRequest{
 		CategoryID: category.ID,
-		Status:     domain.BlogPostStatusPublished,
-		Page:       page,
-		Limit:      pageSize,
+		Status:     domain.BlogPostStatusPublished, LiveOnly: true,
+		Page:  page,
+		Limit: pageSize,
 	}
 	// Validate will calculate offset
 	if err := params.Validate(); err != nil {
@@ -2016,4 +2021,27 @@ func protectSignup(page string, ws *domain.Workspace) string {
 		return page[:i] + tag + page[i:]
 	}
 	return page + tag
+}
+
+func (s *BlogService) PublicCategories(ctx context.Context) ([]*domain.BlogCategory, error) {
+	return s.categoryRepo.ListCategories(ctx)
+}
+
+// Sample before rendering so a publication during the render cannot leave a
+// stale page in cache. Failure to read the schedule disables this cache fill.
+func (s *BlogService) BlogCacheUntil(ctx context.Context, id string) time.Time {
+	end := time.Now().Add(domain.BlogCacheTTL)
+	db, err := s.workspaceRepo.GetConnection(ctx, id)
+	if err != nil {
+		return time.Time{}
+	}
+	var release sql.NullTime
+	err = db.QueryRowContext(ctx, `SELECT min(published_at) AT TIME ZONE 'UTC' FROM blog_posts WHERE deleted_at IS NULL AND published_at > now() AT TIME ZONE 'UTC'`).Scan(&release)
+	if err != nil {
+		return time.Time{}
+	}
+	if release.Valid && release.Time.Before(end) {
+		return release.Time
+	}
+	return end
 }

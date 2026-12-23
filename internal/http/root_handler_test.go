@@ -40,9 +40,9 @@ func TestNewRootHandler(t *testing.T) {
 		"",
 		0,
 		"off",
-		nil, // workspaceRepo
-		nil, // blogService
-		nil, // cache
+		nil,   // workspaceRepo
+		nil,   // blogService
+		nil,   // cache
 		false, // oidcEnabled
 		"",    // oidcButtonLabel
 	)
@@ -104,9 +104,9 @@ func TestRootHandler_Handle(t *testing.T) {
 		"",
 		0,
 		"off",
-		nil, // workspaceRepo
-		nil, // blogService
-		nil, // cache
+		nil,   // workspaceRepo
+		nil,   // blogService
+		nil,   // cache
 		false, // oidcEnabled
 		"",    // oidcButtonLabel
 	)
@@ -148,9 +148,9 @@ func TestRootHandler_RegisterRoutes(t *testing.T) {
 		"",
 		0,
 		"off",
-		nil, // workspaceRepo
-		nil, // blogService
-		nil, // cache
+		nil,   // workspaceRepo
+		nil,   // blogService
+		nil,   // cache
 		false, // oidcEnabled
 		"",    // oidcButtonLabel
 	)
@@ -198,9 +198,9 @@ func TestRootHandler_RegisterRoutesWithNotificationCenter(t *testing.T) {
 		"",
 		0,
 		"off",
-		nil, // workspaceRepo
-		nil, // blogService
-		nil, // cache
+		nil,   // workspaceRepo
+		nil,   // blogService
+		nil,   // cache
 		false, // oidcEnabled
 		"",    // oidcButtonLabel
 	)
@@ -241,9 +241,9 @@ func TestRootHandler_ServeConfigJS(t *testing.T) {
 		"",
 		0,
 		"off",
-		nil, // workspaceRepo
-		nil, // blogService
-		nil, // cache
+		nil,   // workspaceRepo
+		nil,   // blogService
+		nil,   // cache
 		false, // oidcEnabled
 		"",    // oidcButtonLabel
 	)
@@ -299,9 +299,9 @@ func TestRootHandler_Handle_ConfigJS(t *testing.T) {
 		"",
 		0,
 		"off",
-		nil, // workspaceRepo
-		nil, // blogService
-		nil, // cache
+		nil,   // workspaceRepo
+		nil,   // blogService
+		nil,   // cache
 		false, // oidcEnabled
 		"",    // oidcButtonLabel
 	)
@@ -360,9 +360,9 @@ func TestRootHandler_ServeNotificationCenter(t *testing.T) {
 		"",
 		0,
 		"off",
-		nil, // workspaceRepo
-		nil, // blogService
-		nil, // cache
+		nil,   // workspaceRepo
+		nil,   // blogService
+		nil,   // cache
 		false, // oidcEnabled
 		"",    // oidcButtonLabel
 	)
@@ -439,9 +439,9 @@ func TestRootHandler_ServeConsole(t *testing.T) {
 		"",
 		0,
 		"off",
-		nil, // workspaceRepo
-		nil, // blogService
-		nil, // cache
+		nil,   // workspaceRepo
+		nil,   // blogService
+		nil,   // cache
 		false, // oidcEnabled
 		"",    // oidcButtonLabel
 	)
@@ -534,9 +534,9 @@ func TestRootHandler_Handle_Comprehensive(t *testing.T) {
 		"",
 		0,
 		"off",
-		nil, // workspaceRepo
-		nil, // blogService
-		nil, // cache
+		nil,   // workspaceRepo
+		nil,   // blogService
+		nil,   // cache
 		false, // oidcEnabled
 		"",    // oidcButtonLabel
 	)
@@ -654,9 +654,9 @@ func TestRootHandler_CacheIntegration(t *testing.T) {
 			"",
 			0,
 			"off",
-			nil, // workspaceRepo
-			nil, // blogService
-			nil, // cache - nil is allowed
+			nil,   // workspaceRepo
+			nil,   // blogService
+			nil,   // cache - nil is allowed
 			false, // oidcEnabled
 			"",    // oidcButtonLabel
 		)
@@ -679,6 +679,7 @@ func setupBlogHandlerTest(t *testing.T) (*mocks.MockBlogService, *pkgmocks.MockL
 	t.Cleanup(ctrl.Finish)
 
 	mockBlogService := mocks.NewMockBlogService(ctrl)
+	mockBlogService.EXPECT().BlogCacheUntil(gomock.Any(), gomock.Any()).DoAndReturn(func(context.Context, string) time.Time { return time.Now().Add(domain.BlogCacheTTL) }).AnyTimes()
 	mockLogger := pkgmocks.NewMockLogger(ctrl)
 
 	// Setup common logger expectations
@@ -747,7 +748,7 @@ func TestRootHandler_serveBlogRobots(t *testing.T) {
 	body := w.Body.String()
 	assert.Contains(t, body, "User-agent: *")
 	assert.Contains(t, body, "Allow: /")
-	assert.Contains(t, body, "Sitemap: /sitemap.xml")
+	assert.Contains(t, body, "Sitemap: https://example.com/sitemap.xml")
 }
 
 func TestRootHandler_serveBlog404(t *testing.T) {
@@ -807,13 +808,9 @@ func TestRootHandler_serveBlogSitemap(t *testing.T) {
 				Posts: posts,
 			}, nil)
 
-		// 2 posts share cat-1 → GetCategory called twice for post URLs,
-		// plus once for the per-category feed URL = 3 total.
-		mockBlogService.EXPECT().
-			GetCategory(gomock.Any(), "cat-1").
-			Return(category, nil).
-			Times(3)
+		mockBlogService.EXPECT().PublicCategories(gomock.Any()).Return([]*domain.BlogCategory{category}, nil)
 
+		mockBlogService.EXPECT().PublicCategories(gomock.Any()).Return(nil, nil).AnyTimes()
 		req := httptest.NewRequest("GET", "/sitemap.xml", nil)
 		req.Host = "example.com"
 		w := httptest.NewRecorder()
@@ -839,6 +836,7 @@ func TestRootHandler_serveBlogSitemap(t *testing.T) {
 				Posts: []*domain.BlogPost{},
 			}, nil)
 
+		mockBlogService.EXPECT().PublicCategories(gomock.Any()).Return(nil, nil).AnyTimes()
 		req := httptest.NewRequest("GET", "/sitemap.xml", nil)
 		req.Host = "example.com"
 		w := httptest.NewRecorder()
@@ -869,6 +867,7 @@ func TestRootHandler_serveBlogSitemap(t *testing.T) {
 			ListPublicPosts(gomock.Any(), gomock.Any()).
 			Return(nil, assert.AnError)
 
+		mockBlogService.EXPECT().PublicCategories(gomock.Any()).Return(nil, nil).AnyTimes()
 		req := httptest.NewRequest("GET", "/sitemap.xml", nil)
 		req.Host = "example.com"
 		w := httptest.NewRecorder()
@@ -899,6 +898,7 @@ func TestRootHandler_serveBlogSitemap(t *testing.T) {
 				Posts: posts,
 			}, nil)
 
+		mockBlogService.EXPECT().PublicCategories(gomock.Any()).Return(nil, nil).AnyTimes()
 		req := httptest.NewRequest("GET", "/sitemap.xml", nil)
 		req.Host = "example.com"
 		w := httptest.NewRecorder()
@@ -982,7 +982,7 @@ func TestRootHandler_serveBlogHome(t *testing.T) {
 		_, _, testCache, workspace, handler := setupBlogHandlerTest(t)
 
 		cachedHTML := "<html><body>Cached</body></html>"
-		cacheKey := "example.com:/?page=1"
+		cacheKey := workspace.ID + ":example.com:/?page=1"
 		testCache.Set(cacheKey, cachedHTML, 5*time.Minute)
 
 		req := httptest.NewRequest("GET", "/", nil)
@@ -1176,7 +1176,7 @@ func TestRootHandler_serveBlogCategory(t *testing.T) {
 		_, _, testCache, workspace, handler := setupBlogHandlerTest(t)
 
 		cachedHTML := "<html><body>Cached Category</body></html>"
-		cacheKey := "example.com:/tech?page=1"
+		cacheKey := workspace.ID + ":example.com:/tech?page=1"
 		testCache.Set(cacheKey, cachedHTML, 5*time.Minute)
 
 		req := httptest.NewRequest("GET", "/tech", nil)
@@ -1292,7 +1292,7 @@ func TestRootHandler_serveBlogPost(t *testing.T) {
 		}
 
 		cachedHTML := "<html><body>Cached Post</body></html>"
-		cacheKey := "example.com:/tech/my-post"
+		cacheKey := workspace.ID + ":example.com:/tech/my-post"
 		testCache.Set(cacheKey, cachedHTML, 5*time.Minute)
 
 		req := httptest.NewRequest("GET", "/tech/my-post", nil)
@@ -1437,6 +1437,7 @@ func TestRootHandler_serveBlog(t *testing.T) {
 			ListPublicPosts(gomock.Any(), gomock.Any()).
 			Return(&domain.BlogPostListResponse{Posts: []*domain.BlogPost{}}, nil)
 
+		mockBlogService.EXPECT().PublicCategories(gomock.Any()).Return(nil, nil).AnyTimes()
 		req := httptest.NewRequest("GET", "/sitemap.xml", nil)
 		req.Host = "example.com"
 		w := httptest.NewRecorder()
@@ -1814,7 +1815,7 @@ func TestRootHandler_serveBlogFeed(t *testing.T) {
 		w := httptest.NewRecorder()
 		handler.serveBlogFeed(w, req, workspace, nil, feedFormatRSS)
 
-		assert.Equal(t, "public, max-age=0, s-maxage=300, must-revalidate", w.Header().Get("Cache-Control"))
+		assert.Equal(t, "public, max-age=0, must-revalidate", w.Header().Get("Cache-Control"))
 	})
 
 	t.Run("gzip response when Accept-Encoding set", func(t *testing.T) {
@@ -1868,4 +1869,53 @@ func TestRootHandler_serveBlogFeed(t *testing.T) {
 
 		assert.Equal(t, http.StatusInternalServerError, w.Code)
 	})
+}
+
+func TestBlogConditionalPriority(t *testing.T) {
+	updated := time.Now()
+	for _, tc := range []struct {
+		candidate string
+		hit       bool
+	}{{`"stale"`, false}, {`"old", "new"`, true}, {"*", true}, {"", true}} {
+		headers := http.Header{}
+		headers.Set("If-Modified-Since", updated.Add(time.Hour).UTC().Format(http.TimeFormat))
+		if tc.candidate != "" {
+			headers.Set("If-None-Match", tc.candidate)
+		}
+		assert.Equal(t, tc.hit, feedNotModified(headers, `W/"new"`, updated))
+	}
+}
+func TestBlogDirectory(t *testing.T) {
+	svc, _, _, ws, h := setupBlogHandlerTest(t)
+	for _, path := range []string{"/robots.txt", "/sitemap.xml"} {
+		for _, method := range []string{"POST", "HEAD"} {
+			rr := httptest.NewRecorder()
+			h.serveBlog(rr, httptest.NewRequest(method, path, nil), ws)
+			if method == "POST" {
+				assert.Equal(t, 405, rr.Code)
+			} else {
+				assert.Equal(t, 200, rr.Code)
+				assert.Empty(t, rr.Body.String())
+			}
+		}
+	}
+	svc.EXPECT().PublicCategories(gomock.Any()).Return([]*domain.BlogCategory{{ID: "ok", Slug: "answers"}, {ID: "legacy", Slug: "health"}, {ID: "hidden", Slug: "api-help"}}, nil)
+	now := time.Now()
+	old := now.Add(-time.Hour)
+	future := now.Add(time.Hour)
+	svc.EXPECT().ListPublicPosts(gomock.Any(), gomock.Any()).DoAndReturn(func(ctx context.Context, p *domain.ListBlogPostsRequest) (*domain.BlogPostListResponse, error) {
+		if p.Page == 1 {
+			return &domain.BlogPostListResponse{HasNextPage: true, Posts: []*domain.BlogPost{{CategoryID: "ok", Slug: "early", PublishedAt: &future}}}, nil
+		}
+		return &domain.BlogPostListResponse{Posts: []*domain.BlogPost{{CategoryID: "legacy", Slug: "live", PublishedAt: &old, UpdatedAt: now}}}, nil
+	}).Times(2)
+	rr := httptest.NewRecorder()
+	h.serveBlog(rr, httptest.NewRequest("GET", "https://BLOG.example.org/sitemap.xml", nil), ws)
+	body := rr.Body.String()
+	for _, want := range []string{"https://blog.example.org/answers</loc>", "/answers/feed.xml", "/health/live", "/health/feed.xml", now.UTC().Format(time.RFC3339)} {
+		assert.Contains(t, body, want)
+	}
+	for _, unwanted := range []string{"/early", "api-help", "/health</loc>"} {
+		assert.NotContains(t, body, unwanted)
+	}
 }

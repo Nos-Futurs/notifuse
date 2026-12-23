@@ -126,7 +126,7 @@ describe('BlogSettings', () => {
     expect(screen.queryByText('You have unsaved changes')).toBeNull()
   })
 
-  it('loads the stored canonical URL and keeps it on save', async () => {
+  it('preserves an existing canonical URL without offering a site-wide override', async () => {
     // Every SEO key the form renders has to be listed in the loader: the save
     // replaces blog_settings wholesale, so a field left unloaded reaches the
     // backend empty and wipes what was stored.
@@ -140,9 +140,7 @@ describe('BlogSettings', () => {
       })
     )
 
-    expect(screen.getByPlaceholderText('https://example.com/original-post')).toHaveValue(
-      'https://example.com/canonical'
-    )
+    expect(screen.queryByPlaceholderText('https://example.com/original-post')).toBeNull()
 
     fireEvent.change(screen.getByPlaceholderText('My Blog WS'), {
       target: { value: 'New Blog Title' }
@@ -158,24 +156,6 @@ describe('BlogSettings', () => {
         })
       )
     )
-  })
-
-  it('restores the stored canonical URL on Discard', () => {
-    renderComponent(
-      true,
-      makeWorkspace({
-        blog_settings: {
-          title: 'Existing Title',
-          seo: { canonical_url: 'https://example.com/canonical' }
-        }
-      })
-    )
-
-    const canonical = screen.getByPlaceholderText('https://example.com/original-post')
-    fireEvent.change(canonical, { target: { value: 'https://example.com/other' } })
-    fireEvent.click(screen.getByRole('button', { name: /^Discard$/i }))
-
-    expect(canonical).toHaveValue('https://example.com/canonical')
   })
 
   it('saves on Cmd/Ctrl+S once there are changes to save', async () => {

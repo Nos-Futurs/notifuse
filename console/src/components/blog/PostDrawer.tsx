@@ -338,7 +338,7 @@ export function PostDrawer({ open, onClose, post, workspace, initialCategoryId }
       !templateLoading &&
       templateData?.template?.web?.content &&
       templateData.template.id === post.settings.template.template_id &&
-      templateData.template.version === post.settings.template.template_version
+      (!post.settings.template.template_version || templateData.template.version === post.settings.template.template_version)
     ) {
       setBlogContent(templateData.template.web.content as TiptapNode)
       // The editor now holds this exact revision; that's the base for the next save.
@@ -384,8 +384,8 @@ export function PostDrawer({ open, onClose, post, workspace, initialCategoryId }
       const plainText = extractTextContent(blogContent)
 
       // First, create the template
-      // Template name is limited to 32 characters, so truncate if needed
-      const templateName = `Blog: ${values.title}`.substring(0, 32)
+      // Keep the template name within its own limit.
+      const templateName = Array.from(`Blog: ${values.title}`).slice(0,255).join('')
       const templateCreateResponse = await templatesApi.create({
         workspace_id: workspace.id,
         id: newTemplateId,
@@ -437,8 +437,8 @@ export function PostDrawer({ open, onClose, post, workspace, initialCategoryId }
       const plainText = extractTextContent(blogContent)
 
       // First, update the template (backend creates new version)
-      // Template name is limited to 32 characters, so truncate if needed
-      const templateName = `Blog: ${values.title}`.substring(0, 32)
+      // Keep the template name within its own limit.
+      const templateName = Array.from(`Blog: ${values.title}`).slice(0,255).join('')
       await templatesApi.update({
         workspace_id: workspace.id,
         id: post!.settings.template.template_id,
@@ -470,7 +470,7 @@ export function PostDrawer({ open, onClose, post, workspace, initialCategoryId }
         slug: values.slug,
         title: values.title,
         template_id: post!.settings.template.template_id,
-        template_version: updatedTemplate.template.version,
+        template_version: post!.settings.template.template_version ? updatedTemplate.template.version : 0,
         excerpt: values.excerpt,
         featured_image_url: values.featured_image_url,
         authors: values.authors.filter((author: BlogAuthor) => author.name.trim() !== ''),
@@ -714,7 +714,7 @@ export function PostDrawer({ open, onClose, post, workspace, initialCategoryId }
           reading_time_minutes: 5
         }}
       >
-        <div style={{ display: 'flex', height: `calc(100vh - ${HEADER_HEIGHT}px)` }}>
+        <div style={{ display: windowWidth < 900 ? 'block' : 'flex', overflowY: 'auto', height: `calc(100dvh - ${HEADER_HEIGHT}px)` }}>
           {/* Left Column: TOC + Title + Editor */}
           <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
             {/* TOC Sidebar - space always reserved on wide screens, content shown when available */}
@@ -839,8 +839,8 @@ export function PostDrawer({ open, onClose, post, workspace, initialCategoryId }
           {/* Right Column: Settings */}
           <div
             style={{
-              width: '450px',
-              maxWidth: '450px',
+              width: windowWidth < 900 ? '100%' : '450px',
+              maxWidth: '100%',
               borderLeft: '1px solid #f0f0f0',
               overflow: 'auto',
               padding: '24px',
@@ -858,13 +858,13 @@ export function PostDrawer({ open, onClose, post, workspace, initialCategoryId }
                 },
                 { max: 100, message: t`Slug must be less than 100 characters` }
               ]}
-              extra={getFullPostUrl()}
+              extra={<span style={{overflowWrap:'anywhere'}}>{getFullPostUrl()}</span>}
             >
               <Input placeholder="post-slug" disabled={isEditMode} onChange={handleSlugChange} />
             </Form.Item>
 
             <Row gutter={16}>
-              <Col span={16}>
+              <Col xs={24} sm={16}>
                 <Form.Item
                   name="category_id"
                   label={t`Category`}
@@ -879,7 +879,7 @@ export function PostDrawer({ open, onClose, post, workspace, initialCategoryId }
                   />
                 </Form.Item>
               </Col>
-              <Col span={8}>
+              <Col xs={24} sm={8}>
                 <Form.Item
                   name="reading_time_minutes"
                   label={t`Reading Time`}

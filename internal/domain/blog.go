@@ -158,8 +158,34 @@ type BlogCategory struct {
 	DeletedAt *time.Time           `json:"deleted_at,omitempty"`
 }
 
+// BlogRoutes reports whether the category page and its children are reachable.
+func BlogRoutes(slug string) (page, children bool) {
+	for _, prefix := range []string{"api", "console", "notification-center"} {
+		if strings.HasPrefix(slug, prefix) {
+			return false, false
+		}
+	}
+	switch slug {
+	case "", "v", "t", "r":
+		return false, false
+	case "visit", "opens", "track", "preferences", "subscribe", "unsubscribe", "unsubscribe-oneclick", "health", "healthz", "mcp":
+		return false, true
+	}
+	return true, true
+}
+
+func ValidateCategoryRoute(slug string) error {
+	if page, _ := BlogRoutes(slug); !page {
+		return fmt.Errorf("category slug %s is reserved for an application route", slug)
+	}
+	return nil
+}
+
 // Validate validates the blog category
-func (c *BlogCategory) Validate() error {
+func (c *BlogCategory) Validate() error { return c.ValidateChange("") }
+
+// ValidateChange permits existing categories to retain a legacy route.
+func (c *BlogCategory) ValidateChange(previous string) error {
 	if c.ID == "" {
 		return fmt.Errorf("id is required")
 	}
@@ -168,8 +194,8 @@ func (c *BlogCategory) Validate() error {
 		return fmt.Errorf("slug is required")
 	}
 
-	if c.Slug == "v" {
-		return fmt.Errorf("category slug v is reserved for email links")
+	if err := ValidateCategoryRoute(c.Slug); err != nil && previous != c.Slug {
+		return err
 	}
 	if !slugRegex.MatchString(c.Slug) {
 		return fmt.Errorf("slug must contain only lowercase letters, numbers, and hyphens")
@@ -292,11 +318,12 @@ func (p *BlogPost) GetEffectiveSEOSettings(category *BlogCategory) *SEOSettings 
 		return p.Settings.SEO
 	}
 
-	if p.Settings.SEO == nil {
-		return category.Settings.SEO
+	if category.Settings.SEO == nil {
+		return p.Settings.SEO
 	}
-
-	return p.Settings.SEO.MergeWithDefaults(category.Settings.SEO)
+	defaults := *category.Settings.SEO
+	defaults.CanonicalURL = ""
+	return p.Settings.SEO.MergeWithDefaults(&defaults)
 }
 
 // TOCItem represents a single item in the table of contents
@@ -329,8 +356,8 @@ func (r *CreateBlogCategoryRequest) Validate() error {
 		return fmt.Errorf("slug is required")
 	}
 
-	if r.Slug == "v" {
-		return fmt.Errorf("category slug v is reserved for email links")
+	if err := ValidateCategoryRoute(r.Slug); err != nil {
+		return err
 	}
 	if !slugRegex.MatchString(r.Slug) {
 		return fmt.Errorf("slug must contain only lowercase letters, numbers, and hyphens")
@@ -371,9 +398,6 @@ func (r *UpdateBlogCategoryRequest) Validate() error {
 		return fmt.Errorf("slug is required")
 	}
 
-	if r.Slug == "v" {
-		return fmt.Errorf("category slug v is reserved for email links")
-	}
 	if !slugRegex.MatchString(r.Slug) {
 		return fmt.Errorf("slug must contain only lowercase letters, numbers, and hyphens")
 	}
@@ -595,6 +619,7 @@ const (
 
 // ListBlogPostsRequest defines the request to list blog posts
 type ListBlogPostsRequest struct {
+	LiveOnly   bool           `json:"-"`
 	Search     string         `json:"search,omitempty"`
 	CategoryID string         `json:"category_id,omitempty"`
 	Status     BlogPostStatus `json:"status,omitempty"`
@@ -711,6 +736,8 @@ type BlogPostRepository interface {
 
 // BlogService defines the business logic layer for blog operations
 type BlogService interface {
+	PublicCategories(context.Context) ([]*BlogCategory, error)
+	BlogCacheUntil(context.Context, string) time.Time
 	// Category operations
 	CreateCategory(ctx context.Context, request *CreateBlogCategoryRequest) (*BlogCategory, error)
 	GetCategory(ctx context.Context, id string) (*BlogCategory, error)
@@ -1106,9 +1133,6 @@ func BuildBlogTemplateData(req BlogTemplateDataRequest) (MapOfAny, error) {
 			if req.Workspace.Settings.BlogSettings.SEO.OGImage != "" {
 				seoData["og_image"] = req.Workspace.Settings.BlogSettings.SEO.OGImage
 			}
-			if req.Workspace.Settings.BlogSettings.SEO.CanonicalURL != "" {
-				seoData["canonical_url"] = req.Workspace.Settings.BlogSettings.SEO.CanonicalURL
-			}
 			if len(req.Workspace.Settings.BlogSettings.SEO.Keywords) > 0 {
 				seoData["keywords"] = req.Workspace.Settings.BlogSettings.SEO.Keywords
 			}
@@ -1170,8 +1194,10 @@ func BuildBlogTemplateData(req BlogTemplateDataRequest) (MapOfAny, error) {
 				"og_title":         req.Post.Settings.SEO.OGTitle,
 				"og_description":   req.Post.Settings.SEO.OGDescription,
 				"og_image":         req.Post.Settings.SEO.OGImage,
-				"canonical_url":    req.Post.Settings.SEO.CanonicalURL,
 				"keywords":         req.Post.Settings.SEO.Keywords,
+			}
+			if req.Post.Settings.SEO.CanonicalURL != "" {
+				postData["seo"].(MapOfAny)["canonical_url"] = req.Post.Settings.SEO.CanonicalURL
 			}
 		}
 
@@ -1195,8 +1221,10 @@ func BuildBlogTemplateData(req BlogTemplateDataRequest) (MapOfAny, error) {
 				"og_title":         req.Category.Settings.SEO.OGTitle,
 				"og_description":   req.Category.Settings.SEO.OGDescription,
 				"og_image":         req.Category.Settings.SEO.OGImage,
-				"canonical_url":    req.Category.Settings.SEO.CanonicalURL,
 				"keywords":         req.Category.Settings.SEO.Keywords,
+			}
+			if req.Post == nil && req.Category.Settings.SEO.CanonicalURL != "" {
+				categoryData["seo"].(MapOfAny)["canonical_url"] = req.Category.Settings.SEO.CanonicalURL
 			}
 		}
 

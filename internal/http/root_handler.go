@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"sync"
+	"time"
 
 	"strconv"
 	"strings"
@@ -296,7 +297,7 @@ func (h *RootHandler) serveBlogHome(w http.ResponseWriter, r *http.Request, work
 
 	// Try cache first (include page in cache key)
 	// Skip cache if previewing
-	cacheKey := fmt.Sprintf("%s:/?page=%d", r.Host, page)
+	cacheKey := workspace.ID + ":" + fmt.Sprintf("%s:/?page=%d", r.Host, page)
 	if h.cache != nil && themeVersion == nil {
 		if cached, found := h.cache.Get(cacheKey); found {
 			if html, ok := cached.(string); ok {
@@ -308,6 +309,10 @@ func (h *RootHandler) serveBlogHome(w http.ResponseWriter, r *http.Request, work
 		}
 	}
 
+	var cacheUntil time.Time
+	if h.cache != nil && themeVersion == nil {
+		cacheUntil = h.blogService.BlogCacheUntil(ctx, workspace.ID)
+	}
 	// Cache miss - render the page
 	html, err := h.blogService.RenderHomePage(ctx, workspace.ID, page, themeVersion)
 	if err != nil {
@@ -324,7 +329,9 @@ func (h *RootHandler) serveBlogHome(w http.ResponseWriter, r *http.Request, work
 
 	// Store in cache (skip if previewing)
 	if h.cache != nil && themeVersion == nil {
-		h.cache.Set(cacheKey, html, domain.BlogCacheTTL)
+		if ttl := time.Until(cacheUntil); ttl > 0 {
+			h.cache.Set(cacheKey, html, ttl)
+		}
 	}
 
 	// Serve the rendered HTML
@@ -371,7 +378,7 @@ func (h *RootHandler) serveBlogCategory(w http.ResponseWriter, r *http.Request, 
 
 	// Try cache first (include page in cache key)
 	// Skip cache if previewing
-	cacheKey := fmt.Sprintf("%s:/%s?page=%d", r.Host, categorySlug, page)
+	cacheKey := workspace.ID + ":" + fmt.Sprintf("%s:/%s?page=%d", r.Host, categorySlug, page)
 	if h.cache != nil && themeVersion == nil {
 		if cached, found := h.cache.Get(cacheKey); found {
 			if html, ok := cached.(string); ok {
@@ -383,6 +390,10 @@ func (h *RootHandler) serveBlogCategory(w http.ResponseWriter, r *http.Request, 
 		}
 	}
 
+	var cacheUntil time.Time
+	if h.cache != nil && themeVersion == nil {
+		cacheUntil = h.blogService.BlogCacheUntil(ctx, workspace.ID)
+	}
 	// Cache miss - render the page
 	html, err := h.blogService.RenderCategoryPage(ctx, workspace.ID, categorySlug, page, themeVersion)
 	if err != nil {
@@ -399,7 +410,9 @@ func (h *RootHandler) serveBlogCategory(w http.ResponseWriter, r *http.Request, 
 
 	// Store in cache (skip if previewing)
 	if h.cache != nil && themeVersion == nil {
-		h.cache.Set(cacheKey, html, domain.BlogCacheTTL)
+		if ttl := time.Until(cacheUntil); ttl > 0 {
+			h.cache.Set(cacheKey, html, ttl)
+		}
 	}
 
 	// Serve the rendered HTML
@@ -437,7 +450,7 @@ func (h *RootHandler) serveBlogPost(w http.ResponseWriter, r *http.Request, work
 
 	// Try cache first
 	// Skip cache if previewing
-	cacheKey := fmt.Sprintf("%s:/%s/%s", r.Host, categorySlug, postSlug)
+	cacheKey := workspace.ID + ":" + fmt.Sprintf("%s:/%s/%s", r.Host, categorySlug, postSlug)
 	if h.cache != nil && themeVersion == nil {
 		if cached, found := h.cache.Get(cacheKey); found {
 			if html, ok := cached.(string); ok {
@@ -456,6 +469,10 @@ func (h *RootHandler) serveBlogPost(w http.ResponseWriter, r *http.Request, work
 		}
 	}
 
+	var cacheUntil time.Time
+	if h.cache != nil && themeVersion == nil {
+		cacheUntil = h.blogService.BlogCacheUntil(ctx, workspace.ID)
+	}
 	// Cache miss - render the page
 	html, err := h.blogService.RenderPostPage(ctx, workspace.ID, categorySlug, postSlug, themeVersion)
 	if err != nil {
@@ -472,7 +489,9 @@ func (h *RootHandler) serveBlogPost(w http.ResponseWriter, r *http.Request, work
 
 	// Store in cache (skip if previewing)
 	if h.cache != nil && themeVersion == nil {
-		h.cache.Set(cacheKey, html, domain.BlogCacheTTL)
+		if ttl := time.Until(cacheUntil); ttl > 0 {
+			h.cache.Set(cacheKey, html, ttl)
+		}
 	}
 
 	// Serve the rendered HTML
@@ -484,100 +503,6 @@ func (h *RootHandler) serveBlogPost(w http.ResponseWriter, r *http.Request, work
 		w.Header().Set("X-Cache", "MISS")
 	}
 	_, _ = w.Write([]byte(html))
-}
-
-// serveBlogRobots serves robots.txt for the blog
-func (h *RootHandler) serveBlogRobots(w http.ResponseWriter, r *http.Request) {
-	robotsTxt := `User-agent: *
-Allow: /
-
-Sitemap: /sitemap.xml
-`
-	w.Header().Set("Content-Type", "text/plain")
-	_, _ = w.Write([]byte(robotsTxt))
-}
-
-// serveBlogSitemap serves sitemap.xml for the blog
-func (h *RootHandler) serveBlogSitemap(w http.ResponseWriter, r *http.Request, workspace *domain.Workspace) {
-	ctx := context.WithValue(r.Context(), domain.WorkspaceIDKey, workspace.ID)
-
-	// Get all published posts
-	params := &domain.ListBlogPostsRequest{
-		Status: domain.BlogPostStatusPublished,
-		Limit:  1000,
-		Offset: 0,
-	}
-
-	response, err := h.blogService.ListPublicPosts(ctx, params)
-	if err != nil {
-		h.logger.WithField("error", err.Error()).Error("Failed to list posts for sitemap")
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
-
-	// Build sitemap XML
-	var sitemap strings.Builder
-	sitemap.WriteString(`<?xml version="1.0" encoding="UTF-8"?>`)
-	sitemap.WriteString("\n")
-	sitemap.WriteString(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`)
-	sitemap.WriteString("\n")
-
-	// Add homepage
-	sitemap.WriteString("  <url>\n")
-	fmt.Fprintf(&sitemap, "    <loc>https://%s/</loc>\n", r.Host)
-	sitemap.WriteString("    <changefreq>daily</changefreq>\n")
-	sitemap.WriteString("    <priority>1.0</priority>\n")
-	sitemap.WriteString("  </url>\n")
-
-	// Add posts
-	for _, post := range response.Posts {
-		if post.CategoryID != "" {
-			// Get category to build the URL
-			category, err := h.blogService.GetCategory(ctx, post.CategoryID)
-			if err == nil && category != nil {
-				sitemap.WriteString("  <url>\n")
-				fmt.Fprintf(&sitemap, "    <loc>https://%s/%s/%s</loc>\n", r.Host, category.Slug, post.Slug)
-				if post.PublishedAt != nil {
-					fmt.Fprintf(&sitemap, "    <lastmod>%s</lastmod>\n", post.PublishedAt.Format("2006-01-02"))
-				}
-				sitemap.WriteString("    <changefreq>monthly</changefreq>\n")
-				sitemap.WriteString("    <priority>0.8</priority>\n")
-				sitemap.WriteString("  </url>\n")
-			}
-		}
-	}
-
-	// Add main feed URL
-	sitemap.WriteString("  <url>\n")
-	fmt.Fprintf(&sitemap, "    <loc>https://%s/feed.xml</loc>\n", r.Host)
-	sitemap.WriteString("    <changefreq>daily</changefreq>\n")
-	sitemap.WriteString("    <priority>0.3</priority>\n")
-	sitemap.WriteString("  </url>\n")
-
-	// Add per-category feed URLs (deduplicated from the category set above)
-	seenCategories := map[string]struct{}{}
-	for _, post := range response.Posts {
-		if post.CategoryID == "" {
-			continue
-		}
-		if _, ok := seenCategories[post.CategoryID]; ok {
-			continue
-		}
-		seenCategories[post.CategoryID] = struct{}{}
-		category, err := h.blogService.GetCategory(ctx, post.CategoryID)
-		if err == nil && category != nil {
-			sitemap.WriteString("  <url>\n")
-			fmt.Fprintf(&sitemap, "    <loc>https://%s/%s/feed.xml</loc>\n", r.Host, category.Slug)
-			sitemap.WriteString("    <changefreq>daily</changefreq>\n")
-			sitemap.WriteString("    <priority>0.3</priority>\n")
-			sitemap.WriteString("  </url>\n")
-		}
-	}
-
-	sitemap.WriteString("</urlset>")
-
-	w.Header().Set("Content-Type", "application/xml")
-	_, _ = w.Write([]byte(sitemap.String()))
 }
 
 type feedFormat int
@@ -602,22 +527,13 @@ func (h *RootHandler) serveBlogFeed(w http.ResponseWriter, r *http.Request, work
 
 	lastModified := maxUpdatedAt.UTC().Format(http.TimeFormat)
 
-	// Conditional GET: 304 without building the feed.
-	if match := r.Header.Get("If-None-Match"); match != "" && match == etag {
+	if feedNotModified(r.Header, etag, maxUpdatedAt) {
 		w.Header().Set("ETag", etag)
 		w.Header().Set("Last-Modified", lastModified)
-		w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=300, must-revalidate")
+		w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
+		w.Header().Set("Vary", "Accept-Encoding")
 		w.WriteHeader(http.StatusNotModified)
 		return
-	}
-	if ims := r.Header.Get("If-Modified-Since"); ims != "" {
-		if t, err := http.ParseTime(ims); err == nil && !maxUpdatedAt.After(t) {
-			w.Header().Set("ETag", etag)
-			w.Header().Set("Last-Modified", lastModified)
-			w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=300, must-revalidate")
-			w.WriteHeader(http.StatusNotModified)
-			return
-		}
 	}
 
 	feed, err := h.blogService.BuildFeed(r.Context(), workspace.ID, categorySlug)
@@ -653,7 +569,7 @@ func (h *RootHandler) serveBlogFeed(w http.ResponseWriter, r *http.Request, work
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("ETag", etag)
 	w.Header().Set("Last-Modified", lastModified)
-	w.Header().Set("Cache-Control", "public, max-age=0, s-maxage=300, must-revalidate")
+	w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
 	w.Header().Set("Vary", "Accept-Encoding")
 
 	// HEAD builds and renders the whole feed and only then drops the body. The

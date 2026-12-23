@@ -1,15 +1,18 @@
 package integration
 
 import (
+	"context"
 	"encoding/json"
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/app"
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/internal/repository"
+	"github.com/Notifuse/notifuse/internal/service"
 	"github.com/Notifuse/notifuse/tests/testutil"
 	"github.com/stretchr/testify/require"
 	"net/http"
 	"testing"
+	"time"
 )
 
 func TestWorkspaceReports(t *testing.T) {
@@ -82,6 +85,30 @@ func TestWorkspaceReports(t *testing.T) {
 	require.EqualValues(t, 1, counts["total"])
 	require.EqualValues(t, 1, get("blogPosts.list", "&status=scheduled&search=FUTURE")["total_count"])
 	require.EqualValues(t, 0, get("messages.count", "&origin=other")["total"])
+	wr := suite.ServerManager.GetApp().GetWorkspaceRepository()
+	posts := repository.NewBlogPostRepository(wr)
+	blog := service.NewBlogService(nil, repository.NewBlogCategoryRepository(wr), posts, nil, wr, nil, nil, nil, nil)
+	blogctx := context.WithValue(t.Context(), domain.WorkspaceIDKey, ws.ID)
+	_, err = db.Exec(`INSERT INTO blog_categories(slug,updated_at) VALUES('books',now()-interval '2 days');
+ UPDATE blog_posts SET category_id=(SELECT id FROM blog_categories WHERE slug='books'),updated_at=now()-interval '1 day',published_at=(now() AT TIME ZONE 'UTC')+interval '2 minutes' WHERE slug='future'`)
+	require.NoError(t, err)
+	result, err := blog.ListPublicPosts(blogctx, &domain.ListBlogPostsRequest{})
+	require.NoError(t, err)
+	require.Empty(t, result.Posts)
+	_, err = blog.GetPublicPostByCategoryAndSlug(blogctx, "books", "future")
+	require.Error(t, err)
+	cutoff := blog.BlogCacheUntil(blogctx, ws.ID)
+	require.WithinDuration(t, time.Now().Add(2*time.Minute), cutoff, 10*time.Second)
+	_, err = db.Exec("UPDATE blog_posts SET published_at=(now() AT TIME ZONE 'UTC')-interval '1 minute' WHERE slug='future'")
+	require.NoError(t, err)
+	result, err = blog.ListPublicPosts(blogctx, &domain.ListBlogPostsRequest{})
+	require.NoError(t, err)
+	require.Len(t, result.Posts, 1)
+	_, err = blog.GetPublicPostByCategoryAndSlug(blogctx, "books", "future")
+	require.NoError(t, err)
+	modified, _, err := posts.GetFeedFingerprint(blogctx, nil, 10)
+	require.NoError(t, err)
+	require.WithinDuration(t, time.Now().Add(-time.Minute), modified, 10*time.Second)
 	for _, path := range []string{"templates.usage?template_id=%00", "blogPosts.list?category_id=bad", "blogPosts.list?search=%FF", "messages.count?origin=unknown"} {
 		res, e := client.Get("/api/" + path + "&workspace_id=" + ws.ID)
 		require.NoError(t, e)

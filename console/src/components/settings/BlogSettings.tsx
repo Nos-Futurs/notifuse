@@ -452,7 +452,8 @@ export function BlogSettings({ workspace, onWorkspaceUpdate, canManage }: BlogSe
 
             <Divider className="!my-8" />
 
-            <SEOSettingsForm
+            <Form.Item hidden name={['blog_settings','seo','canonical_url']}><Input /></Form.Item>
+            <SEOSettingsForm showCanonical={false}
               namePrefix={['blog_settings', 'seo']}
               titlePlaceholder={t`My Amazing Blog`}
               descriptionPlaceholder={t`Welcome to my blog where I share insights about...`}

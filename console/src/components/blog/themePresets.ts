@@ -334,7 +334,7 @@ const defaultTheme: ThemePreset = {
                   {{ post.published_at | date: "%b %d, %Y" }}
                 {%- endif -%}
                 {%- if post.reading_time_minutes -%}
-                  · {{ post.reading_time_minutes }} min read
+                  &nbsp;· {{ post.reading_time_minutes }} min read
                 {%- endif -%}
               </div>
             </div>
@@ -457,12 +457,10 @@ const defaultTheme: ThemePreset = {
   {%- endif -%}
   
   {%- comment -%} Canonical URL {%- endcomment -%}
-  {%- if post.seo.canonical_url -%}
+  {%- if post.seo.canonical_url != blank -%}
     <link rel="canonical" href="{{ post.seo.canonical_url }}">
-  {%- elsif category.seo.canonical_url -%}
+  {%- elsif post == nil and category.seo.canonical_url != blank -%}
     <link rel="canonical" href="{{ category.seo.canonical_url }}">
-  {%- elsif workspace.seo.canonical_url -%}
-    <link rel="canonical" href="{{ workspace.seo.canonical_url }}">
   {%- elsif post -%}
     {%- if category -%}
       <link rel="canonical" href="{{ base_url }}/{{ category.slug }}/{{ post.slug }}">
@@ -767,7 +765,7 @@ const defaultTheme: ThemePreset = {
             {{ post.published_at | date: "%b %d, %Y" }}
           {%- endif -%}
           {%- if post.reading_time_minutes -%}
-            · {{ post.reading_time_minutes }} min read
+            &nbsp;· {{ post.reading_time_minutes }} min read
           {%- endif -%}
         </div>
       </div>
@@ -2076,6 +2074,10 @@ h3 {
   }
 
   .post-content {
+    width: 100%;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    flex: none;
     font-size: 1rem;
   }
 
