@@ -1,8 +1,21 @@
-import { Alert, Button, Col, Form, Input, Modal, Row, Select, Switch, Typography, message } from 'antd'
+import {
+  Alert,
+  Button,
+  Col,
+  Form,
+  Input,
+  Modal,
+  Row,
+  Select,
+  Switch,
+  Typography,
+  message
+} from 'antd'
 import { useState, useEffect } from 'react'
 import { useForm } from 'antd/lib/form/Form'
 import type { FileManagerSettings } from './interfaces'
-import { ListObjectsV2Command, type ListObjectsV2CommandInput, S3Client } from '@aws-sdk/client-s3'
+import { api } from '../../services/api/client'
+import { useParams } from '@tanstack/react-router'
 import { S3_PROVIDERS, getProviderById, generateEndpoint, type S3Provider } from './s3Providers'
 import { useLingui } from '@lingui/react/macro'
 
@@ -19,6 +32,7 @@ type ScreenType = 'provider' | 'settings'
 
 const ButtonFilesSettings = (props: ButtonFilesSettingsProps) => {
   const { t } = useLingui()
+  const { workspaceId } = useParams({ strict: false })
   const [loading, setLoading] = useState(false)
   const [form] = useForm()
   const [settingsVisible, setSettingsVisible] = useState(false)
@@ -49,10 +63,11 @@ const ButtonFilesSettings = (props: ButtonFilesSettingsProps) => {
         endpoint: props.settings?.endpoint,
         region: props.settings?.region,
         access_key: props.settings?.access_key,
-        secret_key: props.settings?.secret_key,
+        secret_key: '',
         bucket: props.settings?.bucket,
         cdn_endpoint: props.settings?.cdn_endpoint,
-        force_path_style: props.settings?.force_path_style ?? resolvedProvider?.forcePathStyle ?? false
+        force_path_style:
+          props.settings?.force_path_style ?? resolvedProvider?.forcePathStyle ?? false
       })
     } else {
       // New config: start with provider selection
@@ -78,7 +93,7 @@ const ButtonFilesSettings = (props: ButtonFilesSettingsProps) => {
       endpoint: generatedEndpoint || props.settings?.endpoint || '',
       region: defaultRegion || props.settings?.region || '',
       access_key: props.settings?.access_key || '',
-      secret_key: props.settings?.secret_key || '',
+      secret_key: '',
       bucket: props.settings?.bucket || '',
       cdn_endpoint: props.settings?.cdn_endpoint || '',
       force_path_style: provider.forcePathStyle
@@ -98,64 +113,28 @@ const ButtonFilesSettings = (props: ButtonFilesSettingsProps) => {
     }
   }
 
-  const onFinish = () => {
-    form
-      .validateFields()
-      .then((values: FileManagerSettings) => {
-        if (loading) return
-
-        setLoading(true)
-
-        // check if the bucket can be reached
-        const input: ListObjectsV2CommandInput = {
-          Bucket: values.bucket || ''
-        }
-        const command = new ListObjectsV2Command(input)
-
-        const s3Client = new S3Client({
-          endpoint: values.endpoint || '',
-          credentials: {
-            accessKeyId: values.access_key || '',
-            secretAccessKey: values.secret_key || ''
-          },
-          region: values.region || 'us-east-1',
-          forcePathStyle: values.force_path_style ?? false
-        })
-
-        if (values.region === '') {
-          delete values.region
-        }
-        if (values.cdn_endpoint === '') {
-          delete values.cdn_endpoint
-        }
-
-        s3Client
-          .send(command)
-          .then(() => {
-            props
-              .onUpdateSettings(values)
-              .then(() => {
-                message.success(t`The workspace settings have been updated!`)
-                setLoading(false)
-                toggleSettings()
-              })
-              .catch((error) => {
-                console.error(error)
-                message.error(error.toString())
-                setLoading(false)
-              })
-          })
-          .catch((e: Error) => {
-            console.error(e)
-            message.error(e.toString())
-            setLoading(false)
-          })
-      })
-      .catch((e: Error) => {
-        console.error(e)
-        message.error(e.toString())
-        setLoading(false)
-      })
+  const onFinish = async () => {
+    if (loading || !workspaceId) return
+    const values = await form.validateFields()
+    setLoading(true)
+    try {
+      const settings = {
+        ...values,
+        provider: selectedProvider?.id,
+        region: values.region || undefined,
+        cdn_endpoint: values.cdn_endpoint || undefined
+      }
+      await api.post('/api/workspaces.testFileManager', { workspace_id: workspaceId, settings })
+      await props.onUpdateSettings(settings)
+      form.resetFields(['secret_key'])
+      toggleSettings()
+    } catch (error) {
+      message.error(
+        error instanceof Error ? error.message : t`Failed to update file manager settings`
+      )
+    } finally {
+      setLoading(false)
+    }
   }
 
   const renderProviderSelection = () => (
@@ -170,11 +149,7 @@ const ButtonFilesSettings = (props: ButtonFilesSettingsProps) => {
               onClick={() => handleProviderSelect(provider)}
               className="flex items-center gap-3 p-3 bg-white border border-gray-200 rounded-lg cursor-pointer transition-all hover:border-primary"
             >
-              <img
-                src={provider.logo}
-                alt={provider.name}
-                className="w-6 h-6 flex-shrink-0"
-              />
+              <img src={provider.logo} alt={provider.name} className="w-6 h-6 flex-shrink-0" />
               <Text strong style={{ fontSize: 13 }}>
                 {provider.name}
               </Text>
@@ -188,7 +163,11 @@ const ButtonFilesSettings = (props: ButtonFilesSettingsProps) => {
   const renderSettingsForm = () => (
     <div>
       {hasExistingSettings && (
-        <Button type="link" onClick={handleBackToProviders} style={{ padding: 0, marginBottom: 16 }}>
+        <Button
+          type="link"
+          onClick={handleBackToProviders}
+          style={{ padding: 0, marginBottom: 16 }}
+        >
           &larr; {t`Change provider`}
         </Button>
       )}
@@ -206,7 +185,6 @@ const ButtonFilesSettings = (props: ButtonFilesSettingsProps) => {
         <Form.Item name="provider" hidden>
           <Input />
         </Form.Item>
-
 
         <Alert
           title={
@@ -226,7 +204,9 @@ const ButtonFilesSettings = (props: ButtonFilesSettingsProps) => {
           rules={[{ type: 'url', required: true }]}
           help={selectedProvider?.endpointHelp}
         >
-          <Input placeholder={selectedProvider?.endpointPlaceholder || 'https://storage.googleapis.com'} />
+          <Input
+            placeholder={selectedProvider?.endpointPlaceholder || 'https://storage.googleapis.com'}
+          />
         </Form.Item>
 
         {selectedProvider?.regionOptions ? (
@@ -260,11 +240,22 @@ const ButtonFilesSettings = (props: ButtonFilesSettingsProps) => {
           </Form.Item>
         )}
 
-        <Form.Item label={t`S3 access key`} name="access_key" rules={[{ type: 'string', required: true }]}>
+        <Form.Item
+          label={t`S3 access key`}
+          name="access_key"
+          rules={[{ type: 'string', required: true }]}
+        >
           <Input />
         </Form.Item>
 
-        <Form.Item label={t`S3 secret key`} name="secret_key" rules={[{ type: 'string', required: true }]}>
+        <Form.Item
+          label={t`S3 secret key`}
+          name="secret_key"
+          extra={
+            props.settings?.has_secret_key ? t`Leave blank to keep the current secret.` : undefined
+          }
+          rules={[{ type: 'string', required: !props.settings?.has_secret_key }]}
+        >
           <Input type="password" />
         </Form.Item>
 

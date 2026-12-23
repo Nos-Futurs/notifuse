@@ -69,7 +69,7 @@ export interface FileManagerSettings {
   bucket: string
   region?: string
   secret_key?: string
-  encrypted_secret_key?: string
+  has_secret_key?: boolean
   cdn_endpoint?: string
   force_path_style?: boolean
 }

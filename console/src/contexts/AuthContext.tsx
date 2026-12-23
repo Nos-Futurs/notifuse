@@ -139,6 +139,7 @@ const NO_PERMISSIONS: UserPermissions = createEmptyPermissions()
 // Custom hook to get user permissions for a specific workspace
 // eslint-disable-next-line react-refresh/only-export-components -- Hook co-located with context
 export function useWorkspacePermissions(workspaceId: string) {
+  const [ownerOf,setOwnerOf]=useState('')
   const { user } = useAuth()
   const [permissions, setPermissions] = useState<UserPermissions | null>(null)
   const [loading, setLoading] = useState(true)
@@ -152,6 +153,7 @@ export function useWorkspacePermissions(workspaceId: string) {
 
       // If user is root, they have full permissions
       if (isRootUser(user.email)) {
+        setOwnerOf(workspaceId)
         setPermissions(ROOT_USER_PERMISSIONS)
         setLoading(false)
         return
@@ -161,6 +163,7 @@ export function useWorkspacePermissions(workspaceId: string) {
         const response = await workspaceService.getMembers(workspaceId)
         const currentUserMember = response.members.find((member) => member.user_id === user.id)
 
+        setOwnerOf(currentUserMember?.role==='owner'?workspaceId:'')
         if (currentUserMember) {
           // The stored map may be partial or null; a resource it does not mention is denied,
           // which is what the empty base spells out.
@@ -181,5 +184,5 @@ export function useWorkspacePermissions(workspaceId: string) {
     fetchPermissions()
   }, [workspaceId, user])
 
-  return { permissions, loading }
+  return { permissions, loading, isOwner: !!workspaceId && ownerOf===workspaceId }
 }

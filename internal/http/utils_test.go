@@ -477,19 +477,6 @@ func TestTransactionalSendRevokedKeyIsAnAuthFailure(t *testing.T) {
 	assert.NotContains(t, responseBody, "user not found", "an internal error string reached the caller")
 }
 
-// TestRedactWorkspaceForCaller covers the one credential Workspace.Redact
-// deliberately keeps.
-//
-// The console builds an S3 client in the browser from Settings.FileManager
-// .SecretKey and talks to the bucket directly, so blanking it for everyone breaks
-// the file manager rather than hardening anything. But an API key authenticates
-// the very same endpoints a session does, and no integration has any use for a
-// live bucket credential — while the platforms they run on log whole response
-// bodies. The caller decides, so the console keeps working and the key gets
-// nothing.
-//
-// Asserted against marshalled bytes, not fields: what leaks is what goes on the
-// wire.
 func TestRedactWorkspaceForCaller(t *testing.T) {
 	const fileManagerSecret = "SENTINEL-live-bucket-secret"
 	const smtpPassword = "SENTINEL-smtp-password"
@@ -527,9 +514,9 @@ func TestRedactWorkspaceForCaller(t *testing.T) {
 	consoleSession := context.WithValue(context.Background(), domain.UserTypeKey, string(domain.UserTypeUser))
 	apiKey := context.WithValue(context.Background(), domain.UserTypeKey, string(domain.UserTypeAPIKey))
 
-	t.Run("a console session still gets the S3 secret", func(t *testing.T) {
+	t.Run("console responses hide the S3 secret", func(t *testing.T) {
 		body := serialise(t, consoleSession)
-		assert.Contains(t, body, fileManagerSecret, "blanking this breaks the browser file manager")
+		assert.NotContains(t, body, fileManagerSecret)
 		assert.Contains(t, body, "assets")
 	})
 

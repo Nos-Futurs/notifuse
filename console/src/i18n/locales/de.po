@@ -15466,3 +15466,9 @@ msgstr "Verbleibende Wiederherstellungscodes"
 #: src/components/AccountSecurity.tsx
 msgid "Other sessions will be signed out."
 msgstr "Andere Sitzungen werden abgemeldet."
+
+msgid "Leave blank to keep the current secret."
+msgstr "Leer lassen, um den bisherigen Schlüssel zu behalten."
+
+msgid "Some files could not be listed."
+msgstr "Einige Dateien konnten nicht aufgelistet werden."

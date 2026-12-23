@@ -16,6 +16,12 @@ Choose **Account security** in the account menu to pair an authenticator app. St
 
 After setting up their own authenticator, a root user can require two-factor authentication in **System Settings → Security** or set `REQUIRE_TWO_FACTOR=true` on the server. The environment setting takes precedence. The next email sign-in requires enrollment or a second factor. Single sign-on and API keys keep their existing authentication methods.
 
+## File storage
+
+Connect an S3-compatible bucket in **File Manager → Storage settings**. The server lists and deletes objects. Browsers upload directly with a five-minute signed URL. Allow the console origin to use `GET` and `PUT` in the bucket’s CORS policy. Both the server and browser need access to the bucket endpoint. For a trusted private network, set `FILE_STORAGE_ALLOW_PRIVATE_HOSTS=true` on the server. With selfhost_s3 use version 1.4 or newer.
+
+Members with access to Templates or Blog can browse the files. Write permission for either feature allows uploads and deletions. Only owners can change storage settings.
+
 ## 🚀 Key Features
 
 ### 📧 Email Marketing

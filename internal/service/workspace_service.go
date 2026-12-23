@@ -375,6 +375,10 @@ func (s *WorkspaceService) UpdateWorkspace(ctx context.Context, id string, name 
 	if err := existingWorkspace.Settings.SetCaptcha(settings.CaptchaUpdate); err != nil {
 		return nil, domain.NewValidationError(err.Error())
 	}
+	fm := settings.FileManager
+	if existingWorkspace.Settings.FileManager.EncryptedSecretKey != "" && fm.Endpoint != "" && fm.SecretKey == "" && fm.EncryptedSecretKey == "" && !fm.SameAccount(existingWorkspace.Settings.FileManager) {
+		return nil, domain.NewValidationError("Enter the storage secret for this account")
+	}
 	preserveFileManagerSecret(&settings.FileManager, existingWorkspace.Settings.FileManager)
 
 	// This assignment list is an allowlist, and the omissions are deliberate. Blog

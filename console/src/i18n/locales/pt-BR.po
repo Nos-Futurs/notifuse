@@ -15466,3 +15466,9 @@ msgstr "Códigos de recuperação restantes"
 #: src/components/AccountSecurity.tsx
 msgid "Other sessions will be signed out."
 msgstr "As outras sessões serão encerradas."
+
+msgid "Leave blank to keep the current secret."
+msgstr "Deixe em branco para manter a chave atual."
+
+msgid "Some files could not be listed."
+msgstr "Alguns arquivos não puderam ser listados."

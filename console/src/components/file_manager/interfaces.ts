@@ -27,6 +27,7 @@ export interface FileManagerProps {
   settings?: FileManagerSettings
   onUpdateSettings: (settings: FileManagerSettings) => Promise<void>
   settingsInfo?: React.ReactNode
+  canConfigure?: boolean
   readOnly?: boolean
   // Controlled path mode for router sync
   controlledPath?: string
@@ -46,7 +47,7 @@ export interface FileManagerSettings {
   bucket: string
   region?: string
   secret_key?: string
-  encrypted_secret_key?: string
+  has_secret_key?: boolean
   cdn_endpoint?: string
   force_path_style?: boolean
 }

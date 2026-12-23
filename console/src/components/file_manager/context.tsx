@@ -27,6 +27,7 @@ interface FileManagerProviderProps {
   settings?: FileManagerSettings
   onUpdateSettings: (settings: FileManagerSettings) => Promise<void>
   settingsInfo?: React.ReactNode
+  canConfigure?: boolean
   readOnly?: boolean
 }
 
@@ -37,6 +38,7 @@ export const FileManagerProvider: React.FC<FileManagerProviderProps> = ({
   settings,
   onUpdateSettings,
   settingsInfo,
+  canConfigure,
   readOnly = false
 }) => {
   const { t } = useLingui()
@@ -177,6 +179,7 @@ export const FileManagerProvider: React.FC<FileManagerProviderProps> = ({
             withSelection={true}
             multiple={false}
             settingsInfo={settingsInfo}
+            canConfigure={canConfigure}
             readOnly={readOnly}
           />
         )}

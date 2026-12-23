@@ -92,8 +92,7 @@ func allSecretSentinels() []string {
 		secretSendGridAPIKey, secretAnthropicAPIKey, secretOpenAIAPIKey,
 		secretGeminiAPIKey, secretFirecrawlAPIKey, secretSupabaseAuthKey,
 		secretSupabaseCreatedKey,
-		// secretFileManagerKey is deliberately absent — see
-		// TestWorkspaceRedact_KeepsFileManagerSecret.
+		secretFileManagerKey,
 	}
 }
 
@@ -108,7 +107,8 @@ func TestWorkspaceRedact_RemovesEveryPlaintextCredential(t *testing.T) {
 
 	// Sanity: without redaction these really are in the payload. If this half
 	// ever stops holding, the test below is passing vacuously.
-	before, err := json.Marshal(w)
+	type stored Workspace
+	before, err := json.Marshal(stored(*w))
 	require.NoError(t, err)
 	for _, secret := range allSecretSentinels() {
 		require.Contains(t, string(before), secret,
@@ -224,18 +224,20 @@ func TestWorkspaceRedact_ExposesLastFourCharactersAsHint(t *testing.T) {
 
 }
 
-// TestWorkspaceRedact_KeepsFileManagerSecret pins the one exception, so nobody
-// "completes" the redaction later and breaks file uploads.
-//
-// The console builds an S3Client in the browser from this field and talks to the
-// bucket directly. Blanking it hardens nothing and breaks the file manager for
-// every user; the real fix is presigned URLs, tracked separately.
-func TestWorkspaceRedact_KeepsFileManagerSecret(t *testing.T) {
+func TestWorkspaceRedact_Storage(t *testing.T) {
+	raw := workspaceWithEverySecret()
+	raw.Settings.FileManager.EncryptedSecretKey = "encrypted-storage-secret"
+	body, err := json.Marshal(raw)
+	require.NoError(t, err)
+	assert.NotContains(t, string(body), secretFileManagerKey)
+	assert.NotContains(t, string(body), "encrypted-storage-secret")
+	assert.NotEmpty(t, raw.Settings.FileManager.SecretKey)
+
 	w := workspaceWithEverySecret()
 	w.Redact()
-
-	assert.Equal(t, secretFileManagerKey, w.Settings.FileManager.SecretKey,
-		"the browser-side S3 client needs this; redacting it is a breakage, not a fix")
+	assert.Empty(t, w.Settings.FileManager.SecretKey)
+	assert.Empty(t, w.Settings.FileManager.EncryptedSecretKey)
+	assert.True(t, w.Settings.FileManager.HasSecretKey)
 }
 
 // A hint must never be a usable fraction of a short secret.
@@ -312,17 +314,6 @@ func TestWorkspaceBeforeSave_ClearsCredentialHints(t *testing.T) {
 }
 
 // --- The public surface ------------------------------------------------------
-//
-// Redact() is calibrated for a workspace MEMBER: it keeps the encrypted forms so
-// the console can tell a configured credential from an unset one, keeps the last
-// few characters as a hint, and keeps the S3 secret because the browser's file
-// manager genuinely needs it.
-//
-// None of that reasoning survives on /api/workspaces.verifyInvitationToken, which
-// is registered with NO authentication at all. The caller there is not a member —
-// they hold an invitation token and may never accept it. The page shows them one
-// thing, the workspace's name, so everything else is gratuitous.
-
 func TestWorkspaceRedactForPublic_KeepsOnlyWhatAnInviteeNeeds(t *testing.T) {
 	w := workspaceWithEverySecret()
 	w.RedactForPublic()

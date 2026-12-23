@@ -175,6 +175,8 @@ func (h *WorkspaceHandler) handleCreate(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	req.Settings.FileManager.EncryptedSecretKey = ""
+	req.Settings.FileManager.HasSecretKey = false
 	if err := req.Validate(h.secretKey); err != nil {
 		WriteJSONError(w, err.Error(), http.StatusBadRequest)
 		return
@@ -229,6 +231,8 @@ func (h *WorkspaceHandler) handleUpdate(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	req.Settings.FileManager.EncryptedSecretKey = ""
+	req.Settings.FileManager.HasSecretKey = false
 	if err := req.Validate(h.secretKey); err != nil {
 		WriteJSONError(w, err.Error(), http.StatusBadRequest)
 		return

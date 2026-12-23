@@ -698,6 +698,7 @@ func (w *Workspace) Validate(passphrase string) error {
 }
 
 func (w *Workspace) BeforeSave(globalSecretKey string) error {
+	w.Settings.FileManager.HasSecretKey = false
 	// Only process FileManager if there's a SecretKey to encrypt
 	if w.Settings.FileManager.SecretKey != "" {
 		if err := w.Settings.FileManager.EncryptSecretKey(globalSecretKey); err != nil {
@@ -847,10 +848,15 @@ func (w Workspace) MarshalJSON() ([]byte, error) {
 	w.Settings.EncryptedSecretKey = ""
 	w.Settings.CaptchaCiphertext = ""
 	w.Settings.CaptchaUpdate = nil
+	fm := &w.Settings.FileManager
+	fm.HasSecretKey = fm.HasSecretKey || fm.SecretKey != "" || fm.EncryptedSecretKey != ""
+	fm.SecretKey = ""
+	fm.EncryptedSecretKey = ""
 	return json.Marshal(Alias(w))
 }
 
 type FileManagerSettings struct {
+	HasSecretKey       bool    `json:"has_secret_key,omitempty"`
 	Provider           string  `json:"provider,omitempty"`
 	Endpoint           string  `json:"endpoint"`
 	Bucket             string  `json:"bucket"`

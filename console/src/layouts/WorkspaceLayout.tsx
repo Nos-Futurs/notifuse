@@ -74,6 +74,7 @@ export function WorkspaceLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [compact, setCollapsed] = useState(false)
   const collapsed = !mobile && compact
+  const [ownerOf,setOwnerOf]=useState('')
   const [userPermissions, setUserPermissions] = useState<UserPermissions | null>(null)
   const [loadingPermissions, setLoadingPermissions] = useState(true)
 
@@ -123,6 +124,7 @@ export function WorkspaceLayout() {
         const response = await workspaceService.getMembers(workspaceId)
         const currentUserMember = response.members.find((member) => member.user_id === user.id)
 
+        setOwnerOf(currentUserMember?.role==='owner'?workspaceId:'')
         if (currentUserMember) {
           // The stored map may be partial or null; a resource it does not mention is denied,
           // which is what the empty base spells out.
@@ -255,7 +257,7 @@ export function WorkspaceLayout() {
     } catch (error: unknown) {
       console.error('Error updating workspace settings:', error)
       const errorMessage = error instanceof Error ? error.message : t`Unknown error`
-      message.error(t`Failed to update workspace settings: ${errorMessage}`)
+      throw new Error(t`Failed to update workspace settings: ${errorMessage}`)
     }
   }
 
@@ -274,7 +276,7 @@ export function WorkspaceLayout() {
       )
     })
   }
-  if (hasAccess('workspace')) {
+  if (hasAccess('workspace') || hasAccess('blog')) {
     contentChildren.push(
       {
         key: 'blog',
@@ -283,7 +285,11 @@ export function WorkspaceLayout() {
             {t`Blog`}
           </Link>
         )
-      },
+      }
+    )
+  }
+  if (hasAccess('templates') || hasAccess('blog')) {
+    contentChildren.push(
       {
         key: 'file-manager',
         label: (
@@ -783,7 +789,8 @@ export function WorkspaceLayout() {
                 key={`fm-${workspaceId}-${!userPermissions?.templates?.write}`}
                 settings={workspaces.find((w) => w.id === workspaceId)?.settings.file_manager}
                 onUpdateSettings={handleUpdateWorkspaceSettings}
-                readOnly={!userPermissions?.templates?.write}
+                canConfigure={ownerOf===workspaceId}
+                readOnly={!userPermissions?.templates?.write && !userPermissions?.blog?.write}
               >
                 <Outlet />
               </FileManagerProvider>}

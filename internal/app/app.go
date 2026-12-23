@@ -1404,6 +1404,7 @@ func (a *App) InitHandlers() error {
 	// Register routes
 	setupHandler.RegisterRoutes(a.mux) // Setup handler first (should be accessible without auth)
 	settingsHandler.RegisterRoutes(a.mux)
+	httpHandler.StorageHandler{Auth: a.authService, Workspaces: a.workspaceRepo, Secret: getJWTSecret, Demo: a.config.IsDemo()}.RegisterRoutes(a.mux)
 	httpHandler.SigningHandler{Keys: signing.Manager{Workspaces: a.workspaceRepo}, Auth: a.authService, Secret: getJWTSecret, Demo: a.config.IsDemo()}.RegisterRoutes(a.mux)
 	httpHandler.AuditHandler{DB: a.db, Auth: a.authService, Secret: getJWTSecret}.RegisterRoutes(a.mux)
 	factors := &httpHandler.FactorHandler{Service: factor.Service{DB: a.db, Key: a.config.Security.SecretKey}, Config: a.config, Repo: a.userRepo, Auth: a.authService, Secret: getJWTSecret}

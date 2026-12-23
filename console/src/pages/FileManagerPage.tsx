@@ -17,7 +17,7 @@ export function FileManagerPage() {
   const search = useSearch({ from: workspaceFileManagerRoute.id })
   const navigate = useNavigate()
   const { workspaces, refreshWorkspaces } = useAuth()
-  const { permissions } = useWorkspacePermissions(workspaceId)
+  const { permissions, isOwner } = useWorkspacePermissions(workspaceId)
   const [currentWorkspace, setCurrentWorkspace] = useState<Workspace | null>(null)
   const { message } = App.useApp()
 
@@ -81,7 +81,7 @@ export function FileManagerPage() {
       message.success(t`File manager settings updated successfully`)
     } catch (error) {
       console.error('Error updating settings:', error)
-      message.error(t`Failed to update file manager settings`)
+      throw new Error(t`Failed to update file manager settings`)
     }
   }
 
@@ -102,24 +102,25 @@ export function FileManagerPage() {
       access_key: currentWorkspace?.settings?.file_manager?.access_key || '',
       bucket: currentWorkspace?.settings?.file_manager?.bucket || '',
       region: currentWorkspace?.settings?.file_manager?.region || '',
-      secret_key: currentWorkspace?.settings?.file_manager?.secret_key || '',
+      has_secret_key: currentWorkspace?.settings?.file_manager?.has_secret_key,
       cdn_endpoint: currentWorkspace?.settings?.file_manager?.cdn_endpoint || '',
       force_path_style: currentWorkspace?.settings?.file_manager?.force_path_style
     },
     onUpdateSettings: handleUpdateSettings,
-    readOnly: !permissions?.templates?.write
+    canConfigure: isOwner,
+    readOnly: !permissions?.templates?.write && !permissions?.blog?.write
   }
 
   // console.log('fileManagerProps', fileManagerProps)
   // console.log('currentWorkspace', currentWorkspace)
 
   return (
-    <div className="p-6">
+    <div className="p-3 md:p-6">
       <div className="flex justify-between items-center mb-6">
         <div className="text-2xl font-medium">{t`File Manager`}</div>
       </div>
 
-      <div className="border border-gray-200 rounded-md p-4">
+      <div className="border border-gray-200 rounded-md p-2 md:p-4">
         <FileManager {...fileManagerProps} />
       </div>
     </div>

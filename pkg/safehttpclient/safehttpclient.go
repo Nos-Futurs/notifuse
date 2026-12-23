@@ -69,7 +69,15 @@ func IsPrivateIP(ip net.IP) bool {
 // It validates all resolved IPs at DialContext time (preventing DNS rebinding),
 // blocks private/reserved IP ranges, and applies a 10-second timeout.
 // Redirects are safe because each new connection goes through the same DialContext.
-func New() *http.Client {
+func New() *http.Client { return newClient(false) }
+
+// NewForStorage permits local object stores only on installations that opt in.
+// Link-local addresses (including instance metadata) remain blocked.
+func NewForStorage(allowLAN bool) *http.Client { return newClient(allowLAN) }
+func AllowedStorageAddress(ip net.IP, allowLAN bool) bool {
+	return !IsPrivateIP(ip) || (allowLAN && (ip.IsPrivate() || ip.IsLoopback()))
+}
+func newClient(allowLAN bool) *http.Client {
 	dialer := &net.Dialer{
 		Timeout: 5 * time.Second,
 	}
@@ -89,7 +97,7 @@ func New() *http.Client {
 
 			// Find a non-private IP and dial it directly (not the hostname)
 			for _, ipAddr := range ips {
-				if IsPrivateIP(ipAddr.IP) {
+				if !AllowedStorageAddress(ipAddr.IP, allowLAN) {
 					continue
 				}
 				// Dial the resolved IP directly to prevent DNS rebinding

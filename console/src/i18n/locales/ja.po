@@ -15466,3 +15466,9 @@ msgstr "残りの復旧コード"
 #: src/components/AccountSecurity.tsx
 msgid "Other sessions will be signed out."
 msgstr "他のセッションはログアウトされます。"
+
+msgid "Leave blank to keep the current secret."
+msgstr "現在のキーを保持するには空欄のままにしてください。"
+
+msgid "Some files could not be listed."
+msgstr "一部のファイルを表示できませんでした。"

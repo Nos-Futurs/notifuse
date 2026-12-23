@@ -3870,21 +3870,7 @@ func TestWorkspaceHandler_List_RevokedKeyIsAnAuthFailure(t *testing.T) {
 	assert.Equal(t, "API key has been revoked", response["error"])
 }
 
-// TestWorkspaceHandler_FileManagerSecretDependsOnTheCaller covers a credential
-// leak that lives in the transport rather than in any one caller.
-//
-// Workspace.Redact deliberately keeps the S3 secret: the console builds an S3
-// client in the browser from that exact field and talks to the bucket directly,
-// so blanking it for everyone breaks the file manager rather than hardening
-// anything. An API key, though, authenticates every endpoint below exactly as a
-// session does — workspaces.list needs no permission at all, which is how an
-// integration discovers what it is attached to — and no integration has any use
-// for a live bucket credential, in a body those platforms routinely log whole.
-//
-// Driven through the mux with a real signed token so the caller's identity comes
-// from the JWT claim the way it does in production, and asserted against the raw
-// bytes rather than a decoded struct, because the leak is what goes on the wire.
-func TestWorkspaceHandler_FileManagerSecretDependsOnTheCaller(t *testing.T) {
+func TestWorkspaceHandler_HidesFileManagerSecret(t *testing.T) {
 	const fileManagerSecret = "SENTINEL-live-bucket-secret"
 	const fileManagerCiphertext = "SENTINEL-bucket-ciphertext"
 
@@ -3975,7 +3961,7 @@ func TestWorkspaceHandler_FileManagerSecretDependsOnTheCaller(t *testing.T) {
 			assert.Contains(t, body, "assets")
 		})
 
-		t.Run(endpoint.name+" still serves it to a console session", func(t *testing.T) {
+		t.Run(endpoint.name+" hides it from a console session", func(t *testing.T) {
 			_, workspaceService, mux, secretKey, _ := setupTest(t)
 			endpoint.expect(workspaceService)
 
@@ -3985,8 +3971,7 @@ func TestWorkspaceHandler_FileManagerSecretDependsOnTheCaller(t *testing.T) {
 			mux.ServeHTTP(w, req)
 
 			require.Equal(t, endpoint.expectedStatus, w.Code)
-			assert.Contains(t, w.Body.String(), fileManagerSecret,
-				"withholding this from the console breaks the browser file manager")
+			assert.NotContains(t, w.Body.String(), fileManagerSecret)
 		})
 	}
 }

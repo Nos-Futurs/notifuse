@@ -15466,3 +15466,9 @@ msgstr "Codis de recuperació restants"
 #: src/components/AccountSecurity.tsx
 msgid "Other sessions will be signed out."
 msgstr "Es tancaran les altres sessions."
+
+msgid "Leave blank to keep the current secret."
+msgstr "Deixeu-ho en blanc per conservar la clau actual."
+
+msgid "Some files could not be listed."
+msgstr "No s’han pogut mostrar tots els fitxers."
