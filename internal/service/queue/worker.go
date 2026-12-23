@@ -421,7 +421,14 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 			return
 		}
 		// Record failure to circuit breaker (only counts provider errors)
-		w.circuitBreaker.RecordFailure(entry.IntegrationID, classifiedErr)
+		if w.circuitBreaker.RecordFailure(entry.IntegrationID, classifiedErr) && w.circuitBreaker.IsOpen(entry.IntegrationID) && entry.SourceType == domain.EmailQueueSourceBroadcast {
+			reason := "Repeated provider refusals. Check the message log and provider settings before resuming."
+			w.upsertMessageHistory(w.ctx, workspace.ID, workspace.Settings.SecretKey, entry, "", err)
+			if pauseErr := w.queueRepo.DeferLimited(w.ctx, workspace.ID, entry.ID, time.Now().Add(time.Minute), reason); pauseErr != nil {
+				w.logger.WithField("entry_id", entry.ID).Error(fmt.Sprintf("Cannot pause after repeated refusals: %v", pauseErr))
+			}
+			return
+		}
 
 		w.handleError(workspace, entry, err, classifiedErr)
 		return
@@ -459,7 +466,7 @@ func (w *EmailQueueWorker) processEntry(workspace *domain.Workspace, entry *doma
 	}
 }
 
-// handleError handles a send error, scheduling retry or deleting permanently failed entries
+// handleError handles a send error, scheduling a retry or finalizing a permanent failure
 // classifiedErr may be nil for internal errors (e.g., integration not found)
 func (w *EmailQueueWorker) handleError(workspace *domain.Workspace, entry *domain.EmailQueueEntry, sendErr error, classifiedErr *emailerror.ClassifiedError) {
 	entry.Attempts++ // Increment since MarkAsProcessing already did this
@@ -488,19 +495,24 @@ func (w *EmailQueueWorker) handleError(workspace *domain.Workspace, entry *domai
 	w.upsertMessageHistory(w.ctx, workspace.ID, workspace.Settings.SecretKey, entry, "", sendErr)
 
 	if isPermanent {
-		// Permanent failure - delete the queue entry
-		// Message history already tracks this permanent failure via upsertMessageHistory above
+		// Retain the original broadcast payload for a manual retry.
 		w.logger.WithFields(map[string]interface{}{
 			"entry_id":   entry.ID,
 			"message_id": entry.MessageID,
 			"attempts":   entry.Attempts,
 		}).Warn("Email permanently failed")
 
-		if err := w.queueRepo.Delete(w.ctx, workspace.ID, entry.ID); err != nil {
+		var err error
+		if entry.SourceType == domain.EmailQueueSourceBroadcast {
+			err = w.queueRepo.MarkAsFailed(w.ctx, workspace.ID, entry.ID, sendErr.Error(), nil)
+		} else {
+			err = w.queueRepo.Delete(w.ctx, workspace.ID, entry.ID)
+		}
+		if err != nil {
 			w.logger.WithFields(map[string]interface{}{
 				"entry_id": entry.ID,
 				"error":    err.Error(),
-			}).Error("Failed to delete permanently failed queue entry")
+			}).Error("Failed to finalize rejected queue entry")
 		}
 
 		// Call failure callback (isPermanent = true)

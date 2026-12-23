@@ -127,6 +127,7 @@ export interface DataFeedSettings {
 }
 
 export interface Broadcast {
+  enqueued_count?:number
   id: string
   workspace_id: string
   name: string
@@ -336,6 +337,7 @@ export interface TestRecipientFeedResponse {
 }
 
 export const broadcastApi = {
+  retryFailed:(workspace_id:string,id:string)=>api.post<{status:string;requeued:number}>('/api/broadcasts.retryFailed',{workspace_id,id}),
   list: async (params: ListBroadcastsRequest): Promise<ListBroadcastsResponse> => {
     const searchParams = new URLSearchParams()
     searchParams.append('workspace_id', params.workspace_id)

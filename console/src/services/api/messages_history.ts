@@ -28,6 +28,7 @@ export interface MessageHistory {
   template_id: string
   template_version: number
   channel: string
+  status_info?:string
   error?: string
   message_data: MessageData
   channel_options?: ChannelOptions

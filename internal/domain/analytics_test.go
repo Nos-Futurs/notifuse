@@ -253,13 +253,13 @@ func TestPredefinedSchemasWithFilters(t *testing.T) {
 			name:     "message history - count sent",
 			schema:   "message_history",
 			measure:  "count_sent",
-			expected: "COUNT(*) FILTER (WHERE sent_at IS NOT NULL)",
+			expected: "COUNT(*) FILTER (WHERE sent_at IS NOT NULL AND failed_at IS NULL)",
 		},
 		{
 			name:     "message history - count sent emails",
 			schema:   "message_history",
 			measure:  "count_sent_emails",
-			expected: "COUNT(*) FILTER (WHERE sent_at IS NOT NULL AND channel = 'email')",
+			expected: "COUNT(*) FILTER (WHERE sent_at IS NOT NULL AND failed_at IS NULL AND channel = 'email')",
 		},
 		{
 			name:     "broadcasts - count sending",

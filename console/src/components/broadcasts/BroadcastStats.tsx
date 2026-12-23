@@ -74,6 +74,7 @@ export function BroadcastStats({
 
   const { data, isLoading } = useQuery({
     queryKey: ['broadcast-stats', workspaceId, broadcastId],
+    enabled:canRead,
     queryFn: async () => {
       return getBroadcastStats(workspaceId, broadcastId)
     },
@@ -260,7 +261,7 @@ export function BroadcastStats({
                     {t`Failed`}
                   </Space>
                 }
-                value={getRate(stats.total_failed, stats.total_sent)}
+                value={getRate(stats.total_failed, processed)}
                 styles={{ content: { fontSize: '16px' } }}
                 formatter={formatStat}
               />

@@ -15,6 +15,7 @@ import (
 
 // EmailQueueRepository implements domain.EmailQueueRepository
 type EmailQueueRepository struct {
+	events        domain.EventBus
 	workspaceRepo domain.WorkspaceRepository
 	db            *sql.DB // Used for testing with sqlmock
 }
@@ -24,6 +25,11 @@ func NewEmailQueueRepository(workspaceRepo domain.WorkspaceRepository) domain.Em
 	return &EmailQueueRepository{
 		workspaceRepo: workspaceRepo,
 	}
+}
+
+// NewNotifyingQueue publishes one event for each newly paused broadcast after commit.
+func NewNotifyingQueue(repo domain.WorkspaceRepository, events domain.EventBus) domain.EmailQueueRepository {
+	return &EmailQueueRepository{workspaceRepo: repo, events: events}
 }
 
 // NewEmailQueueRepositoryWithDB creates a new EmailQueueRepository with a direct DB connection (for testing)
@@ -193,7 +199,7 @@ func (r *EmailQueueRepository) MarkAsProcessing(ctx context.Context, workspaceID
 		UPDATE email_queue
 		SET status = 'processing', updated_at = NOW(), attempts = attempts + 1
 		WHERE id = $1 AND (
-			status IN ('pending', 'failed')
+			status IN ('pending', 'failed') AND attempts < max_attempts
 			OR (status = 'processing' AND updated_at < NOW() - INTERVAL '2 minutes')
 		) AND (next_retry_at IS NULL OR next_retry_at<=NOW())
 	`
@@ -243,7 +249,7 @@ func (r *EmailQueueRepository) MarkAsFailed(ctx context.Context, workspaceID str
 	now := time.Now().UTC()
 	query := `
 		UPDATE email_queue
-		SET status = 'failed', updated_at = $2, last_error = $3, next_retry_at = $4
+		SET status = 'failed', updated_at = $2, last_error = $3, next_retry_at = $4, attempts=CASE WHEN $4::timestamptz IS NULL THEN max_attempts ELSE attempts END
 		WHERE id = $1
 	`
 
@@ -281,7 +287,7 @@ func (r *EmailQueueRepository) SetNextRetry(ctx context.Context, workspaceID str
 	query := `
 		UPDATE email_queue
 		SET next_retry_at = $1, status = 'pending', updated_at = NOW()
-		WHERE id = $2 AND status IN ('pending','failed')
+		WHERE id = $2 AND status IN ('pending','failed') AND attempts<max_attempts
 	`
 
 	_, err = db.ExecContext(ctx, query, nextRetry, entryID)
@@ -384,7 +390,7 @@ const pauseBySourceSQL = `
 	UPDATE email_queue
 	SET status = 'paused', updated_at = NOW()
 	WHERE source_type = $1 AND source_id = $2
-	  AND status IN ('pending', 'failed')
+	  AND status IN ('pending', 'failed') AND attempts < max_attempts
 `
 
 const resumeBySourceSQL = `
@@ -547,14 +553,30 @@ func (r *EmailQueueRepository) DeferLimited(ctx context.Context, workspaceID, id
 	if err = tx.QueryRowContext(ctx, `SELECT integration_id FROM email_queue WHERE id=$1 AND status='processing'`, id).Scan(&provider); err != nil {
 		return err
 	}
+	var paused []string
 	if reason != "" {
-		if _, err = tx.ExecContext(ctx, `UPDATE broadcasts SET status='paused',pause_reason=$2,paused_at=now(),updated_at=now()
+		rows, err := tx.QueryContext(ctx, `UPDATE broadcasts SET status='paused',pause_reason=$2,paused_at=now(),updated_at=now()
  WHERE status IN ('processing','processed','testing','winner_selected','test_completed')
- AND id IN (SELECT source_id FROM email_queue WHERE integration_id=$1 AND source_type='broadcast' AND status IN ('pending','processing','failed'))`, provider, reason); err != nil {
+ AND id IN (SELECT source_id FROM email_queue WHERE integration_id=$1 AND source_type='broadcast' AND (status IN ('pending','processing') OR (status='failed' AND attempts<max_attempts))) RETURNING id`, provider, reason)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var bid string
+			if err = rows.Scan(&bid); err != nil {
+				rows.Close()
+				return err
+			}
+			paused = append(paused, bid)
+		}
+		if err = rows.Err(); err != nil {
+			return err
+		}
+		if err = rows.Close(); err != nil {
 			return err
 		}
 		if _, err = tx.ExecContext(ctx, `UPDATE email_queue SET status='paused',updated_at=now()
- WHERE source_type='broadcast' AND status IN ('pending','failed')
+ WHERE source_type='broadcast' AND status IN ('pending','failed') AND attempts<max_attempts
  AND source_id IN (SELECT id FROM broadcasts WHERE status='paused') AND integration_id=$1`, provider); err != nil {
 			return err
 		}
@@ -572,7 +594,15 @@ func (r *EmailQueueRepository) DeferLimited(ctx context.Context, workspaceID, id
 	if n != 1 {
 		return sql.ErrNoRows
 	}
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	if r.events != nil {
+		for _, bid := range paused {
+			r.events.Publish(context.WithoutCancel(ctx), domain.EventPayload{Type: domain.EventBroadcastCircuitBreaker, WorkspaceID: workspaceID, EntityID: bid, Data: map[string]interface{}{"broadcast_id": bid, "reason": reason}})
+		}
+	}
+	return nil
 }
 
 // EnqueueBroadcast serializes a prepared batch with pause, cancellation and

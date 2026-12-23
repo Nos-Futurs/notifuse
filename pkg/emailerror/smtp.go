@@ -1,5 +1,23 @@
 package emailerror
 
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
+
+// SMTPRefusal preserves the delivery phase. A 550 sender rejection must
+// not suppress an individual recipient or mask a provider outage.
+type SMTPRefusal struct {
+	Command string
+	Code    int
+	Reason  string
+}
+
+func (e *SMTPRefusal) Error() string {
+	return fmt.Sprintf("%s rejected: %d %s", e.Command, e.Code, e.Reason)
+}
+
 // SMTP error classification
 //
 // RECIPIENT ERRORS (5xx permanent failures - should NOT trigger circuit breaker):
@@ -78,6 +96,16 @@ func (c *Classifier) classifySMTPError(err error, errStr string, httpStatus int)
 		Retryable:  true,
 	}
 
+	var rejection *SMTPRefusal
+	if errors.As(err, &rejection) {
+		result.Type = ErrorTypeProvider
+		reason := strings.ToLower(rejection.Reason)
+		if rejection.Command == "RCPT TO" && rejection.Code >= 500 && rejection.Code < 600 && !strings.HasPrefix(reason, "5.7.") && !containsAny(reason, []string{"relay denied", "relay access denied", "sender rejected", "authentication required", "rate limit", "sending limit", "daily quota"}) {
+			result.Type = ErrorTypeRecipient
+			result.Retryable = false
+		}
+		return result
+	}
 	// Check for recipient-specific errors (5xx permanent failures)
 	if containsAny(errStr, smtpRecipientPatterns) {
 		result.Type = ErrorTypeRecipient

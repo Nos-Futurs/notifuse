@@ -476,6 +476,7 @@ func (a *App) InitRepositories() error {
 func (a *App) InitServices() error {
 	// Initialize event bus first
 	a.eventBus = domain.NewInMemoryEventBus()
+	a.emailQueueRepo = repository.NewNotifyingQueue(a.workspaceRepo, a.eventBus)
 
 	// Initialize auth service with JWT secret provider callback
 	// Secret is loaded on-demand, so this never fails

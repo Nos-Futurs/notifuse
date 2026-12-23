@@ -1224,6 +1224,7 @@ type TestRecipientFeedResponse struct {
 
 // BroadcastService defines the interface for broadcast operations
 type BroadcastService interface {
+	RetryFailed(context.Context, *CancelBroadcastRequest) (int64, error)
 	UnscheduleBroadcast(context.Context, *CancelBroadcastRequest) error
 	// CreateBroadcast creates a new broadcast
 	CreateBroadcast(ctx context.Context, request *CreateBroadcastRequest) (*Broadcast, error)

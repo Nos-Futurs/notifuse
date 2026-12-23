@@ -197,6 +197,7 @@ const StatusBadge = ({ broadcast, remainingTime, progressStats }: StatusBadgePro
           </Tooltip>
         )
       }
+      if(progressStats?.failedCount)return <Badge status="warning" text={t`Completed`+' · '+progressStats.failedCount.toLocaleString()+' '+t`failed`}/>
       const completeTooltip = progressStats
         ? t`All ${progressStats.enqueuedCount.toLocaleString()} emails have been processed.`
         : t`All emails have been sent.`
@@ -317,7 +318,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
     queries: variations.map((v) => ({
       queryKey: ['broadcast-variation-stats', workspaceId, broadcast.id, v.template_id],
       queryFn: () => getBroadcastVariationStats(workspaceId, broadcast.id, v.template_id),
-      enabled: showDetails && broadcast.status !== 'draft' && !!v.template_id,
+      enabled: !!permissions?.message_history?.read && showDetails && broadcast.status !== 'draft' && !!v.template_id,
       staleTime: 60_000
     }))
   })
@@ -364,7 +365,18 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
   const remainingTestTime = getRemainingTestTime(broadcast, testResults)
 
   // Get enqueued count from task state
-  const enqueuedCount = task?.state?.send_broadcast?.enqueued_count
+  const enqueuedCount = broadcast.enqueued_count || task?.state?.send_broadcast?.enqueued_count || 0
+  const [retrying,setRetrying]=useState(false)
+  const retry=async()=>{
+    if(retrying)return
+    setRetrying(true)
+    try{
+      const {requeued}=await broadcastApi.retryFailed(workspaceId,broadcast.id)
+      message.info(t`Requeued ${requeued} messages`)
+      await queryClient.invalidateQueries({queryKey:['broadcast-stats',workspaceId,broadcast.id]})
+    }catch(error){message.error(error instanceof Error?error.message:t`Retry failed`)}
+    finally{setRetrying(false)}
+  }
 
   // Handler for selecting winner
   const handleSelectWinner = async (templateId: string) => {
@@ -734,7 +746,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
       <div className="p-6">
         {/* Show progress bar when sending */}
         {broadcast.status === 'processed' &&
-          enqueuedCount &&
+          enqueuedCount > 0 &&
           progressStats &&
           progressStats.remaining > 0 && (
             <SendingProgress
@@ -744,6 +756,9 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
               startedAt={broadcast.started_at}
             />
           )}
+        {broadcast.status==='processed'&&permissions?.broadcasts?.write&&permissions?.message_history?.read&&progressStats&&progressStats.failedCount>0&&progressStats.remaining===0&&
+          <Popconfirm title={t`Retry failed deliveries from the last seven days?`} okText={t`Retry failed`} cancelText={t`Cancel`} onConfirm={retry}>
+          <Button loading={retrying}>{t`Retry failed`}</Button></Popconfirm>}
         <BroadcastStats
           workspaceId={workspaceId}
           broadcastId={broadcast.id}

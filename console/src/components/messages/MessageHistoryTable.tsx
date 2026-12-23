@@ -321,7 +321,7 @@ export function MessageHistoryTable({
       hidden: visibleColumns.events === false,
       render: (record: MessageHistory) => {
         const events = []
-        if (record.sent_at)
+        if (record.sent_at && !record.failed_at)
           events.push(
             <Tooltip key="sent" title={formatDate(record.sent_at)}>
               <Tag variant="filled" color="blue">
@@ -395,8 +395,10 @@ export function MessageHistoryTable({
       render: (record: MessageHistory) => {
         return (
           <div className="text-xs">
-            {record.error && (
-              <Tooltip title={record.error}>{record.error.substring(0, 50)}...</Tooltip>
+            {(record.status_info || record.error || '') && (
+              <Tooltip title={record.status_info || record.error || ''}>
+                {(record.status_info || record.error || '').substring(0, 50)}...
+              </Tooltip>
             )}
           </div>
         )
@@ -543,7 +545,7 @@ export function MessageHistoryTable({
           <Timeline
             items={(
               [
-                [detail.sent_at, t`Sent`],
+                [detail.failed_at?undefined:detail.sent_at, t`Sent`],
                 [detail.delivered_at, t`Delivered`],
                 [detail.opened_at, t`Opened`],
                 [detail.clicked_at, t`Clicked`],
@@ -564,7 +566,9 @@ export function MessageHistoryTable({
                 ),
               }))}
           />
-          {detail.error && <p className="text-red-600 break-words">{detail.error}</p>}
+          {(detail.status_info || detail.error || '') && (
+            <p className="text-red-600 break-words">{detail.status_info || detail.error || ''}</p>
+          )}
           <h3>{t`Message data`}</h3>
           <pre className="text-xs p-3 bg-gray-100 overflow-auto">
             {JSON.stringify(detail.message_data ?? {}, null, 2)}

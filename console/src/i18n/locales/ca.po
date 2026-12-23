@@ -16021,3 +16021,9 @@ msgstr "Pàgines de conversió"
 
 msgid "Deprecated"
 msgstr "Obsolet"
+
+msgid "Requeued {requeued} messages"
+msgstr "Missatges afegits de nou a la cua: {requeued}"
+
+msgid "Retry failed deliveries from the last seven days?"
+msgstr "Vols tornar a provar els enviaments fallits dels últims set dies?"

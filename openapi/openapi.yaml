@@ -99,6 +99,8 @@ paths:
     $ref: './paths/broadcasts.yaml#/~1api~1broadcasts.pause'
   /api/broadcasts.resume:
     $ref: './paths/broadcasts.yaml#/~1api~1broadcasts.resume'
+  /api/broadcasts.retryFailed:
+    $ref: './paths/broadcasts.yaml#/~1api~1broadcasts.retryFailed'
   /api/broadcasts.unschedule:
     $ref: './paths/broadcasts.yaml#/~1api~1broadcasts.unschedule'
   /api/broadcasts.cancel:

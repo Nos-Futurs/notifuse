@@ -388,6 +388,13 @@ func TestEmailQueueWorker_ProcessEntry_SendFailure(t *testing.T) {
 
 	// Process the entry
 	worker.processEntry(workspace, entry)
+	// The next consecutive provider refusal opens the circuit and pauses the batch.
+	worker.circuitBreaker = NewIntegrationCircuitBreaker(CircuitBreakerConfig{Threshold: 1})
+	mockQueueRepo.EXPECT().MarkAsProcessing(gomock.Any(), workspaceID, entryID).Return(nil)
+	mockEmailService.EXPECT().SendEmail(gomock.Any(), gomock.Any(), true).Return(sendErr)
+	mockMessageHistoryRepo.EXPECT().Upsert(gomock.Any(), workspaceID, gomock.Any(), gomock.Any()).Return(nil)
+	mockQueueRepo.EXPECT().DeferLimited(gomock.Any(), workspaceID, entryID, gomock.Any(), gomock.Not("")).Return(nil)
+	worker.processEntry(workspace, entry)
 }
 
 func TestEmailQueueWorker_ProcessEntry_MaxAttemptsExceeded(t *testing.T) {
@@ -439,7 +446,7 @@ func TestEmailQueueWorker_ProcessEntry_MaxAttemptsExceeded(t *testing.T) {
 			RateLimitPerMinute: 100,
 		},
 		Attempts:    2, // Already 2 attempts
-		MaxAttempts: 3, // Max is 3, so after this attempt it should be deleted
+		MaxAttempts: 3, // Final automatic attempt
 	}
 
 	sendErr := errors.New("SMTP connection failed")
@@ -448,8 +455,7 @@ func TestEmailQueueWorker_ProcessEntry_MaxAttemptsExceeded(t *testing.T) {
 	mockQueueRepo.EXPECT().MarkAsProcessing(gomock.Any(), workspaceID, entryID).Return(nil)
 	mockEmailService.EXPECT().SendEmail(gomock.Any(), gomock.Any(), true).Return(sendErr)
 	mockMessageHistoryRepo.EXPECT().Upsert(gomock.Any(), workspaceID, gomock.Any(), gomock.Any()).Return(nil)
-	// Should delete the entry since attempts >= maxAttempts after increment (message_history tracks failure)
-	mockQueueRepo.EXPECT().Delete(gomock.Any(), workspaceID, entryID).Return(nil)
+	mockQueueRepo.EXPECT().MarkAsFailed(gomock.Any(), workspaceID, entryID, gomock.Any(), nil).Return(nil)
 
 	worker := NewEmailQueueWorker(
 		mockQueueRepo,

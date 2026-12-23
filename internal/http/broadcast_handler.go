@@ -55,6 +55,7 @@ func (h *BroadcastHandler) RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("/api/broadcasts.schedule", restrictedInDemo(requireAuth(http.HandlerFunc(h.HandleSchedule))))
 	mux.Handle("/api/broadcasts.pause", requireAuth(http.HandlerFunc(h.HandlePause)))
 	mux.Handle("/api/broadcasts.resume", requireAuth(http.HandlerFunc(h.HandleResume)))
+	mux.Handle("/api/broadcasts.retryFailed", restrictedInDemo(requireAuth(http.HandlerFunc(h.retryFailed))))
 	mux.Handle("/api/broadcasts.unschedule", requireAuth(http.HandlerFunc(h.HandleUnschedule)))
 	mux.Handle("/api/broadcasts.cancel", requireAuth(http.HandlerFunc(h.HandleCancel)))
 	mux.Handle("/api/broadcasts.sendToIndividual", requireAuth(http.HandlerFunc(h.HandleSendToIndividual)))
@@ -612,4 +613,29 @@ func (h *BroadcastHandler) HandleTestRecipientFeed(w http.ResponseWriter, r *htt
 	}
 
 	writeJSON(w, http.StatusOK, response)
+}
+
+func (h *BroadcastHandler) retryFailed(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		WriteJSONError(w, "Method not allowed", 405)
+		return
+	}
+	var input domain.CancelBroadcastRequest
+	if json.NewDecoder(r.Body).Decode(&input) != nil || input.Validate() != nil {
+		WriteJSONError(w, "Expected a workspace and broadcast ID", 400)
+		return
+	}
+	count, err := h.service.RetryFailed(r.Context(), &input)
+	if err != nil {
+		var conflict domain.BroadcastConflict
+		if errors.As(err, &conflict) {
+			WriteJSONError(w, conflict.Error(), 409)
+			return
+		}
+		if !writeServiceError(w, err, "Access denied") {
+			WriteJSONError(w, "Unable to retry failed messages", 500)
+		}
+		return
+	}
+	writeJSON(w, 200, map[string]any{"status": "success", "requeued": count})
 }

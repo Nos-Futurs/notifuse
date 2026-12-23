@@ -16,6 +16,7 @@ import (
 
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/internal/signing"
+	"github.com/Notifuse/notifuse/pkg/emailerror"
 	"github.com/Notifuse/notifuse/pkg/logger"
 	"github.com/wneessen/go-mail"
 	"golang.org/x/net/idna"
@@ -433,12 +434,12 @@ func sendRawEmailWithSettings(settings *domain.SMTPSettings, from string, to []s
 	}
 
 	// MAIL FROM - without any extensions (this is the key fix for issue #172)
-	code, _, err = smtpConn.sendCommand(fmt.Sprintf("MAIL FROM:<%s>", from))
+	code, reply, err := smtpConn.sendCommand(fmt.Sprintf("MAIL FROM:<%s>", from))
 	if err != nil {
 		return fmt.Errorf("MAIL FROM failed: %w", err)
 	}
 	if code != 250 {
-		return fmt.Errorf("MAIL FROM rejected with code: %d", code)
+		return &emailerror.SMTPRefusal{Command: "MAIL FROM", Code: code, Reason: reply}
 	}
 
 	// RCPT TO for each recipient
@@ -446,22 +447,22 @@ func sendRawEmailWithSettings(settings *domain.SMTPSettings, from string, to []s
 		if recipient == "" {
 			continue
 		}
-		code, _, err = smtpConn.sendCommand(fmt.Sprintf("RCPT TO:<%s>", recipient))
+		code, reply, err = smtpConn.sendCommand(fmt.Sprintf("RCPT TO:<%s>", recipient))
 		if err != nil {
 			return fmt.Errorf("RCPT TO failed for %s: %w", recipient, err)
 		}
 		if code != 250 && code != 251 {
-			return fmt.Errorf("RCPT TO rejected for %s with code: %d", recipient, code)
+			return &emailerror.SMTPRefusal{Command: "RCPT TO", Code: code, Reason: reply}
 		}
 	}
 
 	// DATA
-	code, _, err = smtpConn.sendCommand("DATA")
+	code, reply, err = smtpConn.sendCommand("DATA")
 	if err != nil {
 		return fmt.Errorf("DATA command failed: %w", err)
 	}
 	if code != 354 {
-		return fmt.Errorf("DATA rejected with code: %d", code)
+		return &emailerror.SMTPRefusal{Command: "DATA", Code: code, Reason: reply}
 	}
 
 	// Send message body using textproto.DotWriter for automatic dot-stuffing
@@ -482,12 +483,12 @@ func sendRawEmailWithSettings(settings *domain.SMTPSettings, from string, to []s
 	}
 
 	// Read response after DATA
-	code, _, err = smtpConn.readResponse()
+	code, reply, err = smtpConn.readResponse()
 	if err != nil {
 		return fmt.Errorf("failed to read DATA response: %w", err)
 	}
 	if code != 250 {
-		return fmt.Errorf("message rejected with code: %d", code)
+		return &emailerror.SMTPRefusal{Command: "message", Code: code, Reason: reply}
 	}
 
 	// QUIT

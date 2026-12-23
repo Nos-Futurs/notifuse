@@ -16021,3 +16021,9 @@ msgstr "Zielseiten"
 
 msgid "Deprecated"
 msgstr "Veraltet"
+
+msgid "Requeued {requeued} messages"
+msgstr "Erneut eingereiht: {requeued} Nachrichten"
+
+msgid "Retry failed deliveries from the last seven days?"
+msgstr "Fehlgeschlagene Zustellungen der letzten sieben Tage wiederholen?"

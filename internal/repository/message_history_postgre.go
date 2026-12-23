@@ -802,7 +802,7 @@ func (r *MessageHistoryRepository) GetBroadcastStats(ctx context.Context, worksp
 
 	query := `
 		SELECT 
-			SUM(CASE WHEN sent_at IS NOT NULL THEN 1 ELSE 0 END) as total_sent,
+			SUM(CASE WHEN sent_at IS NOT NULL AND failed_at IS NULL THEN 1 ELSE 0 END) as total_sent,
 			SUM(CASE WHEN delivered_at IS NOT NULL THEN 1 ELSE 0 END) as total_delivered,
 			SUM(CASE WHEN failed_at IS NOT NULL THEN 1 ELSE 0 END) as total_failed,
 			SUM(CASE WHEN opened_at IS NOT NULL THEN 1 ELSE 0 END) as total_opened,
@@ -810,8 +810,8 @@ func (r *MessageHistoryRepository) GetBroadcastStats(ctx context.Context, worksp
 			SUM(CASE WHEN bounced_at IS NOT NULL THEN 1 ELSE 0 END) as total_bounced,
 			SUM(CASE WHEN complained_at IS NOT NULL THEN 1 ELSE 0 END) as total_complained,
 			SUM(CASE WHEN unsubscribed_at IS NOT NULL THEN 1 ELSE 0 END) as total_unsubscribed,
- COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND tracked_opens),
- COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND tracked_clicks)
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND tracked_opens),
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND tracked_clicks)
 		FROM message_history
 		WHERE broadcast_id = $1
 	`
@@ -894,7 +894,7 @@ func (r *MessageHistoryRepository) GetBroadcastVariationStats(ctx context.Contex
 
 	query := `
 		SELECT 
-			SUM(CASE WHEN sent_at IS NOT NULL THEN 1 ELSE 0 END) as total_sent,
+			SUM(CASE WHEN sent_at IS NOT NULL AND failed_at IS NULL THEN 1 ELSE 0 END) as total_sent,
 			SUM(CASE WHEN delivered_at IS NOT NULL THEN 1 ELSE 0 END) as total_delivered,
 			SUM(CASE WHEN failed_at IS NOT NULL THEN 1 ELSE 0 END) as total_failed,
 			SUM(CASE WHEN opened_at IS NOT NULL THEN 1 ELSE 0 END) as total_opened,
@@ -902,8 +902,8 @@ func (r *MessageHistoryRepository) GetBroadcastVariationStats(ctx context.Contex
 			SUM(CASE WHEN bounced_at IS NOT NULL THEN 1 ELSE 0 END) as total_bounced,
 			SUM(CASE WHEN complained_at IS NOT NULL THEN 1 ELSE 0 END) as total_complained,
 			SUM(CASE WHEN unsubscribed_at IS NOT NULL THEN 1 ELSE 0 END) as total_unsubscribed,
- COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND tracked_opens),
- COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND tracked_clicks)
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND tracked_opens),
+ COUNT(*) FILTER(WHERE sent_at IS NOT NULL AND failed_at IS NULL AND tracked_clicks)
 		FROM message_history
 		WHERE broadcast_id = $1 AND template_id = $2
 	`
@@ -1146,9 +1146,9 @@ func filterMessages(queryBuilder sq.SelectBuilder, params domain.MessageListPara
 
 	if params.IsSent != nil {
 		if *params.IsSent {
-			queryBuilder = queryBuilder.Where(sq.NotEq{"sent_at": nil})
+			queryBuilder = queryBuilder.Where("sent_at IS NOT NULL AND failed_at IS NULL")
 		} else {
-			queryBuilder = queryBuilder.Where(sq.Eq{"sent_at": nil})
+			queryBuilder = queryBuilder.Where("(sent_at IS NULL OR failed_at IS NOT NULL)")
 		}
 	}
 

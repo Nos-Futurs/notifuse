@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/pkg/emailerror"
 	pkglogger "github.com/Notifuse/notifuse/pkg/logger"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -288,6 +289,10 @@ func (s *mockSMTPServer) handleConnection(conn net.Conn) {
 			conn.Write([]byte("250 OK\r\n"))
 
 		case strings.HasPrefix(upperLine, "RCPT TO:"):
+			if strings.Contains(line, "full@example.org") {
+				conn.Write([]byte("552 5.2.2 Mailbox full\r\n"))
+				continue
+			}
 			start := strings.Index(line, "<")
 			end := strings.Index(line, ">")
 			if start != -1 && end != -1 && end > start {
@@ -2166,4 +2171,18 @@ func TestDotStuffingIntegration(t *testing.T) {
 	// Our mock server stores the raw data as received (with dot-stuffing applied).
 	assert.Contains(t, receivedData, "..com/path/to/image.png",
 		"Expected dot-stuffed content (double dot) but got: %s", receivedData)
+}
+
+func TestSMTPRefusalDetails(t *testing.T) {
+	server := newMockSMTPServer(t, true)
+	defer server.Close()
+	err := sendRawEmail("127.0.0.1", server.Port(), "", "", false, "sender@example.org", []string{"full@example.org"}, []byte("test"))
+	require.ErrorContains(t, err, "552 5.2.2 Mailbox full")
+	classifier := emailerror.NewClassifier()
+	failure := classifier.Classify(fmt.Errorf("provider: %w", err), domain.EmailProviderKindSMTP)
+	require.False(t, failure.Retryable)
+	require.False(t, failure.ShouldTriggerCircuitBreaker())
+	for _, refusal := range []*emailerror.SMTPRefusal{{Command: "MAIL FROM", Code: 550, Reason: "Sender not permitted"}, {Command: "RCPT TO", Code: 550, Reason: "5.7.1 Relay access denied"}, {Command: "RCPT TO", Code: 450, Reason: "Temporary refusal"}} {
+		require.True(t, classifier.Classify(refusal, domain.EmailProviderKindSMTP).ShouldTriggerCircuitBreaker())
+	}
 }

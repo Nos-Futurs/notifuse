@@ -16021,3 +16021,9 @@ msgstr "Pagine di conversione"
 
 msgid "Deprecated"
 msgstr "Obsoleto"
+
+msgid "Requeued {requeued} messages"
+msgstr "Messaggi rimessi in coda: {requeued}"
+
+msgid "Retry failed deliveries from the last seven days?"
+msgstr "Riprovare gli invii non riusciti negli ultimi sette giorni?"

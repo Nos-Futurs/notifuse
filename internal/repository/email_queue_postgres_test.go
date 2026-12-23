@@ -637,7 +637,7 @@ func TestEmailQueueRepository_MarkAsProcessing_StuckRecovery(t *testing.T) {
 		repo := NewEmailQueueRepositoryWithDB(db)
 
 		// The query should include the stuck processing condition in WHERE clause
-		mock.ExpectExec(`UPDATE email_queue SET status = 'processing'.+ WHERE id = \$1 AND \( status IN \('pending', 'failed'\) OR \(status = 'processing' AND updated_at < NOW\(\) - INTERVAL '2 minutes'\) \)`).
+		mock.ExpectExec(`UPDATE email_queue SET status = 'processing'.+ WHERE id = \$1 AND \( status IN \('pending', 'failed'\) AND attempts < max_attempts OR \(status = 'processing' AND updated_at < NOW\(\) - INTERVAL '2 minutes'\) \)`).
 			WithArgs("stuck-entry").
 			WillReturnResult(sqlmock.NewResult(0, 1))
 

@@ -27,7 +27,7 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				SQL:         "*",
 				Description: "Total number of sent messages",
 				Filters: []analytics.MeasureFilter{
-					{SQL: "sent_at IS NOT NULL"},
+					{SQL: "sent_at IS NOT NULL AND failed_at IS NULL"},
 				},
 			},
 			"count_delivered": {
@@ -57,8 +57,8 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 					{SQL: "complained_at IS NOT NULL"},
 				},
 			},
-			"count_tracked_opens":  {Type: "count", Title: "Open tracking enabled", SQL: "*", Filters: []analytics.MeasureFilter{{SQL: "sent_at IS NOT NULL AND tracked_opens"}}},
-			"count_tracked_clicks": {Type: "count", Title: "Click tracking enabled", SQL: "*", Filters: []analytics.MeasureFilter{{SQL: "sent_at IS NOT NULL AND tracked_clicks"}}},
+			"count_tracked_opens":  {Type: "count", Title: "Open tracking enabled", SQL: "*", Filters: []analytics.MeasureFilter{{SQL: "sent_at IS NOT NULL AND failed_at IS NULL AND tracked_opens"}}},
+			"count_tracked_clicks": {Type: "count", Title: "Click tracking enabled", SQL: "*", Filters: []analytics.MeasureFilter{{SQL: "sent_at IS NOT NULL AND failed_at IS NULL AND tracked_clicks"}}},
 			"count_opened": {
 				Type:        "count",
 				Title:       "Opens",
@@ -101,7 +101,7 @@ var PredefinedSchemas = map[string]analytics.SchemaDefinition{
 				SQL:         "*",
 				Description: "Total number of sent email messages",
 				Filters: []analytics.MeasureFilter{
-					{SQL: "sent_at IS NOT NULL"},
+					{SQL: "sent_at IS NOT NULL AND failed_at IS NULL"},
 					{SQL: "channel = 'email'"},
 				},
 			},

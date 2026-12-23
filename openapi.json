@@ -4252,6 +4252,65 @@
         }
       }
     },
+    "/api/broadcasts.retryFailed": {
+      "post": {
+        "operationId": "retryBroadcastFailures",
+        "summary": "Retry failed deliveries for a finished broadcast",
+        "description": "Reuses the original message and its identifier. Only active subscribers with an exhausted delivery from the last seven days qualify.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelBroadcastRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Number of deliveries returned to the queue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "requeued"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string"
+                    },
+                    "requeued": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing workspace or broadcast ID"
+          },
+          "403": {
+            "description": "Broadcast write permission required"
+          },
+          "404": {
+            "description": "Broadcast not found"
+          },
+          "409": {
+            "description": "A delivery is still active or the broadcast has not finished"
+          }
+        }
+      }
+    },
     "/api/broadcasts.unschedule": {
       "post": {
         "summary": "Return a scheduled broadcast to draft",

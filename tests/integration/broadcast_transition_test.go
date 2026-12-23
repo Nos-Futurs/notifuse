@@ -1,11 +1,13 @@
 package integration
 
 import (
+	"context"
 	"encoding/json"
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/app"
 	"github.com/Notifuse/notifuse/internal/database/schema"
 	"github.com/Notifuse/notifuse/internal/domain"
+	"github.com/Notifuse/notifuse/internal/repository"
 	"github.com/Notifuse/notifuse/tests/testutil"
 	"github.com/stretchr/testify/require"
 	"net/url"
@@ -210,7 +212,12 @@ func TestProviderPressure(t *testing.T) {
 	ws, err := f.CreateWorkspace()
 	require.NoError(t, err)
 	api := suite.ServerManager.GetApp()
-	q := api.GetEmailQueueRepository()
+	events := domain.NewInMemoryEventBus()
+	notices := make(chan string, 4)
+	events.Subscribe(domain.EventBroadcastCircuitBreaker, func(_ context.Context, e domain.EventPayload) {
+		notices <- e.EntityID
+	})
+	q := repository.NewNotifyingQueue(api.GetWorkspaceRepository(), events)
 	ctx := t.Context()
 	var entries []*domain.EmailQueueEntry
 	for _, provider := range []string{"a", "a", "b"} {
@@ -231,6 +238,16 @@ func TestProviderPressure(t *testing.T) {
 	require.Equal(t, domain.EmailQueueStatusPending, current[0].Status)
 	require.NoError(t, q.MarkAsProcessing(ctx, ws.ID, entries[1].ID))
 	require.NoError(t, q.DeferLimited(ctx, ws.ID, entries[1].ID, retry, "quota"))
+	var received []string
+	for range 2 {
+		select {
+		case id := <-notices:
+			received = append(received, id)
+		case <-time.After(2 * time.Second):
+			t.Fatal("missing pause notification")
+		}
+	}
+	require.ElementsMatch(t, []string{entries[0].SourceID, entries[1].SourceID}, received)
 	for _, entry := range entries {
 		bc, err := api.GetBroadcastRepository().GetBroadcast(ctx, ws.ID, entry.SourceID)
 		require.NoError(t, err)
@@ -326,4 +343,100 @@ func TestBatchClaims(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, db.QueryRow("SELECT count(*) FROM broadcast_claims WHERE broadcast_id=$1", bc.ID).Scan(&n))
 	require.Zero(t, n)
+}
+
+func TestBroadcastRetry(t *testing.T) {
+	testutil.SkipIfShort(t)
+	testutil.SetupTestEnvironment()
+	defer testutil.CleanupTestEnvironment()
+	suite := testutil.NewIntegrationTestSuite(t, func(cfg *config.Config) testutil.AppInterface { return app.NewApp(cfg) })
+	defer suite.Cleanup()
+	f := suite.DataFactory
+	u, err := f.CreateUser()
+	require.NoError(t, err)
+	ws, err := f.CreateWorkspace()
+	require.NoError(t, err)
+	require.NoError(t, f.AddUserToWorkspace(u.ID, ws.ID, "owner"))
+	client := suite.APIClient
+	require.NoError(t, client.Login(u.Email, "password"))
+	client.SetWorkspaceID(ws.ID)
+	db, err := suite.DBManager.GetWorkspaceDB(ws.ID)
+	require.NoError(t, err)
+
+	list, err := f.CreateList(ws.ID)
+	require.NoError(t, err)
+	bc, err := f.CreateBroadcast(ws.ID, func(b *domain.Broadcast) { b.Status = domain.BroadcastStatusProcessed; b.Audience.List = list.ID })
+	require.NoError(t, err)
+	template, err := f.CreateTemplate(ws.ID)
+	require.NoError(t, err)
+	q := suite.ServerManager.GetApp().GetEmailQueueRepository()
+	var retryID string
+	for _, mode := range []string{"eligible", "removed", "optout", "expired", "accepted"} {
+		c, err := f.CreateContact(ws.ID)
+		require.NoError(t, err)
+		_, err = f.CreateContactList(ws.ID, func(m *domain.ContactList) {
+			m.ListID = list.ID
+			m.Email = c.Email
+			m.Status = "active"
+			if mode == "optout" {
+				m.Status = "unsubscribed"
+			}
+		})
+		require.NoError(t, err)
+		if mode == "removed" {
+			_, err = db.Exec("UPDATE contact_lists SET deleted_at=now() WHERE email=$1", c.Email)
+			require.NoError(t, err)
+		}
+		msg, err := f.CreateMessageHistory(ws.ID, testutil.WithMessageBroadcast(bc.ID), testutil.WithMessageTemplate(template.ID), testutil.WithMessageHistoryContactEmail(c.Email))
+		require.NoError(t, err)
+		if mode != "accepted" {
+			_, err = db.Exec("UPDATE message_history SET failed_at=now(),delivered_at=NULL,opened_at=NULL,clicked_at=NULL,bounced_at=NULL,complained_at=NULL,unsubscribed_at=NULL WHERE id=$1", msg.ID)
+			require.NoError(t, err)
+		}
+		entry := testutil.CreateTestEmailQueueEntry("isolated", c.Email, bc.ID, domain.EmailQueueSourceBroadcast)
+		entry.Payload.ListID = list.ID
+		entry.MessageID = msg.ID
+		require.NoError(t, q.Enqueue(t.Context(), ws.ID, []*domain.EmailQueueEntry{entry}))
+		require.NoError(t, q.MarkAsProcessing(t.Context(), ws.ID, entry.ID))
+		require.NoError(t, q.MarkAsFailed(t.Context(), ws.ID, entry.ID, "provider refused", nil))
+		require.Error(t, q.MarkAsProcessing(t.Context(), ws.ID, entry.ID))
+		if mode == "eligible" {
+			retryID = entry.ID
+		}
+		if mode == "expired" {
+			_, err = db.Exec("UPDATE email_queue SET updated_at=now()-interval '8 days' WHERE id=$1", entry.ID)
+			require.NoError(t, err)
+		}
+	}
+	n, err := q.PauseBySource(t.Context(), ws.ID, domain.EmailQueueSourceBroadcast, bc.ID)
+	require.NoError(t, err)
+	require.Zero(t, n)
+	body := map[string]string{"workspace_id": ws.ID, "id": bc.ID}
+	call := func(want int) {
+		res, err := client.Post("/api/broadcasts.retryFailed", body)
+		require.NoError(t, err)
+		defer res.Body.Close()
+		var reply map[string]any
+		require.NoError(t, json.NewDecoder(res.Body).Decode(&reply))
+		require.Equal(t, want, res.StatusCode, reply)
+		if want == 200 {
+			require.EqualValues(t, 1, reply["requeued"])
+		}
+	}
+	_, err = db.Exec("UPDATE broadcasts SET status='paused' WHERE id=$1", bc.ID)
+	require.NoError(t, err)
+	call(409)
+	_, err = db.Exec("UPDATE broadcasts SET status='processed' WHERE id=$1", bc.ID)
+	require.NoError(t, err)
+	call(200)
+	call(409)
+	var eligible string
+	require.NoError(t, db.QueryRow("SELECT id FROM email_queue WHERE status='pending' AND attempts=0").Scan(&eligible))
+	require.Equal(t, retryID, eligible)
+	res, err := client.Get("/api/messages.list", map[string]string{"workspace_id": ws.ID, "broadcast_id": bc.ID, "is_sent": "true"})
+	require.NoError(t, err)
+	defer res.Body.Close()
+	var result domain.MessageListResult
+	require.NoError(t, json.NewDecoder(res.Body).Decode(&result))
+	require.Len(t, result.Messages, 1)
 }
