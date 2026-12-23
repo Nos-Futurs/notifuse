@@ -620,7 +620,7 @@ func TestCountConsecutiveSoftBounces_NoPriorDelivery(t *testing.T) {
 
 	// No prior delivery row exists in message_history → LEFT JOIN yields NULL ts
 	// → window is the full event history (timestamp > epoch).
-	mock.ExpectQuery(`WITH last_delivery .* FROM inbound_webhook_events e\s+LEFT JOIN last_delivery d`).
+	mock.ExpectQuery(`WITH last_delivery .* FROM inbound_webhook_events e\s+JOIN message_history m ON m\.id=e\.message_id AND m\.contact_email=e\.recipient_email\s+LEFT JOIN last_delivery d`).
 		WillReturnRows(rows)
 
 	got, err := repo.CountConsecutiveSoftBounces(ctx, workspaceID, emails)

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestHookBudget(t *testing.T) {
@@ -36,5 +37,23 @@ func TestOversizeWebhookStatus(t *testing.T) {
 		if _, ok := acceptHook(w, r, size, nil); ok || w.Code != 413 {
 			t.Fatalf("expected 413, got %d", w.Code)
 		}
+	}
+}
+
+type deadlineRecorder struct {
+	*httptest.ResponseRecorder
+	deadlines []time.Time
+}
+
+func (w *deadlineRecorder) SetReadDeadline(at time.Time) error {
+	w.deadlines = append(w.deadlines, at)
+	return nil
+}
+func TestHookDeadline(t *testing.T) {
+	w := &deadlineRecorder{ResponseRecorder: httptest.NewRecorder()}
+	start := time.Now()
+	_, err := receiveHook(w, httptest.NewRequest("POST", "/", strings.NewReader("data")), 10)
+	if err != nil || len(w.deadlines) != 2 || w.deadlines[0].Before(start.Add(30*time.Second)) || w.deadlines[0].After(time.Now().Add(30*time.Second)) || !w.deadlines[1].IsZero() {
+		t.Fatalf("deadlines: %v, %v", w.deadlines, err)
 	}
 }

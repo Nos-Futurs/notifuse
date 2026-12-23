@@ -3307,3 +3307,13 @@ func TestDeliveryCorrelation(t *testing.T) {
 	require.ErrorIs(t, err, context.DeadlineExceeded)
 	require.Empty(t, got)
 }
+
+func TestProviderBatchIsolation(t *testing.T) {
+	s := &InboundWebhookEventService{}
+	raw := []byte(`[{"event":"delivered","email":"a@example.org","sg_message_id":"m1","custom":"abc"},{"event":"delivered","email":"b@example.org","sg_message_id":"m2"}]`)
+	events, err := s.processSendGridWebhook("id", raw)
+	require.NoError(t, err)
+	require.Len(t, events, 2)
+	require.JSONEq(t, `{"event":"delivered","email":"a@example.org","sg_message_id":"m1","custom":"abc"}`, events[0].RawPayload)
+	require.NotContains(t, events[1].RawPayload, "a@example.org")
+}

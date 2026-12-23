@@ -40,9 +40,24 @@ func TestBrevoWebhookE2E(t *testing.T) {
 	t.Run("count distinct attempts and ignore administrative reports", func(t *testing.T) {
 		repo := repository.NewInboundWebhookEventRepository(application.GetWorkspaceRepository())
 		const address = "attempt@example.org"
+		for i, recipient := range []string{address, "different@example.org"} {
+			_, err := factory.CreateContact(workspace.ID, testutil.WithContactEmail(recipient))
+			require.NoError(t, err)
+			for n := 1; n <= 5; n++ {
+				id := fmt.Sprintf("m%d", n)
+				if i == 1 {
+					id = "m6"
+				}
+				_, err = factory.CreateMessageHistory(workspace.ID, testutil.WithMessageHistoryContactEmail(recipient), testutil.WithMessageTemplate(template.ID), func(m *domain.MessageHistory) { m.ID = id })
+				require.NoError(t, err)
+				if i == 1 {
+					break
+				}
+			}
+		}
 		_, err := db.Exec(`INSERT INTO inbound_webhook_events(id,type,source,integration_id,recipient_email,message_id,timestamp,raw_payload,bounce_type,created_at)
  SELECT gen_random_uuid(),'bounce',src,'test',$1,msg,now(),'{}',kind,now() FROM (VALUES
- ('mailgun','m1','temporary'),('mailgun','m1','temporary'),('postmark','m2','Blocked'),
+ ('mailgun','unknown','temporary'),('mailgun','m6','temporary'),('mailgun','m1','temporary'),('mailgun','m1','temporary'),('postmark','m2','Blocked'),
  ('postmark','m3','AutoResponder'),('postmark','m4','DMARCPolicy'),('postmark','m5','SpamNotification')) AS v(src,msg,kind)`, address)
 		require.NoError(t, err)
 		counts, err := repo.CountConsecutiveSoftBounces(t.Context(), workspace.ID, []string{address})

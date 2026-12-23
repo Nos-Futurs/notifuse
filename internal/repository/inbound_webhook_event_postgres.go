@@ -362,7 +362,7 @@ func (r *inboundWebhookEventRepository) ListEvents(ctx context.Context, workspac
 }
 
 // Count distinct messages after the latest delivery, ignoring reports
-// unrelated to recipient availability. Legacy rows may lack a message ID.
+// unrelated to recipient availability. Only count attributable historical events.
 const countConsecutiveSoftBouncesSQL = `
 WITH last_delivery AS (
   SELECT contact_email AS email, MAX(delivered_at) AS ts
@@ -371,8 +371,9 @@ WITH last_delivery AS (
      AND delivered_at IS NOT NULL
    GROUP BY contact_email
 )
-SELECT e.recipient_email, COUNT(DISTINCT COALESCE(NULLIF(e.message_id,''),e.id::text))::int
+SELECT e.recipient_email, COUNT(DISTINCT e.message_id)::int
   FROM inbound_webhook_events e
+  JOIN message_history m ON m.id=e.message_id AND m.contact_email=e.recipient_email
   LEFT JOIN last_delivery d ON d.email = e.recipient_email
  WHERE e.recipient_email = ANY($1)
    AND e.type = 'bounce'

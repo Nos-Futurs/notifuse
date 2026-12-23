@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
+
 	"net/http"
 	"strconv"
 	"strings"
@@ -698,7 +698,6 @@ func (s *InboundWebhookEventService) processSESWebhook(integrationID string, raw
 			} else {
 				// fail silently to avoid SNS subscription pause
 				s.logger.WithField("integration_id", integrationID).
-					WithField("payload", string(rawPayload)).
 					Warn("unrecognized SES notification")
 				return []*domain.InboundWebhookEvent{}, nil
 			}
@@ -878,13 +877,11 @@ func (s *InboundWebhookEventService) processMailgunWebhook(integrationID string,
 	// First unmarshal into a map to access all fields
 	var jsonData map[string]interface{}
 	if err := json.Unmarshal(rawPayload, &jsonData); err != nil {
-		log.Printf("failed to unmarshal Mailgun webhook payload: %v, %v", err, string(rawPayload))
 		return nil, fmt.Errorf("failed to unmarshal Mailgun webhook payload: %w", err)
 	}
 
 	var payload domain.MailgunWebhookPayload
 	if err := json.Unmarshal(rawPayload, &payload); err != nil {
-		log.Printf("failed to unmarshal Mailgun webhook payload: %v, %v", err, string(rawPayload))
 		return nil, fmt.Errorf("failed to unmarshal Mailgun webhook payload: %w", err)
 	}
 
@@ -969,13 +966,17 @@ func (s *InboundWebhookEventService) processSparkPostWebhook(integrationID strin
 	events = []*domain.InboundWebhookEvent{}
 
 	// payload can contain multiple events
-	var payload []*domain.SparkPostWebhookPayload
+	var payload []json.RawMessage
 
 	if err := json.Unmarshal(rawPayload, &payload); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal SparkPost webhook payload: %w", err)
 	}
 
-	for _, payload := range payload {
+	for _, rawEvent := range payload {
+		var payload domain.SparkPostWebhookPayload
+		if err := json.Unmarshal(rawEvent, &payload); err != nil {
+			return nil, fmt.Errorf("invalid SparkPost event: %w", err)
+		}
 		var eventType domain.EmailEventType
 		var recipientEmail, messageID string
 		var bounceType, bounceCategory, bounceDiagnostic, complaintFeedbackType string
@@ -1049,7 +1050,7 @@ func (s *InboundWebhookEventService) processSparkPostWebhook(integrationID strin
 			recipientEmail,
 			&messageID,
 			timestamp,
-			string(rawPayload),
+			string(rawEvent),
 		)
 
 		// Set event-specific information
@@ -1072,12 +1073,16 @@ func (s *InboundWebhookEventService) processSparkPostWebhook(integrationID strin
 func (s *InboundWebhookEventService) processMailjetWebhook(integrationID string, rawPayload []byte) (events []*domain.InboundWebhookEvent, err error) {
 	// Mailjet can send either a single object or an array of events
 	// First try to unmarshal as an array
-	var payloadArray []domain.MailjetWebhookPayload
+	var payloadArray []json.RawMessage
 	if err := json.Unmarshal(rawPayload, &payloadArray); err == nil {
 		// Successfully unmarshaled as array, process each event
 		var allEvents []*domain.InboundWebhookEvent
-		for _, payload := range payloadArray {
-			event, err := s.processSingleMailjetEvent(integrationID, payload, rawPayload)
+		for _, rawEvent := range payloadArray {
+			var payload domain.MailjetWebhookPayload
+			if err := json.Unmarshal(rawEvent, &payload); err != nil {
+				return nil, fmt.Errorf("invalid Mailjet event: %w", err)
+			}
+			event, err := s.processSingleMailjetEvent(integrationID, payload, rawEvent)
 			if err != nil {
 				return nil, err
 			}
@@ -1257,14 +1262,18 @@ func (s *InboundWebhookEventService) processSMTPWebhook(integrationID string, ra
 // SendGrid sends events as a JSON array with custom_args flattened into top-level fields
 func (s *InboundWebhookEventService) processSendGridWebhook(integrationID string, rawPayload []byte) (events []*domain.InboundWebhookEvent, err error) {
 	// SendGrid sends webhooks as a JSON array of events
-	var payload []domain.SendGridWebhookEvent
+	var payload []json.RawMessage
 	if err := json.Unmarshal(rawPayload, &payload); err != nil {
 		return nil, fmt.Errorf("failed to unmarshal SendGrid webhook payload: %w", err)
 	}
 
 	events = []*domain.InboundWebhookEvent{}
 
-	for _, sgEvent := range payload {
+	for _, rawEvent := range payload {
+		var sgEvent domain.SendGridWebhookEvent
+		if err := json.Unmarshal(rawEvent, &sgEvent); err != nil {
+			return nil, fmt.Errorf("invalid SendGrid event: %w", err)
+		}
 		var eventType domain.EmailEventType
 		var bounceType, bounceCategory, bounceDiagnostic, complaintFeedbackType string
 
@@ -1329,7 +1338,7 @@ func (s *InboundWebhookEventService) processSendGridWebhook(integrationID string
 			recipientEmail,
 			&messageID,
 			timestamp,
-			string(rawPayload),
+			string(rawEvent),
 		)
 
 		// Set event-specific information
