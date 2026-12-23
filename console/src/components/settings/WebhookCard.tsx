@@ -214,6 +214,7 @@ export function WebhookCard({
             >
               {webhook.name}
             </button>
+            {isZapier && <Tag className="ml-2" color="orange">{t`Zapier`}</Tag>}
             <div className="text-sm text-gray-500">
               {webhook.enabled ? t`Enabled` : autoDisabled ? t`Auto-disabled` : t`Disabled`}
             </div>

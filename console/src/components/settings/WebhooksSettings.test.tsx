@@ -78,7 +78,8 @@ const cardOf = (name: string): HTMLElement => {
 }
 
 const editButton = (card: HTMLElement): HTMLButtonElement => {
-  const svg = card.querySelector('[data-icon="pen-to-square"]')
+  fireEvent.click(card.querySelector('button')!)
+  const svg = document.querySelector('[data-icon="pen-to-square"]')
   if (!svg) throw new Error('no edit icon rendered')
   const button = svg.closest('button')
   if (!button) throw new Error('edit icon is not inside a button')

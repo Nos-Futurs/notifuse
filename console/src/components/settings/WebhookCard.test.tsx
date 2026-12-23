@@ -81,7 +81,7 @@ describe('WebhookCard', () => {
 
   it('badges a subscription that Zapier created', async () => {
     await renderCard({ source: 'zapier' })
-    expect(screen.getByText('Zapier')).toBeInTheDocument()
+    expect(screen.getAllByText('Zapier')).toHaveLength(2)
     expect(screen.getByText('Created by Zapier')).toBeInTheDocument()
   })
 
