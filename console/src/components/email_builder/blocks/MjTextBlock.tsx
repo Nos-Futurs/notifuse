@@ -1,3 +1,4 @@
+import {safeMarkup} from '../safeMarkup'
 import { i18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import React from 'react'
@@ -480,7 +481,7 @@ const MjTextBlockWrapper: React.FC<PreviewProps & { block: EmailBlock }> = ({
           }}
         >
           <TiptapRichEditor
-            content={localContent}
+            content={safeMarkup(localContent)}
             onChange={handleContentChange}
             readOnly={!isSelected}
             autoFocus={isSelected}
@@ -489,7 +490,7 @@ const MjTextBlockWrapper: React.FC<PreviewProps & { block: EmailBlock }> = ({
       ) : (
         <div
           style={textStyle}
-          dangerouslySetInnerHTML={{ __html: localContent }}
+          dangerouslySetInnerHTML={{ __html: safeMarkup(localContent) }}
           onClick={(e) => {
             // Check if the clicked element is an anchor tag
             const target = e.target as HTMLElement

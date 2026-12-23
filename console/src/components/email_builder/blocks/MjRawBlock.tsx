@@ -86,6 +86,7 @@ const SandboxedIframe: React.FC<{
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <style>
+      ${fontImports}
       /* CSS Reset - Remove default browser styles */
       * {
         margin: 0;
@@ -107,7 +108,6 @@ const SandboxedIframe: React.FC<{
       }
       
       /* Font imports from mj-font blocks */
-      ${fontImports}
       
       /* Base iframe styles */
       body {
@@ -179,16 +179,19 @@ const SandboxedIframe: React.FC<{
       }, 50) // 50ms debounce
     }
 
-    // Set up height adjustment after iframe loads
-    iframe.onload = adjustHeight
-
-    // Single fallback adjustment
-    const fallbackTimeout = setTimeout(adjustHeight, 200)
-
-    // Cleanup function
+    const observer=typeof ResizeObserver==='undefined'?undefined:new ResizeObserver(adjustHeight)
+    const observe=()=>{
+      observer?.disconnect()
+      const body=iframe.contentDocument?.body
+      if(body)observer?.observe(body)
+      adjustHeight()
+    }
+    iframe.addEventListener('load',observe)
+    observe()
     return () => {
+      iframe.removeEventListener('load',observe)
+      observer?.disconnect()
       clearTimeout(adjustTimeout)
-      clearTimeout(fallbackTimeout)
     }
   }, [fullHtmlContent])
 
@@ -209,7 +212,7 @@ const SandboxedIframe: React.FC<{
         ...style
       }}
       className={className}
-      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+      sandbox="allow-same-origin"
       title="Raw HTML Content Preview"
       loading="lazy"
       referrerPolicy="no-referrer"

@@ -1,3 +1,4 @@
+import {visitURL} from './visitURL'
 import React from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Timeline, Empty, Spin, Button, Tag, Tooltip, Typography, Popover, Collapse } from 'antd'
@@ -211,14 +212,7 @@ export function ContactTimeline({
     if (!path) return null
 
     const domain = webChange<string>(entry, 'landing_domain')
-    const origin = domain ? `https://${domain}` : workspace?.settings?.website_url
-    if (!origin) return null
-
-    try {
-      return new URL(path, origin).toString()
-    } catch {
-      return null
-    }
+    return visitURL(path,domain,workspace?.settings?.website_url,workspace?.settings?.web_analytics?.allowed_domains)
   }
 
   // Engaged time, so a value under a second is real rather than a rounding

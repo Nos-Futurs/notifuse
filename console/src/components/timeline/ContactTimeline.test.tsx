@@ -196,8 +196,7 @@ describe('ContactTimeline page view header and preview', () => {
   })
 
   it('offers the page it recorded, built from the visit domain', () => {
-    render(<ContactTimeline entries={[pageWithDomain]} />)
-
+    render(<ContactTimeline entries={[pageWithDomain]} workspace={{settings:{web_analytics:{allowed_domains:['*.apple.com']}}} as never}/>)
     fireEvent.click(screen.getByRole('button', { name: 'View website' }))
     expect(screen.getByText('https://www.apple.com/docs/api')).toBeInTheDocument()
   })

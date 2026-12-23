@@ -461,7 +461,7 @@ export const Preview = forwardRef<PreviewRef, PreviewProps>(
                 }}
               >
                 <iframe
-                  srcDoc={html}
+                  sandbox="" referrerPolicy="no-referrer" srcDoc={html}
                   style={{
                     width: '100%',
                     height: '100%',

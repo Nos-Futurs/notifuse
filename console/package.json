@@ -66,6 +66,7 @@
     "blueimp-md5": "^2.19.0",
     "date-fns": "^4.1.0",
     "dayjs": "^1.11.13",
+    "dompurify": "^3.5.2",
     "echarts": "^6.1.0",
     "echarts-for-react": "^3.0.2",
     "emoji-mart": "^5.6.0",
@@ -102,6 +103,7 @@
     "timezone": "^1.0.23",
     "tippy.js": "^6.3.7",
     "tiptap-extension-global-drag-handle": "^0.1.18",
+    "tldts": "^6.1.86",
     "use-debounce": "^10.0.6",
     "uuid": "^14.0.0"
   },

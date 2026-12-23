@@ -102,7 +102,7 @@ export function WebPageDrawer({ open, url, onClose }: WebPageDrawerProps) {
                 className="w-full h-full"
                 // No allow-top-navigation: a framed page must not be able to
                 // move the console out from under whoever opened it.
-                sandbox="allow-scripts allow-same-origin allow-popups allow-forms"
+                sandbox=""
                 referrerPolicy="no-referrer"
                 onLoad={() => setState('loaded')}
               />

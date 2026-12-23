@@ -107,7 +107,7 @@ export function ThemePreview({ files, workspace, view }: ThemePreviewProps) {
             background: '#ffffff'
           }}
           title="Blog Preview"
-          sandbox="allow-same-origin allow-scripts"
+          sandbox="" referrerPolicy="no-referrer"
         />
       )}
     </div>

@@ -1,3 +1,4 @@
+import {safeMarkup} from '../safeMarkup'
 import { i18n } from '@lingui/core'
 import { msg } from '@lingui/core/macro'
 import React from 'react'
@@ -632,7 +633,7 @@ const MjButtonBlockWrapper: React.FC<PreviewProps & { block: EmailBlock }> = ({
               }}
             >
               <TiptapInlineEditor
-                content={localContent}
+                content={safeMarkup(localContent)}
                 onChange={handleContentChange}
                 readOnly={!isSelected}
                 autoFocus={isSelected}
@@ -655,7 +656,7 @@ const MjButtonBlockWrapper: React.FC<PreviewProps & { block: EmailBlock }> = ({
           ) : (
             <span
               style={{ color: attrs.color }}
-              dangerouslySetInnerHTML={{ __html: localContent }}
+              dangerouslySetInnerHTML={{ __html: safeMarkup(localContent) }}
             />
           )}
         </div>
