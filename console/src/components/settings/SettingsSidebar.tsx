@@ -6,7 +6,7 @@ import {
   SettingOutlined,
   ExclamationCircleOutlined,
   LineChartOutlined,
-  MailOutlined
+  MailOutlined,
 } from '@ant-design/icons'
 import { useLingui } from '@lingui/react/macro'
 
@@ -26,7 +26,7 @@ export const SETTINGS_SECTIONS = [
   'mcp',
   'blog',
   'web-analytics',
-  'danger-zone'
+  'danger-zone',
 ] as const
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
@@ -38,14 +38,19 @@ interface SettingsSidebarProps {
   isOwner: boolean
 }
 
-export function SettingsSidebar({ activeSection, onSectionChange, isOwner, compact }: SettingsSidebarProps) {
+export function SettingsSidebar({
+  activeSection,
+  onSectionChange,
+  isOwner,
+  compact,
+}: SettingsSidebarProps) {
   const { t } = useLingui()
 
   const menuItems = [
     {
       key: 'team',
       icon: <TeamOutlined />,
-      label: t`Team`
+      label: t`Team`,
     },
     {
       key: 'integrations',
@@ -66,7 +71,7 @@ export function SettingsSidebar({ activeSection, onSectionChange, isOwner, compa
           <rect x="14" y="2" width="8" height="8" rx="1" />
         </svg>
       ),
-      label: t`Integrations`
+      label: t`Integrations`,
     },
     {
       key: 'webhooks',
@@ -88,7 +93,7 @@ export function SettingsSidebar({ activeSection, onSectionChange, isOwner, compa
           <path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8" />
         </svg>
       ),
-      label: t`Webhooks`
+      label: t`Webhooks`,
     },
     {
       key: 'blog',
@@ -109,47 +114,62 @@ export function SettingsSidebar({ activeSection, onSectionChange, isOwner, compa
           <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />
         </svg>
       ),
-      label: t`Blog`
+      label: t`Blog`,
     },
     {
       key: 'web-analytics',
       icon: <LineChartOutlined />,
-      label: t`Web Analytics`
+      label: t`Web Analytics`,
     },
     {
       key: 'custom-fields',
       icon: <TagsOutlined />,
-      label: t`Custom Fields`
+      label: t`Custom Fields`,
     },
     {
       key: 'smtp-bridge',
       icon: <MailOutlined />,
-      label: t`SMTP Bridge`
+      label: t`SMTP Bridge`,
     },
     {
       key: 'general',
       icon: <SettingOutlined />,
-      label: t`General`
-    }
+      label: t`General`,
+    },
   ]
 
   // Add danger zone only for owners
   if (isOwner) {
     menuItems.push({
-      key: 'ai', icon: <SettingOutlined />, label: t`AI models`
+      key: 'ai',
+      icon: <SettingOutlined />,
+      label: t`AI models`,
     })
     menuItems.push({
-      key: 'security', icon: <SafetyOutlined />, label: t`Security`
+      key: 'security',
+      icon: <SafetyOutlined />,
+      label: t`Security`,
     })
-    menuItems.push({key: 'mcp', icon: <SettingOutlined />, label: 'MCP'})
-    menuItems.push({key: 'retention', icon: <SettingOutlined />, label: t`Data retention`})
+    menuItems.push({ key: 'mcp', icon: <SettingOutlined />, label: 'MCP' })
+    menuItems.push({ key: 'retention', icon: <SettingOutlined />, label: t`Data retention` })
     menuItems.push({
       key: 'danger-zone',
       icon: <ExclamationCircleOutlined />,
-      label: t`Danger Zone`
+      label: t`Danger Zone`,
     })
   }
 
+  const groups = [
+    { label: t`Workspace`, keys: ['general', 'team', 'custom-fields'] },
+    { label: t`Sending`, keys: ['integrations', 'smtp-bridge', 'webhooks'] },
+    { label: t`Content`, keys: ['blog', 'web-analytics', 'ai'] },
+    { label: t`Security`, keys: ['security', 'mcp', 'retention', 'danger-zone'] },
+  ]
+    .map(({ label, keys }) => ({
+      label,
+      children: keys.flatMap((key) => menuItems.filter((item) => item.key === key)),
+    }))
+    .filter((group) => group.children.length)
   if (compact) {
     return (
       <div className="px-5 pt-4">
@@ -158,7 +178,11 @@ export function SettingsSidebar({ activeSection, onSectionChange, isOwner, compa
           className="w-full"
           value={activeSection}
           onChange={onSectionChange}
-          options={menuItems.map(({key, label}) => ({value:key, label}))}
+          virtual={false}
+          options={groups.map(({ label, children }) => ({
+            label,
+            options: children.map(({ key, label }) => ({ value: key, label })),
+          }))}
         />
       </div>
     )
@@ -170,7 +194,7 @@ export function SettingsSidebar({ activeSection, onSectionChange, isOwner, compa
       <Menu
         mode="inline"
         selectedKeys={[activeSection]}
-        items={menuItems}
+        items={groups.map((group) => ({ ...group, type: 'group' as const }))}
         onClick={({ key }) => onSectionChange(key as SettingsSection)}
         style={{ borderRight: 0, backgroundColor: '#F9F9F9' }}
       />

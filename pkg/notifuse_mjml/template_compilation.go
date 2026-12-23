@@ -4,6 +4,7 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net"
 	"net/url"
 	"regexp"
@@ -905,40 +906,21 @@ func CompileTemplate(req CompileTemplateRequest) (resp *CompileTemplateResponse,
 	}, nil
 }
 
-// decodeHTMLEntitiesInURLAttributes decodes HTML entities (&amp;, &quot;, etc.)
-// in href, src, and other URL attributes to ensure clickable links work correctly.
-// The MJML-to-HTML compiler doesn't always decode these entities properly in attributes,
-// which breaks URLs with query parameters (e.g., ?action=confirm&email=... becomes &amp;email=...)
-func decodeHTMLEntitiesInURLAttributes(html string) string {
-	// Pattern matches href="...", src="...", action="..." attributes
-	// Captures: (attribute=") (url content) (")
-	//
-	// Case-insensitive for the same reason the link rewriter is: an HREF= from
-	// pasted Word or Outlook markup is a perfectly valid attribute, and leaving
-	// it out here means its &amp; entities are never decoded, so the query
-	// string the recipient lands on is broken.
-	urlAttrRegex := regexp.MustCompile(`(?i)((?:href|src|action)=["'])([^"']+)(["'])`)
+// Match the opening delimiter so apostrophes inside double quoted links
+// and vice versa stay part of the destination.
+var urlAttribute = regexp.MustCompile(`(?i)(\b(?:href|src|action)\s*=\s*)("[^"]*"|'[^']*')`)
+var urlEntity = regexp.MustCompile(`&(?:amp|quot|apos|lt|gt|#[0-9]+|#[xX][0-9a-fA-F]+);`)
+var urlSpecial = strings.NewReplacer("\"", "%22", "'", "%27", "<", "%3C", ">", "%3E")
 
-	return urlAttrRegex.ReplaceAllStringFunc(html, func(match string) string {
-		parts := urlAttrRegex.FindStringSubmatch(match)
-		if len(parts) != 4 {
-			return match // Return original if parsing fails
+func decodeHTMLEntitiesInURLAttributes(markup string) string {
+	return urlAttribute.ReplaceAllStringFunc(markup, func(attr string) string {
+		pos := urlAttribute.FindStringSubmatchIndex(attr)[4]
+		value := attr[pos+1 : len(attr)-1]
+		if strings.Contains(value, "{{") || strings.Contains(value, "{%") {
+			return attr
 		}
-
-		beforeURL := parts[1]  // href=" or src=" or action="
-		encodedURL := parts[2] // the URL with HTML entities
-		afterURL := parts[3]   // closing "
-
-		// Decode common HTML entities that appear in URLs
-		// Note: We only decode entities that are safe to decode in URL context
-		decodedURL := encodedURL
-		decodedURL = strings.ReplaceAll(decodedURL, "&amp;", "&")
-		decodedURL = strings.ReplaceAll(decodedURL, "&quot;", "\"")
-		decodedURL = strings.ReplaceAll(decodedURL, "&#39;", "'")
-		decodedURL = strings.ReplaceAll(decodedURL, "&lt;", "<")
-		decodedURL = strings.ReplaceAll(decodedURL, "&gt;", ">")
-
-		return beforeURL + decodedURL + afterURL
+		decoded := urlEntity.ReplaceAllStringFunc(value, html.UnescapeString)
+		return attr[:pos+1] + urlSpecial.Replace(decoded) + attr[len(attr)-1:]
 	})
 }
 
@@ -977,7 +959,7 @@ func TrackLinks(htmlString string, trackingSettings TrackingSettings) (updatedHT
 	// tracking, no UTM parameters and no identity token — while its lowercase
 	// neighbour in the same block is rewritten, so the loss is silent and
 	// partial rather than obvious.
-	hrefRegex := regexp.MustCompile(`(?i)(<a[^>]*\s+href=["'])([^"']+)(["'][^>]*>)`)
+	hrefRegex := regexp.MustCompile(`(?i)(<a\b[^>]*?\s+href\s*=\s*)("[^"]+"|'[^']+')([^>]*>)`)
 
 	updatedHTML = hrefRegex.ReplaceAllStringFunc(htmlString, func(match string) string {
 		// Extract the parts: opening tag with href=", URL, closing " and rest of tag
@@ -986,9 +968,10 @@ func TrackLinks(htmlString string, trackingSettings TrackingSettings) (updatedHT
 			return match // Return original if parsing fails
 		}
 
-		beforeURL := parts[1]              // <a ...href="
-		originalURL := CleanLink(parts[2]) // the URL
-		afterURL := parts[3]               // "...>
+		quoted := parts[2]
+		beforeURL := parts[1] + quoted[:1]
+		originalURL := CleanLink(quoted[1 : len(quoted)-1])
+		afterURL := quoted[len(quoted)-1:] + parts[3]
 
 		// Skip tracking for special protocol links (mailto, tel, sms, etc.)
 		// These should not be wrapped in a redirect as it breaks their functionality

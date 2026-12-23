@@ -16042,3 +16042,9 @@ msgstr "Ihre E-Mail-Domain ist für Single Sign-on nicht zugelassen."
 
 msgid "Enter both SMTP credentials or leave both blank."
 msgstr "Geben Sie beide SMTP-Zugangsdaten ein oder lassen Sie beide Felder leer."
+
+msgid "Available slots"
+msgstr "Freie Felder"
+
+msgid "Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse."
+msgstr "Anmeldeserver nicht erreichbar. Falls die Website umgezogen ist, setzen Sie API_ENDPOINT auf die neue Adresse und starten Sie Notifuse neu."

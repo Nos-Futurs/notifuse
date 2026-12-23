@@ -106,8 +106,14 @@ describe('WorkspaceMembers permissions column', () => {
     renderMembers([member])
 
     const row = rowFor(member)
-    expect(row.textContent).toContain(`1/${ALL_PERMISSION_RESOURCES.length * 2}`)
+    expect(row.textContent).toContain('1/27')
     expect(row.textContent).not.toContain('Full Access')
+  })
+
+  it('ignores flags that do not grant any operation', () => {
+    const member = apiKeyRow({ message_history: { read:false, write:true } })
+    renderMembers([member])
+    expect(rowFor(member).textContent).toContain('No Access')
   })
 
   it('counts an API key holding every resource as Full Access', () => {
@@ -132,7 +138,7 @@ describe('WorkspaceMembers permissions column', () => {
     renderMembers([member])
 
     const row = rowFor(member)
-    expect(row.textContent).toContain('6/30')
+    expect(row.textContent).toContain('6/27')
     expect(row.textContent).not.toContain('Full Access')
   })
 

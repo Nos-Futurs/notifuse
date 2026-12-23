@@ -1,7 +1,7 @@
-import {TrackingFields} from './TrackingFields'
+import { TrackingFields } from './TrackingFields'
 import { nameCount } from '../../utils/fieldLimits'
 import { useCallback, useEffect, useState } from 'react'
-import { Form, Input, Select, App, Descriptions } from 'antd'
+import { Form, Input, Select, App, Card, Descriptions } from 'antd'
 import { useLingui } from '@lingui/react/macro'
 import { Workspace } from '../../services/api/types'
 import { workspaceService } from '../../services/api/workspace'
@@ -42,11 +42,11 @@ function toFormValues(workspace: Workspace | null): GeneralSettingsFormValues {
     email_tracking: workspace?.settings.email_tracking || {
       opens_enabled: !!workspace?.settings.email_tracking_enabled,
       clicks_enabled: !!workspace?.settings.email_tracking_enabled,
-      unknown_consent: 'track'
+      unknown_consent: 'track',
     },
     custom_endpoint_url: workspace?.settings.custom_endpoint_url || '',
     languages: workspace?.settings.languages || ['en'],
-    default_language: workspace?.settings.default_language || 'en'
+    default_language: workspace?.settings.default_language || 'en',
   }
 }
 
@@ -87,7 +87,8 @@ export function GeneralSettings({ workspace, onWorkspaceUpdate, isOwner }: Gener
           logo_url: (values.logo_url as string | null | undefined) || null,
           cover_url: workspace?.settings.cover_url || null,
           timezone: values.timezone,
-          email_tracking_enabled: values.email_tracking.opens_enabled || values.email_tracking.clicks_enabled,
+          email_tracking_enabled:
+            values.email_tracking.opens_enabled || values.email_tracking.clicks_enabled,
           email_tracking: values.email_tracking,
           // Emptied means emptied. workspaces.update keeps every setting its body leaves
           // out, and undefined is dropped by JSON.stringify — so sending it restored the
@@ -95,8 +96,8 @@ export function GeneralSettings({ workspace, onWorkspaceUpdate, isOwner }: Gener
           // body carries, and both the server and every reader here treat it as unset.
           custom_endpoint_url: values.custom_endpoint_url || '',
           languages: values.languages || ['en'],
-          default_language: values.default_language || 'en'
-        }
+          default_language: values.default_language || 'en',
+        },
       })
 
       // Refresh the workspace data
@@ -167,7 +168,9 @@ export function GeneralSettings({ workspace, onWorkspaceUpdate, isOwner }: Gener
             {toFormValues(workspace).email_tracking.clicks_enabled ? t`Enabled` : t`Disabled`}
           </Descriptions.Item>
           <Descriptions.Item label={t`Contacts without recorded consent`}>
-            {toFormValues(workspace).email_tracking.unknown_consent === 'no_track' ? t`Do not track` : t`Use workspace settings`}
+            {toFormValues(workspace).email_tracking.unknown_consent === 'no_track'
+              ? t`Do not track`
+              : t`Use workspace settings`}
           </Descriptions.Item>
 
           <Descriptions.Item label={t`Custom Endpoint URL`}>
@@ -194,125 +197,131 @@ export function GeneralSettings({ workspace, onWorkspaceUpdate, isOwner }: Gener
         // anywhere off screen when it is pressed.
         scrollToFirstError
       >
-        <Form.Item
-          name="name"
-          label={t`Workspace Name`}
-          rules={[{ required: true, message: t`Please enter workspace name` }]}
-        >
-          <Input count={nameCount} placeholder={t`Enter workspace name`} />
-        </Form.Item>
+        <Card size="small" className="!mb-4" title={t`Workspace`}>
+          <Form.Item
+            name="name"
+            label={t`Workspace Name`}
+            rules={[{ required: true, message: t`Please enter workspace name` }]}
+          >
+            <Input count={nameCount} placeholder={t`Enter workspace name`} />
+          </Form.Item>
 
-        <Form.Item
-          name="website_url"
-          label={t`Website URL`}
-          rules={[{ type: 'url' as const, message: t`Please enter a valid URL` }]}
-        >
-          <Input placeholder="https://example.com" />
-        </Form.Item>
+          <Form.Item
+            name="website_url"
+            label={t`Website URL`}
+            rules={[{ type: 'url' as const, message: t`Please enter a valid URL` }]}
+          >
+            <Input placeholder="https://example.com" />
+          </Form.Item>
 
-        <LogoInput />
+          <LogoInput onDetected={handleFormChange} />
 
-        <Form.Item
-          name="timezone"
-          label={t`Timezone`}
-          rules={[{ required: true, message: t`Please select a timezone` }]}
-        >
-          <Select options={TIMEZONE_OPTIONS} showSearch optionFilterProp="label" />
-        </Form.Item>
+          <Form.Item
+            name="timezone"
+            label={t`Timezone`}
+            rules={[{ required: true, message: t`Please select a timezone` }]}
+          >
+            <Select options={TIMEZONE_OPTIONS} showSearch optionFilterProp="label" />
+          </Form.Item>
+        </Card>
+        <Card size="small" className="!mb-4" title={t`Language`}>
+          <Form.Item
+            name="languages"
+            label={t`Supported Languages`}
+            tooltip={t`Languages available for template translations in this workspace`}
+          >
+            <Select
+              mode="multiple"
+              options={LANGUAGE_OPTIONS}
+              showSearch
+              optionFilterProp="label"
+              placeholder={t`Select supported languages`}
+              onChange={(values: string[]) => {
+                const currentDefault = form.getFieldValue('default_language')
+                if (currentDefault && !values.includes(currentDefault)) {
+                  form.setFieldsValue({ default_language: values[0] || 'en' })
+                }
+                handleFormChange()
+              }}
+            />
+          </Form.Item>
 
-        <Form.Item
-          name="languages"
-          label={t`Supported Languages`}
-          tooltip={t`Languages available for template translations in this workspace`}
-        >
-          <Select
-            mode="multiple"
-            options={LANGUAGE_OPTIONS}
-            showSearch
-            optionFilterProp="label"
-            placeholder={t`Select supported languages`}
-            onChange={(values: string[]) => {
-              const currentDefault = form.getFieldValue('default_language')
-              if (currentDefault && !values.includes(currentDefault)) {
-                form.setFieldsValue({ default_language: values[0] || 'en' })
-              }
-              handleFormChange()
-            }}
-          />
-        </Form.Item>
-
-        <Form.Item
-          name="default_language"
-          label={t`Default Language`}
-          tooltip={t`The primary language for template content. Translations are stored for other languages.`}
-        >
-          <Select
-            options={(form.getFieldValue('languages') || ['en']).map((code: string) => {
-              const opt = LANGUAGE_OPTIONS.find((o) => o.value === code)
-              return opt || { label: code, value: code }
-            })}
-            showSearch
-            optionFilterProp="label"
-          />
-        </Form.Item>
-
-        <TrackingFields />
-        <Form.Item
-          name="custom_endpoint_url"
-          label={t`Custom Endpoint URL`}
-          tooltip={t`Custom domain for email links (unsubscribe, tracking, notification center). By default, the config API endpoint is used. Leave empty to use the default.`}
-          rules={[{ type: 'url' as const, message: t`Please enter a valid URL` }]}
-          help={
-            <div className="mb-4">
-              <div>
-                {t`Configure a custom domain for email links, notification center, and web publications. DNS verification will be performed before saving to ensure you control this domain.`}
-              </div>
-              <div
-                style={{
-                  marginTop: 8,
-                  fontFamily: 'monospace',
-                  fontSize: '12px',
-                  background: '#f5f5f5',
-                  padding: '4px 8px',
-                  borderRadius: '4px'
-                }}
-              >
-                <strong>{t`DNS Record Required:`}</strong>
-                <br />
-                {t`Type:`} CNAME
-                <br />
-                {t`Name:`}{' '}
-                {(() => {
-                  try {
-                    const customUrl = form.getFieldValue('custom_endpoint_url')
-                    if (customUrl) {
-                      return new URL(customUrl).hostname
+          <Form.Item
+            name="default_language"
+            label={t`Default Language`}
+            tooltip={t`The primary language for template content. Translations are stored for other languages.`}
+          >
+            <Select
+              options={(form.getFieldValue('languages') || ['en']).map((code: string) => {
+                const opt = LANGUAGE_OPTIONS.find((o) => o.value === code)
+                return opt || { label: code, value: code }
+              })}
+              showSearch
+              optionFilterProp="label"
+            />
+          </Form.Item>
+        </Card>
+        <Card size="small" className="!mb-4" title={t`Email tracking`}>
+          <TrackingFields />
+        </Card>
+        <Card size="small" className="!mb-4" title={t`Domain`}>
+          <Form.Item
+            name="custom_endpoint_url"
+            label={t`Custom Endpoint URL`}
+            tooltip={t`Custom domain for email links (unsubscribe, tracking, notification center). By default, the config API endpoint is used. Leave empty to use the default.`}
+            rules={[{ type: 'url' as const, message: t`Please enter a valid URL` }]}
+            help={
+              <div className="mb-4">
+                <div>
+                  {t`Configure a custom domain for email links, notification center, and web publications. DNS verification will be performed before saving to ensure you control this domain.`}
+                </div>
+                <div
+                  style={{
+                    marginTop: 8,
+                    fontFamily: 'monospace',
+                    fontSize: '12px',
+                    background: '#f5f5f5',
+                    padding: '4px 8px',
+                    borderRadius: '4px',
+                  }}
+                >
+                  <strong>{t`DNS Record Required:`}</strong>
+                  <br />
+                  {t`Type:`} CNAME
+                  <br />
+                  {t`Name:`}{' '}
+                  {(() => {
+                    try {
+                      const customUrl = form.getFieldValue('custom_endpoint_url')
+                      if (customUrl) {
+                        return new URL(customUrl).hostname
+                      }
+                      return 'blog.yourdomain.com'
+                    } catch {
+                      return 'blog.yourdomain.com'
                     }
-                    return 'blog.yourdomain.com'
-                  } catch {
-                    return 'blog.yourdomain.com'
-                  }
-                })()}
-                <br />
-                {t`Value:`}{' '}
-                {(() => {
-                  try {
-                    const apiEndpoint = window.API_ENDPOINT || 'http://localhost:3000'
-                    return new URL(apiEndpoint).hostname
-                  } catch {
-                    return 'your-api-endpoint.com'
-                  }
-                })()}
-                <br />
-                <span style={{ color: '#999', fontSize: '11px' }}>
-                  {t`DNS verification prevents domain squatting`}
-                </span>
+                  })()}
+                  <br />
+                  {t`Value:`}{' '}
+                  {(() => {
+                    try {
+                      const apiEndpoint = window.API_ENDPOINT || 'http://localhost:3000'
+                      return new URL(apiEndpoint).hostname
+                    } catch {
+                      return 'your-api-endpoint.com'
+                    }
+                  })()}
+                  <br />
+                  <span style={{ color: '#999', fontSize: '11px' }}>
+                    {t`DNS verification prevents domain squatting`}
+                  </span>
+                </div>
               </div>
-            </div>
-          }
-        >
-          <Input placeholder="https://api.yourdomain.com" />
-        </Form.Item>
+            }
+          >
+            <Input placeholder="https://api.yourdomain.com" />
+          </Form.Item>
+        </Card>
       </Form>
 
       {/* Last child on purpose — see SettingsSaveBar for why. */}

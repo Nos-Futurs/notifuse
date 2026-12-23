@@ -1,5 +1,4 @@
 import StarterKit from '@tiptap/starter-kit'
-import Typography from '@tiptap/extension-typography'
 import Underline from '@tiptap/extension-underline'
 import Subscript from '@tiptap/extension-subscript'
 import Superscript from '@tiptap/extension-superscript'
@@ -557,8 +556,6 @@ export const createRichExtensions = () => [
   }),
   Subscript,
   Superscript,
-  // Add typography improvements
-  Typography,
   // Add custom Link extension with style support
   CustomLink.configure({
     HTMLAttributes: {
@@ -616,8 +613,6 @@ export const createInlineExtensions = () => [
   }),
   Subscript,
   Superscript,
-  // Add typography improvements (but limited to inline)
-  Typography,
   // Add custom Link extension with style support
   CustomLink.configure({
     HTMLAttributes: {

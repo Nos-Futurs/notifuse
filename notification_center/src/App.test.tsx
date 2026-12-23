@@ -502,6 +502,11 @@ describe('Notification Center App', () => {
       mockURLSearchParams(testData.validParams)
 
       render(<App />)
+      await waitFor(() => expect(mockGetPreferences).toHaveBeenCalled())
+      expect(mockUpdatePreferences).not.toHaveBeenCalled()
+      window.dispatchEvent(new KeyboardEvent('keydown', {key:'Tab'}))
+      window.dispatchEvent(new Event('pointerdown'))
+      expect(mockUpdatePreferences).toHaveBeenCalledTimes(1)
 
       await waitFor(() => {
         expect(mockUpdatePreferences).toHaveBeenCalled()
@@ -534,6 +539,11 @@ describe('Notification Center App', () => {
       mockURLSearchParams(testData.validParams)
 
       render(<App />)
+      await waitFor(() => expect(mockGetPreferences).toHaveBeenCalled())
+      expect(mockUpdatePreferences).not.toHaveBeenCalled()
+      window.dispatchEvent(new KeyboardEvent('keydown', {key:'Tab'}))
+      window.dispatchEvent(new Event('pointerdown'))
+      expect(mockUpdatePreferences).toHaveBeenCalledTimes(1)
 
       await waitFor(() => {
         expect(mockGetPreferences).toHaveBeenCalled()
@@ -558,7 +568,7 @@ describe('Notification Center App', () => {
       mockURLSearchParams(testData.validParams)
 
       render(<App />)
-
+      await waitFor(() => expect(mockGetPreferences).toHaveBeenCalled())
       await waitFor(() => {
         // Both "Error" (heading) and "API Error" (message) contain the word "error"
         const errorTexts = screen.getAllByText(/error/i)

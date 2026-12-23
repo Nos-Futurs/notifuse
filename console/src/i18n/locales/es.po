@@ -16042,3 +16042,9 @@ msgstr "El dominio de tu correo no está permitido para el inicio de sesión ún
 
 msgid "Enter both SMTP credentials or leave both blank."
 msgstr "Introduce el usuario y la contraseña SMTP o deja ambos campos vacíos."
+
+msgid "Available slots"
+msgstr "Campos disponibles"
+
+msgid "Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse."
+msgstr "No se puede acceder al servidor de inicio de sesión. Si el sitio cambió de dirección, actualiza API_ENDPOINT y reinicia Notifuse."

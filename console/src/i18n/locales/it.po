@@ -16042,3 +16042,9 @@ msgstr "Il dominio email non è consentito per l’accesso unico."
 
 msgid "Enter both SMTP credentials or leave both blank."
 msgstr "Inserisci entrambe le credenziali SMTP o lascia vuoti entrambi i campi."
+
+msgid "Available slots"
+msgstr "Campi disponibili"
+
+msgid "Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse."
+msgstr "Impossibile raggiungere il server di accesso. Se il sito è stato spostato, aggiorna API_ENDPOINT e riavvia Notifuse."

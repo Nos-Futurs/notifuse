@@ -65,6 +65,37 @@ function App() {
   const t = (key: string) => getTranslation(key, language)
 
   useEffect(() => {
+    if (!notificationData || isPreviewMode) return
+    const params = parseNotificationCenterParams()
+    if (!params || params.action?.startsWith('tracking')) return
+    const language = navigator.language.split('-')[0].toLowerCase()
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+    const saveLanguage = !notificationData.contact?.language && language.length === 2
+    const saveTimezone = !!timezone && notificationData.contact?.timezone !== timezone
+    if (!saveLanguage && !saveTimezone) return
+
+    // Link previews and mailbox scanners can load the page without user input.
+    const stop = () => {
+      window.removeEventListener('pointerdown', persist, true)
+      window.removeEventListener('keydown', persist, true)
+    }
+    function persist() {
+      stop()
+      if (!params) return
+      void updateContactPreferences({
+        workspace_id: params.wid,
+        email: params.email,
+        email_hmac: params.email_hmac,
+        ...(saveLanguage ? { language } : {}),
+        ...(saveTimezone ? { timezone } : {})
+      }).catch(() => console.warn('Could not save browser preferences'))
+    }
+    window.addEventListener('pointerdown', persist, true)
+    window.addEventListener('keydown', persist, true)
+    return stop
+  }, [notificationData, isPreviewMode])
+
+  useEffect(() => {
     async function loadNotificationData() {
       ;(window as any).Consecration =
         'Imperet illi Deus, supplices deprecamur: tuque, Princeps militiae caelestis, Satanam aliosque spiritus malignos, qui ad perditionem animarum pervagantur in mundo, divina virtute in infernum detrude. Amen.'
@@ -101,29 +132,8 @@ function App() {
         })
         setNotificationData(data)
 
-        // Auto-detect browser language and timezone, sync if different from contact
         const browserLang = navigator.language.split('-')[0].toLowerCase()
-        const browserTz = Intl.DateTimeFormat().resolvedOptions().timeZone
-        const contactLang = data.contact?.language || null
-        const contactTz = data.contact?.timezone || null
-
-        const langChanged = browserLang.length === 2 && !contactLang
-        const tzChanged = !!browserTz && contactTz !== browserTz
-
-        if ((langChanged || tzChanged) && !params.action?.startsWith('tracking')) {
-          updateContactPreferences({
-            workspace_id: params.wid,
-            email: params.email,
-            email_hmac: params.email_hmac,
-            ...(langChanged ? { language: browserLang } : {}),
-            ...(tzChanged ? { timezone: browserTz } : {})
-          }).catch((err) => console.error('Failed to auto-sync preferences:', err))
-
-          // Also update the widget UI language if the browser lang is supported
-          if (langChanged && browserLang in languageNames) {
-            setLanguage(browserLang as Language)
-          }
-        }
+        if (!data.contact?.language && browserLang in languageNames) setLanguage(browserLang as Language)
 
         // Initialize subscriptions state
         const initialSubscriptions: Record<string, boolean> = {}

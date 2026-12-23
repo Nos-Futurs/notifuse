@@ -768,7 +768,7 @@ func TestDecodeHTMLEntitiesInURLAttributes(t *testing.T) {
 		{
 			name:     "href with other HTML entities",
 			input:    `<a href="https://example.com?name=&quot;John&quot;&amp;age=30">Link</a>`,
-			expected: `<a href="https://example.com?name="John"&age=30">Link</a>`,
+			expected: `<a href="https://example.com?name=%22John%22&age=30">Link</a>`,
 		},
 		{
 			name:     "no entities to decode",

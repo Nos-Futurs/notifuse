@@ -14,11 +14,12 @@ test.describe('Workspace Settings Feature', () => {
       await page.goto(`/console/workspace/${WORKSPACE_ID}/settings/team`)
       await waitForLoading(page)
 
-      // Should show settings sidebar (the inner settings one with dark theme)
-      await expect(page.locator('.ant-layout-sider-dark')).toBeVisible()
-
-      // Should show "Settings" title
-      await expect(page.locator('text=Settings').first()).toBeVisible()
+      if ((page.viewportSize()?.width??0)<768) {
+        await expect(page.getByRole('combobox',{name:'Settings'})).toBeVisible()
+      }else{
+        await expect(page.locator('.ant-layout-sider-dark')).toBeVisible()
+        await expect(page.locator('.ant-menu-item-group-title')).toHaveText(['Workspace','Sending','Content','Security'])
+      }
     })
 
     test('navigates between settings sections', async ({ authenticatedPageWithData }) => {
@@ -27,17 +28,14 @@ test.describe('Workspace Settings Feature', () => {
       await page.goto(`/console/workspace/${WORKSPACE_ID}/settings/team`)
       await waitForLoading(page)
 
-      // Click on General settings
-      await page.locator('.ant-menu-item').filter({ hasText: 'General' }).click()
-      await expect(page).toHaveURL(/settings\/general/)
-
-      // Click on Integrations
-      await page.locator('.ant-menu-item').filter({ hasText: 'Integrations' }).click()
-      await expect(page).toHaveURL(/settings\/integrations/)
-
-      // Click on Custom Fields
-      await page.locator('.ant-menu-item').filter({ hasText: 'Custom Fields' }).click()
-      await expect(page).toHaveURL(/settings\/custom-fields/)
+      for(const [name,path] of [['General','general'],['Integrations','integrations'],['Custom Fields','custom-fields']]){
+        if ((page.viewportSize()?.width??0)<768) {
+          await page.getByRole('combobox',{name:'Settings'}).click({force:true})
+          await page.locator('.ant-select-item-option').filter({hasText:name}).click()
+        }else await page.locator('.ant-menu-item').filter({hasText:name}).click()
+        await expect(page).toHaveURL(new RegExp('settings/'+path))
+        await expect(page.getByText('Something went wrong!')).toHaveCount(0)
+      }
     })
 
     test('defaults to team section for invalid section', async ({ authenticatedPageWithData }) => {
@@ -303,24 +301,12 @@ test.describe('Workspace Settings Feature', () => {
       await page.goto(`/console/workspace/${WORKSPACE_ID}/settings/team`)
       await waitForLoading(page)
 
-      // Target the settings sidebar specifically
-      const settingsSidebar = page.locator('.ant-layout-sider-dark')
-
-      // Should show all menu items in settings sidebar
-      await expect(settingsSidebar.locator('.ant-menu-item').filter({ hasText: 'Team' })).toBeVisible()
-      await expect(
-        settingsSidebar.locator('.ant-menu-item').filter({ hasText: 'Integrations' })
-      ).toBeVisible()
-      await expect(settingsSidebar.locator('.ant-menu-item').filter({ hasText: 'Blog' })).toBeVisible()
-      await expect(
-        settingsSidebar.locator('.ant-menu-item').filter({ hasText: 'Custom Fields' })
-      ).toBeVisible()
-      await expect(
-        settingsSidebar.locator('.ant-menu-item').filter({ hasText: 'SMTP Bridge' })
-      ).toBeVisible()
-      await expect(
-        settingsSidebar.locator('.ant-menu-item').filter({ hasText: 'General' })
-      ).toBeVisible()
+      const mobile=(page.viewportSize()?.width??0)<768
+      if(mobile)await page.getByRole('combobox',{name:'Settings'}).click({force:true})
+      const options=page.locator(mobile?'.ant-select-item-option':'.ant-layout-sider-dark .ant-menu-item')
+      for(const name of ['Team','Integrations','Blog','Custom Fields','SMTP Bridge','General']){
+        await expect(options.filter({hasText:name})).toBeVisible()
+      }
     })
 
     test('highlights active section in sidebar', async ({ authenticatedPageWithData }) => {
@@ -329,7 +315,10 @@ test.describe('Workspace Settings Feature', () => {
       await page.goto(`/console/workspace/${WORKSPACE_ID}/settings/general`)
       await waitForLoading(page)
 
-      // General should be selected
+      if((page.viewportSize()?.width??0)<768){
+        await expect(page.locator('.ant-select').filter({has:page.getByRole('combobox',{name:'Settings'})})).toContainText('General')
+        return
+      }
       const generalMenuItem = page.locator('.ant-menu-item').filter({ hasText: 'General' })
       await expect(generalMenuItem).toHaveClass(/ant-menu-item-selected/)
     })
@@ -443,4 +432,35 @@ test('signing domain controls and provider tabs',async ({authenticatedPageWithDa
   await expect(page.getByText('DKIM',{exact:true})).toHaveCount(0)
   await page.getByRole('tab',{name:'AI models'}).click()
   await expect(page.getByText('Firecrawl',{exact:true}).first()).toBeVisible()
+})
+
+test('a detected logo must load and cannot overwrite a manual edit',async({authenticatedPageWithData:page})=>{
+  const origin='https://images.example.org'
+  let valid=false
+  await page.route('**/api/detect-favicon',route=>route.fulfill({json:{iconUrl:origin+(valid?'/logo.svg':'/bad')}}))
+  await page.route(origin+'/bad',route=>route.fulfill({contentType:'text/html',body:'Missing'}))
+  let release!:()=>void
+  const ready=new Promise<void>(resolve=>{release=resolve})
+  await page.route(origin+'/logo.svg',async route=>{
+    await ready
+    return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"/>'})
+  })
+  await page.goto('/console/workspace/test-workspace/settings/general')
+  const logo=page.getByPlaceholder('https://example.com/logo.png')
+  await page.getByLabel('Website URL',{exact:true}).fill('https://site.example.org')
+  const initial=await logo.inputValue()
+  const detect=page.getByRole('button',{name:'Detect from website URL'})
+  await detect.click()
+  await expect(page.getByText('No icon found')).toBeVisible()
+  await expect(logo).toHaveValue(initial)
+  valid=true
+  const requested=page.waitForRequest(origin+'/logo.svg')
+  await detect.click()
+  await requested
+  await logo.fill(origin+'/manual.png')
+  release()
+  await expect(detect).not.toHaveClass(/loading/)
+  await expect(logo).toHaveValue(origin+'/manual.png')
+  await detect.click()
+  await expect(logo).toHaveValue(origin+'/logo.svg')
 })

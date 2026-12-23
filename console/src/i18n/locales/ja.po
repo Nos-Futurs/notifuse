@@ -16042,3 +16042,9 @@ msgstr "このメールドメインではシングルサインオンを利用で
 
 msgid "Enter both SMTP credentials or leave both blank."
 msgstr "SMTPのユーザー名とパスワードを両方入力するか、両方とも空欄にしてください。"
+
+msgid "Available slots"
+msgstr "空き項目"
+
+msgid "Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse."
+msgstr "サインインサーバーに接続できません。サイトを移転した場合はAPI_ENDPOINTを新しいアドレスに設定し、Notifuseを再起動してください。"

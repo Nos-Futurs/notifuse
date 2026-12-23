@@ -321,6 +321,11 @@ func renderValue(engine *SecureLiquidEngine, content string, templateData map[st
 	return rendered, nil
 }
 
+var liquidTypography = strings.NewReplacer(
+	"“", "\"", "”", "\"", "‘", "'", "’", "'", "≠", "!=", "≥", ">=", "≤", "<=",
+	"&lt;", "<", "&gt;", ">", "&quot;", "\"", "&#39;", "'", "&apos;", "'",
+)
+
 // cleanLiquidTemplate removes non-breaking spaces and other invisible characters from Liquid template variables
 func cleanLiquidTemplate(content string) string {
 	// Replace non-breaking spaces (\u00a0) with regular spaces within {{ }} and {% %} blocks
@@ -335,7 +340,7 @@ func cleanLiquidTemplate(content string) string {
 		cleaned = strings.ReplaceAll(cleaned, "\u200b", "") // Zero-width space
 		cleaned = strings.ReplaceAll(cleaned, "\u2060", "") // Word joiner
 		cleaned = strings.ReplaceAll(cleaned, "\ufeff", "") // Byte order mark
-		return cleaned
+		return liquidTypography.Replace(cleaned)
 	})
 }
 

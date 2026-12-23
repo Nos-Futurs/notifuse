@@ -23,6 +23,7 @@ import { WorkspaceMember, UserPermissions, StoredPermissions } from '../../servi
 import { workspaceService } from '../../services/api/workspace'
 import {
   ALL_PERMISSION_RESOURCES,
+  isPermissionEnforced,
   createEmptyPermissions,
   createFullPermissions,
   grantUnenforcedPermissions
@@ -140,13 +141,13 @@ export function WorkspaceMembers({
         // may be partial or null — a resource it does not mention is denied.
         const permissions: StoredPermissions = record.permissions ?? createEmptyPermissions()
 
-        // The denominator is the whole resource list, not the row's key count: a row holding
-        // three resources is not Full Access.
-        const totalPermissions = ALL_PERMISSION_RESOURCES.length * 2 // read + write for each resource
-        const activePermissions = Object.values(permissions).reduce(
-          (count, perm) => count + (perm?.read ? 1 : 0) + (perm?.write ? 1 : 0),
-          0
+        const grants = ALL_PERMISSION_RESOURCES.flatMap(resource =>
+          (['read', 'write'] as const)
+            .filter(verb => isPermissionEnforced(resource, verb))
+            .map(verb => permissions[resource]?.[verb])
         )
+        const totalPermissions = grants.length
+        const activePermissions = grants.filter(Boolean).length
 
         if (activePermissions === 0) {
           return (

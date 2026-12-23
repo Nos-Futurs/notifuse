@@ -157,6 +157,10 @@ export function CustomFieldsConfiguration({
         description={t`Set friendly display names for contact custom fields.`}
       />
 
+      <div className="flex flex-wrap gap-3 mb-4">
+        <strong>{t`Available slots`}</strong>
+        {Object.entries(CUSTOM_FIELDS_BY_TYPE).map(([type,fields])=><span key={type}>{type} {availableFields.filter(field=>field.type===type).length}/{fields.length}</span>)}
+      </div>
       <div style={{ textAlign: 'right', marginBottom: 16 }}>
         <Tooltip title={!canManage ? t`You don't have permission to manage custom fields` : undefined}>
           <span style={{ display: 'inline-block' }}>

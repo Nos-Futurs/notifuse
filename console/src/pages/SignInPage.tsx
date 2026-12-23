@@ -1,17 +1,17 @@
-import {instance, Wordmark} from '../branding'
+import { instance, Wordmark } from '../branding'
 import { Form, Input, Button, Card, App, Space, Divider } from 'antd'
 import { useAuth } from '../contexts/AuthContext'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { authService } from '../services/api/auth'
 import { SignInRequest, VerifyCodeRequest } from '../services/api/types'
-import {SignInProof, type Challenge} from '../components/AccountSecurity'
+import { SignInProof, type Challenge } from '../components/AccountSecurity'
 import { MainLayout } from '../layouts/MainLayout'
 import { useLingui } from '@lingui/react/macro'
 
 export function SignInPage() {
   const { t } = useLingui()
-  const [challenge,setChallenge]=useState<Challenge>()
+  const [challenge, setChallenge] = useState<Challenge>()
   const { signin } = useAuth()
   const navigate = useNavigate()
   const search = useSearch({ from: '/console/signin' })
@@ -24,17 +24,36 @@ export function SignInPage() {
   const hasAutoSubmitted = useRef(false)
   const hasExchangedOidc = useRef(false)
 
+  const signInError = useCallback(
+    (error: unknown, fallback: string) => {
+      const endpoint = window.API_ENDPOINT?.trim()
+      if (error instanceof TypeError && endpoint) {
+        try {
+          if (new URL(endpoint, window.location.origin).origin !== window.location.origin)
+            return t`Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse.`
+        } catch {
+          return fallback
+        }
+      }
+      return error instanceof Error ? error.message : fallback
+    },
+    [t],
+  )
+
   const handleCodeSubmit = useCallback(
     async (values: { code: string }, emailToUse?: string) => {
       try {
         setLoading(true)
         const data: VerifyCodeRequest = {
           email: emailToUse || email,
-          code: values.code
+          code: values.code,
         }
 
         const response = await authService.verifyCode(data)
-        if(response.challenge_token){setChallenge(response);return}
+        if (response.challenge_token) {
+          setChallenge(response)
+          return
+        }
         const { token } = response
         // Use the existing signin function for now
         // This might need to be updated in AuthContext
@@ -46,13 +65,13 @@ export function SignInPage() {
           navigate({ to: '/console' })
         }, 100)
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : t`Failed to verify code`
+        const errorMessage = signInError(error, t`Failed to verify code`)
         message.error(errorMessage)
       } finally {
         setLoading(false)
       }
     },
-    [email, signin, message, navigate, t]
+    [email, signin, message, navigate, t, signInError],
   )
 
   const handleEmailSubmit = useCallback(
@@ -75,13 +94,13 @@ export function SignInPage() {
         setShowCodeInput(true)
         message.success(t`Magic code sent to your email`)
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : t`Failed to send magic code`
+        const errorMessage = signInError(error, t`Failed to send magic code`)
         message.error(errorMessage)
       } finally {
         setLoading(false)
       }
     },
-    [handleCodeSubmit, message, t]
+    [handleCodeSubmit, message, t, signInError],
   )
 
   // mapOidcError translates a backend OIDC error code into a localized message. The
@@ -97,7 +116,8 @@ export function SignInPage() {
   const mapOidcError = useCallback(
     (code: string): string => {
       switch (code) {
-        case 'domain_denied': return t`Your email domain is not allowed for single sign-on.`
+        case 'domain_denied':
+          return t`Your email domain is not allowed for single sign-on.`
         case 'not_provisioned':
           return t`No Notifuse account is linked to that identity. Ask an administrator to invite you first.`
         case 'email_unverified':
@@ -112,7 +132,7 @@ export function SignInPage() {
           return t`Single sign-on failed. Please try again or use a magic code.`
       }
     },
-    [t]
+    [t],
   )
 
   const handleOidcExchange = useCallback(
@@ -131,7 +151,7 @@ export function SignInPage() {
         setLoading(false)
       }
     },
-    [signin, message, navigate, t]
+    [signin, message, navigate, t],
   )
 
   // OIDC callback handoff: backend /callback 302s to
@@ -201,18 +221,35 @@ export function SignInPage() {
 
       message.success(t`New magic code sent to your email`)
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : t`Failed to resend magic code`
+      const errorMessage = signInError(error, t`Failed to resend magic code`)
       message.error(errorMessage)
     } finally {
       setResendLoading(false)
     }
   }
 
-  if(challenge)return <MainLayout><SignInProof challenge={challenge}/></MainLayout>
+  if (challenge)
+    return (
+      <MainLayout>
+        <SignInProof challenge={challenge} />
+      </MainLayout>
+    )
   return (
     <MainLayout>
       <div className="flex items-center justify-center h-[calc(100vh-48px)]">
-        <Card title={instance.custom ? <div className="flex items-center gap-3"><Wordmark/><span className="text-sm">{t`Sign In`}</span></div> : t`Sign In`} style={{ width: 400, maxWidth:'100%' }}>
+        <Card
+          title={
+            instance.custom ? (
+              <div className="flex items-center gap-3">
+                <Wordmark />
+                <span className="text-sm">{t`Sign In`}</span>
+              </div>
+            ) : (
+              t`Sign In`
+            )
+          }
+          style={{ width: 400, maxWidth: '100%' }}
+        >
           {!showCodeInput ? (
             <Form
               form={form}
@@ -226,7 +263,7 @@ export function SignInPage() {
                 name="email"
                 rules={[
                   { required: true, message: t`Please input your email!` },
-                  { type: 'email', message: t`Please enter a valid email!` }
+                  { type: 'email', message: t`Please enter a valid email!` },
                 ]}
               >
                 <Input placeholder={t`Email`} type="email" />
@@ -266,8 +303,8 @@ export function SignInPage() {
                     { required: true, message: t`Please input the magic code!` },
                     {
                       pattern: /^\d{6}$/,
-                      message: t`Please enter a valid 6-digit code!`
-                    }
+                      message: t`Please enter a valid 6-digit code!`,
+                    },
                   ]}
                 >
                   <Input

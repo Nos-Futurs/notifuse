@@ -5,6 +5,7 @@ import { useLingui } from '@lingui/react/macro'
 import { workspaceService } from '../../services/api/workspace'
 
 interface LogoInputProps {
+  onDetected?: () => void
   name?: string
   label?: string
   placeholder?: string
@@ -12,10 +13,11 @@ interface LogoInputProps {
 }
 
 export function LogoInput({
+  onDetected,
   name = 'logo_url',
   label,
   placeholder,
-  rules
+  rules,
 }: LogoInputProps) {
   const { t } = useLingui()
   const [isDetectingIcon, setIsDetectingIcon] = useState(false)
@@ -36,12 +38,37 @@ export function LogoInput({
       return
     }
 
+    const initial = formInstance.getFieldValue(name)
     setIsDetectingIcon(true)
     try {
       const { iconUrl } = await workspaceService.detectFavicon(website)
 
       if (iconUrl) {
+        const image = new window.Image()
+        image.referrerPolicy = 'no-referrer'
+        const loaded = await new Promise<boolean>((resolve) => {
+          const timer = window.setTimeout(() => resolve(false), 8000)
+          image.onload = () => {
+            clearTimeout(timer)
+            resolve(image.naturalWidth > 0 && image.naturalHeight > 0)
+          }
+          image.onerror = () => {
+            clearTimeout(timer)
+            resolve(false)
+          }
+          image.src = iconUrl
+        })
+        if (
+          website !== formInstance.getFieldValue('website_url') ||
+          initial !== formInstance.getFieldValue(name)
+        )
+          return
+        if (!loaded) {
+          message.warning(t`No icon found`)
+          return
+        }
         formInstance.setFieldsValue({ [name]: iconUrl })
+        onDetected?.()
         message.success(t`Icon detected successfully`)
       } else {
         message.warning(t`No icon found`)
@@ -71,7 +98,7 @@ export function LogoInput({
                   border: '1px solid #d9d9d9',
                   borderRight: 0,
                   borderRadius: '6px 0 0 6px',
-                  background: '#fafafa'
+                  background: '#fafafa',
                 }}
               >
                 <Image src={logoUrl} alt={t`Logo Preview`} height={24} preview={false} />
@@ -82,11 +109,7 @@ export function LogoInput({
         <Form.Item name={name} noStyle rules={finalRules}>
           <Input placeholder={finalPlaceholder} style={{ flex: 1 }} />
         </Form.Item>
-        <Button
-          icon={<SearchOutlined />}
-          onClick={handleDetectIcon}
-          loading={isDetectingIcon}
-        >
+        <Button icon={<SearchOutlined />} onClick={handleDetectIcon} loading={isDetectingIcon}>
           {t`Detect from website URL`}
         </Button>
       </Space.Compact>

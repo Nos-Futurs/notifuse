@@ -105,7 +105,7 @@ export function SigningDomains({
         {domains.isError && (
           <Alert type="error" title={(domains.error as Error).message} />
         )}
-        {domains.data?.domains.map((d) => (
+        {domains.data?.domains?.map((d) => (
           <section
             key={d.selector}
             className="border-t border-gray-200 mt-5 pt-4"

@@ -16042,3 +16042,9 @@ msgstr "El domini del correu no està permès per a l’inici de sessió únic."
 
 msgid "Enter both SMTP credentials or leave both blank."
 msgstr "Introduïu les dues credencials SMTP o deixeu els dos camps buits."
+
+msgid "Available slots"
+msgstr "Camps disponibles"
+
+msgid "Cannot reach the sign-in server. If this site moved, set API_ENDPOINT to the new address and restart Notifuse."
+msgstr "No es pot contactar amb el servidor d’inici de sessió. Si el lloc ha canviat d’adreça, actualitzeu API_ENDPOINT i reinicieu Notifuse."
