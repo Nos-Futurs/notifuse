@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/lib/pq"
@@ -94,44 +93,31 @@ func (r *workspaceRepository) Create(ctx context.Context, workspace *domain.Work
 		return err
 	}
 
-	// STEP 1: Create the workspace database FIRST
-	// If this fails (e.g., due to permissions), no system record is created
-	if err := r.CreateDatabase(ctx, workspace.ID); err != nil {
-		return fmt.Errorf("failed to create workspace database: %w", err)
-	}
-
-	// STEP 2: Now insert the workspace record into system database
-	// Marshal settings to JSON
 	settings, err := json.Marshal(workspace.Settings)
 	if err != nil {
-		// Clean up: delete the database we just created
-		_ = r.DeleteDatabase(ctx, workspace.ID)
 		return err
 	}
-
-	// Marshal integrations to JSON
 	integrations, err := json.Marshal(workspace.Integrations)
 	if err != nil {
-		// Clean up: delete the database we just created
-		_ = r.DeleteDatabase(ctx, workspace.ID)
 		return err
 	}
 
-	query := `
-		INSERT INTO workspaces (id, name, settings, integrations, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6)
-	`
-	_, err = r.systemDB.ExecContext(ctx, query,
-		workspace.ID,
-		workspace.Name,
-		settings,
-		integrations,
-		workspace.CreatedAt,
-		workspace.UpdatedAt,
-	)
+	// Reserve the ID before provisioning. A competing insert waits for this
+	// transaction. Never drop a database to compensate for a failed insert.
+	tx, err := r.systemDB.BeginTx(ctx, nil)
 	if err != nil {
-		// Clean up: delete the database we just created
-		_ = r.DeleteDatabase(ctx, workspace.ID)
+		return err
+	}
+	defer tx.Rollback()
+	_, err = tx.ExecContext(ctx, `INSERT INTO workspaces(id,name,settings,integrations,created_at,updated_at)
+ VALUES($1,$2,$3,$4,$5,$6)`, workspace.ID, workspace.Name, settings, integrations, now, now)
+	if err != nil {
+		return err
+	}
+	if err = r.CreateDatabase(ctx, workspace.ID); err != nil {
+		return fmt.Errorf("failed to create workspace database: %w", err)
+	}
+	if err = tx.Commit(); err != nil {
 		return err
 	}
 
@@ -336,7 +322,7 @@ func (r *workspaceRepository) Delete(ctx context.Context, id string) error {
 	// up afterwards, so the whole sequence has to survive the caller going away. If
 	// only the drop were detached, a client disconnecting mid-request would leave the
 	// workspace rows pointing at a database that no longer exists — and the next
-	// request for that workspace would silently recreate it empty.
+	// request for that workspace would fail until the deletion is retried.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), deleteWorkspaceTimeout)
 	defer cancel()
 
@@ -440,13 +426,10 @@ func (r *workspaceRepository) CreateDatabase(ctx context.Context, workspaceID st
 }
 
 func (r *workspaceRepository) DeleteDatabase(ctx context.Context, workspaceID string) error {
-	// Replace hyphens with underscores for PostgreSQL compatibility
-	safeID := strings.ReplaceAll(workspaceID, "-", "_")
-	// The database was created through an unquoted CREATE DATABASE, so PostgreSQL
-	// folded its name to lower case. Fold here too: a quoted mixed-case name would
-	// not match the database that actually exists, and IF EXISTS would turn that
-	// miss into a silent success, orphaning the database.
-	dbName := strings.ToLower(fmt.Sprintf("%s_ws_%s", r.dbConfig.Prefix, safeID))
+	dbName, err := database.WorkspaceName(r.dbConfig, workspaceID)
+	if err != nil {
+		return err
+	}
 	quotedDBName := pq.QuoteIdentifier(dbName)
 
 	// Close the workspace connection pool
@@ -466,7 +449,7 @@ func (r *workspaceRepository) DeleteDatabase(ctx context.Context, workspaceID st
 	// operation, which closes the race where a connection is re-established between
 	// terminating backends and dropping.
 	dropQuery := fmt.Sprintf("DROP DATABASE IF EXISTS %s WITH (FORCE)", quotedDBName)
-	_, err := r.systemDB.ExecContext(dropCtx, dropQuery)
+	_, err = r.systemDB.ExecContext(dropCtx, dropQuery)
 	if err == nil {
 		return nil
 	}

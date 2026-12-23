@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"strings"
 	"sync"
 	"time"
 
@@ -289,43 +288,19 @@ func (cm *connectionManager) releasePoolReservation() {
 	cm.mu.Unlock()
 }
 
-// createWorkspacePool creates a new connection pool for a workspace database.
-//
-// The workspace database is normally provisioned up-front at workspace creation
-// (see workspaceRepository.CreateDatabase). We therefore connect directly and
-// only fall back to EnsureWorkspaceDatabaseExists — which connects to the
-// `postgres` admin database — when the workspace DB is genuinely missing. Doing
-// that admin-DB round-trip on every pool creation caused a storm of admin
-// connections whenever pools were recreated.
+// Requests must never recreate a removed or missing database.
 func (cm *connectionManager) createWorkspacePool(ctx context.Context, workspaceID string) (*sql.DB, error) {
-	safeID := strings.ReplaceAll(workspaceID, "-", "_")
-	dbName := fmt.Sprintf("%s_ws_%s", cm.config.Database.Prefix, safeID)
-
-	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=%s",
-		cm.config.Database.User,
-		cm.config.Database.Password,
-		cm.config.Database.Host,
-		cm.config.Database.Port,
-		dbName,
-		cm.config.Database.SSLMode,
-	)
-
-	db, err := cm.openAndVerifyPool(ctx, dsn, workspaceID)
+	name, err := database.WorkspaceName(&cm.config.Database, workspaceID)
 	if err != nil {
-		// If the workspace database does not exist yet (e.g. first touch by a
-		// fresh process), create it once and retry — instead of paying an
-		// admin-DB round-trip on every pool creation.
-		if isDatabaseDoesNotExistErr(err) {
-			if ensureErr := database.EnsureWorkspaceDatabaseExists(&cm.config.Database, workspaceID); ensureErr != nil {
-				return nil, ensureErr
-			}
-			db, err = cm.openAndVerifyPool(ctx, dsn, workspaceID)
-		}
-		if err != nil {
-			return nil, err
-		}
+		return nil, err
 	}
-
+	db, err := cm.openAndVerifyPool(ctx, database.GetWorkspaceDSN(&cm.config.Database, workspaceID), workspaceID)
+	if err != nil {
+		if isDatabaseDoesNotExistErr(err) {
+			return nil, fmt.Errorf("missing database %q. Restore it from backup: %w", name, err)
+		}
+		return nil, err
+	}
 	// Configure small pool for this workspace database.
 	// Each workspace DB gets only a few connections since queries are short-lived.
 	db.SetMaxOpenConns(cm.maxConnectionsPerDB)
@@ -350,12 +325,25 @@ func (cm *connectionManager) openAndVerifyPool(ctx context.Context, dsn, workspa
 		return nil, fmt.Errorf("failed to connect to workspace %s database: %w", workspaceID, err)
 	}
 
-	var result int
-	if err := db.QueryRowContext(ctx, "SELECT 1").Scan(&result); err != nil {
-		_ = db.Close()
+	var empty bool
+	if err := db.QueryRowContext(ctx, "SELECT to_regclass('public.contacts') IS NULL").Scan(&empty); err != nil {
+		db.Close()
 		return nil, fmt.Errorf("failed to verify database access for workspace %s: %w", workspaceID, err)
 	}
-
+	if empty {
+		created, err := database.SetupEmptyWorkspace(ctx, db)
+		if err != nil {
+			db.Close()
+			return nil, err
+		}
+		if !created {
+			var ready bool
+			if e := db.QueryRowContext(ctx, "SELECT to_regclass('public.contacts') IS NOT NULL").Scan(&ready); e != nil || !ready {
+				db.Close()
+				return nil, fmt.Errorf("incomplete schema for workspace %s", workspaceID)
+			}
+		}
+	}
 	return db, nil
 }
 

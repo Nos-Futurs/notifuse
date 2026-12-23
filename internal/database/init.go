@@ -78,6 +78,11 @@ func InitializeDatabase(db *sql.DB, rootEmails []string) error {
 
 // InitializeWorkspaceDatabase creates the necessary tables for a workspace database
 func InitializeWorkspaceDatabase(db *sql.DB) error {
+	return initializeSchema(db)
+}
+func initializeSchema(db interface {
+	Exec(string, ...any) (sql.Result, error)
+}) error {
 	// Create workspace tables
 	queries := []string{
 		`CREATE TABLE IF NOT EXISTS contacts (

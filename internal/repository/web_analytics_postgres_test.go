@@ -295,7 +295,7 @@ func TestFlushBatch(t *testing.T) {
 
 		mock.ExpectBegin()
 		mock.ExpectExec("INSERT INTO web_sessions").
-			WillReturnError(&pq.Error{Code: "23514", Message: `no partition of relation "web_sessions" found for row`})
+			WillReturnError(&pq.Error{Code: "23514", Table: "web_sessions", Message: "aucune partition pour la ligne"})
 		mock.ExpectRollback()
 
 		// EnsureMonthlyPartitions for 2024-05 (past month → no autovacuum ALTER).
@@ -321,14 +321,14 @@ func TestFlushBatch(t *testing.T) {
 
 		mock.ExpectBegin()
 		mock.ExpectExec("INSERT INTO web_sessions").
-			WillReturnError(&pq.Error{Code: "23514", Message: `no partition of relation "web_sessions" found for row`})
+			WillReturnError(&pq.Error{Code: "23514", Table: "web_sessions", Message: `no partition of relation "web_sessions" found for row`})
 		mock.ExpectRollback()
 		for range schema.WebAnalyticsTableNames {
 			mock.ExpectExec("CREATE TABLE IF NOT EXISTS").WillReturnResult(sqlmock.NewResult(0, 0))
 		}
 		mock.ExpectBegin()
 		mock.ExpectExec("INSERT INTO web_sessions").
-			WillReturnError(&pq.Error{Code: "23514", Message: `no partition of relation "web_sessions" found for row`})
+			WillReturnError(&pq.Error{Code: "23514", Table: "web_sessions", Message: `no partition of relation "web_sessions" found for row`})
 		mock.ExpectRollback()
 
 		err := repo.FlushBatch(context.Background(), waTestWorkspace, sessions, nil, nil)
@@ -622,4 +622,15 @@ func TestGetUsage(t *testing.T) {
 		assert.Equal(t, time.Date(2026, 8, 1, 0, 0, 0, 0, time.UTC), usage[0].PeriodMonth)
 		assert.NoError(t, mock.ExpectationsWereMet())
 	})
+}
+
+func TestPartitionErrorsAreLocaleIndependent(t *testing.T) {
+	violation := &pq.Error{Code: "23514", Table: "web_pages", Message: "aucune partition pour la ligne"}
+	if !isMissingPartitionError(violation) {
+		t.Fatal("missing monthly partition was not detected")
+	}
+	violation.Constraint = "check_duration"
+	if isMissingPartitionError(violation) {
+		t.Fatal("ordinary check constraints must not trigger partition repair")
+	}
 }

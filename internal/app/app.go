@@ -335,16 +335,14 @@ func (a *App) InitDB() error {
 		return fmt.Errorf("failed to ping system database: %w", err)
 	}
 
-	// Initialize database schema if needed
-	if err := database.InitializeDatabase(db, a.config.RootEmails()); err != nil {
-		_ = db.Close()
-		return fmt.Errorf("failed to initialize database schema: %w", err)
-	}
-
-	// Run migrations separately
-	migrationManager := migrations.NewManager(a.logger)
 	ctx := context.Background()
-	if err := migrationManager.RunMigrations(ctx, a.config, db); err != nil {
+	err = database.WithStartupLock(ctx, db, func() error {
+		if err := database.InitializeDatabase(db, a.config.RootEmails()); err != nil {
+			return fmt.Errorf("initialize system schema: %w", err)
+		}
+		return migrations.NewManager(a.logger).RunMigrations(ctx, a.config, db)
+	})
+	if err != nil {
 		// Check if this is a restart-required signal
 		if errors.Is(err, migrations.ErrRestartRequired) {
 			a.logger.Info("Migration completed successfully - server restart required to reload configuration")

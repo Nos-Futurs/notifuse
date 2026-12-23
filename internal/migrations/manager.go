@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"github.com/Notifuse/notifuse/internal/database"
 	"strconv"
-	"strings"
 
 	"github.com/Notifuse/notifuse/config"
 	"github.com/Notifuse/notifuse/internal/domain"
@@ -36,30 +36,7 @@ type Manager struct {
 type defaultConnector struct{}
 
 func (c *defaultConnector) connectToWorkspace(cfg *config.DatabaseConfig, workspaceID string) (*sql.DB, error) {
-	// Replace hyphens with underscores for PostgreSQL compatibility
-	safeID := strings.ReplaceAll(workspaceID, "-", "_")
-	dbName := fmt.Sprintf("%s_ws_%s", cfg.Prefix, safeID)
-	dsn := fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=%s",
-		cfg.User,
-		cfg.Password,
-		cfg.Host,
-		cfg.Port,
-		dbName,
-		cfg.SSLMode,
-	)
-
-	db, err := sql.Open("postgres", dsn)
-	if err != nil {
-		return nil, fmt.Errorf("failed to connect to workspace database: %w", err)
-	}
-
-	// Test the connection
-	if err := db.Ping(); err != nil {
-		_ = db.Close()
-		return nil, fmt.Errorf("failed to ping workspace database: %w", err)
-	}
-
-	return db, nil
+	return database.ConnectToWorkspace(cfg, workspaceID)
 }
 
 // NewManager creates a new migration manager
@@ -265,6 +242,20 @@ func (m *Manager) executeMigration(ctx context.Context, cfg *config.Config, db *
 				return fmt.Errorf("failed to connect to workspace database %s: %w", workspace.ID, err)
 			}
 
+			if _, real := m.connector.(*defaultConnector); real {
+				// A blank workspace has no historical tables to migrate. Its first
+				// connection initializes the current schema after startup.
+				var empty bool
+				err = workspaceDB.QueryRowContext(ctx, `SELECT NOT EXISTS(SELECT FROM pg_tables WHERE schemaname='public')`).Scan(&empty)
+				if err != nil {
+					workspaceDB.Close()
+					return err
+				}
+				if empty {
+					workspaceDB.Close()
+					continue
+				}
+			}
 			// Start transaction for the workspace database
 			workspaceTx, err := workspaceDB.BeginTx(ctx, nil)
 			if err != nil {

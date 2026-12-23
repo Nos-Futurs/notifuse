@@ -235,7 +235,7 @@ func TestConnectToWorkspace(t *testing.T) {
 
 		assert.Error(t, err, "Should fail with invalid database configuration")
 		assert.Nil(t, db, "Database connection should be nil on failure")
-		assert.Contains(t, err.Error(), "failed to ensure workspace database exists")
+		assert.Contains(t, err.Error(), "failed to ping workspace database")
 	})
 
 	// Note: Full integration tests would require a real database
@@ -399,4 +399,16 @@ func TestConnectionPoolSettings_Coverage(t *testing.T) {
 			})
 		}
 	})
+}
+
+func TestWorkspaceNameBoundaries(t *testing.T) {
+	cfg := &config.DatabaseConfig{Prefix: "App"}
+	for _, id := range []string{"", "x y", "x.y", "a/b", "a?b", "one\x00two", "abcdefghijklmnopqrstuvwxy0123456789abcdefghijklmnopqrstuvwxy0123456789"} {
+		if _, err := WorkspaceName(cfg, id); err == nil {
+			t.Errorf("accepted invalid tenant %q", id)
+		}
+	}
+	if name, e := WorkspaceName(cfg, "WS-2"); name != "app_ws_ws_2" || e != nil {
+		t.Fatal(name, e)
+	}
 }

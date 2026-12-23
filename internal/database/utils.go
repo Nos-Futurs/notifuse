@@ -1,14 +1,17 @@
 package database
 
 import (
+	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/Notifuse/notifuse/config"
-	_ "github.com/lib/pq" // PostgreSQL driver
+	"github.com/lib/pq" // PostgreSQL driver
 )
 
 // GetConnectionPoolSettings returns connection pool settings based on environment
@@ -47,11 +50,24 @@ func GetPostgresDSN(cfg *config.DatabaseConfig) string {
 	)
 }
 
-// GetWorkspaceDSN returns the DSN for a workspace database
+var legalDB = regexp.MustCompile("^[a-zA-Z0-9_]+$")
+
+// WorkspaceName normalizes legacy names before quoting. Never let PostgreSQL
+// silently truncate identifiers, which can alias two different workspaces.
+func WorkspaceName(cfg *config.DatabaseConfig, id string) (string, error) {
+	name := cfg.Prefix + "_ws_" + strings.ReplaceAll(id, "-", "_")
+	if id == "" || len(name) > 63 || !legalDB.MatchString(name) {
+		return "", fmt.Errorf("invalid workspace database name")
+	}
+	return strings.ToLower(name), nil
+}
+
 func GetWorkspaceDSN(cfg *config.DatabaseConfig, workspaceID string) string {
-	// Replace hyphens with underscores for PostgreSQL compatibility
-	safeID := strings.ReplaceAll(workspaceID, "-", "_")
-	dbName := fmt.Sprintf("%s_ws_%s", cfg.Prefix, safeID)
+	dbName, err := WorkspaceName(cfg, workspaceID)
+	if err != nil {
+		// Do not return an empty DSN, which the driver treats as local defaults.
+		return "invalid-workspace-database"
+	}
 	return fmt.Sprintf("postgres://%s:%s@%s:%d/%s?sslmode=%s",
 		cfg.User,
 		cfg.Password,
@@ -64,11 +80,10 @@ func GetWorkspaceDSN(cfg *config.DatabaseConfig, workspaceID string) string {
 
 // ConnectToWorkspace creates a new database connection for a workspace
 func ConnectToWorkspace(cfg *config.DatabaseConfig, workspaceID string) (*sql.DB, error) {
-	// Ensure the workspace database exists
-	if err := EnsureWorkspaceDatabaseExists(cfg, workspaceID); err != nil {
-		return nil, fmt.Errorf("failed to ensure workspace database exists: %w", err)
+	name, err := WorkspaceName(cfg, workspaceID)
+	if err != nil {
+		return nil, err
 	}
-
 	dsn := GetWorkspaceDSN(cfg, workspaceID)
 	db, err := sql.Open("postgres", dsn)
 	if err != nil {
@@ -78,6 +93,10 @@ func ConnectToWorkspace(cfg *config.DatabaseConfig, workspaceID string) (*sql.DB
 	// Test the connection
 	if err := db.Ping(); err != nil {
 		_ = db.Close()
+		var pg *pq.Error
+		if errors.As(err, &pg) && pg.Code == "3D000" {
+			return nil, fmt.Errorf("workspace database %q is missing. Restore it from backup before restarting: %w", name, err)
+		}
 		return nil, fmt.Errorf("failed to ping workspace database: %w", err)
 	}
 
@@ -91,12 +110,12 @@ func ConnectToWorkspace(cfg *config.DatabaseConfig, workspaceID string) (*sql.DB
 	return db, nil
 }
 
-// EnsureWorkspaceDatabaseExists creates the workspace database if it doesn't exist
+// EnsureWorkspaceDatabaseExists is only for explicit workspace creation.
 func EnsureWorkspaceDatabaseExists(cfg *config.DatabaseConfig, workspaceID string) error {
-	// Replace hyphens with underscores for PostgreSQL compatibility
-	safeID := strings.ReplaceAll(workspaceID, "-", "_")
-	dbName := fmt.Sprintf("%s_ws_%s", cfg.Prefix, safeID)
-
+	dbName, err := WorkspaceName(cfg, workspaceID)
+	if err != nil {
+		return err
+	}
 	// Connect to PostgreSQL server without specifying a database
 	pgDSN := GetPostgresDSN(cfg)
 	db, err := sql.Open("postgres", pgDSN)
@@ -118,42 +137,61 @@ func EnsureWorkspaceDatabaseExists(cfg *config.DatabaseConfig, workspaceID strin
 		return fmt.Errorf("failed to check if database exists: %w", err)
 	}
 
-	// Create database if it doesn't exist
 	if !exists {
-		// Use fmt.Sprintf for proper quoting of identifiers in SQL
-		createDBQuery := fmt.Sprintf("CREATE DATABASE %s",
-			// Proper quoting to prevent SQL injection
-			strings.ReplaceAll(dbName, `"`, `""`))
-
-		_, err = db.Exec(createDBQuery)
-		if err != nil {
-			return fmt.Errorf("failed to create workspace database: %w", err)
-		}
-
-		// Connect to the new database to initialize schema
-		wsDB, err := sql.Open("postgres", GetWorkspaceDSN(cfg, workspaceID))
-		if err != nil {
-			return fmt.Errorf("failed to connect to new workspace database: %w", err)
-		}
-		defer func() {
-			_ = wsDB.Close()
-		}()
-
-		// Test the connection
-		if err := wsDB.Ping(); err != nil {
-			return fmt.Errorf("failed to ping new workspace database: %w", err)
-		}
-
-		// Initialize the workspace database schema
-		if err := InitializeWorkspaceDatabase(wsDB); err != nil {
-			return fmt.Errorf("failed to initialize workspace database schema: %w", err)
+		if _, err = db.Exec("CREATE DATABASE " + pq.QuoteIdentifier(dbName)); err != nil {
+			return fmt.Errorf("cannot provision workspace database %q: %w", dbName, err)
 		}
 	}
-
+	tenant, err := ConnectToWorkspace(cfg, workspaceID)
+	if err != nil {
+		return err
+	}
+	defer tenant.Close()
+	created, err := SetupEmptyWorkspace(context.Background(), tenant)
+	if err != nil {
+		return fmt.Errorf("initialize %q: %w", dbName, err)
+	}
+	if !created {
+		return fmt.Errorf("database %q contains existing tables. Choose a different workspace ID or restore its original workspace registration", dbName)
+	}
 	return nil
 }
 
-// EnsureSystemDatabaseExists creates the system database if it doesn't exist
+// SetupEmptyWorkspace initializes a completely blank database in a single transaction.
+// Existing schemas are left to the migration manager.
+func SetupEmptyWorkspace(ctx context.Context, db *sql.DB) (bool, error) {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(738452901)"); err != nil {
+		return false, err
+	}
+	var occupied bool
+	err = tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+ WHERE n.nspname NOT IN ('pg_catalog','information_schema') AND n.nspname !~ '^pg_' AND c.relkind IN ('r','p','f','v','m'))`).Scan(&occupied)
+	if err != nil || occupied {
+		return false, err
+	}
+	if err = initializeSchema(tx); err != nil {
+		return false, err
+	}
+	return true, tx.Commit()
+}
+
+func WithStartupLock(ctx context.Context, db *sql.DB, run func() error) error {
+	guard, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer guard.Rollback()
+	if _, err = guard.ExecContext(ctx, "SELECT pg_advisory_xact_lock(738452902)"); err != nil {
+		return err
+	}
+	return run()
+}
+
 func EnsureSystemDatabaseExists(dsn string, dbName string) error {
 	// Connect to PostgreSQL server without specifying a database
 	db, err := sql.Open("postgres", dsn)
@@ -177,11 +215,10 @@ func EnsureSystemDatabaseExists(dsn string, dbName string) error {
 
 	// Create database if it doesn't exist
 	if !exists {
-		// Use fmt.Sprintf for proper quoting of identifiers in SQL
-		createDBQuery := fmt.Sprintf("CREATE DATABASE %s",
-			// Proper quoting to prevent SQL injection
-			strings.ReplaceAll(dbName, `"`, `""`))
-
+		if dbName == "" || len(dbName) > 63 || strings.ContainsRune(dbName, 0) {
+			return fmt.Errorf("invalid system database name")
+		}
+		createDBQuery := "CREATE DATABASE " + pq.QuoteIdentifier(dbName)
 		_, err = db.Exec(createDBQuery)
 		if err != nil {
 			return fmt.Errorf("failed to create system database: %w", err)

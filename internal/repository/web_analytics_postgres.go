@@ -531,9 +531,8 @@ func execBuilder(ctx context.Context, tx *sql.Tx, builder sq.InsertBuilder, tabl
 	return nil
 }
 
-// isMissingPartitionError detects an insert that found no partition for its
-// session_date. SQLSTATE 23514 is the generic check_violation, so the message
-// is matched too.
+// Missing partitions raise an unnamed check violation on the partitioned
+// parent. The localized message is not part of this contract.
 func isMissingPartitionError(err error) bool {
 	if err == nil {
 		return false
@@ -542,7 +541,7 @@ func isMissingPartitionError(err error) bool {
 	if !errors.As(err, &pqErr) {
 		return false
 	}
-	return pqErr.Code == "23514" && strings.Contains(pqErr.Message, "no partition of relation")
+	return pqErr.Code == "23514" && pqErr.Constraint == "" && domain.IsWebAnalyticsSchema(pqErr.Table)
 }
 
 func collectMonths(sessions []*domain.WebSession, pages []*domain.WebPage, goals []*domain.WebGoal) []time.Time {
