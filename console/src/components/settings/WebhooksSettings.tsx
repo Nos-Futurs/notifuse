@@ -95,7 +95,11 @@ export function WebhooksSettings({ workspaceId }: WebhooksSettingsProps) {
 
   const handleSave = async () => {
     try {
-      const values = await form.validateFields()
+      const values = await form.validateFields().catch((error: unknown) => {
+        if (error && typeof error === 'object' && 'errorFields' in error) return undefined
+        throw error
+      })
+      if (!values) return
       setSaving(true)
 
       // Build custom_event_filters if any custom_event type is selected

@@ -1015,7 +1015,7 @@ func TestWorkspaceService_CreateAPIKey(t *testing.T) {
 	mockContactListService := mocks.NewMockContactListService(ctrl)
 	mockTemplateService := mocks.NewMockTemplateService(ctrl)
 	mockWebhookRegService := mocks.NewMockWebhookRegistrationService(ctrl)
-	cfg := &config.Config{APIEndpoint: "https://api.example.com/v1"}
+	cfg := &config.Config{APIEndpoint: "https://api.example.com:8443/v1"}
 
 	ctx := context.Background()
 	workspaceID := "workspace1"
@@ -1474,7 +1474,7 @@ func TestWorkspaceService_CreateAPIKey(t *testing.T) {
 		mockAuthSvc := mocks.NewMockAuthService(subCtrl)
 
 		// A prefix that lands on a configured ROOT_EMAIL would mint a platform-admin key.
-		rootCfg := &config.Config{APIEndpoint: "https://api.example.com/v1", RootEmail: "root@api.example.com"}
+		rootCfg := &config.Config{APIEndpoint: "https://api.example.com:8443/v1", RootEmail: "root@api.example.com"}
 
 		subService := NewWorkspaceService(
 			mockRepo,

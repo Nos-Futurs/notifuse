@@ -3962,3 +3962,23 @@ func TestEmailNodeExecutor_buildTrackingSettings_WebIdentityGate(t *testing.T) {
 		assertBuiltWithoutIdentity(t, build(t, nil))
 	})
 }
+
+func TestDisconnectedBranchEndsJourney(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	db, mock, err := sqlmock.New()
+	require.NoError(t, err)
+	defer db.Close()
+	ws := mocks.NewMockWorkspaceRepository(ctrl)
+	ws.EXPECT().GetConnection(gomock.Any(), "ws1").Return(db, nil).Times(2)
+	executor := NewBranchNodeExecutor(NewQueryBuilder(), ws)
+	for _, matched := range []bool{false, true} {
+		mock.ExpectQuery("SELECT EXISTS").WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(matched))
+		result, err := executor.Execute(t.Context(), NodeExecutionParams{WorkspaceID: "ws1", ContactData: &domain.Contact{Email: "example@example.org"}, Node: &domain.AutomationNode{Type: domain.NodeTypeBranch, Config: map[string]any{
+			"paths": []any{map[string]any{"id": "a", "conditions": buildSimpleConditionMap(), "next_node_id": ""}, map[string]any{"id": "b", "next_node_id": ""}}, "default_path_id": "b",
+		}}})
+		require.NoError(t, err)
+		require.Nil(t, result.NextNodeID)
+		require.Equal(t, domain.ContactAutomationStatusCompleted, result.Status)
+	}
+	require.NoError(t, mock.ExpectationsWereMet())
+}

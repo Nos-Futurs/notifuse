@@ -298,7 +298,14 @@ const AutomationFlowEditorInner: React.FC = () => {
       }
     })
 
-    setButtonPositions(newPositions)
+    setButtonPositions(current => {
+      if(current.size!==newPositions.size) return newPositions
+      for(const [id, point] of newPositions){
+        const old=current.get(id)
+        if(old?.x!==point.x || old.y!==point.y)return newPositions
+      }
+      return current
+    })
   }, [unconnectedOutputs, getViewport])
 
   // Update button positions on mount and when dependencies change
@@ -337,9 +344,16 @@ const AutomationFlowEditorInner: React.FC = () => {
   // real ones, so the placeholder-only change kinds are dropped before forwarding.
   const handleNodesChange = useCallback<OnNodesChange<CanvasFlowNode>>(
     (changes) => {
-      onNodesChange(changes.filter(isAutomationNodeChange))
+      const real=changes.filter(isAutomationNodeChange).filter(change=>{
+        if(!('id' in change))return true
+        const node=nodes.find(row=>row.id===change.id)
+        if(!node)return false
+        if(change.type!=='dimensions' || !change.dimensions)return true
+        return change.dimensions.width!==node.measured?.width || change.dimensions.height!==node.measured?.height
+      })
+      if(real.length)onNodesChange(real)
     },
-    [onNodesChange]
+    [nodes,onNodesChange]
   )
 
   // Handle pane click (deselect)

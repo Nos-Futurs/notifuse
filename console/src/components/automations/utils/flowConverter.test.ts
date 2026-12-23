@@ -395,3 +395,14 @@ it('keeps link trigger filters on an editor round trip', () => {
   }
   expect(buildTriggerConfig(hydrateTriggerNodeConfig([triggerNode({})], trigger))).toEqual(trigger)
 })
+
+it('saves removed branch paths, including the default, without stale targets',()=>{
+ const paths=['vip','other'].map(id=>({id,name:id,next_node_id:id+'-next'}))
+ const config={paths,default_path_id:'other'}
+ const {nodes,edges}=automationToFlow({nodes:[{id:'one',type:'branch',config,position:{x:0,y:0}}]} as unknown as Automation)
+ for (const id of ['vip','other']){
+   const [saved]=flowToAutomationNodes(nodes,edges.filter(edge=>edge.sourceHandle!==id),'auto')
+   expect(saved.config).toEqual({...config,paths:paths.map(p=>p.id===id?{...p,next_node_id:''}:p)})
+ }
+ expect(paths[0].next_node_id).toBe('vip-next')
+})

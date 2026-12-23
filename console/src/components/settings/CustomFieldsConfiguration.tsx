@@ -105,7 +105,7 @@ export function CustomFieldsConfiguration({
     try {
       const updatedLabels = {
         ...customFieldLabels,
-        [values.fieldKey]: values.label.trim()
+        [editingField || values.fieldKey]: values.label.trim()
       }
 
       await workspaceService.setCustomFieldLabels({
@@ -253,7 +253,7 @@ export function CustomFieldsConfiguration({
                             availableFields.some((f) => f.key === fieldKey) ||
                             editingField === fieldKey
                           const radioButton = (
-                            <Radio key={fieldKey} value={fieldKey} disabled={!isAvailable}>
+                            <Radio key={fieldKey} value={fieldKey} disabled={!!editingField || !isAvailable}>
                               <code style={{ fontSize: '11px' }}>{fieldKey}</code>
                             </Radio>
                           )

@@ -237,11 +237,16 @@ export function flowToAutomationNodes(
   automationId: string
 ): AutomationNode[] {
   // Create a map of node connections from edges
+  const destinations = new Map<string, Map<string,string>>()
   const nodeConnections = new Map<string, string>()
   edges.forEach((edge) => {
     // For simple linear connections (not branch/filter/ab_test)
     if (!edge.sourceHandle) {
       nodeConnections.set(edge.source, edge.target)
+    } else {
+      const byHandle = destinations.get(edge.source) ?? new Map<string,string>()
+      byHandle.set(edge.sourceHandle,edge.target)
+      destinations.set(edge.source,byHandle)
     }
   })
 
@@ -255,6 +260,20 @@ export function flowToAutomationNodes(
       created_at: new Date().toISOString()
     }
 
+    // The graph is authoritative, including after keyboard deletion, undo and reconnect.
+    const target = (handle:string) => destinations.get(node.id)?.get(handle) ?? ''
+    const config=node.data.config
+    if(node.data.nodeType==='branch'){
+      const branch=config as Structural<BranchNodeConfig>
+      if(branch.paths) automationNode.config={...config,paths:branch.paths.map(path=>({...path,next_node_id:target(path.id)}))}
+    }else if(node.data.nodeType==='ab_test'){
+      const test=config as Structural<ABTestNodeConfig>
+      if(test.variants) automationNode.config={...config,variants:test.variants.map(item=>({...item,next_node_id:target(item.id)}))}
+    }else if(node.data.nodeType==='filter'){
+      automationNode.config={...config,continue_node_id:target('continue'),exit_node_id:target('exit')}
+    }else if(node.data.nodeType==='list_status_branch'){
+      automationNode.config={...config,not_in_list_node_id:target('not_in_list'),active_node_id:target('active'),non_active_node_id:target('non_active')}
+    }
     // Set next_node_id for simple linear connections
     const nextNodeId = nodeConnections.get(node.id)
     if (nextNodeId) {

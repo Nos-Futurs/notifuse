@@ -169,7 +169,7 @@ export function useAutomationCanvas(): UseAutomationCanvasReturn {
     setNodes(nds => applyNodeChanges(changes, nds))
 
     // Only mark as changed for non-selection changes
-    if (changes.some(c => c.type !== 'select')) {
+    if (changes.some(c => c.type !== 'select' && c.type !== 'dimensions')) {
       markAsChanged()
     }
 
@@ -253,7 +253,7 @@ export function useAutomationCanvas(): UseAutomationCanvasReturn {
         return addEdge({ ...params, type: 'smoothstep' }, filtered)
       })
     } else {
-      setEdges(eds => addEdge({ ...params, type: 'smoothstep' }, eds))
+      setEdges(eds => addEdge({ ...params, type: 'smoothstep' }, eds.filter(edge=>edge.source!==params.source || edge.sourceHandle!==params.sourceHandle)))
     }
 
     // Trigger auto-reorganization after manual connection

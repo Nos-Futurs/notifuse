@@ -590,6 +590,9 @@ func (e *BranchNodeExecutor) Execute(ctx context.Context, params NodeExecutionPa
 		}
 
 		if matches {
+			if path.NextNodeID == "" {
+				return &NodeExecutionResult{Status: domain.ContactAutomationStatusCompleted, Output: buildNodeOutput(domain.NodeTypeBranch, map[string]interface{}{"path_taken": path.ID, "path_name": path.Name})}, nil
+			}
 			nextNodeID := path.NextNodeID
 			return &NodeExecutionResult{
 				NextNodeID: &nextNodeID,
@@ -604,7 +607,7 @@ func (e *BranchNodeExecutor) Execute(ctx context.Context, params NodeExecutionPa
 
 	// Fall through to default path
 	defaultPath := findDefaultPath(config.Paths, config.DefaultPathID)
-	if defaultPath != nil {
+	if defaultPath != nil && defaultPath.NextNodeID != "" {
 		nextNodeID := defaultPath.NextNodeID
 		return &NodeExecutionResult{
 			NextNodeID: &nextNodeID,

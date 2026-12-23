@@ -1225,17 +1225,18 @@ func (s *WorkspaceService) CreateAPIKey(ctx context.Context, workspaceID string,
 	}
 
 	// Generate an API email using the prefix
-	// Extract domainName from API endpoint by removing any protocol prefix and path suffix
-	domainName := s.config.APIEndpoint
-	if strings.HasPrefix(domainName, "http://") {
-		domainName = strings.TrimPrefix(domainName, "http://")
-	} else if strings.HasPrefix(domainName, "https://") {
-		domainName = strings.TrimPrefix(domainName, "https://")
+	endpoint := strings.TrimSpace(s.config.APIEndpoint)
+	if !strings.Contains(endpoint, "://") {
+		endpoint = "https://" + endpoint
 	}
-	if idx := strings.Index(domainName, "/"); idx != -1 {
-		domainName = domainName[:idx]
+	host, err := domain.EndpointHost(endpoint)
+	if err != nil || host == "" {
+		return "", "", fmt.Errorf("invalid API endpoint for workspace keys")
 	}
-	apiEmail := emailPrefix + "@" + domainName
+	if strings.Contains(host, ":") {
+		host = "[IPv6:" + host + "]"
+	}
+	apiEmail := emailPrefix + "@" + host
 
 	// Defense-in-depth, mirroring InviteMember: a configured platform admin (ROOT_EMAIL) has
 	// owner access to every workspace, so a prefix that lands on a root address would mint a
