@@ -13,6 +13,11 @@ CREATE OR REPLACE FUNCTION honor_tracking_consent() RETURNS trigger LANGUAGE plp
 DECLARE choice record;
 BEGIN
  IF NEW.opened_at IS NOT DISTINCT FROM OLD.opened_at AND NEW.clicked_at IS NOT DISTINCT FROM OLD.clicked_at AND NEW.clicked_links IS NOT DISTINCT FROM OLD.clicked_links THEN RETURN NEW; END IF;
+ -- Allow erasing destinations without recording new engagement.
+ IF NEW.opened_at IS NOT DISTINCT FROM OLD.opened_at AND NEW.clicked_at IS NOT DISTINCT FROM OLD.clicked_at
+ AND jsonb_typeof(NEW.clicked_links)='object' AND OLD.clicked_links @> NEW.clicked_links
+ AND NOT EXISTS (SELECT FROM jsonb_each(NEW.clicked_links) AS item WHERE OLD.clicked_links->item.key IS DISTINCT FROM item.value)
+ THEN RETURN NEW; END IF;
  SELECT tracking_opens_consent AS opens, tracking_clicks_consent AS clicks INTO choice FROM contacts WHERE email=NEW.contact_email;
  IF NOT FOUND THEN
    NEW.opened_at := OLD.opened_at;

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/Notifuse/notifuse/internal/migrations"
 	"net/http"
 	"strconv"
 	"testing"
@@ -260,5 +261,22 @@ func TestLinkClickStats(t *testing.T) {
 		assert.Equal(t, urlLow, result.LinkStats[1].URL)
 		assert.Equal(t, int64(1), result.LinkStats[1].UniqueClicks)
 		assert.Equal(t, int64(3), result.LinkStats[1].TotalClicks)
+	})
+
+	t.Run("remove historical private destinations", func(t *testing.T) {
+		tx, e := workspaceDB.BeginTx(ctx, nil)
+		require.NoError(t, e)
+		defer tx.Rollback()
+		_, e = tx.ExecContext(ctx, `UPDATE message_history SET clicked_links='{"https://PUBLIC.example.:8443/notification-center?email=test@example.com":{"count":3},"https://[::1]/post":{"count":1},"https://shop.example/":{"count":4}}' WHERE id=$1`, message.ID)
+		require.NoError(t, e)
+		_, e = tx.ExecContext(ctx, `UPDATE contacts SET tracking_clicks_consent='denied' WHERE email=$1`, contact.Email)
+		require.NoError(t, e)
+		for range 2 {
+			require.NoError(t, migrations.RemoveLocalLinks(ctx, tx, "https://public.example", "https://[0:0:0:0:0:0:0:1]"))
+		}
+		var remaining string
+		var clicked time.Time
+		require.NoError(t, tx.QueryRowContext(ctx, "SELECT clicked_links,clicked_at FROM message_history WHERE id=$1", message.ID).Scan(&remaining, &clicked))
+		require.JSONEq(t, `{"https://shop.example/":{"count":4}}`, remaining)
 	})
 }

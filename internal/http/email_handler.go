@@ -343,7 +343,7 @@ func (h *EmailHandler) handleEncryptedClick(w http.ResponseWriter, r *http.Reque
 		if verified {
 			ctx = domain.VerifiedClick(ctx)
 		}
-		_ = h.emailService.VisitLink(ctx, messageID, workspaceID, redirectTo, r.Host)
+		_ = h.emailService.VisitLink(ctx, messageID, workspaceID, h.reportableLink(r, workspace, redirectTo), r.Host)
 	}
 	h.followLink(w, r, redirectTo, verified, workspace)
 }

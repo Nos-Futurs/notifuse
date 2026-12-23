@@ -34,7 +34,12 @@ func (h *EmailHandler) followLink(w http.ResponseWriter, r *http.Request, target
 	}
 	internal := func(endpoint string) bool {
 		base, err := url.Parse(endpoint)
-		return err == nil && strings.EqualFold(u.Host, base.Host) && base.Scheme == u.Scheme
+		if err != nil || base.Scheme != u.Scheme || base.Port() != u.Port() {
+			return false
+		}
+		a, ae := domain.EndpointHost(target)
+		b, be := domain.EndpointHost(endpoint)
+		return ae == nil && be == nil && a != "" && a == b
 	}
 	direct := verified || internal(h.apiEndpoint)
 	if workspace != nil {
@@ -47,4 +52,35 @@ func (h *EmailHandler) followLink(w http.ResponseWriter, r *http.Request, target
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_ = confirmDestination.Execute(w, struct{ Host, URL string }{u.Host, u.String()})
+}
+
+// Forwarded names can suppress collection only. They never authorize a redirect.
+func (h *EmailHandler) reportableLink(r *http.Request, workspace *domain.Workspace, target string) string {
+	dest, err := domain.EndpointHost(target)
+	if err != nil || dest == "" {
+		return ""
+	}
+	candidates := []string{h.apiEndpoint, "https://" + r.Host}
+	if workspace != nil {
+		candidates = append(candidates, workspace.Settings.ResolveEndpoint(h.apiEndpoint))
+	}
+	for _, header := range r.Header.Values("X-Forwarded-Host") {
+		for _, part := range strings.Split(header, ",") {
+			candidates = append(candidates, "https://"+strings.TrimSpace(part))
+		}
+	}
+	for _, header := range r.Header.Values("Forwarded") {
+		for _, part := range strings.FieldsFunc(header, func(c rune) bool { return c == ';' || c == ',' }) {
+			k, v, _ := strings.Cut(strings.TrimSpace(part), "=")
+			if strings.EqualFold(strings.TrimSpace(k), "host") {
+				candidates = append(candidates, "https://"+strings.Trim(strings.TrimSpace(v), "\""))
+			}
+		}
+	}
+	for _, base := range candidates {
+		if host, e := domain.EndpointHost(base); e == nil && host == dest {
+			return ""
+		}
+	}
+	return target
 }

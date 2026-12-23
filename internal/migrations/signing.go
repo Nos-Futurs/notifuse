@@ -22,13 +22,18 @@ func (*SigningMigration) UpdateSystem(ctx context.Context, _ *config.Config, db 
 	}
 	return BackfillRoutingHosts(ctx, db)
 }
-func (*SigningMigration) UpdateWorkspace(ctx context.Context, _ *config.Config, _ *domain.Workspace, db DBExecutor) error {
+func (*SigningMigration) UpdateWorkspace(ctx context.Context, cfg *config.Config, ws *domain.Workspace, db DBExecutor) error {
 	_, err := db.ExecContext(ctx, retention.Schema+schema.SigningDDL+";"+schema.FeedbackDDL+schema.BroadcastClaimsDDL+schema.BroadcastStartBackfill+schema.RestoreExitedTotals+schema.AutomationEnrollContactFunction()+schema.ConsentDDL+";"+schema.LinkReceiptsDDL)
 	if err != nil {
 		return err
 	}
 	if _, err = db.ExecContext(ctx, schema.MessageEventIndexes+schema.RemoveStaleMemberships+schema.MembershipTimeline+schema.WebhookContactListsTriggerFunction()); err != nil {
 		return err
+	}
+	if cfg != nil && ws != nil {
+		if err = RemoveLocalLinks(ctx, db, cfg.APIEndpoint, ws.Settings.ResolveEndpoint(cfg.APIEndpoint)); err != nil {
+			return err
+		}
 	}
 	if err = RefreshSegmentFilters(ctx, db); err != nil {
 		return err

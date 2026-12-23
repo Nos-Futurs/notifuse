@@ -360,15 +360,15 @@ func TestEmailHandler_HandleEncryptedClick(t *testing.T) {
 	}{
 		{
 			name:         "records click with decrypted destination URL",
-			tokenPayload: "message-123\nworkspace-123\n" + oldTimestamp + "\nhttps://example.com/product",
+			tokenPayload: "message-123\nworkspace-123\n" + oldTimestamp + "\nhttps://shop.example.org/product",
 			userAgent:    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0",
 			setupExpectations: func(mockEmailService *mocks.MockEmailServiceInterface) {
 				mockEmailService.EXPECT().
-					VisitLink(gomock.Any(), "message-123", "workspace-123", "https://example.com/product", gomock.Any()).
+					VisitLink(gomock.Any(), "message-123", "workspace-123", "https://shop.example.org/product", gomock.Any()).
 					Return(nil)
 			},
 			expectedStatusCode: http.StatusOK,
-			expectedRedirectTo: "https://example.com/product",
+			expectedRedirectTo: "https://shop.example.org/product",
 		},
 		{
 			name:               "bot user agent records nothing but still redirects",
