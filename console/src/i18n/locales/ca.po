@@ -16282,3 +16282,42 @@ msgstr "S’ha arribat al límit de membres del servidor."
 
 msgid "The server has reached its workspace limit."
 msgstr "S’ha arribat al límit d’espais de treball del servidor."
+
+msgid "All visits"
+msgstr "Totes les visites"
+
+msgid "Could not load this visit"
+msgstr "No s’ha pogut carregar aquesta visita"
+
+msgid "Could not load visits"
+msgstr "No s’han pogut carregar les visites"
+
+msgid "First visit"
+msgstr "Primera visita"
+
+msgid "From email"
+msgstr "Des del correu"
+
+msgid "Load more visits"
+msgstr "Carrega més visites"
+
+msgid "Median duration"
+msgstr "Durada mediana"
+
+msgid "No matching visits"
+msgstr "No hi ha visites coincidents"
+
+msgid "Retry"
+msgstr "Torna-ho a provar"
+
+msgid "Showing up to 200 pages and 200 goals."
+msgstr "Es mostren fins a 200 pàgines i 200 objectius."
+
+msgid "Top pages"
+msgstr "Pàgines més vistes"
+
+msgid "Visits"
+msgstr "Visites"
+
+msgid "With goals"
+msgstr "Amb objectius"

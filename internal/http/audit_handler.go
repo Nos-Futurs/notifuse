@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -144,7 +145,17 @@ func (h AuditHandler) handle(w http.ResponseWriter, r *http.Request, op string) 
 		if err = rows.Err(); err != nil {
 			return err
 		}
-		writeJSON(w, 200, map[string]any{"actions": actions})
+		categories := []string{}
+		seen := map[string]bool{}
+		for _, a := range actions {
+			c := a["category"]
+			if !seen[c] {
+				categories = append(categories, c)
+				seen[c] = true
+			}
+		}
+		sort.Strings(categories)
+		writeJSON(w, 200, map[string]any{"actions": actions, "categories": categories})
 		return nil
 	}
 	add := func(clause string, value any) {

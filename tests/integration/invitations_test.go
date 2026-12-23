@@ -40,12 +40,17 @@ func TestPendingInvitations(t *testing.T) {
 	require.NoError(t, err)
 	defer res.Body.Close()
 	require.Equal(t, 200, res.StatusCode)
-	var list []map[string]string
-	require.NoError(t, json.NewDecoder(res.Body).Decode(&list))
+	var response struct {
+		Invitations []map[string]string `json:"invitations"`
+	}
+	require.NoError(t, json.NewDecoder(res.Body).Decode(&response))
+	list := response.Invitations
 	require.Len(t, list, 1)
 	require.Equal(t, id, list[0]["id"])
+	require.Equal(t, other.Name, list[0]["workspace_name"])
+	require.NotEmpty(t, list[0]["expires_at"])
 	for i, token := range []string{wrong, id, id} {
-		r, err := client.Post("/api/workspaces.join", map[string]string{"id": token})
+		r, err := client.Post("/api/workspaces.joinInvitation", map[string]string{"invitation_id": token})
 		require.NoError(t, err)
 		r.Body.Close()
 		require.Equal(t, []int{404, 200, 404}[i], r.StatusCode)

@@ -25,9 +25,16 @@ export function DashboardPage() {
     setPending([])
     if (user?.email)
       api
-        .get<Invitation[]>('/api/workspaces.pendingInvitations')
+        .get<
+          Invitation[] | { invitations: (Omit<Invitation, 'name'> & { workspace_name: string })[] }
+        >('/api/workspaces.pendingInvitations')
         .then((rows) => {
-          if (current && Array.isArray(rows)) setPending(rows)
+          if (current)
+            setPending(
+              Array.isArray(rows)
+                ? rows
+                : rows.invitations.map((row) => ({ ...row, name: row.workspace_name }))
+            )
         })
         .catch(() => {})
     return () => {
@@ -37,7 +44,9 @@ export function DashboardPage() {
   async function join(id: string) {
     setJoining(id)
     try {
-      const result = await api.post<{ workspace_id: string }>('/api/workspaces.join', { id })
+      const result = await api.post<{ workspace_id: string }>('/api/workspaces.joinInvitation', {
+        invitation_id: id
+      })
       setPending((old) => old.filter((item) => item.id !== id))
       await refreshWorkspaces()
       handleWorkspaceClick(result.workspace_id)
@@ -52,7 +61,7 @@ export function DashboardPage() {
   const handleWorkspaceClick = (workspaceId: string) => {
     navigate({
       to: '/console/workspace/$workspaceId',
-      params: { workspaceId },
+      params: { workspaceId }
     })
   }
 
@@ -88,7 +97,7 @@ export function DashboardPage() {
                 display: 'flex',
                 gap: 12,
                 alignItems: 'center',
-                justifyContent: 'space-between',
+                justifyContent: 'space-between'
               }}
             >
               <Text>
@@ -125,7 +134,7 @@ export function DashboardPage() {
                       justifyContent: 'center',
                       background: workspace.settings.logo_url ? '#f5f5f5' : '#e6f7ff',
                       borderRadius: '4px',
-                      overflow: 'hidden',
+                      overflow: 'hidden'
                     }}
                   >
                     {workspace.settings.logo_url ? (
@@ -135,7 +144,7 @@ export function DashboardPage() {
                         style={{
                           maxWidth: '100%',
                           maxHeight: '100%',
-                          objectFit: 'contain',
+                          objectFit: 'contain'
                         }}
                       />
                     ) : (

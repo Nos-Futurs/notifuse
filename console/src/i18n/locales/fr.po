@@ -16282,3 +16282,42 @@ msgstr "La limite de membres du serveur est atteinte."
 
 msgid "The server has reached its workspace limit."
 msgstr "La limite d’espaces de travail du serveur est atteinte."
+
+msgid "All visits"
+msgstr "Toutes les visites"
+
+msgid "Could not load this visit"
+msgstr "Impossible de charger cette visite"
+
+msgid "Could not load visits"
+msgstr "Impossible de charger les visites"
+
+msgid "First visit"
+msgstr "Première visite"
+
+msgid "From email"
+msgstr "Depuis un e-mail"
+
+msgid "Load more visits"
+msgstr "Afficher plus de visites"
+
+msgid "Median duration"
+msgstr "Durée médiane"
+
+msgid "No matching visits"
+msgstr "Aucune visite correspondante"
+
+msgid "Retry"
+msgstr "Réessayer"
+
+msgid "Showing up to 200 pages and 200 goals."
+msgstr "Affichage limité à 200 pages et 200 objectifs."
+
+msgid "Top pages"
+msgstr "Pages les plus vues"
+
+msgid "Visits"
+msgstr "Visites"
+
+msgid "With goals"
+msgstr "Avec objectifs"

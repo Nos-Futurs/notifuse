@@ -7,6 +7,7 @@ import (
 	"github.com/Notifuse/notifuse/internal/http/middleware"
 	"github.com/google/uuid"
 	"net/http"
+	"time"
 )
 
 type PendingInvitations struct {
@@ -19,7 +20,9 @@ type PendingInvitations struct {
 func (h PendingInvitations) Register(mux *http.ServeMux, secret func() ([]byte, error)) {
 	auth := middleware.NewAuthMiddleware(secret).RequireAuth()
 	mux.Handle("GET /api/workspaces.pendingInvitations", auth(http.HandlerFunc(h.serve)))
-	mux.Handle("POST /api/workspaces.join", middleware.RestrictedInDemo(h.Demo)(auth(http.HandlerFunc(h.serve))))
+	for _, path := range []string{"workspaces.join", "workspaces.joinInvitation"} {
+		mux.Handle("POST /api/"+path, middleware.RestrictedInDemo(h.Demo)(auth(http.HandlerFunc(h.serve))))
+	}
 }
 func (h PendingInvitations) serve(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -43,21 +46,23 @@ func (h PendingInvitations) serve(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	fail := func() { WriteJSONError(w, "Unable to load invitations", 500) }
 	if r.Method == http.MethodGet {
-		rows, err := h.DB.QueryContext(ctx, `SELECT i.id,w.id,w.name FROM workspace_invitations i JOIN workspaces w ON w.id=i.workspace_id WHERE lower(i.email)=lower($1) AND i.expires_at>now() AND NOT EXISTS(SELECT FROM user_workspaces m WHERE m.user_id=$2 AND m.workspace_id=w.id) ORDER BY i.created_at`, u.Email, uid)
+		rows, err := h.DB.QueryContext(ctx, `SELECT i.id,w.id,w.name,coalesce(u.name,''),i.expires_at FROM workspace_invitations i LEFT JOIN users u ON u.id=i.inviter_id JOIN workspaces w ON w.id=i.workspace_id WHERE lower(i.email)=lower($1) AND i.expires_at>now() AND NOT EXISTS(SELECT FROM user_workspaces m WHERE m.user_id=$2 AND m.workspace_id=w.id) ORDER BY i.created_at`, u.Email, uid)
 		if err != nil {
 			fail()
 			return
 		}
 		defer rows.Close()
 		type entry struct {
-			ID        string `json:"id"`
-			Workspace string `json:"workspace_id"`
-			Name      string `json:"name"`
+			ID        string    `json:"id"`
+			Workspace string    `json:"workspace_id"`
+			Name      string    `json:"workspace_name"`
+			Inviter   string    `json:"inviter_name,omitempty"`
+			Expires   time.Time `json:"expires_at"`
 		}
 		out := []entry{}
 		for rows.Next() {
 			var e entry
-			if rows.Scan(&e.ID, &e.Workspace, &e.Name) != nil {
+			if rows.Scan(&e.ID, &e.Workspace, &e.Name, &e.Inviter, &e.Expires) != nil {
 				fail()
 				return
 			}
@@ -67,13 +72,21 @@ func (h PendingInvitations) serve(w http.ResponseWriter, r *http.Request) {
 			fail()
 			return
 		}
-		writeJSON(w, 200, out)
+		writeJSON(w, 200, map[string]any{"invitations": out})
 		return
 	}
 	var req struct {
-		ID uuid.UUID `json:"id"`
+		Invitation uuid.UUID `json:"invitation_id"`
+		ID         uuid.UUID `json:"id"`
 	}
-	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req) != nil || req.ID == uuid.Nil {
+	if json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024)).Decode(&req) != nil {
+		WriteJSONError(w, "Invalid invitation", 400)
+		return
+	}
+	if r.URL.Path == "/api/workspaces.joinInvitation" {
+		req.ID = req.Invitation
+	}
+	if req.ID == uuid.Nil {
 		WriteJSONError(w, "Invalid invitation", 400)
 		return
 	}
@@ -111,5 +124,5 @@ func (h PendingInvitations) serve(w http.ResponseWriter, r *http.Request) {
 		fail()
 		return
 	}
-	writeJSON(w, 200, map[string]string{"workspace_id": ws})
+	writeJSON(w, 200, map[string]string{"workspace_id": ws, "status": "success"})
 }

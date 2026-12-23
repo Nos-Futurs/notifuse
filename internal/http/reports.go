@@ -1,9 +1,14 @@
 package http
 
 import (
+	"database/sql"
+	"encoding/base64"
 	"encoding/json"
+	"github.com/google/uuid"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/Notifuse/notifuse/internal/domain"
@@ -20,7 +25,7 @@ type ReportHandler struct {
 
 func (h ReportHandler) RegisterRoutes(mux *http.ServeMux) {
 	protect := middleware.NewAuthMiddleware(h.Secret).RequireAuth()
-	for _, path := range []string{"POST /api/broadcasts.estimateAudience", "GET /api/blogPosts.counts", "GET /api/templates.usage"} {
+	for _, path := range []string{"POST /api/broadcasts.estimateAudience", "GET /api/blogPosts.counts", "GET /api/templates.usage", "GET /api/webAnalytics.contactVisits", "GET /api/webAnalytics.contactSessionPages"} {
 		mux.Handle(path, protect(http.HandlerFunc(h.report)))
 	}
 }
@@ -51,6 +56,8 @@ func (h ReportHandler) report(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		permissions = []domain.PermissionResource{domain.PermissionResourceBlog}
+	case "/api/webAnalytics.contactVisits", "/api/webAnalytics.contactSessionPages":
+		permissions = []domain.PermissionResource{domain.PermissionResourceContacts, domain.PermissionResourceWebAnalytics}
 	case "/api/templates.usage":
 		if !utf8.ValidString(template) || strings.ContainsRune(template, 0) {
 			WriteJSONError(w, "Invalid template ID", 400)
@@ -86,6 +93,10 @@ func (h ReportHandler) report(w http.ResponseWriter, r *http.Request) {
 			WriteJSONError(w, "Workspace unavailable", 500)
 			return
 		}
+		if strings.HasPrefix(r.URL.Path, "/api/webAnalytics.") {
+			h.visits(w, r.WithContext(ctx), db, workspace)
+			return
+		}
 		if r.URL.Path == "/api/templates.usage" {
 			result, err = repository.TemplateUsage(ctx, db, access, template)
 		} else {
@@ -96,5 +107,79 @@ func (h ReportHandler) report(w http.ResponseWriter, r *http.Request) {
 		WriteJSONError(w, "Could not load report", 500)
 		return
 	}
+	writeJSON(w, 200, result)
+}
+
+func (h ReportHandler) visits(w http.ResponseWriter, r *http.Request, db *sql.DB, workspace string) {
+	q := r.URL.Query()
+	email := domain.NormalizeEmail(q.Get("email"))
+	bad := func() { WriteJSONError(w, "Invalid visit parameters", 400) }
+	if len(email) > 254 || !strings.Contains(email, "@") || strings.ContainsAny(email, "\x00\r\n") || !utf8.ValidString(email) {
+		bad()
+		return
+	}
+	ctx := r.Context()
+	ws, err := h.Workspaces.GetByID(ctx, workspace)
+	if err != nil {
+		WriteJSONError(w, "Workspace unavailable", 500)
+		return
+	}
+	if ws.Settings.WebAnalytics == nil || !ws.Settings.WebAnalytics.Enabled {
+		WriteJSONError(w, "Web analytics disabled", 400)
+		return
+	}
+	var result any
+	if r.URL.Path == "/api/webAnalytics.contactSessionPages" {
+		date := q.Get("session_date")
+		id, e := uuid.Parse(q.Get("session_id"))
+		if _, d := time.Parse(time.DateOnly, date); e != nil || d != nil {
+			bad()
+			return
+		}
+		result, err = repository.ContactSession(ctx, db, email, date, id)
+	} else {
+		filter := q.Get("filter")
+		switch filter {
+		case "", "all", "email", "goal":
+		default:
+			bad()
+			return
+		}
+		limit := 20
+		if raw := q.Get("limit"); raw != "" {
+			n, e := strconv.Atoi(raw)
+			if e != nil || n < 1 || n > 50 {
+				bad()
+				return
+			}
+			limit = n
+		}
+		var pos *repository.VisitPosition
+		if raw := q.Get("cursor"); raw != "" {
+			if len(raw) > 256 {
+				bad()
+				return
+			}
+			b, e := base64.RawURLEncoding.DecodeString(raw)
+			if e != nil || json.Unmarshal(b, &pos) != nil || pos == nil || pos.Created.IsZero() || pos.ID == uuid.Nil {
+				bad()
+				return
+			}
+		}
+		var data map[string]any
+		var next *repository.VisitPosition
+		data, next, err = repository.ContactVisits(ctx, db, email, filter, limit, pos)
+		if err == nil && next != nil {
+			var encoded []byte
+			encoded, err = json.Marshal(next)
+			data["next_cursor"] = base64.RawURLEncoding.EncodeToString(encoded)
+		}
+		result = data
+	}
+	if err != nil {
+		WriteJSONError(w, "Unable to load contact visits", 500)
+		return
+	}
+	w.Header().Set("Cache-Control", "private, no-store")
 	writeJSON(w, 200, result)
 }

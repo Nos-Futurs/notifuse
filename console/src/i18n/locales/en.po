@@ -16282,3 +16282,42 @@ msgstr "The server has reached its team member limit."
 
 msgid "The server has reached its workspace limit."
 msgstr "The server has reached its workspace limit."
+
+msgid "All visits"
+msgstr "All visits"
+
+msgid "Could not load this visit"
+msgstr "Could not load this visit"
+
+msgid "Could not load visits"
+msgstr "Could not load visits"
+
+msgid "First visit"
+msgstr "First visit"
+
+msgid "From email"
+msgstr "From email"
+
+msgid "Load more visits"
+msgstr "Load more visits"
+
+msgid "Median duration"
+msgstr "Median duration"
+
+msgid "No matching visits"
+msgstr "No matching visits"
+
+msgid "Retry"
+msgstr "Retry"
+
+msgid "Showing up to 200 pages and 200 goals."
+msgstr "Showing up to 200 pages and 200 goals."
+
+msgid "Top pages"
+msgstr "Top pages"
+
+msgid "Visits"
+msgstr "Visits"
+
+msgid "With goals"
+msgstr "With goals"

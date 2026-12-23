@@ -34,6 +34,7 @@ import { contactListApi, UpdateContactListStatusRequest } from '../../services/a
 import { listsApi } from '../../services/api/list'
 import { SubscribeToListsRequest } from '../../services/api/types'
 import { MessageHistoryTable } from '../messages/MessageHistoryTable'
+import { VisitHistory } from './VisitHistory'
 import { ContactTimeline } from '../timeline'
 import { contactTimelineApi, ContactTimelineEntry } from '../../services/api/contact_timeline'
 import { computeCustomFieldLabel } from '../../hooks/useCustomFieldLabel'
@@ -1112,6 +1113,13 @@ export function ContactDetailsDrawer({
                       </div>
                     )
                   },
+                  ...(permissions?.web_analytics?.read && workspace.settings.web_analytics?.enabled
+                    ? [{
+                        key: 'visits',
+                        label: t`Visits`,
+                        children: <VisitHistory key={contactEmail} workspace={workspace.id} email={contactEmail} zone={contact?.timezone || workspace.settings.timezone} />
+                      }]
+                    : []),
                   {
                     key: 'messages',
                     label: t`Messages`,

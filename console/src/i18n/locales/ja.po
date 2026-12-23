@@ -16282,3 +16282,42 @@ msgstr "サーバーのメンバー数の上限に達しました。"
 
 msgid "The server has reached its workspace limit."
 msgstr "サーバーのワークスペース数の上限に達しました。"
+
+msgid "All visits"
+msgstr "すべての訪問"
+
+msgid "Could not load this visit"
+msgstr "この訪問を読み込めませんでした"
+
+msgid "Could not load visits"
+msgstr "訪問を読み込めませんでした"
+
+msgid "First visit"
+msgstr "初回訪問"
+
+msgid "From email"
+msgstr "メール経由"
+
+msgid "Load more visits"
+msgstr "さらに訪問を読み込む"
+
+msgid "Median duration"
+msgstr "滞在時間の中央値"
+
+msgid "No matching visits"
+msgstr "一致する訪問はありません"
+
+msgid "Retry"
+msgstr "再試行"
+
+msgid "Showing up to 200 pages and 200 goals."
+msgstr "最大200ページと200件の目標を表示しています。"
+
+msgid "Top pages"
+msgstr "よく閲覧されたページ"
+
+msgid "Visits"
+msgstr "訪問"
+
+msgid "With goals"
+msgstr "目標あり"

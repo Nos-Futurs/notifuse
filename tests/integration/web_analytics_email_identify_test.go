@@ -179,7 +179,7 @@ func TestWebAnalyticsEmailIdentify(t *testing.T) {
 	assert.NotContains(t, email.HTML, `href="https://`+foreignHost,
 		"the off-allowlist link must still be rewritten for click tracking")
 
-	linkRe := regexp.MustCompile(`href="([^"]*/r/([A-Za-z0-9_-]+))"`)
+	linkRe := regexp.MustCompile(`href="([^"]*/r/([A-Za-z0-9_-]+)[.]([A-Za-z0-9_-]+))"`)
 	matches := linkRe.FindAllStringSubmatch(email.HTML, -1)
 	require.NotEmpty(t, matches, "the delivered HTML must carry /r/ redirect links")
 
@@ -187,6 +187,7 @@ func TestWebAnalyticsEmailIdentify(t *testing.T) {
 	clickURLByLanding := map[string]string{}
 	var sentTs int64
 	for _, m := range matches {
+		require.True(t, crypto.ValidClick(workspace.Settings.SecretKey, m[2], m[3]))
 		decrypted, err := crypto.DecryptTrackingToken(m[2])
 		require.NoError(t, err, "every /r/ token in the email must decrypt")
 		parts := strings.SplitN(decrypted, "\n", 4)
@@ -203,7 +204,7 @@ func TestWebAnalyticsEmailIdentify(t *testing.T) {
 		landingByHost[parsed.Hostname()] = parts[3]
 		// Clicked against the test server whatever endpoint host the email baked
 		// in — cfg.APIEndpoint is empty in tests, so the href is a bare "/r/…".
-		clickURLByLanding[parts[3]] = fmt.Sprintf("%s/r/%s", baseURL, m[2])
+		clickURLByLanding[parts[3]] = fmt.Sprintf("%s/r/%s", baseURL, m[2]+"."+m[3])
 	}
 	require.Len(t, landingByHost, 2,
 		"both authored links must survive as distinct destinations, got %v", landingByHost)
