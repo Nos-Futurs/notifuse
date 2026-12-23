@@ -5,20 +5,11 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
-	"sync"
 )
 
-// liquidEnginePool reuses SecureLiquidEngine instances across renders.
-// Creating an engine registers all standard tags on a fresh environment,
-// which is wasteful when rendering many blocks (e.g. during a broadcast).
-// A pool is used instead of a shared instance because liquid.Environment
-// caches strainer classes in an unsynchronized map during rendering, so a
-// single engine must not be used from multiple goroutines concurrently.
-var liquidEnginePool = sync.Pool{
-	New: func() interface{} {
-		return NewSecureLiquidEngine()
-	},
-}
+var liquidMarkupRegex = regexp.MustCompile(`(\{\{[^}]*\}\}|\{%[^%]*%\})`)
+var bodyRenderer = SecureLiquidEngine{DefaultRenderTimeout, 1024 * 1024, htmlEnv}
+var textRenderer = NewSecureLiquidEngine()
 
 // ConvertJSONToMJML converts an EmailBlock JSON tree to MJML string
 func ConvertJSONToMJML(tree EmailBlock) string {
@@ -268,7 +259,7 @@ func convertBlockToMJMLRaw(block EmailBlock, indentLevel int) string {
 
 // ProcessLiquidTemplate processes Liquid templating in any content (public function)
 func ProcessLiquidTemplate(content string, templateData map[string]interface{}, context string) (string, error) {
-	return processLiquidContent(content, templateData, context)
+	return renderValue(textRenderer, content, templateData, context)
 }
 
 // parseTemplateDataString parses JSON string to map[string]interface{} for internal MJML functions
@@ -287,6 +278,9 @@ func parseTemplateDataString(templateData string) (map[string]interface{}, error
 
 // processLiquidContent processes Liquid templating in content with security protections
 func processLiquidContent(content string, templateData map[string]interface{}, blockID string) (string, error) {
+	return renderValue(&bodyRenderer, content, templateData, blockID)
+}
+func renderValue(engine *SecureLiquidEngine, content string, templateData map[string]interface{}, blockID string) (string, error) {
 	// Check if content contains Liquid templating markup
 	if !strings.Contains(content, "{{") && !strings.Contains(content, "{%") {
 		return content, nil // No Liquid markup found, return original content
@@ -295,33 +289,12 @@ func processLiquidContent(content string, templateData map[string]interface{}, b
 	// Clean non-breaking spaces and other invisible characters from template variables
 	content = cleanLiquidTemplate(content)
 
-	// Get a secure Liquid engine (timeout and size protections) from the pool
-	engine := liquidEnginePool.Get().(*SecureLiquidEngine)
-
-	// Use provided template data or initialize empty map if nil
-	var jsonData map[string]interface{}
-	if templateData != nil {
-		jsonData = templateData
-	} else {
-		jsonData = make(map[string]interface{})
-	}
-
-	// Render the content with Liquid (with security protections)
-	renderedContent, err := engine.RenderWithTimeout(content, jsonData)
+	rendered, err := engine.Render(content, templateData)
 	if err != nil {
-		// Do not return the engine to the pool on error: on timeout the
-		// render goroutine is still running and still using the engine's
-		// environment, so repooling it would hand a busy engine to the next
-		// caller. Dropping the engine is cheap relative to that risk.
-		return content, fmt.Errorf("liquid rendering error in block (ID: %s): %w", blockID, err)
+		return "", fmt.Errorf("liquid rendering error in block (ID: %s): %w", blockID, err)
 	}
-
-	liquidEnginePool.Put(engine)
-	return renderedContent, nil
+	return rendered, nil
 }
-
-// liquidMarkupRegex finds Liquid template variables ({{ }}) and tags ({% %})
-var liquidMarkupRegex = regexp.MustCompile(`(\{\{[^}]*\}\}|\{%[^%]*%\})`)
 
 // cleanLiquidTemplate removes non-breaking spaces and other invisible characters from Liquid template variables
 func cleanLiquidTemplate(content string) string {
@@ -524,7 +497,7 @@ func processAttributeValue(value, attributeKey string, templateData map[string]i
 	hasLiquidSyntax := strings.Contains(value, "{{") || strings.Contains(value, "{%")
 
 	// Process liquid content for URL attributes
-	processedValue, err := processLiquidContent(value, templateData, fmt.Sprintf("%s.%s", blockID, attributeKey))
+	processedValue, err := ProcessLiquidTemplate(value, templateData, fmt.Sprintf("%s.%s", blockID, attributeKey))
 	if err != nil {
 		// If liquid processing fails, return original value and log warning
 		fmt.Printf("Warning: Liquid processing failed for attribute %s in block %s: %v\n", attributeKey, blockID, err)
@@ -577,6 +550,20 @@ func camelToKebab(str string) string {
 // All ampersands must be escaped as &amp; per XML specification
 // The MJML compiler will handle converting them back to & in the final HTML
 func escapeAttributeValue(value string, attributeName string) string {
+	if strings.Contains(value, "{{") || strings.Contains(value, "{%") {
+		var out strings.Builder
+		at := 0
+		for _, pos := range liquidMarkupRegex.FindAllStringIndex(value, -1) {
+			out.WriteString(escapeLiteral(value[at:pos[0]]))
+			out.WriteString(value[pos[0]:pos[1]])
+			at = pos[1]
+		}
+		out.WriteString(escapeLiteral(value[at:]))
+		return out.String()
+	}
+	return escapeLiteral(value)
+}
+func escapeLiteral(value string) string {
 	// Always escape ampersands first, even in URLs
 	// MJML is XML and must follow XML escaping rules
 	value = strings.ReplaceAll(value, "&", "&amp;")

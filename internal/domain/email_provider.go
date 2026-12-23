@@ -381,6 +381,7 @@ func (eo EmailOptions) ToChannelOptions() *ChannelOptions {
 
 // SendEmailProviderRequest encapsulates all parameters needed to send an email via a provider
 type SendEmailProviderRequest struct {
+	TextContent   string
 	WorkspaceID   string         `validate:"required"`
 	IntegrationID string         `validate:"required"`
 	MessageID     string         `validate:"required"`

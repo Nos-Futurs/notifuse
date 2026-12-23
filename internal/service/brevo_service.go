@@ -355,6 +355,7 @@ func (s *BrevoService) SendEmail(ctx context.Context, request domain.SendEmailPr
 		BCC         []address         `json:"bcc,omitempty"`
 		ReplyTo     *address          `json:"replyTo,omitempty"`
 		Subject     string            `json:"subject"`
+		TextContent string            `json:"textContent"`
 		HTMLContent string            `json:"htmlContent"`
 		Headers     map[string]string `json:"headers,omitempty"`
 		Attachments []attachment      `json:"attachment,omitempty"`
@@ -362,7 +363,7 @@ func (s *BrevoService) SendEmail(ctx context.Context, request domain.SendEmailPr
 	}
 	payload := sendRequest{
 		Sender: address{Email: request.FromAddress, Name: request.FromName},
-		To:     []address{{Email: request.To}}, Subject: request.Subject, HTMLContent: request.Content,
+		To:     []address{{Email: request.To}}, Subject: request.Subject, HTMLContent: request.Content, TextContent: messageText(request),
 		Headers: map[string]string{"X-Mailin-custom": "notifuse_message_id:" + request.MessageID},
 		Tags:    []string{"notifuse"},
 	}

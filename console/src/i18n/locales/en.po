@@ -15613,3 +15613,15 @@ msgstr "Connection failed"
 
 msgid "Server URL"
 msgstr "Server URL"
+
+msgid "Text version"
+msgstr "Text version"
+
+msgid "Automatic"
+msgstr "Automatic"
+
+msgid "Start from automatic text"
+msgstr "Start from automatic text"
+
+msgid "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."
+msgstr "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."

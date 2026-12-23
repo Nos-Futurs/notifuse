@@ -268,7 +268,7 @@ func (h *TransactionalNotificationHandler) handleSend(w http.ResponseWriter, r *
 		//
 		// "failed to send notification through any channel" deliberately does NOT join them.
 		// It is the catch-all for every SendEmailForTemplate failure — provider outage, rate
-		// limit, timeout, template error — with the real cause logged and dropped, so it names
+		// limit, timeout or provider error — with the real cause logged and dropped, so it names
 		// nothing a 400 would help the caller fix, and telling a client not to retry a
 		// provider that was briefly down loses a send that would have gone out.
 		if strings.Contains(err.Error(), "not found") ||

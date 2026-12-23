@@ -1,3 +1,5 @@
+import { TextPreview } from './TextEditor'
+import type { CompileTemplateResponse } from '../../services/api/template'
 import React, { useState, useEffect, useMemo } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Drawer, Typography, Spin, Alert, Tabs, Tag, Space, Descriptions, Segmented } from 'antd'
@@ -27,6 +29,7 @@ const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
   children
 }) => {
   const { t } = useLingui()
+  const [textPreview,setTextPreview]=useState<CompileTemplateResponse>()
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const [previewMjml, setPreviewMjml] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(false)
@@ -89,6 +92,7 @@ const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
     setRenderedSubject(null)
     setRenderedSubjectPreview(null)
     setEffectiveTestData(null)
+    setTextPreview(undefined)
     setActiveTabKey('1') // Reset to HTML tab on new fetch
 
     try {
@@ -98,6 +102,7 @@ const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
       const req: Partial<CompileTemplateRequest> = {
         workspace_id: workspace.id,
         message_id: 'preview',
+        text: effectiveEmail?.text,
         subject: effectiveEmail?.subject,
         subject_preview: effectiveEmail?.subject_preview,
         test_data: templateData || record.test_data || {},
@@ -160,6 +165,7 @@ const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
         setPreviewHtml(null)
       } else {
         setPreviewHtml(response.html)
+        setTextPreview(response)
         setPreviewMjml(response.mjml)
         setError(null)
         setMjmlError(null)
@@ -214,6 +220,9 @@ const TemplatePreviewDrawer: React.FC<TemplatePreviewDrawerProps> = ({
     })
   }
 
+  if (textPreview?.text_source) {
+    items.push({key:'text',label:t`Text version`,children:<TextPreview response={textPreview}/>})
+  }
   if (previewMjml) {
     items.push({
       key: '2',

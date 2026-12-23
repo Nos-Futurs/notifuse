@@ -1,3 +1,4 @@
+import { TextEditor } from './TextEditor'
 import { useState, useCallback } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { Button, Card, Col, Drawer, Dropdown, Input, Popconfirm, Row, Space, Switch } from 'antd'
@@ -13,6 +14,7 @@ import MjmlCodeEditor from '../email_builder/MjmlCodeEditor'
 import IphoneEmailPreview from './PhonePreview'
 
 export interface TranslationEditorState {
+  text?: string
   enabled: boolean
   subject: string
   subjectPreview: string
@@ -293,10 +295,14 @@ const TemplateTranslationsTab: React.FC<TemplateTranslationsTabProps> = ({
           className="drawer-no-transition drawer-body-no-padding"
           keyboard={false}
           mask={{ closable: false }}
-          extra={
+          extra={<Space>
+            <TextEditor value={activeLangState.text} onChange={(text)=>updateLangState(editorDrawerLang,{text})} source={{
+              workspace_id:workspace.id,message_id:'preview',test_data:testData,channel:'email',
+              ...(editorMode==='code'?{mjml_source:activeLangState.mjmlSource}:{visual_editor_tree:activeLangState.visualEditorTree||defaultVisualEditorTree})
+            }}/>
             <Button type="primary" onClick={() => setEditorDrawerLang(null)}>
               {t`Done`}
-            </Button>
+            </Button></Space>
           }
         >
           {editorMode === 'code' ? (

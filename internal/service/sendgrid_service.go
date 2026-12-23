@@ -328,7 +328,7 @@ func (s *SendGridService) SendEmail(ctx context.Context, request domain.SendEmai
 			Name:  request.FromName,
 		},
 		Subject: request.Subject,
-		Content: []Content{
+		Content: []Content{{Type: "text/plain", Value: messageText(request)},
 			{
 				Type:  "text/html",
 				Value: request.Content,

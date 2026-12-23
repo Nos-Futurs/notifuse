@@ -19,17 +19,17 @@ import (
 
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/pkg/logger"
+	awsv2 "github.com/aws/aws-sdk-go-v2/aws"
+	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
+	credentialsv2 "github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/sesv2"
+	sesv2types "github.com/aws/aws-sdk-go-v2/service/sesv2/types"
 	"github.com/aws/aws-sdk-go/aws"
 	"github.com/aws/aws-sdk-go/aws/awserr"
 	"github.com/aws/aws-sdk-go/aws/credentials"
 	"github.com/aws/aws-sdk-go/aws/session"
 	"github.com/aws/aws-sdk-go/service/ses"
 	"github.com/aws/aws-sdk-go/service/sns"
-	awsv2 "github.com/aws/aws-sdk-go-v2/aws"
-	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
-	credentialsv2 "github.com/aws/aws-sdk-go-v2/credentials"
-	"github.com/aws/aws-sdk-go-v2/service/sesv2"
-	sesv2types "github.com/aws/aws-sdk-go-v2/service/sesv2/types"
 	"github.com/aws/smithy-go"
 	"golang.org/x/net/idna"
 	"golang.org/x/sync/singleflight"
@@ -200,9 +200,9 @@ func NewSESServiceWithClients(
 // connections are pooled across sends.
 func newSESv2Client(config domain.AmazonSESSettings) domain.SESv2Client {
 	return sesv2.NewFromConfig(awsv2.Config{
-		Region:           config.Region,
-		Credentials:      credentialsv2.NewStaticCredentialsProvider(config.AccessKey, config.SecretKey, ""),
-		HTTPClient: sharedSESHTTPClient,
+		Region:      config.Region,
+		Credentials: credentialsv2.NewStaticCredentialsProvider(config.AccessKey, config.SecretKey, ""),
+		HTTPClient:  sharedSESHTTPClient,
 		// v1 defaulted to 3 RETRIES (aws/client/default_retryer.go:40), i.e. 4 attempts, while
 		// v2 counts total ATTEMPTS. Using 4 keeps the send path exactly as resilient to SES
 		// throttling as it was before the migration.
@@ -665,9 +665,9 @@ func (s *SESService) RegisterWebhooks(
 			"integration_id":            integrationID,
 			"workspace_id":              workspaceID,
 			"aws_region":                providerConfig.SES.Region,
-			"delivery_topic":    topicARN,
-			"bounce_topic":      topicARN,
-			"complaint_topic":   topicARN,
+			"delivery_topic":            topicARN,
+			"bounce_topic":              topicARN,
+			"complaint_topic":           topicARN,
 		},
 	}
 
@@ -1360,7 +1360,7 @@ func (s *SESService) SendEmail(ctx context.Context, request domain.SendEmailProv
 		Destination:      destination,
 		Content: &sesv2types.EmailContent{
 			Simple: &sesv2types.Message{
-				Body: &sesv2types.Body{
+				Body: &sesv2types.Body{Text: &sesv2types.Content{Charset: awsv2.String("UTF-8"), Data: awsv2.String(messageText(request))},
 					Html: &sesv2types.Content{
 						Charset: awsv2.String("UTF-8"),
 						Data:    awsv2.String(request.Content),
@@ -1608,12 +1608,38 @@ func (s *SESService) sendRawEmail(ctx context.Context, sesClient domain.SESv2Cli
 	boundary := writer.Boundary()
 	buf.WriteString(fmt.Sprintf("Content-Type: multipart/mixed; boundary=\"%s\"\r\n\r\n", boundary))
 
-	// HTML body — wrapped in multipart/related when inline images are present.
+	// Keep inline resources in the HTML alternative, outside the text part.
+	boundaryAlt := multipart.NewWriter(&bytes.Buffer{}).Boundary()
+	header := textproto.MIMEHeader{}
+	header.Set("Content-Type", fmt.Sprintf("multipart/alternative; boundary=\"%s\"", boundaryAlt))
+	part, err := writer.CreatePart(header)
+	if err != nil {
+		return err
+	}
+	alt := multipart.NewWriter(part)
+	if err = alt.SetBoundary(boundaryAlt); err != nil {
+		return err
+	}
+	textHeaders := textproto.MIMEHeader{}
+	textHeaders.Set("Content-Type", "text/plain; charset=UTF-8")
+	textHeaders.Set("Content-Transfer-Encoding", "quoted-printable")
+	plain, err := alt.CreatePart(textHeaders)
+	if err != nil {
+		return err
+	}
+	qp := quotedprintable.NewWriter(plain)
+	if _, err = qp.Write([]byte(messageText(request))); err != nil {
+		return err
+	}
+	if err = qp.Close(); err != nil {
+		return err
+	}
+
 	if len(inlineAtts) > 0 {
 		relatedBoundary := multipart.NewWriter(&bytes.Buffer{}).Boundary()
 		relatedHeader := textproto.MIMEHeader{}
 		relatedHeader.Set("Content-Type", fmt.Sprintf("multipart/related; type=\"text/html\"; boundary=\"%s\"", relatedBoundary))
-		relatedPart, err := writer.CreatePart(relatedHeader)
+		relatedPart, err := alt.CreatePart(relatedHeader)
 		if err != nil {
 			return fmt.Errorf("failed to create related part: %w", err)
 		}
@@ -1633,11 +1659,14 @@ func (s *SESService) sendRawEmail(ctx context.Context, sesClient domain.SESv2Cli
 			return fmt.Errorf("failed to close related writer: %w", err)
 		}
 	} else {
-		if err := writeHTMLPart(writer); err != nil {
+		if err := writeHTMLPart(alt); err != nil {
 			return err
 		}
 	}
 
+	if err = alt.Close(); err != nil {
+		return err
+	}
 	// Regular (non-inline) attachments at the top level
 	for i, att := range regularAtts {
 		if err := writeAttachmentPart(writer, att, false); err != nil {

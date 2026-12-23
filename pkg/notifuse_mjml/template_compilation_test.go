@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/Notifuse/notifuse/pkg/crypto"
-	"github.com/preslavrachev/gomjml/mjml"
+	"github.com/Notifuse/safe-mjml/mjml"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -2801,7 +2801,7 @@ func TestCompileTemplateSubjectPreviewOverrideFallbackEscapesRenderedValue(t *te
 	require.NotNil(t, resp.MJML)
 	require.NotNil(t, resp.HTML)
 	assert.Contains(t, *resp.MJML, "Tom &amp; Jerry &#60;weekly&#62;")
-	assert.Contains(t, *resp.HTML, "Tom & Jerry")
+	assert.Contains(t, *resp.HTML, "Tom &amp; Jerry &#60;weekly&#62;")
 	assert.NotContains(t, *resp.HTML, "{{ global_feed.subject }}")
 }
 
@@ -3078,7 +3078,7 @@ func TestCompileTemplateTreeMjPreviewRendersAngleBrackets(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, resp.Success, "error: %v", resp.Error)
 	require.NotNil(t, resp.MJML)
-	assert.Contains(t, *resp.MJML, "Tom &amp; Jerry &#60;weekly&#62;")
+	assert.Contains(t, *resp.MJML, "Tom &amp; Jerry &lt;weekly&gt;")
 }
 
 func TestCompileTemplateTreeMjTitleRendersAngleBrackets(t *testing.T) {
@@ -3094,7 +3094,7 @@ func TestCompileTemplateTreeMjTitleRendersAngleBrackets(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, resp.Success, "error: %v", resp.Error)
 	require.NotNil(t, resp.MJML)
-	assert.Contains(t, *resp.MJML, "A &amp; B &#60;x&#62;")
+	assert.Contains(t, *resp.MJML, "A &amp; B &lt;x&gt;")
 }
 
 func TestTrackLinks_DisabledModeSuppressesEverything(t *testing.T) {

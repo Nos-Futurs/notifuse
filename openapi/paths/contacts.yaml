@@ -24,6 +24,11 @@
           type: string
         description: The ID of the workspace
         example: ws_1234567890
+      - name: search
+        in: query
+        schema:
+          type: string
+        description: Case-insensitive literal substring of email, name, combined first and last names or external ID. Other filters still apply.
       - name: email
         in: query
         required: false

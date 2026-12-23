@@ -260,6 +260,12 @@ func (r *contactRepository) GetContacts(ctx context.Context, req *domain.GetCont
 	sb := psql.Select(contactColumnsWithPrefix("c")...).From("contacts c")
 
 	// Add filters using squirrel
+	if req.Search != "" {
+		sb = sb.Where(sq.Expr(`EXISTS (
+ SELECT 1 FROM unnest(ARRAY[c.email, c.first_name, c.last_name, c.full_name,
+ c.external_id, concat_ws(' ', c.first_name, c.last_name)]) AS fields(value)
+ WHERE strpos(lower(fields.value), lower(?)) > 0)`, req.Search))
+	}
 	if req.Email != "" {
 		sb = sb.Where(sq.ILike{"c.email": "%" + req.Email + "%"})
 	}

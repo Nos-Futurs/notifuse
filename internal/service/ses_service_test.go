@@ -5,20 +5,22 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"mime/quotedprintable"
+	"mime"
+	"mime/multipart"
+	"net/mail"
 	"strings"
 	"testing"
 
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/Notifuse/notifuse/internal/domain/mocks"
 	pkgmocks "github.com/Notifuse/notifuse/pkg/mocks"
+	"github.com/aws/aws-sdk-go-v2/service/sesv2"
 	"github.com/aws/aws-sdk-go/aws"
 	"github.com/aws/aws-sdk-go/aws/request"
 	"github.com/aws/aws-sdk-go/aws/session"
 	"github.com/aws/aws-sdk-go/service/ses"
-	"github.com/aws/aws-sdk-go-v2/service/sesv2"
-	"github.com/aws/smithy-go"
 	"github.com/aws/aws-sdk-go/service/sns"
+	"github.com/aws/smithy-go"
 	"github.com/golang/mock/gomock"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -3563,33 +3565,25 @@ func TestSendEmail_QuotedPrintableRoundTrip(t *testing.T) {
 	err := service.SendEmail(context.Background(), request)
 	assert.NoError(t, err)
 
-	// Extract the HTML part from the MIME message and decode it
-	// Find the QP encoding header
-	qpHeaderIndex := strings.Index(capturedRawData, "Content-Transfer-Encoding: quoted-printable")
-	assert.Greater(t, qpHeaderIndex, 0, "Should find QP encoding header")
-
-	// Find the blank line after headers (start of body)
-	bodyStartOffset := strings.Index(capturedRawData[qpHeaderIndex:], "\r\n\r\n")
-	assert.Greater(t, bodyStartOffset, 0, "Should find blank line after headers")
-
-	// Calculate actual content start position
-	contentStart := qpHeaderIndex + bodyStartOffset + 4 // +4 for \r\n\r\n
-
-	// Find the next boundary (end of HTML part)
-	boundaryIndex := strings.Index(capturedRawData[contentStart:], "\r\n--")
-
-	var encodedContent string
-	if boundaryIndex > 0 {
-		encodedContent = capturedRawData[contentStart : contentStart+boundaryIndex]
-	} else {
-		encodedContent = capturedRawData[contentStart:]
+	msg, err := mail.ReadMessage(strings.NewReader(capturedRawData))
+	require.NoError(t, err)
+	media, params, err := mime.ParseMediaType(msg.Header.Get("Content-Type"))
+	require.NoError(t, err)
+	require.Equal(t, "multipart/mixed", media)
+	group, err := multipart.NewReader(msg.Body, params["boundary"]).NextPart()
+	require.NoError(t, err)
+	media, params, err = mime.ParseMediaType(group.Header.Get("Content-Type"))
+	require.NoError(t, err)
+	require.Equal(t, "multipart/alternative", media)
+	reader := multipart.NewReader(group, params["boundary"])
+	for _, expected := range []struct{ kind, content string }{{"text/plain", "Price: $100 = €90"}, {"text/html", originalContent}} {
+		part, err := reader.NextPart()
+		require.NoError(t, err)
+		assert.Contains(t, part.Header.Get("Content-Type"), expected.kind)
+		decoded, err := io.ReadAll(part)
+		require.NoError(t, err)
+		assert.Equal(t, expected.content, string(decoded))
 	}
-
-	// Decode the QP content
-	reader := quotedprintable.NewReader(strings.NewReader(encodedContent))
-	decodedBytes, err := io.ReadAll(reader)
-	assert.NoError(t, err, "QP decoding should succeed")
-
-	decodedContent := string(decodedBytes)
-	assert.Equal(t, originalContent, decodedContent, "Decoded content should match original")
+	_, err = reader.NextPart()
+	require.ErrorIs(t, err, io.EOF)
 }

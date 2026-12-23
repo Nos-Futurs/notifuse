@@ -15613,3 +15613,15 @@ msgstr "Verbindung fehlgeschlagen"
 
 msgid "Server URL"
 msgstr "Server-URL"
+
+msgid "Text version"
+msgstr "Textversion"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Start from automatic text"
+msgstr "Automatischen Text übernehmen"
+
+msgid "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."
+msgstr "Leer lassen, um den Text aus der E-Mail zu erzeugen. Eigene Links werden nicht erfasst. Behalte den Abmeldelink in Marketing-E-Mails bei."

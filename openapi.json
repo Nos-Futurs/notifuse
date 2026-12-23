@@ -2592,6 +2592,14 @@
             "example": "ws_1234567890"
           },
           {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Case-insensitive literal substring of email, name, combined first and last names or external ID. Other filters still apply."
+          },
+          {
             "name": "email",
             "in": "query",
             "required": false,
@@ -10735,7 +10743,7 @@
           "text": {
             "type": "string",
             "nullable": true,
-            "description": "Plain text version of the email"
+            "description": "Optional Liquid plain text alternative, up to 65536 UTF-8 bytes. Leave blank for automatic conversion."
           }
         },
         "required": [
@@ -10954,10 +10962,21 @@
         "type": "object",
         "required": [
           "workspace_id",
-          "message_id",
-          "visual_editor_tree"
+          "message_id"
         ],
         "properties": {
+          "text": {
+            "type": "string",
+            "description": "Optional Liquid plain text alternative, up to 65536 UTF-8 bytes."
+          },
+          "mjml_source": {
+            "type": "string",
+            "description": "Raw MJML in place of a visual editor tree."
+          },
+          "preserve_liquid": {
+            "type": "boolean",
+            "description": "Preserve Liquid expressions for subsequent rendering."
+          },
           "workspace_id": {
             "type": "string",
             "description": "The ID of the workspace",
@@ -11008,6 +11027,21 @@
       "CompileTemplateResponse": {
         "type": "object",
         "properties": {
+          "text": {
+            "type": "string",
+            "description": "Plain text alternative for email"
+          },
+          "text_source": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "custom"
+            ]
+          },
+          "text_error": {
+            "type": "string",
+            "description": "Reason for falling back to automatically generated text"
+          },
           "success": {
             "type": "boolean",
             "description": "Whether compilation was successful"

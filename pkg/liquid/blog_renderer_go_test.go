@@ -179,7 +179,7 @@ func TestBlogRendererGo_WithPartials(t *testing.T) {
 		assert.Contains(t, html, "Content")
 	})
 
-	t.Run("handles missing partial with error message", func(t *testing.T) {
+	t.Run("omits missing partial from public page", func(t *testing.T) {
 		renderer := NewBlogTemplateRenderer()
 		template := `<div>{% render 'nonexistent' %}</div>`
 		partials := map[string]string{
@@ -187,10 +187,9 @@ func TestBlogRendererGo_WithPartials(t *testing.T) {
 		}
 		data := map[string]interface{}{}
 
-		// liquidgo shows inline error for missing partials (lax mode default)
 		html, err := renderer.Render(template, data, partials)
 		require.NoError(t, err)
-		assert.Contains(t, html, "Liquid error")
+		assert.Equal(t, "<div></div>", html)
 	})
 }
 
@@ -522,10 +521,7 @@ func TestBlogRendererGo_DateFilter(t *testing.T) {
 
 		html, err := renderer.Render(template, data, nil)
 		require.NoError(t, err)
-		// When ToDate returns nil, Date filter returns original input (nil pointer)
-		// which gets stringified. This is expected behavior - the filter handles nil gracefully
-		// by returning the original value rather than crashing
-		assert.Contains(t, html, "<nil>")
+		assert.Empty(t, html)
 	})
 }
 

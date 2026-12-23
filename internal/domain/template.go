@@ -180,6 +180,7 @@ func ResolveSubjectPreviewOverride(explicit *string, content *EmailTemplate) *st
 // compile sequentially. If a shared template cache is ever introduced, clone the tree before
 // compiling concurrently — otherwise concurrent sends would race on the same mj-preview block.
 func (e *EmailTemplate) ApplyToCompileRequest(req *CompileTemplateRequest, explicitPreviewOverride *string) {
+	req.Text = e.Text
 	req.VisualEditorTree = e.VisualEditorTree
 	req.MjmlSource = e.GetCodeModeMjmlSource()
 	req.SubjectPreviewOverride = ResolveSubjectPreviewOverride(explicitPreviewOverride, e)
@@ -337,6 +338,9 @@ func (e *EmailTemplate) GetCodeModeMjmlSource() *string {
 }
 
 func (e *EmailTemplate) Validate(testData MapOfAny) error {
+	if err := notifuse_mjml.ValidateText(e.Text); err != nil {
+		return err
+	}
 	// Validate editor mode if set
 	if e.EditorMode != "" && e.EditorMode != EditorModeVisual && e.EditorMode != EditorModeCode {
 		return fmt.Errorf("invalid email template: editor_mode must be '%s' or '%s'", EditorModeVisual, EditorModeCode)

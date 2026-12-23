@@ -150,6 +150,7 @@ export interface TrackingSettings {
 }
 
 export interface CompileTemplateRequest {
+  text?: string
   workspace_id: string
   message_id: string
   visual_editor_tree?: EmailBlock
@@ -163,6 +164,9 @@ export interface CompileTemplateRequest {
 }
 
 export interface CompileTemplateResponse {
+  text?: string
+  text_source?: 'custom' | 'auto'
+  text_error?: string
   mjml: string
   html: string
   subject?: string // Rendered subject; only present when request.subject was set

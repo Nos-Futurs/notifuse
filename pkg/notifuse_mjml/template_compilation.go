@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/Notifuse/notifuse/pkg/crypto"
-	"github.com/preslavrachev/gomjml/mjml"
+	"github.com/Notifuse/safe-mjml/mjml"
 )
 
 // htmlVoidElements are HTML elements that must be self-closing in XML
@@ -541,6 +541,7 @@ func (t *TrackingSettings) GetTrackingURL(sourceURL string) string {
 
 // CompileTemplateRequest represents the request for compiling a template
 type CompileTemplateRequest struct {
+	Text                   *string          `json:"text,omitempty"`
 	CaptureReaderHTML      func(string)     `json:"-"`
 	WorkspaceID            string           `json:"workspace_id"`
 	MessageID              string           `json:"message_id"`
@@ -588,6 +589,9 @@ func (r *CompileTemplateRequest) UnmarshalJSON(data []byte) error {
 
 // Validate ensures that the compile template request has all required fields
 func (r *CompileTemplateRequest) Validate() error {
+	if r.Text != nil && len(*r.Text) > MaxTextBytes {
+		return fmt.Errorf("email.text exceeds 64 KiB")
+	}
 	if r.WorkspaceID == "" {
 		return fmt.Errorf("invalid compile template request: workspace_id is required")
 	}
@@ -614,6 +618,9 @@ func (r *CompileTemplateRequest) Validate() error {
 
 // CompileTemplateResponse represents the response from compiling a template
 type CompileTemplateResponse struct {
+	Text           string      `json:"text,omitempty"`
+	TextSource     string      `json:"text_source,omitempty"`
+	TextError      string      `json:"text_error,omitempty"`
 	Success        bool        `json:"success"`
 	MJML           *string     `json:"mjml,omitempty"`            // Pointer, omit if nil
 	HTML           *string     `json:"html,omitempty"`            // Pointer, omit if nil
@@ -702,8 +709,15 @@ func GenerateHTMLOpenTrackingPixel(workspaceID string, messageID string, apiEndp
 	return fmt.Sprintf(`<table border="0" cellpadding="0" cellspacing="0" role="presentation" width="100%%"><tr><td style="line-height:0px;font-size:0px;mso-line-height-rule:exactly;"><img src="%s" alt="" style="border:0;display:block;outline:none;text-decoration:none;"></td></tr></table>`, pixelURL)
 }
 
+// Keep unresolved image placeholders visible to editors without evaluating
+// the provided data twice. Only a bare variable gets this fallback.
+var imagePlaceholder = regexp.MustCompile(`(\bsrc=")\{\{\s*([a-zA-Z_][a-zA-Z0-9_.]*)\s*\}\}"`)
+
 // CompileTemplate compiles a visual editor tree to MJML and HTML
 func CompileTemplate(req CompileTemplateRequest) (resp *CompileTemplateResponse, err error) {
+	if req.Text != nil && len(*req.Text) > MaxTextBytes {
+		return &CompileTemplateResponse{Error: &mjml.Error{Message: "email.text exceeds 64 KiB"}}, nil
+	}
 	var mjmlString string
 
 	// Render Subject and SubjectPreview through Liquid before any body work, so
@@ -726,7 +740,7 @@ func CompileTemplate(req CompileTemplateRequest) (resp *CompileTemplateResponse,
 
 		// Process Liquid templates if template data is provided and PreserveLiquid is false
 		if !req.PreserveLiquid && len(req.TemplateData) > 0 {
-			processed, err := ProcessLiquidTemplate(mjmlString, req.TemplateData, "mjml-source")
+			processed, err := processLiquidContent(mjmlString, req.TemplateData, "mjml-source")
 			if err != nil {
 				return &CompileTemplateResponse{
 					Success:        false,
@@ -773,58 +787,13 @@ func CompileTemplate(req CompileTemplateRequest) (resp *CompileTemplateResponse,
 			updateBlockContent(tree, MJMLComponentMjPreview, *req.SubjectPreviewOverride)
 		}
 
-		// If PreserveLiquid is true, skip all Liquid processing and return raw MJML
-		// This is used for MJML export where we want to preserve Liquid syntax like {{contact.external_id}}
-		if req.PreserveLiquid {
-			mjmlString = ConvertJSONToMJMLRaw(tree)
-		} else {
-			// Prepare template data JSON string
-			// Note: Web channel doesn't use template data (no contact personalization)
-			var templateDataStr string
-			if len(req.TemplateData) > 0 && req.Channel != "web" {
-				jsonDataBytes, err := json.Marshal(req.TemplateData)
-				if err != nil {
-					return &CompileTemplateResponse{
-						Success:        false,
-						MJML:           nil,
-						HTML:           nil,
-						Subject:        renderedSubject,
-						SubjectPreview: renderedSubjectPreview,
-						Error: &mjml.Error{
-							Message: fmt.Sprintf("failed to marshal template data: %v", err),
-						},
-					}, nil
-				}
-				templateDataStr = string(jsonDataBytes)
-			}
-
-			// Compile tree to MJML using our pkg/mjml function with template data
-			if templateDataStr != "" {
-				var err error
-				mjmlString, err = ConvertJSONToMJMLWithData(tree, templateDataStr)
-				if err != nil {
-					return &CompileTemplateResponse{
-						Success:        false,
-						MJML:           nil,
-						HTML:           nil,
-						Subject:        renderedSubject,
-						SubjectPreview: renderedSubjectPreview,
-						Error: &mjml.Error{
-							Message: err.Error(),
-						},
-					}, nil
-				}
-			} else {
-				mjmlString = ConvertJSONToMJML(tree)
-			}
-		}
+		// Render a single time after assembling the tree. Never interpret contact
+		// values as a second template, even if the value contains Liquid syntax.
+		mjmlString = ConvertJSONToMJMLRaw(tree)
 	}
-
-	// Whole-string Liquid pass for visual editor mode.
-	// Processes raw Liquid from mj-liquid blocks. Existing block content was already
-	// Liquid-processed per-block during tree walk, so the second pass is a no-op for them.
-	if req.MjmlSource == nil && !req.PreserveLiquid && len(req.TemplateData) > 0 && req.Channel != "web" {
-		processed, liquidErr := ProcessLiquidTemplate(mjmlString, req.TemplateData, "visual-editor-whole")
+	if (req.MjmlSource == nil || *req.MjmlSource == "") && !req.PreserveLiquid && len(req.TemplateData) > 0 && req.Channel != "web" {
+		mjmlString = imagePlaceholder.ReplaceAllString(mjmlString, `${1}{{ ${2} | default: '[undefined: ${2}]' }}"`)
+		processed, liquidErr := processLiquidContent(mjmlString, req.TemplateData, "visual-editor-whole")
 		if liquidErr != nil {
 			return &CompileTemplateResponse{
 				Success:        false,
@@ -863,7 +832,7 @@ func CompileTemplate(req CompileTemplateRequest) (resp *CompileTemplateResponse,
 		}
 	}
 
-	// Preprocess MJML to fix HTML vs XML incompatibilities
+	// Normalize legacy HTML void elements before compiling.
 	// gomjml uses a strict XML parser that doesn't accept HTML void tags (<br>) or HTML entities (&nbsp;)
 	preprocessedMjml := preprocessMjmlForXML(mjmlString)
 
@@ -921,8 +890,8 @@ func CompileTemplate(req CompileTemplateRequest) (resp *CompileTemplateResponse,
 		}, nil
 	}
 
-	// Return successful response
-	return &CompileTemplateResponse{
+	text, source, issue := alternative(req, trackedHTML)
+	return &CompileTemplateResponse{Text: text, TextSource: source, TextError: issue,
 		Success:        true,
 		MJML:           &mjmlString,
 		HTML:           &trackedHTML,

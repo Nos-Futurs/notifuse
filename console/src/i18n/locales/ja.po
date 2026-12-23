@@ -15613,3 +15613,15 @@ msgstr "接続に失敗しました"
 
 msgid "Server URL"
 msgstr "サーバーURL"
+
+msgid "Text version"
+msgstr "テキスト版"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Start from automatic text"
+msgstr "自動生成したテキストを使う"
+
+msgid "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."
+msgstr "空欄の場合はメールからテキストが生成されます。カスタムリンクは追跡されません。マーケティングメールには購読解除リンクを残してください。"

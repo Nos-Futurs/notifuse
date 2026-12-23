@@ -18,3 +18,8 @@ type InvalidInput struct{ Cause error }
 
 func (e InvalidInput) Error() string { return e.Cause.Error() }
 func (e InvalidInput) Unwrap() error { return e.Cause }
+
+// RenderFailure identifies invalid email content separately from provider failures.
+type RenderFailure string
+
+func (e RenderFailure) Error() string { return string(e) }

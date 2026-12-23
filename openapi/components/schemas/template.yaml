@@ -126,7 +126,7 @@ EmailTemplate:
     text:
       type: string
       nullable: true
-      description: Plain text version of the email
+      description: Optional Liquid plain text alternative, up to 65536 UTF-8 bytes. Leave blank for automatic conversion.
   required:
     - subject
     - compiled_preview
@@ -321,8 +321,16 @@ CompileTemplateRequest:
   required:
     - workspace_id
     - message_id
-    - visual_editor_tree
   properties:
+    text:
+      type: string
+      description: Optional Liquid plain text alternative, up to 65536 UTF-8 bytes.
+    mjml_source:
+      type: string
+      description: Raw MJML in place of a visual editor tree.
+    preserve_liquid:
+      type: boolean
+      description: Preserve Liquid expressions for subsequent rendering.
     workspace_id:
       type: string
       description: The ID of the workspace
@@ -373,6 +381,15 @@ CompileTemplateRequest:
 CompileTemplateResponse:
   type: object
   properties:
+    text:
+      type: string
+      description: Plain text alternative for email
+    text_source:
+      type: string
+      enum: [auto, custom]
+    text_error:
+      type: string
+      description: Reason for falling back to automatically generated text
     success:
       type: boolean
       description: Whether compilation was successful

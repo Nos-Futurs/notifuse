@@ -103,6 +103,11 @@ func writeServiceError(w http.ResponseWriter, err error, fallback string) bool {
 	if writePermissionError(w, err) {
 		return true
 	}
+	var render domain.RenderFailure
+	if errors.As(err, &render) {
+		WriteJSONError(w, render.Error(), 422)
+		return true
+	}
 	var missing domain.MissingResource
 	var conflict domain.Conflict
 	var invalid domain.InvalidInput

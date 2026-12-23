@@ -367,7 +367,7 @@ func TestLiquidInHrefAttributes(t *testing.T) {
 			}(),
 			templateData: `{}`,
 			// With empty template data, Liquid syntax is preserved (issue #225, #226)
-			expectedHref: `href="{{ fallback_url | default: &#39;https://fallback.com&#39; }}"`,
+			expectedHref: `href="{{ fallback_url | default: 'https://fallback.com' }}"`,
 			expectError:  false,
 		},
 		{

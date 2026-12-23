@@ -15613,3 +15613,15 @@ msgstr "Ha fallat la connexió"
 
 msgid "Server URL"
 msgstr "URL del servidor"
+
+msgid "Text version"
+msgstr "Versió de text"
+
+msgid "Automatic"
+msgstr "Automàtic"
+
+msgid "Start from automatic text"
+msgstr "Utilitza el text automàtic"
+
+msgid "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."
+msgstr "Deixa aquest camp buit per generar el text a partir del correu. Els enllaços personalitzats no es rastregen. Conserva l’enllaç de baixa als correus comercials."

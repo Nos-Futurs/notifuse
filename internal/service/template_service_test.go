@@ -1235,7 +1235,7 @@ func TestCompileTemplate_TreeToMjmlError(t *testing.T) {
 	assert.False(t, resp.Success, "Response Success should be false on TreeToMjml failure")
 	require.NotNil(t, resp.Error, "Response Error should not be nil on TreeToMjml failure")
 	// Check that the error message originates from the TreeToMjml function and indicates a liquid error
-	assert.Contains(t, resp.Error.Message, "liquid processing failed for block badliq", "Error message should wrap the liquid error")
+	assert.Contains(t, resp.Error.Message, "liquid parsing failed", "Error message should wrap the liquid error")
 
 	// Note: Testing the specific mjmlgo.Error path (where err is nil but resp.Success is false)
 	// would ideally involve mocking mjmlgo.ToHTML or using specific input known to cause mjmlgo.Error.
@@ -1356,10 +1356,9 @@ func TestCompileTemplate_InvalidTreeData(t *testing.T) {
 	// --- Assert ---
 	require.NoError(t, err)
 	require.NotNil(t, resp)
-	// gomjml succeeds with minimal/empty MJML structures and produces valid HTML
-	assert.True(t, resp.Success, "gomjml should succeed with empty MJML block")
-	require.NotNil(t, resp.HTML, "Response HTML should not be nil")
-	assert.NotEmpty(t, *resp.HTML, "HTML output should not be empty")
+	assert.False(t, resp.Success)
+	require.NotNil(t, resp.Error)
+	assert.Nil(t, resp.HTML)
 }
 
 func TestTemplateService_CreateTemplate_CodeMode(t *testing.T) {

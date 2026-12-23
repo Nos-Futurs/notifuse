@@ -1138,12 +1138,12 @@ func (s *BroadcastService) SendToIndividual(ctx context.Context, request *domain
 			errMsg = compiledTemplate.Error.Message
 		}
 		s.logger.Error("Failed to generate HTML from template")
-		return fmt.Errorf("template compilation failed: %s", errMsg)
+		return domain.RenderFailure("template compilation failed: " + errMsg)
 	}
 
 	subject, err := notifuse_mjml.ProcessLiquidTemplate(emailContent.Subject, templateData, "email_subject")
 	if err != nil {
-		return fmt.Errorf("render test subject: %w", err)
+		return domain.RenderFailure("render test subject: " + err.Error())
 	}
 
 	// Create SendEmailProviderRequest
@@ -1156,6 +1156,7 @@ func (s *BroadcastService) SendToIndividual(ctx context.Context, request *domain
 		To:            request.RecipientEmail,
 		Subject:       subject,
 		Content:       *compiledTemplate.HTML,
+		TextContent:   compiledTemplate.Text,
 		Provider:      emailProvider,
 		EmailOptions: domain.EmailOptions{
 			ReplyTo: emailContent.ReplyTo,

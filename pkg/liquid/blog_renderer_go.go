@@ -3,10 +3,11 @@ package liquid
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
-	"github.com/Notifuse/liquidgo/liquid"
-	"github.com/Notifuse/liquidgo/liquid/tags"
+	"github.com/Notifuse/liquidgo/v5/liquid"
+	"github.com/Notifuse/liquidgo/v5/liquid/tags"
 )
 
 // Security limits for blog template rendering (matching V8/LiquidJS limits)
@@ -51,20 +52,12 @@ type BlogTemplateRenderer struct {
 
 // NewBlogTemplateRenderer creates a new liquidgo renderer for blog templates
 func NewBlogTemplateRenderer() *BlogTemplateRenderer {
-	env := liquid.NewEnvironment()
-
-	// Set error mode to lax (render errors inline, don't fail)
-	env.SetErrorMode("lax")
-
-	// Register standard tags (CRITICAL - required for if, for, assign, etc.)
-	tags.RegisterStandardTags(env)
-
-	// Register any custom filters if needed in the future
-	// env.RegisterFilter(&MyCustomFilters{})
-
-	return &BlogTemplateRenderer{
-		env: env,
+	bytes, score := 10<<20, 500000
+	env, err := liquid.NewEnvironment(liquid.EnvironmentConfig{Tags: tags.Standard(), Limits: liquid.ResourceLimitsConfig{RenderLengthLimit: &bytes, AssignScoreLimit: &bytes, RenderScoreLimit: &score}})
+	if err != nil {
+		panic(err)
 	}
+	return &BlogTemplateRenderer{env}
 }
 
 // Render renders a blog template with the provided data and partials
@@ -93,63 +86,22 @@ func (r *BlogTemplateRenderer) Render(
 	ctx, cancel := context.WithTimeout(context.Background(), BlogRenderTimeout)
 	defer cancel()
 
-	// Channel to capture result or error
-	type result struct {
-		output string
-		err    error
+	tmpl, err := liquid.ParseTemplate(template, &liquid.TemplateOptions{Environment: r.env})
+	if err != nil {
+		return "", fmt.Errorf("liquid rendering failed: failed to parse template: %w", err)
 	}
-	resultChan := make(chan result, 1)
-
-	// Render in a goroutine to enforce timeout
-	go func() {
-		// Add panic recovery to capture actual errors before liquidgo converts them
-		defer func() {
-			if r := recover(); r != nil {
-				resultChan <- result{output: "", err: fmt.Errorf("panic during rendering: %v", r)}
-			}
-		}()
-
-		// Parse the template with the environment
-		tmpl, err := liquid.ParseTemplate(template, &liquid.TemplateOptions{
-			Environment: r.env,
-		})
-		if err != nil {
-			resultChan <- result{output: "", err: fmt.Errorf("failed to parse template: %w", err)}
-			return
-		}
-
-		// Register the file system for partials if provided
-		// Must be done after parsing but before rendering
-		if len(partials) > 0 {
-			fs := &mapFileSystem{templates: partials}
-			tmpl.Registers()["file_system"] = fs
-		}
-
-		// Render the template (first parameter is 'assigns' - the template data)
-		output := tmpl.Render(data, nil)
-
-		// In lax mode (default), errors are rendered inline in the output, not as errors.
-		// Only return an error if rendering completely failed (empty output with errors).
-		// If there's output, it means rendering succeeded (errors are shown inline).
-		if len(tmpl.Errors()) > 0 && len(output) == 0 {
-			// Complete rendering failure
-			resultChan <- result{output: output, err: fmt.Errorf("template rendering error: %w", tmpl.Errors()[0])}
-			return
-		}
-
-		resultChan <- result{output: output, err: nil}
-	}()
-
-	// Wait for result or timeout
-	select {
-	case res := <-resultChan:
-		if res.err != nil {
-			return "", fmt.Errorf("liquid rendering failed: %w", res.err)
-		}
-		return res.output, nil
-	case <-ctx.Done():
-		return "", fmt.Errorf("template rendering timeout after %v", BlogRenderTimeout)
+	res, err := tmpl.Render(ctx, data, liquid.WithFileSystem(&mapFileSystem{templates: partials}))
+	if ctx.Err() != nil {
+		return "", fmt.Errorf("template rendering timeout: %w", ctx.Err())
 	}
+	if err != nil {
+		return "", fmt.Errorf("liquid rendering failed: %w", err)
+	}
+	out := res.Output
+	for _, issue := range res.Errors {
+		out = strings.Replace(out, issue.Error(), "", 1)
+	}
+	return out, nil
 }
 
 // RenderBlogTemplateGo renders a Liquid template with the provided data using liquidgo

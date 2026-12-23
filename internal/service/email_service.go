@@ -545,7 +545,7 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 		}
 		s.logger.WithField("error", errMsg).Error("Template compilation failed")
 
-		err := fmt.Errorf("template compilation failed: %s", errMsg)
+		err := domain.RenderFailure("template compilation failed: " + errMsg)
 		tracing.MarkSpanError(ctx, err)
 		return err
 	}
@@ -578,7 +578,7 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 			"subject":     emailContent.Subject,
 		}).Error("Failed to process subject line with Liquid templating")
 		tracing.MarkSpanError(ctx, err)
-		return fmt.Errorf("failed to process subject with Liquid: %w", err)
+		return domain.RenderFailure("failed to process subject with Liquid: " + err.Error())
 	}
 
 	// Allow override of subject via email options
@@ -596,7 +596,7 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 				"subject":     *request.EmailOptions.Subject,
 			}).Error("Failed to process subject override with Liquid templating")
 			tracing.MarkSpanError(ctx, err)
-			return fmt.Errorf("failed to process subject override with Liquid: %w", err)
+			return domain.RenderFailure("failed to process subject override with Liquid: " + err.Error())
 		}
 		s.logger.WithFields(map[string]interface{}{
 			"message_id":       request.MessageID,
@@ -673,6 +673,7 @@ func (s *EmailService) SendEmailForTemplate(ctx context.Context, request domain.
 		To:            request.Contact.Email,
 		Subject:       subject,
 		Content:       htmlContent,
+		TextContent:   compiledTemplate.Text,
 		Provider:      request.EmailProvider,
 		EmailOptions:  request.EmailOptions,
 	}

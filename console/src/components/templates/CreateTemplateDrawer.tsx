@@ -41,6 +41,7 @@ import MjmlCodeEditor, { STARTER_TEMPLATE } from '../email_builder/MjmlCodeEdito
 import type { MjmlCodeEditorRef } from '../email_builder/MjmlCodeEditor'
 import type { MjmlCompileError } from '../../services/api/template'
 import { SUPPORTED_LANGUAGES } from '../../lib/languages'
+import { TextEditor } from './TextEditor'
 import TemplateTranslationsTab from './TemplateTranslationsTab'
 import type { TranslationEditorState } from './TemplateTranslationsTab'
 import type { EmailTemplate, TemplateTranslation } from '../../services/api/template'
@@ -195,6 +196,7 @@ export function CreateTemplateDrawer({
   const dirtyRef = useRef(false)
   // The last submitted form values, so the conflict dialog can re-submit ("overwrite").
   const lastSubmittedValuesRef = useRef<Record<string, unknown> | null>(null)
+  const [text,setText]=useState<string>()
   const [tab, setTab] = useState<string>('settings')
   const [loading, setLoading] = useState(false)
   const { message } = App.useApp()
@@ -370,6 +372,7 @@ export function CreateTemplateDrawer({
     for (const [lang, trans] of Object.entries(translations)) {
       loaded[lang] = {
         enabled: true,
+        text: trans.email?.text,
         subject: trans.email?.subject || '',
         subjectPreview: trans.email?.subject_preview || '',
         visualEditorTree: trans.email?.visual_editor_tree
@@ -385,7 +388,8 @@ export function CreateTemplateDrawer({
 
   // Reseed every editor surface from a freshly-fetched template revision.
   const seedEditorFromLatest = (latest: Template) => {
-    setEditorMode(latest.email?.editor_mode === 'code' ? 'code' : 'visual')
+    setText(latest.email?.text)
+      setEditorMode(latest.email?.editor_mode === 'code' ? 'code' : 'visual')
     if (latest.email?.editor_mode === 'code' && latest.email?.mjml_source) {
       setMjmlSource(latest.email.mjml_source)
     }
@@ -450,6 +454,7 @@ export function CreateTemplateDrawer({
   const showDrawer = () => {
     if (template) {
       // Set editor mode from existing template
+      setText(template.email?.text)
       setEditorMode(template.email?.editor_mode === 'code' ? 'code' : 'visual')
       if (template.email?.editor_mode === 'code' && template.email?.mjml_source) {
         setMjmlSource(template.email.mjml_source)
@@ -476,6 +481,7 @@ export function CreateTemplateDrawer({
       void freshenFromServer()
     } else if (fromTemplate) {
       // Clone template functionality - lock to source template's editor mode
+      setText(fromTemplate.email?.text)
       setEditorMode(fromTemplate.email?.editor_mode === 'code' ? 'code' : 'visual')
       if (fromTemplate.email?.editor_mode === 'code' && fromTemplate.email?.mjml_source) {
         setMjmlSource(fromTemplate.email.mjml_source)
@@ -523,6 +529,7 @@ export function CreateTemplateDrawer({
 
   const handleClose = () => {
     setIsOpen(false)
+    setText(undefined)
     form.resetFields()
     setTab('settings')
     setEditorMode('visual')
@@ -684,6 +691,7 @@ export function CreateTemplateDrawer({
             }}
             onFinish={(values) => {
               setLoading(true)
+              values.email.text=text||undefined
               if (editorMode === 'code') {
                 values.email.editor_mode = 'code'
                 values.email.mjml_source = mjmlSource
@@ -712,6 +720,7 @@ export function CreateTemplateDrawer({
                 for (const [lang, state] of Object.entries(translationsState)) {
                   if (!state.enabled) continue
                   const emailTranslation: TranslationEmailPayload = {
+                    text: state.text || undefined,
                     subject: state.subject,
                     subject_preview: state.subjectPreview || ''
                   }
@@ -764,7 +773,11 @@ export function CreateTemplateDrawer({
               <Input type="hidden" />
             </Form.Item>
 
-            <div className="flex justify-center">
+            <div className="flex justify-center items-center flex-wrap gap-2">
+              {tab === 'template' && <TextEditor value={text} onChange={(v)=>{dirtyRef.current=true;setText(v)}} source={{
+                workspace_id:workspace.id,message_id:'preview',channel:'email',test_data:form.getFieldValue('test_data'),
+                ...(editorMode==='code'?{mjml_source:mjmlSource}:{visual_editor_tree:visualEditorTree})
+              }}/>}
               <Tabs
                 activeKey={tab}
                 centered

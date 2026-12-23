@@ -779,6 +779,7 @@ func (s *MailgunService) sendEmailSimple(ctx context.Context, apiURL string, req
 	form.Add("from", fmt.Sprintf("%s <%s>", request.FromName, request.FromAddress))
 	form.Add("to", request.To)
 	form.Add("subject", request.Subject)
+	form.Add("text", messageText(request))
 	form.Add("html", request.Content)
 
 	// Add cc recipients if provided
@@ -856,6 +857,9 @@ func (s *MailgunService) sendEmailWithAttachments(ctx context.Context, apiURL st
 	}
 	if err := writer.WriteField("subject", request.Subject); err != nil {
 		return fmt.Errorf("failed to write subject field: %w", err)
+	}
+	if err := writer.WriteField("text", messageText(request)); err != nil {
+		return err
 	}
 	if err := writer.WriteField("html", request.Content); err != nil {
 		return fmt.Errorf("failed to write html field: %w", err)

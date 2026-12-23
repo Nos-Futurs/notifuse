@@ -607,7 +607,8 @@ func (s *SMTPService) SendEmail(ctx context.Context, request domain.SendEmailPro
 	}
 
 	msg.Subject(request.Subject)
-	msg.SetBodyString(mail.TypeTextHTML, request.Content)
+	msg.SetBodyString(mail.TypeTextPlain, messageText(request))
+	msg.AddAlternativeString(mail.TypeTextHTML, request.Content)
 
 	// Add attachments if specified
 	for i, att := range request.EmailOptions.Attachments {

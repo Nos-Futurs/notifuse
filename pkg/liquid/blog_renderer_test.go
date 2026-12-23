@@ -225,17 +225,16 @@ func TestRenderBlogTemplateWithPartials(t *testing.T) {
 		assert.Contains(t, html, "Categories")
 	})
 
-	t.Run("handles missing partial with error message", func(t *testing.T) {
+	t.Run("omits missing partial from public page", func(t *testing.T) {
 		template := `<div>{% render 'nonexistent' %}</div>`
 		partials := map[string]string{
 			"shared": `<p>Content</p>`,
 		}
 		data := map[string]interface{}{}
 
-		// liquidgo shows inline error for missing partials (lax mode default)
 		html, err := RenderBlogTemplate(template, data, partials)
 		assert.NoError(t, err)
-		assert.Contains(t, html, "Liquid error")
+		assert.Equal(t, "<div></div>", html)
 	})
 
 	t.Run("renders with nil partials", func(t *testing.T) {
@@ -798,22 +797,9 @@ func TestLiquidSecurityFeatures(t *testing.T) {
 		}
 		data := map[string]interface{}{}
 
-		// Security: Missing partials should cause an error, not render inline
-		// However, liquidgo defaults to lax mode which renders errors inline
-		// For this security test, we verify that the error is at least detected
-		// (either as returned error or inline error message)
 		html, err := RenderBlogTemplate(template, data, partials)
-
-		// In lax mode (default), errors are rendered inline, so we check for error message in output
-		// In strict mode, this would return an error instead
-		if err != nil {
-			// Strict mode behavior - error returned (preferred for security)
-			assert.Error(t, err)
-		} else {
-			// Lax mode behavior - error rendered inline (current default)
-			// Verify that an error message appears in the output
-			assert.Contains(t, html, "Liquid error")
-		}
+		assert.NoError(t, err)
+		assert.Empty(t, html)
 	})
 
 	t.Run("handles undefined variables gracefully", func(t *testing.T) {

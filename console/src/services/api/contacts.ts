@@ -3,6 +3,7 @@ import { api } from './client'
 export interface ListContactsRequest {
   workspace_id: string
   // Optional filters
+  search?: string
   email?: string
   external_id?: string
   tracking_opens_consent?: string
@@ -123,6 +124,7 @@ export const contactsApi = {
     searchParams.append('workspace_id', params.workspace_id)
 
     // Add optional params if they exist
+    if (params.search) searchParams.append('search', params.search)
     if (params.email) searchParams.append('email', params.email)
     if (params.external_id) searchParams.append('external_id', params.external_id)
     if (params.tracking_opens_consent) searchParams.append('tracking_opens_consent', params.tracking_opens_consent)

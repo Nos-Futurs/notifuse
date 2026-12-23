@@ -415,6 +415,7 @@ func (e *EmailNodeExecutor) Execute(ctx context.Context, params NodeExecutionPar
 			FromName:            sender.Name,
 			Subject:             subject,
 			HTMLContent:         htmlContent,
+			TextContent:         compiledTemplate.Text,
 			RateLimitPerMinute:  emailProvider.RateLimitPerMinute,
 			ContactAutomationID: contactAutomationID,
 			EmailOptions: domain.EmailOptions{

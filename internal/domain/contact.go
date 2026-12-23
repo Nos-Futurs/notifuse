@@ -387,6 +387,7 @@ func ScanContact(scanner interface {
 
 // GetContactsRequest represents a request to get contacts with filters and pagination
 type GetContactsRequest struct {
+	Search         string `json:"search,omitempty" valid:"optional"`
 	TrackingOpens  string `json:"tracking_opens_consent,omitempty" valid:"optional"`
 	TrackingClicks string `json:"tracking_clicks_consent,omitempty" valid:"optional"`
 	// Required fields
@@ -416,6 +417,7 @@ type GetContactsRequest struct {
 // FromQueryParams populates the request from URL query parameters
 func (r *GetContactsRequest) FromQueryParams(params url.Values) error {
 	r.WorkspaceID = params.Get("workspace_id")
+	r.Search = strings.TrimSpace(params.Get("search"))
 	r.Email = params.Get("email")
 	r.ExternalID = params.Get("external_id")
 	r.TrackingOpens = params.Get("tracking_opens_consent")

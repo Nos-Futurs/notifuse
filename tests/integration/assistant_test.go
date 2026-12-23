@@ -85,11 +85,20 @@ func TestAssistant(t *testing.T) {
 	require.Contains(t, w, ws.ID)
 	require.NotContains(t, w, other.ID)
 	require.Contains(t, call(access, "search_contacts", obj{"workspace_id": other.ID}), "Access denied")
-	input := obj{"workspace_id": ws.ID, "contact": obj{"email": "reader@example.org", "first_name": "Oak"}}
+	input := obj{"workspace_id": ws.ID, "contact": obj{"email": "reader@example.org", "first_name": "Oak", "last_name": "Grove"}}
 	require.Contains(t, call(readOnly, "upsert_contact", input), `"isError":true`)
 	require.NotContains(t, call(access, "upsert_contact", input), `"isError":true`)
 	get := obj{"workspace_id": ws.ID, "email": "reader@example.org"}
 	require.Contains(t, call(readOnly, "get_contact", get), "Oak")
+	search := obj{"workspace_id": ws.ID, "search": "  oAk grOve "}
+	require.Contains(t, call(readOnly, "search_contacts", search), "reader@example.org")
+	search["email"] = "unrelated"
+	require.NotContains(t, call(readOnly, "search_contacts", search), "reader@example.org")
+	delete(search, "email")
+	for _, term := range []string{"r_ader", "o%k"} {
+		search["search"] = term
+		require.NotContains(t, call(readOnly, "search_contacts", search), "reader@example.org")
+	}
 	tmpl, e := f.CreateTemplate(ws.ID, testutil.WithCodeModeTemplate("<mjml><mj-body><mj-section><mj-column><mj-text>Hello {{ name }}</mj-text></mj-column></mj-section></mj-body></mjml>"))
 	require.NoError(t, e)
 	preview := call(access, "render_template", obj{"workspace_id": ws.ID, "template_id": tmpl.ID, "test_data": obj{"name": "Oak"}})

@@ -15613,3 +15613,15 @@ msgstr "Connessione non riuscita"
 
 msgid "Server URL"
 msgstr "URL del server"
+
+msgid "Text version"
+msgstr "Versione di testo"
+
+msgid "Automatic"
+msgstr "Automatica"
+
+msgid "Start from automatic text"
+msgstr "Usa il testo automatico"
+
+msgid "Leave this blank to generate text from the email. Custom links are not tracked. Keep the unsubscribe link in marketing emails."
+msgstr "Lascia vuoto per generare il testo dall’email. I link personalizzati non vengono tracciati. Mantieni il link di disiscrizione nelle email di marketing."

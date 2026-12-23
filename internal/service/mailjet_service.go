@@ -537,7 +537,7 @@ func (s *MailjetService) SendEmail(ctx context.Context, request domain.SendEmail
 			},
 		},
 		Subject:  request.Subject,
-		HTMLPart: request.Content,
+		HTMLPart: request.Content, TextPart: messageText(request),
 		CustomID: request.MessageID,
 	}
 

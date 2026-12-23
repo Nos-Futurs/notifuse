@@ -776,6 +776,12 @@ func (s *TransactionalNotificationService) SendNotification(
 				EmailOptions:                params.EmailOptions,
 			}
 			err = s.emailService.SendEmailForTemplate(childCtx, request)
+			var renderFailure domain.RenderFailure
+			if errors.As(err, &renderFailure) {
+				tracing.MarkSpanError(childCtx, err)
+				childSpan.End()
+				return "", err
+			}
 			var existing *domain.ExistingMessage
 			if errors.As(err, &existing) {
 				childSpan.End()
@@ -963,7 +969,7 @@ func (s *TransactionalNotificationService) TestTemplate(ctx context.Context, wor
 		if compiledResult.Error != nil {
 			errMsg = compiledResult.Error.Message
 		}
-		return fmt.Errorf("template compilation failed: %s", errMsg)
+		return domain.RenderFailure("template compilation failed: " + errMsg)
 	}
 
 	// Process subject line through Liquid templating if it contains Liquid tags
@@ -973,7 +979,7 @@ func (s *TransactionalNotificationService) TestTemplate(ctx context.Context, wor
 		"email_subject",
 	)
 	if err != nil {
-		return fmt.Errorf("failed to process subject with Liquid: %w", err)
+		return domain.RenderFailure("failed to process subject with Liquid: " + err.Error())
 	}
 
 	// Allow override of subject via email options
@@ -984,7 +990,7 @@ func (s *TransactionalNotificationService) TestTemplate(ctx context.Context, wor
 			"email_subject_override",
 		)
 		if err != nil {
-			return fmt.Errorf("failed to process subject override with Liquid: %w", err)
+			return domain.RenderFailure("failed to process subject override with Liquid: " + err.Error())
 		}
 		processedSubject = overrideSubject
 	}
@@ -1004,6 +1010,7 @@ func (s *TransactionalNotificationService) TestTemplate(ctx context.Context, wor
 		To:            recipientEmail,
 		Subject:       processedSubject,
 		Content:       *compiledResult.HTML,
+		TextContent:   compiledResult.Text,
 		Provider:      emailProvider,
 		EmailOptions:  emailOptions,
 	}
