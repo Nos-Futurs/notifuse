@@ -102,3 +102,14 @@ test('reads recipient events directly below the broadcast metrics', async ({
   await card.getByRole('button', { name: 'Close', exact: true }).click()
   await expect(card.getByText('clicked_atfirst@example.org')).toHaveCount(0)
 })
+
+test('live A/B broadcast can pause or cancel', async ({authenticatedPageWithData:page})=>{
+  const {mockBroadcasts} = await import('../fixtures/mock-data')
+  const campaign = {...mockBroadcasts[0],status:'testing',test_settings:{...mockBroadcasts[0].test_settings,enabled:true}}
+  await page.route('**/api/broadcasts.list*',route=>route.fulfill({json:{broadcasts:[campaign],total_count:1}}))
+  await page.goto('/console/workspace/test-workspace/broadcasts')
+  await page.getByRole('button',{name:'Pause Broadcast',exact:true}).click()
+  await page.getByRole('button',{name:'Cancel',exact:true}).click()
+  await page.getByRole('button',{name:'Cancel Broadcast',exact:true}).click()
+  await expect(page.getByText('Cancel broadcast?',{exact:true})).toBeVisible()
+})

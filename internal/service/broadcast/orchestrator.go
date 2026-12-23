@@ -756,7 +756,18 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 	if broadcast.Status == domain.BroadcastStatusDraft {
 		return true, nil
 	}
-	if broadcastState.Phase == "test" && broadcast.Status == domain.BroadcastStatusTestCompleted {
+	if broadcast.Status == domain.BroadcastStatusScheduled {
+		now := time.Now().UTC()
+		broadcast.StartedAt = &now
+		broadcast.Status = domain.BroadcastStatusProcessing
+		if !broadcast.TestSettings.Enabled {
+			if err = o.broadcastRepo.UpdateBroadcast(ctx, broadcast); err != nil {
+				return false, err
+			}
+		}
+	}
+	if broadcast.Status == domain.BroadcastStatusTestCompleted {
+		broadcastState.Phase = "test"
 		if o.shouldEvaluateWinner(broadcast) {
 			if err := o.evaluateWinner(ctx, broadcast, broadcastState); err != nil {
 				// Log error but continue - will fall back to manual selection
@@ -774,10 +785,13 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 		}
 	}
 
+	if broadcast.Status == domain.BroadcastStatusTestCompleted && broadcast.WinningTemplate == nil {
+		return false, nil
+	}
 	// Determine phase based on broadcast status and test settings
 	if broadcast.TestSettings.Enabled {
 		// A/B testing enabled
-		if broadcastState.Phase == "" {
+		if broadcastState.Phase == "" || broadcastState.Phase == "single" {
 			// Initialize phase based on current status
 			switch broadcast.Status {
 			case domain.BroadcastStatusProcessing:
@@ -789,6 +803,10 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 					broadcastState.Phase = "test"
 					// Update broadcast status to testing when test phase begins
 					if broadcast.Status != domain.BroadcastStatusTesting {
+						if broadcast.StartedAt == nil {
+							now := time.Now().UTC()
+							broadcast.StartedAt = &now
+						}
 						broadcast.Status = domain.BroadcastStatusTesting
 						broadcast.UpdatedAt = time.Now().UTC()
 						if err := o.broadcastRepo.UpdateBroadcast(ctx, broadcast); err != nil {
@@ -1167,6 +1185,10 @@ func (o *BroadcastOrchestrator) Process(ctx context.Context, task *domain.Task, 
 		)
 
 		// Handle errors during sending
+		if errors.Is(sendErr, domain.ErrBatchChanged) {
+			// Nothing committed. Keep the saved cursor and reload the campaign next run.
+			return false, nil
+		}
 		if sendErr != nil {
 			// Check if this is a circuit breaker error
 			if broadcastErr, ok := sendErr.(*BroadcastError); ok && broadcastErr.Code == ErrCodeCircuitOpen {

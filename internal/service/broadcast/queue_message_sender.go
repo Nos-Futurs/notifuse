@@ -120,6 +120,9 @@ func (s *queueMessageSender) SendBatch(
 		return 0, len(recipients), fmt.Errorf("failed to get broadcast: %w", err)
 	}
 
+	if broadcast.WinningTemplate != nil && templates[*broadcast.WinningTemplate] == nil {
+		return 0, 0, domain.ErrBatchChanged
+	}
 	// Build queue entries
 	var entries []*domain.EmailQueueEntry
 	var buildErrors int
@@ -251,7 +254,10 @@ func (s *queueMessageSender) SendBatch(
 	}
 
 	// Enqueue all entries in batch
-	if err := s.queueRepo.Enqueue(ctx, workspaceID, entries); err != nil {
+	if err := s.queueRepo.EnqueueBroadcast(ctx, workspaceID, entries); err != nil {
+		if err == domain.ErrBatchChanged {
+			return 0, 0, err
+		}
 		s.logger.WithFields(map[string]interface{}{
 			"broadcast_id": broadcastID,
 			"workspace_id": workspaceID,
@@ -435,6 +441,9 @@ func (s *queueMessageSender) buildQueueEntry(
 // selectTemplate selects a template for sending
 // For A/B testing, this uses random selection; for normal sends, uses the first template
 func (s *queueMessageSender) selectTemplate(templates map[string]*domain.Template, broadcast *domain.Broadcast) *domain.Template {
+	if broadcast != nil && broadcast.WinningTemplate != nil {
+		return templates[*broadcast.WinningTemplate]
+	}
 	if len(templates) == 0 {
 		return nil
 	}

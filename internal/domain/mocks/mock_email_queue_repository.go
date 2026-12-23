@@ -52,6 +52,20 @@ func (mr *MockEmailQueueRepositoryMockRecorder) CountBySourceAndStatus(arg0, arg
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountBySourceAndStatus", reflect.TypeOf((*MockEmailQueueRepository)(nil).CountBySourceAndStatus), arg0, arg1, arg2, arg3, arg4)
 }
 
+// DeferLimited mocks base method.
+func (m *MockEmailQueueRepository) DeferLimited(arg0 context.Context, arg1, arg2 string, arg3 time.Time, arg4 string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DeferLimited", arg0, arg1, arg2, arg3, arg4)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DeferLimited indicates an expected call of DeferLimited.
+func (mr *MockEmailQueueRepositoryMockRecorder) DeferLimited(arg0, arg1, arg2, arg3, arg4 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeferLimited", reflect.TypeOf((*MockEmailQueueRepository)(nil).DeferLimited), arg0, arg1, arg2, arg3, arg4)
+}
+
 // Delete mocks base method.
 func (m *MockEmailQueueRepository) Delete(arg0 context.Context, arg1, arg2 string) error {
 	m.ctrl.T.Helper()
@@ -123,6 +137,20 @@ func (m *MockEmailQueueRepository) Enqueue(arg0 context.Context, arg1 string, ar
 func (mr *MockEmailQueueRepositoryMockRecorder) Enqueue(arg0, arg1, arg2 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Enqueue", reflect.TypeOf((*MockEmailQueueRepository)(nil).Enqueue), arg0, arg1, arg2)
+}
+
+// EnqueueBroadcast mocks base method.
+func (m *MockEmailQueueRepository) EnqueueBroadcast(arg0 context.Context, arg1 string, arg2 []*domain.EmailQueueEntry) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "EnqueueBroadcast", arg0, arg1, arg2)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// EnqueueBroadcast indicates an expected call of EnqueueBroadcast.
+func (mr *MockEmailQueueRepositoryMockRecorder) EnqueueBroadcast(arg0, arg1, arg2 interface{}) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EnqueueBroadcast", reflect.TypeOf((*MockEmailQueueRepository)(nil).EnqueueBroadcast), arg0, arg1, arg2)
 }
 
 // EnqueueTx mocks base method.
@@ -298,18 +326,4 @@ func (m *MockEmailQueueRepository) SetNextRetry(arg0 context.Context, arg1, arg2
 func (mr *MockEmailQueueRepositoryMockRecorder) SetNextRetry(arg0, arg1, arg2, arg3 interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetNextRetry", reflect.TypeOf((*MockEmailQueueRepository)(nil).SetNextRetry), arg0, arg1, arg2, arg3)
-}
-
-// DeferLimited mocks base method.
-func (m *MockEmailQueueRepository) DeferLimited(arg0 context.Context, arg1, arg2 string, arg3 time.Time, arg4 string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeferLimited", arg0, arg1, arg2, arg3, arg4)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// DeferLimited indicates an expected call of DeferLimited.
-func (mr *MockEmailQueueRepositoryMockRecorder) DeferLimited(arg0, arg1, arg2, arg3, arg4 interface{}) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeferLimited", reflect.TypeOf((*MockEmailQueueRepository)(nil).DeferLimited), arg0, arg1, arg2, arg3, arg4)
 }

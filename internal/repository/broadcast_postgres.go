@@ -24,7 +24,7 @@ const broadcastListColumns = `id,
 			winning_template,
 			test_sent_at,
 			winner_sent_at,
-			enqueued_count,
+			enqueued_count, coalesce(test_phase_recipient_count,0),coalesce(winner_phase_recipient_count,0),
 			created_at,
 			updated_at,
 			started_at,
@@ -164,30 +164,7 @@ func (r *broadcastRepository) GetBroadcast(ctx context.Context, workspaceID, id 
 		return nil, fmt.Errorf("failed to get workspace connection: %w", err)
 	}
 
-	query := `
-		SELECT
-			id,
-			workspace_id,
-			name,
-			status,
-			audience,
-			schedule,
-			test_settings,
-			utm_parameters,
-			metadata,
-			winning_template,
-			test_sent_at,
-			winner_sent_at,
-			enqueued_count,
-			created_at,
-			updated_at,
-			started_at,
-			completed_at,
-			cancelled_at,
-			paused_at,
-			pause_reason,
-			data_feed
-		FROM broadcasts
+	query := "SELECT " + broadcastListColumns + ` FROM broadcasts
 		WHERE id = $1 AND workspace_id = $2
 	`
 
@@ -206,30 +183,7 @@ func (r *broadcastRepository) GetBroadcast(ctx context.Context, workspaceID, id 
 
 // GetBroadcastTx retrieves a broadcast by ID within a transaction
 func (r *broadcastRepository) GetBroadcastTx(ctx context.Context, tx *sql.Tx, workspaceID, id string) (*domain.Broadcast, error) {
-	query := `
-		SELECT
-			id,
-			workspace_id,
-			name,
-			status,
-			audience,
-			schedule,
-			test_settings,
-			utm_parameters,
-			metadata,
-			winning_template,
-			test_sent_at,
-			winner_sent_at,
-			enqueued_count,
-			created_at,
-			updated_at,
-			started_at,
-			completed_at,
-			cancelled_at,
-			paused_at,
-			pause_reason,
-			data_feed
-		FROM broadcasts
+	query := "SELECT " + broadcastListColumns + ` FROM broadcasts
 		WHERE id = $1 AND workspace_id = $2 FOR UPDATE
 	`
 
@@ -280,7 +234,7 @@ func (r *broadcastRepository) UpdateBroadcastTx(ctx context.Context, tx *sql.Tx,
 			data_feed = $20
 		WHERE id = $1 AND workspace_id = $2
 			AND status != 'cancelled'
-			AND status != 'processed'
+			AND status != 'processed' AND (status!='paused' OR $4='paused') AND (winning_template IS NULL OR winning_template='' OR winning_template=$10)
 	`
 
 	result, err := tx.ExecContext(ctx, query,
@@ -336,7 +290,9 @@ func (r *broadcastRepository) UpdateBroadcastStatusTx(ctx context.Context, tx *s
 			started_at = $4,
 			completed_at = $5,
 			cancelled_at = $6,
-			paused_at = $7,
+			test_sent_at = CASE WHEN status='paused' AND $3::varchar='test_completed' AND paused_at IS NOT NULL
+ THEN test_sent_at+greatest(interval '0 seconds',now()-paused_at) ELSE test_sent_at END,
+ paused_at = $7,
 			pause_reason = $8,
 			updated_at = $9
 		WHERE id = $1 AND workspace_id = $2
@@ -566,7 +522,7 @@ func scanBroadcast(scanner interface {
 		&winningTemplate,
 		&broadcast.TestSentAt,
 		&broadcast.WinnerSentAt,
-		&broadcast.EnqueuedCount,
+		&broadcast.EnqueuedCount, &broadcast.TestPhaseRecipientCount, &broadcast.WinnerPhaseRecipientCount,
 		&broadcast.CreatedAt,
 		&broadcast.UpdatedAt,
 		&broadcast.StartedAt,

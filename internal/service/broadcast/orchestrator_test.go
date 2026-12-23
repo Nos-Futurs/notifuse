@@ -1420,107 +1420,113 @@ func TestBroadcastOrchestrator_Process(t *testing.T) {
 }
 
 func TestBroadcastOrchestrator_Process_ABTestStartSetsTestingAndCompletesTestPhase(t *testing.T) {
-	// Covers phase initialization when A/B testing is enabled (lines 594-622) and recipient limit selection (713-722)
-	ctrl := gomock.NewController(t)
-	defer ctrl.Finish()
+	for _, initial := range []domain.BroadcastStatus{domain.BroadcastStatusProcessing, domain.BroadcastStatusScheduled} {
+		t.Run(string(initial), func(t *testing.T) {
+			// Covers phase initialization when A/B testing is enabled (lines 594-622) and recipient limit selection (713-722)
+			ctrl := gomock.NewController(t)
+			defer ctrl.Finish()
 
-	mockMessageSender := mocks.NewMockMessageSender(ctrl)
-	mockBroadcastRepo := domainmocks.NewMockBroadcastRepository(ctrl)
-	mockTemplateRepo := domainmocks.NewMockTemplateRepository(ctrl)
-	mockContactRepo := domainmocks.NewMockContactRepository(ctrl)
-	mockTaskRepo := domainmocks.NewMockTaskRepository(ctrl)
-	mockWorkspaceRepo := domainmocks.NewMockWorkspaceRepository(ctrl)
-	mockLogger := pkgmocks.NewMockLogger(ctrl)
-	mockTimeProvider := mocks.NewMockTimeProvider(ctrl)
-	mockEventBus := domainmocks.NewMockEventBus(ctrl)
+			mockMessageSender := mocks.NewMockMessageSender(ctrl)
+			mockBroadcastRepo := domainmocks.NewMockBroadcastRepository(ctrl)
+			mockTemplateRepo := domainmocks.NewMockTemplateRepository(ctrl)
+			mockContactRepo := domainmocks.NewMockContactRepository(ctrl)
+			mockTaskRepo := domainmocks.NewMockTaskRepository(ctrl)
+			mockWorkspaceRepo := domainmocks.NewMockWorkspaceRepository(ctrl)
+			mockLogger := pkgmocks.NewMockLogger(ctrl)
+			mockTimeProvider := mocks.NewMockTimeProvider(ctrl)
+			mockEventBus := domainmocks.NewMockEventBus(ctrl)
 
-	// The run that begins sending announces itself; this test is not about that event.
-	mockEventBus.EXPECT().Publish(gomock.Any(), eventOfType(domain.EventBroadcastSendingStarted)).AnyTimes()
+			// The run that begins sending announces itself; this test is not about that event.
+			mockEventBus.EXPECT().Publish(gomock.Any(), eventOfType(domain.EventBroadcastSendingStarted)).AnyTimes()
 
-	// Logger expectations
-	mockLogger.EXPECT().WithFields(gomock.Any()).Return(mockLogger).AnyTimes()
-	mockLogger.EXPECT().WithField(gomock.Any(), gomock.Any()).Return(mockLogger).AnyTimes()
-	mockLogger.EXPECT().Info(gomock.Any()).AnyTimes()
-	mockLogger.EXPECT().Debug(gomock.Any()).AnyTimes()
-	mockLogger.EXPECT().Error(gomock.Any()).AnyTimes()
+			// Logger expectations
+			mockLogger.EXPECT().WithFields(gomock.Any()).Return(mockLogger).AnyTimes()
+			mockLogger.EXPECT().WithField(gomock.Any(), gomock.Any()).Return(mockLogger).AnyTimes()
+			mockLogger.EXPECT().Info(gomock.Any()).AnyTimes()
+			mockLogger.EXPECT().Debug(gomock.Any()).AnyTimes()
+			mockLogger.EXPECT().Error(gomock.Any()).AnyTimes()
 
-	// Time provider
-	baseTime := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
-	mockTimeProvider.EXPECT().Now().Return(baseTime).AnyTimes()
-	mockTimeProvider.EXPECT().Since(gomock.Any()).Return(5 * time.Second).AnyTimes()
+			// Time provider
+			baseTime := time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC)
+			mockTimeProvider.EXPECT().Now().Return(baseTime).AnyTimes()
+			mockTimeProvider.EXPECT().Since(gomock.Any()).Return(5 * time.Second).AnyTimes()
 
-	// Workspace with email provider
-	workspace := &domain.Workspace{
-		ID: "workspace-123",
-		Settings: domain.WorkspaceSettings{
-			SecretKey:                "secret-key",
-			EmailTrackingEnabled:     true,
-			MarketingEmailProviderID: "marketing-provider-id",
-		},
-		Integrations: []domain.Integration{
-			{ID: "marketing-provider-id", Type: domain.IntegrationTypeEmail, EmailProvider: domain.EmailProvider{Kind: domain.EmailProviderKindSES, SES: &domain.AmazonSESSettings{AccessKey: "ak", SecretKey: "sk", Region: "us-east-1"}}},
-		},
+			// Workspace with email provider
+			workspace := &domain.Workspace{
+				ID: "workspace-123",
+				Settings: domain.WorkspaceSettings{
+					SecretKey:                "secret-key",
+					EmailTrackingEnabled:     true,
+					MarketingEmailProviderID: "marketing-provider-id",
+				},
+				Integrations: []domain.Integration{
+					{ID: "marketing-provider-id", Type: domain.IntegrationTypeEmail, EmailProvider: domain.EmailProvider{Kind: domain.EmailProviderKindSES, SES: &domain.AmazonSESSettings{AccessKey: "ak", SecretKey: "sk", Region: "us-east-1"}}},
+				},
+			}
+			mockWorkspaceRepo.EXPECT().GetByID(gomock.Any(), "workspace-123").Return(workspace, nil)
+
+			// Broadcast with A/B testing enabled, status sending so phase becomes test, and must update status to testing
+			bcast := &domain.Broadcast{
+				ID:          "broadcast-123",
+				WorkspaceID: "workspace-123",
+				Audience:    domain.AudienceSettings{List: "list-1"},
+				Status:      initial,
+				TestSettings: domain.BroadcastTestSettings{
+					Enabled:    true,
+					Variations: []domain.BroadcastVariation{{TemplateID: "template-1"}},
+					// sample percentage set to ensure testRecipientCount calculation
+					SamplePercentage: 10,
+				},
+			}
+			// GetBroadcast can be called multiple times
+			mockBroadcastRepo.EXPECT().GetBroadcast(gomock.Any(), "workspace-123", "broadcast-123").Return(bcast, nil).AnyTimes()
+
+			// Expect status update to testing, then to test_completed
+			mockBroadcastRepo.EXPECT().UpdateBroadcast(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, b *domain.Broadcast) error {
+				if b.Status == domain.BroadcastStatusTesting || b.Status == domain.BroadcastStatusTestCompleted {
+					return nil
+				}
+				return fmt.Errorf("unexpected status: %s", b.Status)
+			}).Times(2)
+
+			// Template
+			tpl := &domain.Template{ID: "template-1", Email: &domain.EmailTemplate{Subject: "S", SenderID: "s", VisualEditorTree: &notifuse_mjml.MJMLBlock{BaseBlock: notifuse_mjml.NewBaseBlock("root", notifuse_mjml.MJMLComponentMjml)}}}
+			mockTemplateRepo.EXPECT().GetTemplateByID(gomock.Any(), "workspace-123", "template-1", int64(0)).Return(tpl, nil)
+
+			// Contacts - since sample 10% and 10 recipients, expect limit 1
+			recipients := []*domain.ContactWithList{{Contact: &domain.Contact{Email: "a@b.com"}, ListID: "list-1"}}
+			mockContactRepo.EXPECT().GetContactsForBroadcast(gomock.Any(), "workspace-123", bcast.Audience, 1, "").Return(recipients, nil)
+
+			// Send batch
+			mockMessageSender.EXPECT().SendBatch(gomock.Any(), "workspace-123", "marketing-provider-id", "secret-key", gomock.Any(), gomock.Any(), true, gomock.Any(), "broadcast-123", recipients, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(1, 0, nil)
+
+			// Save state
+			mockTaskRepo.EXPECT().SaveState(gomock.Any(), "workspace-123", "task-123", gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+
+			config := &broadcast.Config{FetchBatchSize: 50, MaxProcessTime: 30 * time.Second, ProgressLogInterval: 5 * time.Second}
+			orchestrator := broadcast.NewBroadcastOrchestrator(mockMessageSender, mockBroadcastRepo, mockTemplateRepo, mockContactRepo, mockTaskRepo, mockWorkspaceRepo, nil, nil, mockLogger, config, mockTimeProvider, "https://api.example.com", mockEventBus)
+
+			ctx := context.Background()
+			task := &domain.Task{
+				ID:          "task-123",
+				WorkspaceID: "workspace-123",
+				Type:        "send_broadcast",
+				BroadcastID: stringPtr("broadcast-123"),
+				State:       &domain.TaskState{Progress: 0, Message: "Starting", SendBroadcast: &domain.SendBroadcastState{BroadcastID: "broadcast-123", TotalRecipients: 10, RecipientOffset: 0, Phase: "single"}},
+				RetryCount:  0,
+				MaxRetries:  3,
+			}
+
+			done, err := orchestrator.Process(ctx, task, time.Now().Add(30*time.Second))
+			require.NoError(t, err)
+			// Test phase completes and waits for winner selection
+			assert.False(t, done)
+
+			assert.NotNil(t, bcast.StartedAt)
+			assert.Equal(t, domain.BroadcastStatusTestCompleted, bcast.Status)
+		})
 	}
-	mockWorkspaceRepo.EXPECT().GetByID(gomock.Any(), "workspace-123").Return(workspace, nil)
-
-	// Broadcast with A/B testing enabled, status sending so phase becomes test, and must update status to testing
-	bcast := &domain.Broadcast{
-		ID:          "broadcast-123",
-		WorkspaceID: "workspace-123",
-		Audience:    domain.AudienceSettings{List: "list-1"},
-		Status:      domain.BroadcastStatusProcessing,
-		TestSettings: domain.BroadcastTestSettings{
-			Enabled:    true,
-			Variations: []domain.BroadcastVariation{{TemplateID: "template-1"}},
-			// sample percentage set to ensure testRecipientCount calculation
-			SamplePercentage: 100,
-		},
-	}
-	// GetBroadcast can be called multiple times
-	mockBroadcastRepo.EXPECT().GetBroadcast(gomock.Any(), "workspace-123", "broadcast-123").Return(bcast, nil).AnyTimes()
-
-	// Expect status update to testing, then to test_completed
-	mockBroadcastRepo.EXPECT().UpdateBroadcast(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, b *domain.Broadcast) error {
-		if b.Status == domain.BroadcastStatusTesting || b.Status == domain.BroadcastStatusTestCompleted {
-			return nil
-		}
-		return fmt.Errorf("unexpected status: %s", b.Status)
-	}).Times(2)
-
-	// Template
-	tpl := &domain.Template{ID: "template-1", Email: &domain.EmailTemplate{Subject: "S", SenderID: "s", VisualEditorTree: &notifuse_mjml.MJMLBlock{BaseBlock: notifuse_mjml.NewBaseBlock("root", notifuse_mjml.MJMLComponentMjml)}}}
-	mockTemplateRepo.EXPECT().GetTemplateByID(gomock.Any(), "workspace-123", "template-1", int64(0)).Return(tpl, nil)
-
-	// Contacts - since sample 100% and totalRecipients preset below = 1, expect limit 1
-	recipients := []*domain.ContactWithList{{Contact: &domain.Contact{Email: "a@b.com"}, ListID: "list-1"}}
-	mockContactRepo.EXPECT().GetContactsForBroadcast(gomock.Any(), "workspace-123", bcast.Audience, 1, "").Return(recipients, nil)
-
-	// Send batch
-	mockMessageSender.EXPECT().SendBatch(gomock.Any(), "workspace-123", "marketing-provider-id", "secret-key", gomock.Any(), gomock.Any(), true, gomock.Any(), "broadcast-123", recipients, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(1, 0, nil)
-
-	// Save state
-	mockTaskRepo.EXPECT().SaveState(gomock.Any(), "workspace-123", "task-123", gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-
-	config := &broadcast.Config{FetchBatchSize: 50, MaxProcessTime: 30 * time.Second, ProgressLogInterval: 5 * time.Second}
-	orchestrator := broadcast.NewBroadcastOrchestrator(mockMessageSender, mockBroadcastRepo, mockTemplateRepo, mockContactRepo, mockTaskRepo, mockWorkspaceRepo, nil, nil, mockLogger, config, mockTimeProvider, "https://api.example.com", mockEventBus)
-
-	ctx := context.Background()
-	task := &domain.Task{
-		ID:          "task-123",
-		WorkspaceID: "workspace-123",
-		Type:        "send_broadcast",
-		BroadcastID: stringPtr("broadcast-123"),
-		State:       &domain.TaskState{Progress: 0, Message: "Starting", SendBroadcast: &domain.SendBroadcastState{BroadcastID: "broadcast-123", TotalRecipients: 1, RecipientOffset: 0}},
-		RetryCount:  0,
-		MaxRetries:  3,
-	}
-
-	done, err := orchestrator.Process(ctx, task, time.Now().Add(30*time.Second))
-	require.NoError(t, err)
-	// Test phase completes and waits for winner selection
-	assert.False(t, done)
 }
-
 func TestBroadcastOrchestrator_Process_WinnerPhaseMissingTemplate_Error(t *testing.T) {
 	// Covers winner phase with no winning template selected (lines 650-662)
 	ctrl := gomock.NewController(t)

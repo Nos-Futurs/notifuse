@@ -591,7 +591,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
               </div>
             </Tooltip>
           )}
-          {(broadcast.status === 'processing' ||
+          {(['processing', 'testing', 'test_completed', 'winner_selected'].includes(broadcast.status) ||
             (broadcast.status === 'processed' && (progressStats?.remaining ?? 0) > 0)) && (
             <Tooltip
               title={
@@ -608,7 +608,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                 cancelText={t`Cancel`}
                 disabled={!permissions?.broadcasts?.write}
               >
-                <Button type="text" size="small" disabled={!permissions?.broadcasts?.write}>
+                <Button aria-label={t`Pause Broadcast`} type="text" size="small" disabled={!permissions?.broadcasts?.write}>
                   <FontAwesomeIcon icon={faCirclePause} style={{ opacity: 0.7 }} />
                 </Button>
               </Popconfirm>
@@ -638,7 +638,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
           )}
           {(broadcast.status === 'scheduled' ||
             broadcast.status === 'paused' ||
-            broadcast.status === 'processing' ||
+            ['processing', 'testing', 'test_completed', 'winner_selected'].includes(broadcast.status) ||
             (broadcast.status === 'processed' && (progressStats?.remaining ?? 0) > 0)) && (
             <Tooltip
               title={
@@ -655,7 +655,7 @@ const BroadcastCard: React.FC<BroadcastCardProps> = ({
                 cancelText={t`No`}
                 disabled={!permissions?.broadcasts?.write}
               >
-                <Button type="text" size="small" disabled={!permissions?.broadcasts?.write}>
+                <Button aria-label={t`Cancel Broadcast`} type="text" size="small" disabled={!permissions?.broadcasts?.write}>
                   <FontAwesomeIcon icon={faBan} style={{ opacity: 0.7 }} />
                 </Button>
               </Popconfirm>

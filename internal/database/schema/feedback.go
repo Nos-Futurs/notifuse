@@ -33,3 +33,18 @@ END $$;
 CREATE OR REPLACE TRIGGER apply_list_feedback AFTER UPDATE OF complained_at,bounced_at,unsubscribed_at ON message_history
  FOR EACH ROW EXECUTE FUNCTION update_contact_lists_on_status_change();
 `
+
+const BroadcastClaimsDDL = `
+CREATE TABLE IF NOT EXISTS broadcast_claims(
+ broadcast_id varchar(255) REFERENCES broadcasts(id) ON DELETE CASCADE,
+ recipient bytea NOT NULL,
+ PRIMARY KEY(broadcast_id,recipient)
+);
+CREATE OR REPLACE FUNCTION release_broadcast_claims() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+ DELETE FROM broadcast_claims WHERE broadcast_id=NEW.id;
+ RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER finish_broadcast_claims AFTER UPDATE OF status ON broadcasts
+ FOR EACH ROW WHEN(NEW.status IN ('processed','failed','cancelled','draft') AND OLD.status IS DISTINCT FROM NEW.status)
+ EXECUTE FUNCTION release_broadcast_claims();`

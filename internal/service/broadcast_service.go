@@ -504,11 +504,10 @@ func (s *BroadcastService) PauseBroadcast(ctx context.Context, request *domain.P
 			return err
 		}
 
-		// Only sending (Phase 1) or processed-with-remaining-drain (Phase 2) broadcasts can be paused.
-		// A/B intermediate states (testing/test_completed/winner_selected) are out of scope.
-		if broadcast.Status != domain.BroadcastStatusProcessing &&
-			broadcast.Status != domain.BroadcastStatusProcessed {
-			err := domain.Conflict(fmt.Sprintf("only broadcasts with sending or processed status can be paused, current status: %s", broadcast.Status))
+		switch broadcast.Status {
+		case domain.BroadcastStatusTesting, domain.BroadcastStatusTestCompleted, domain.BroadcastStatusWinnerSelected, domain.BroadcastStatusProcessing, domain.BroadcastStatusProcessed:
+		default:
+			err := domain.Conflict(fmt.Sprintf("only active broadcasts can be paused, current status: %s", broadcast.Status))
 			s.logger.Error("Cannot pause broadcast with invalid status")
 			return err
 		}
@@ -670,6 +669,16 @@ func (s *BroadcastService) ResumeBroadcast(ctx context.Context, request *domain.
 			s.logger.Info("Broadcast resumed to sending status")
 		}
 
+		if startNow && broadcast.TestSettings.Enabled {
+			switch {
+			case broadcast.WinningTemplate != nil:
+				broadcast.Status = domain.BroadcastStatusWinnerSelected
+			case broadcast.TestSentAt != nil:
+				broadcast.Status = domain.BroadcastStatusTestCompleted
+			default:
+				broadcast.Status = domain.BroadcastStatusTesting
+			}
+		}
 		// Clear the paused timestamp and reason
 		broadcast.PausedAt = nil
 		broadcast.PauseReason = nil
@@ -779,16 +788,14 @@ func (s *BroadcastService) CancelBroadcast(ctx context.Context, request *domain.
 			return err
 		}
 
-		// Cancel is allowed from Scheduled, Paused, Processing (mid-enqueue),
-		// or Processed (mid-drain). A/B intermediate states are out of scope.
 		switch broadcast.Status {
-		case domain.BroadcastStatusScheduled,
+		case domain.BroadcastStatusTesting, domain.BroadcastStatusTestCompleted, domain.BroadcastStatusWinnerSelected, domain.BroadcastStatusScheduled,
 			domain.BroadcastStatusPaused,
 			domain.BroadcastStatusProcessing,
 			domain.BroadcastStatusProcessed:
 			// Allowed.
 		default:
-			err := domain.Conflict(fmt.Sprintf("only broadcasts with scheduled, paused, processing, or processed status can be cancelled, current status: %s", broadcast.Status))
+			err := domain.Conflict(fmt.Sprintf("only active, scheduled or paused broadcasts can be cancelled, current status: %s", broadcast.Status))
 			s.logger.Error("Cannot cancel broadcast with invalid status")
 			return err
 		}
@@ -1324,6 +1331,11 @@ func (s *BroadcastService) SelectWinner(ctx context.Context, workspaceID, broadc
 			return nil // Not an error if no task exists
 		}
 
+		// An active worker reloads the winner between batches. Resetting that task
+		// would allow a second worker to start from its old cursor.
+		if task.Status == domain.TaskStatusRunning {
+			return nil
+		}
 		// Resume the task
 		nextRunAfter := time.Now().UTC()
 		task.NextRunAfter = &nextRunAfter

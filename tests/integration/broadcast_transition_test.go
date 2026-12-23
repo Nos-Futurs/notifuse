@@ -69,6 +69,25 @@ func TestBroadcastTransitions(t *testing.T) {
 	require.Equal(t, bc.Schedule.ScheduledDate, schedule.ScheduledDate)
 	require.Equal(t, bc.Schedule.ScheduledTime, schedule.ScheduledTime)
 	post("unschedule", 409)
+	for _, phase := range []string{"testing", "test_completed", "winner_selected"} {
+		_, err = db.Exec(`UPDATE broadcasts SET status=$2::text,started_at=now(),test_settings=jsonb_set(test_settings,'{enabled}','true'),
+ test_sent_at=CASE WHEN $2='testing' THEN NULL ELSE now() END,winning_template=CASE WHEN $2='winner_selected' THEN 'green' ELSE NULL END WHERE id=$1`, bc.ID, phase)
+		require.NoError(t, err)
+		post("pause", 200)
+		if phase == "test_completed" {
+			_, err = db.Exec("UPDATE broadcasts SET paused_at=now()-interval '10 minutes',test_sent_at=now()-interval '12 minutes' WHERE id=$1", bc.ID)
+			require.NoError(t, err)
+		}
+		post("resume", 200)
+		if phase == "test_completed" {
+			var frozen bool
+			require.NoError(t, db.QueryRow("SELECT test_sent_at BETWEEN now()-interval '3 minutes' AND now()-interval '1 minute' FROM broadcasts WHERE id=$1", bc.ID).Scan(&frozen))
+			require.True(t, frozen)
+		}
+		require.NoError(t, db.QueryRow("SELECT status FROM broadcasts WHERE id=$1", bc.ID).Scan(&status))
+		require.Equal(t, phase, status)
+		post("cancel", 200)
+	}
 	for _, state := range []string{"paused", "testing", "test_completed", "winner_selected", "processing"} {
 		_, err = db.Exec("UPDATE broadcasts SET status=$2 WHERE id=$1", bc.ID, state)
 		require.NoError(t, err)
@@ -189,4 +208,68 @@ func TestProviderPressure(t *testing.T) {
 			require.Equal(t, domain.EmailQueueStatusPending, rows[0].Status)
 		}
 	}
+}
+
+func TestBatchClaims(t *testing.T) {
+	testutil.SkipIfShort(t)
+	testutil.SetupTestEnvironment()
+	defer testutil.CleanupTestEnvironment()
+	suite := testutil.NewIntegrationTestSuite(t, func(cfg *config.Config) testutil.AppInterface { return app.NewApp(cfg) })
+	defer suite.Cleanup()
+	f := suite.DataFactory
+	ws, err := f.CreateWorkspace()
+	require.NoError(t, err)
+	api := suite.ServerManager.GetApp()
+	q := api.GetEmailQueueRepository()
+	ctx := t.Context()
+
+	db, err := suite.DBManager.GetWorkspaceDB(ws.ID)
+	require.NoError(t, err)
+	bc, err := f.CreateBroadcast(ws.ID, func(b *domain.Broadcast) {
+		b.Status = domain.BroadcastStatusTesting
+		b.TestSettings.Enabled = true
+		b.TestSettings.Variations = []domain.BroadcastVariation{{TemplateID: "green"}, {TemplateID: "red"}}
+	})
+	require.NoError(t, err)
+	add := func(email, template string) error {
+		e := testutil.CreateTestEmailQueueEntry("fake-provider", email, bc.ID, domain.EmailQueueSourceBroadcast)
+		e.TemplateID = template
+		return q.EnqueueBroadcast(ctx, ws.ID, []*domain.EmailQueueEntry{e})
+	}
+	results := make(chan error, 8)
+	for range 8 {
+		go func() { results <- add("one@example.org", "red") }()
+	}
+	for range 8 {
+		require.NoError(t, <-results)
+	}
+	var n int
+	require.NoError(t, db.QueryRow("SELECT count(*) FROM email_queue WHERE source_id=$1", bc.ID).Scan(&n))
+	require.Equal(t, 1, n)
+	_, err = db.Exec("DELETE FROM email_queue WHERE source_id=$1", bc.ID)
+	require.NoError(t, err)
+	_, err = db.Exec("UPDATE broadcasts SET winning_template='green',status='winner_selected' WHERE id=$1", bc.ID)
+	require.NoError(t, err)
+	require.ErrorIs(t, add("two@example.org", "red"), domain.ErrBatchChanged)
+	require.NoError(t, add("one@example.org", "green"))
+	require.NoError(t, add("two@example.org", "green"))
+	_, err = db.Exec("UPDATE broadcasts SET status='paused' WHERE id=$1", bc.ID)
+	require.NoError(t, err)
+	require.ErrorIs(t, add("three@example.org", "green"), domain.ErrBatchChanged)
+	r := api.GetBroadcastRepository()
+	saved, err := r.GetBroadcast(ctx, ws.ID, bc.ID)
+	require.NoError(t, err)
+	require.Equal(t, 1, saved.TestPhaseRecipientCount)
+	require.Equal(t, 1, saved.WinnerPhaseRecipientCount)
+	saved.Status = domain.BroadcastStatusProcessed
+	require.Error(t, r.UpdateBroadcast(ctx, saved))
+	page, err := r.ListBroadcasts(ctx, domain.ListBroadcastsParams{WorkspaceID: ws.ID, Limit: 1})
+	require.NoError(t, err)
+	require.Len(t, page.Broadcasts, 1)
+	require.Equal(t, 1, page.Broadcasts[0].WinnerPhaseRecipientCount)
+	require.Equal(t, domain.BroadcastStatusPaused, page.Broadcasts[0].Status)
+	_, err = db.Exec("UPDATE broadcasts SET status='cancelled' WHERE id=$1", bc.ID)
+	require.NoError(t, err)
+	require.NoError(t, db.QueryRow("SELECT count(*) FROM broadcast_claims WHERE broadcast_id=$1", bc.ID).Scan(&n))
+	require.Zero(t, n)
 }

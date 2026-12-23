@@ -778,6 +778,16 @@ func TestUpdateBroadcastRequest_Validate_AudienceIsPatchedKeyByKey(t *testing.T)
 		}`
 	}
 
+	for _, status := range []domain.BroadcastStatus{domain.BroadcastStatusScheduled, domain.BroadcastStatusPaused} {
+		for _, patch := range []string{`, "audience":{"exclude_unsubscribed":false}`, `, "tracking_mode":"no_tracking"`} {
+			stored := storedBroadcastWithOmittableFields()
+			now := time.Now()
+			stored.StartedAt = &now
+			stored.Status = status
+			_, err := decode(t, body(patch)).Validate(stored)
+			require.Error(t, err)
+		}
+	}
 	t.Run("an audience naming only list keeps the stored segments and exclusion", func(t *testing.T) {
 		stored := storedBroadcastWithOmittableFields()
 		// Built as an independent literal, not read off the fixture: Validate mutates
@@ -829,6 +839,7 @@ func TestUpdateBroadcastRequest_Validate_AudienceIsPatchedKeyByKey(t *testing.T)
 
 	t.Run("an explicit false switches the unsubscribed exclusion off", func(t *testing.T) {
 		stored := storedBroadcastWithOmittableFields()
+		stored.Status = domain.BroadcastStatusDraft
 		wantSegments := []string{"segment-vip", "segment-fr"}
 
 		updated, err := decode(t, body(`, "audience": {"exclude_unsubscribed": false}`)).Validate(stored)
@@ -840,6 +851,7 @@ func TestUpdateBroadcastRequest_Validate_AudienceIsPatchedKeyByKey(t *testing.T)
 
 	t.Run("a full audience replaces every key", func(t *testing.T) {
 		stored := storedBroadcastWithOmittableFields()
+		stored.Status = domain.BroadcastStatusDraft
 
 		updated, err := decode(t, body(`, "audience": {"list": "list456", "segments": ["segment-de"], "exclude_unsubscribed": false}`)).Validate(stored)
 		require.NoError(t, err)
@@ -865,6 +877,7 @@ func TestUpdateBroadcastRequest_Validate_AudienceIsPatchedKeyByKey(t *testing.T)
 	// audience quietly merged with the stored one.
 	t.Run("a request built in Go applies its own audience", func(t *testing.T) {
 		stored := storedBroadcastWithOmittableFields()
+		stored.Status = domain.BroadcastStatusDraft
 
 		updated, err := (&domain.UpdateBroadcastRequest{
 			WorkspaceID: "workspace123",

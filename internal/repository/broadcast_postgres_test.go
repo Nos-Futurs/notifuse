@@ -523,7 +523,7 @@ func TestBroadcastRepository_GetBroadcast_Success(t *testing.T) {
 		"id", "workspace_id", "name", "status", "audience", "schedule",
 		"test_settings", "utm_parameters", "metadata",
 		"winning_template",
-		"test_sent_at", "winner_sent_at", "enqueued_count",
+		"test_sent_at", "winner_sent_at", "enqueued_count", "test_phase_recipient_count", "winner_phase_recipient_count",
 		"created_at", "updated_at",
 		"started_at", "completed_at", "cancelled_at", "paused_at", "pause_reason",
 		"data_feed",
@@ -531,8 +531,8 @@ func TestBroadcastRepository_GetBroadcast_Success(t *testing.T) {
 		AddRow(
 			broadcastID, workspaceID, "Test Broadcast", domain.BroadcastStatusDraft,
 			[]byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"),
-			"",          // Use empty string instead of nil for winning_template
-			nil, nil, 0, // enqueued_count
+			"",                // Use empty string instead of nil for winning_template
+			nil, nil, 0, 0, 0, // enqueued_count
 			time.Now(), time.Now(),
 			nil, nil, nil, nil, nil,
 			nil, // data_feed
@@ -580,7 +580,7 @@ func TestBroadcastRepository_GetBroadcast_NullPauseReason(t *testing.T) {
 		"id", "workspace_id", "name", "status", "audience", "schedule",
 		"test_settings", "utm_parameters", "metadata",
 		"winning_template",
-		"test_sent_at", "winner_sent_at", "enqueued_count",
+		"test_sent_at", "winner_sent_at", "enqueued_count", "test_phase_recipient_count", "winner_phase_recipient_count",
 		"created_at", "updated_at",
 		"started_at", "completed_at", "cancelled_at", "paused_at", "pause_reason",
 		"data_feed",
@@ -588,8 +588,8 @@ func TestBroadcastRepository_GetBroadcast_NullPauseReason(t *testing.T) {
 		AddRow(
 			broadcastID, workspaceID, "Test Broadcast", domain.BroadcastStatusDraft,
 			[]byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"),
-			"",          // Use empty string instead of nil for winning_template
-			nil, nil, 0, // enqueued_count
+			"",                // Use empty string instead of nil for winning_template
+			nil, nil, 0, 0, 0, // enqueued_count
 			time.Now(), time.Now(),
 			nil, nil, nil, nil, nil, // NULL pause_reason
 			nil, // data_feed
@@ -636,7 +636,7 @@ func TestBroadcastRepository_GetBroadcast_WithPauseReason(t *testing.T) {
 		"id", "workspace_id", "name", "status", "audience", "schedule",
 		"test_settings", "utm_parameters", "metadata",
 		"winning_template",
-		"test_sent_at", "winner_sent_at", "enqueued_count",
+		"test_sent_at", "winner_sent_at", "enqueued_count", "test_phase_recipient_count", "winner_phase_recipient_count",
 		"created_at", "updated_at",
 		"started_at", "completed_at", "cancelled_at", "paused_at", "pause_reason",
 		"data_feed",
@@ -645,7 +645,7 @@ func TestBroadcastRepository_GetBroadcast_WithPauseReason(t *testing.T) {
 			broadcastID, workspaceID, "Test Broadcast", domain.BroadcastStatusPaused,
 			[]byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"),
 			"",
-			nil, nil, 0, // enqueued_count
+			nil, nil, 0, 0, 0, // enqueued_count
 			time.Now(), time.Now(),
 			nil, nil, nil, time.Now(), expectedReason, // Non-NULL pause_reason
 			nil, // data_feed
@@ -1072,14 +1072,14 @@ func TestBroadcastRepository_ListBroadcasts_RowsIterationError(t *testing.T) {
 		"id", "workspace_id", "name", "status", "audience", "schedule",
 		"test_settings", "utm_parameters", "metadata",
 		"winning_template",
-		"test_sent_at", "winner_sent_at", "enqueued_count",
+		"test_sent_at", "winner_sent_at", "enqueued_count", "test_phase_recipient_count", "winner_phase_recipient_count",
 		"created_at", "updated_at",
 		"started_at", "completed_at", "cancelled_at", "paused_at", "pause_reason",
 		"data_feed",
 	}).
 		AddRow(
 			"bc123", workspaceID, "Broadcast 1", "draft", []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"),
-			"", nil, nil, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
+			"", nil, nil, 0, 0, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
 			nil, // data_feed
 		).
 		RowError(0, iterationErr) // Set error on the first row
@@ -1190,19 +1190,19 @@ func TestBroadcastRepository_ListBroadcasts_WithStatus(t *testing.T) {
 		"id", "workspace_id", "name", "status", "audience", "schedule",
 		"test_settings", "utm_parameters", "metadata",
 		"winning_template",
-		"test_sent_at", "winner_sent_at", "enqueued_count",
+		"test_sent_at", "winner_sent_at", "enqueued_count", "test_phase_recipient_count", "winner_phase_recipient_count",
 		"created_at", "updated_at",
 		"started_at", "completed_at", "cancelled_at", "paused_at", "pause_reason",
 		"data_feed",
 	}).
 		AddRow(
 			"bc123", workspaceID, "Broadcast 1", status, []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"),
-			"", nil, nil, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
+			"", nil, nil, 0, 0, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
 			nil, // data_feed
 		).
 		AddRow(
 			"bc456", workspaceID, "Broadcast 2", status, []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"),
-			"", nil, nil, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
+			"", nil, nil, 0, 0, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
 			nil, // data_feed
 		)
 
@@ -1237,7 +1237,7 @@ var broadcastListColumnNames = []string{
 	"id", "workspace_id", "name", "status", "audience", "schedule",
 	"test_settings", "utm_parameters", "metadata",
 	"winning_template",
-	"test_sent_at", "winner_sent_at", "enqueued_count",
+	"test_sent_at", "winner_sent_at", "enqueued_count", "test_phase_recipient_count", "winner_phase_recipient_count",
 	"created_at", "updated_at",
 	"started_at", "completed_at", "cancelled_at", "paused_at", "pause_reason",
 	"data_feed",
@@ -1279,7 +1279,7 @@ func TestBroadcastRepository_ListBroadcasts_WithStatusesAndSearch(t *testing.T) 
 		AddRow(
 			"bc1", workspaceID, "Promo Blast", domain.BroadcastStatusProcessing,
 			[]byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"),
-			"", nil, nil, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
+			"", nil, nil, 0, 0, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
 			nil, // data_feed
 		)
 
@@ -1338,7 +1338,7 @@ func TestBroadcastRepository_ListBroadcasts_SearchOnly(t *testing.T) {
 		AddRow(
 			"bc1", workspaceID, "50% off sale", domain.BroadcastStatusDraft,
 			[]byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"),
-			"", nil, nil, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
+			"", nil, nil, 0, 0, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
 			nil,
 		)
 
@@ -1397,7 +1397,7 @@ func TestBroadcastRepository_GetBroadcastTx(t *testing.T) {
 				"id", "workspace_id", "name", "status", "audience", "schedule",
 				"test_settings", "utm_parameters", "metadata",
 				"winning_template",
-				"test_sent_at", "winner_sent_at", "enqueued_count",
+				"test_sent_at", "winner_sent_at", "enqueued_count", "test_phase_recipient_count", "winner_phase_recipient_count",
 				"created_at", "updated_at",
 				"started_at", "completed_at", "cancelled_at", "paused_at", "pause_reason",
 				"data_feed",
@@ -1405,7 +1405,7 @@ func TestBroadcastRepository_GetBroadcastTx(t *testing.T) {
 				AddRow(
 					broadcastID, workspaceID, "Test Broadcast", "draft",
 					[]byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"),
-					"", nil, nil, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
+					"", nil, nil, 0, 0, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
 					nil, // data_feed
 				))
 		sqlMock.ExpectCommit()
@@ -1468,7 +1468,7 @@ func TestBroadcastRepository_GetBroadcast_WithDataFeed(t *testing.T) {
 		"id", "workspace_id", "name", "status", "audience", "schedule",
 		"test_settings", "utm_parameters", "metadata",
 		"winning_template",
-		"test_sent_at", "winner_sent_at", "enqueued_count",
+		"test_sent_at", "winner_sent_at", "enqueued_count", "test_phase_recipient_count", "winner_phase_recipient_count",
 		"created_at", "updated_at",
 		"started_at", "completed_at", "cancelled_at", "paused_at", "pause_reason",
 		"data_feed",
@@ -1476,7 +1476,7 @@ func TestBroadcastRepository_GetBroadcast_WithDataFeed(t *testing.T) {
 		AddRow(
 			broadcastID, workspaceID, "Test Broadcast", domain.BroadcastStatusDraft,
 			[]byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"), []byte("{}"),
-			"", nil, nil, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
+			"", nil, nil, 0, 0, 0, time.Now(), time.Now(), nil, nil, nil, nil, nil,
 			dataFeedJSON,
 		)
 

@@ -3,6 +3,7 @@ package domain
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"os"
 	"time"
 )
@@ -119,6 +120,7 @@ type EmailQueueStats struct {
 
 // EmailQueueRepository defines data access for the email queue
 type EmailQueueRepository interface {
+	EnqueueBroadcast(ctx context.Context, workspaceID string, entries []*EmailQueueEntry) error
 	// Enqueue adds emails to the queue
 	Enqueue(ctx context.Context, workspaceID string, entries []*EmailQueueEntry) error
 
@@ -219,3 +221,5 @@ func CalculateNextRetryTime(attempts int) time.Time {
 	multiplier := 1 << uint(attempts-1)
 	return time.Now().UTC().Add(time.Duration(multiplier) * base)
 }
+
+var ErrBatchChanged = errors.New("broadcast changed during preparation")

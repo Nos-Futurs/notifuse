@@ -10,6 +10,7 @@ import (
 	sq "github.com/Masterminds/squirrel"
 	"github.com/Notifuse/notifuse/internal/domain"
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
 
 // EmailQueueRepository implements domain.EmailQueueRepository
@@ -570,6 +571,86 @@ func (r *EmailQueueRepository) DeferLimited(ctx context.Context, workspaceID, id
 	}
 	if n != 1 {
 		return sql.ErrNoRows
+	}
+	return tx.Commit()
+}
+
+// EnqueueBroadcast serializes a prepared batch with pause, cancellation and
+// winner selection. Replaying a committed batch consumes its cursor again
+// without queuing a duplicate, even after the delivery worker removed it.
+func (r *EmailQueueRepository) EnqueueBroadcast(ctx context.Context, workspaceID string, entries []*domain.EmailQueueEntry) error {
+	if len(entries) == 0 {
+		return nil
+	}
+	db, err := r.getDB(ctx, workspaceID)
+	if err != nil {
+		return err
+	}
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	id := entries[0].SourceID
+	var status domain.BroadcastStatus
+	var winner string
+	var ab bool
+	err = tx.QueryRowContext(ctx, `SELECT status,coalesce(winning_template,''),coalesce(test_settings->>'enabled','false')='true' FROM broadcasts WHERE id=$1 AND workspace_id=$2 FOR UPDATE`, id, workspaceID).Scan(&status, &winner, &ab)
+	if err == sql.ErrNoRows {
+		return domain.ErrBatchChanged
+	}
+	if err != nil {
+		return err
+	}
+	switch status {
+	case domain.BroadcastStatusProcessing, domain.BroadcastStatusTesting, domain.BroadcastStatusWinnerSelected, domain.BroadcastStatusScheduled:
+	default:
+		return domain.ErrBatchChanged
+	}
+	emails := make([]string, len(entries))
+	for i, e := range entries {
+		if e.SourceID != id || e.SourceType != domain.EmailQueueSourceBroadcast || e.ContactEmail == "" {
+			return fmt.Errorf("invalid campaign batch")
+		}
+		if winner != "" && winner != e.TemplateID {
+			return domain.ErrBatchChanged
+		}
+		emails[i] = e.ContactEmail
+	}
+	// Keep only keyed digests until completion. The ordinal joins new claims
+	// to their original entries without reordering recipients.
+	rows, err := tx.QueryContext(ctx, `WITH batch AS MATERIALIZED (
+ SELECT min(ord) AS pos,opt_out_key($1::text||':'||email) AS recipient
+ FROM unnest($2::text[]) WITH ORDINALITY AS t(email,ord) GROUP BY 2
+ ), claimed AS (
+ INSERT INTO broadcast_claims(broadcast_id,recipient) SELECT $1,recipient FROM batch
+ ON CONFLICT DO NOTHING RETURNING recipient
+ ) SELECT pos FROM batch JOIN claimed USING(recipient) ORDER BY pos`, id, pq.Array(emails))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	pending := make([]*domain.EmailQueueEntry, 0, len(entries))
+	for rows.Next() {
+		var pos int
+		if err = rows.Scan(&pos); err != nil {
+			return err
+		}
+		pending = append(pending, entries[pos-1])
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	if err = r.EnqueueTx(ctx, tx, pending); err != nil {
+		return err
+	}
+	if ab && len(pending) > 0 {
+		_, err = tx.ExecContext(ctx, `UPDATE broadcasts SET
+ test_phase_recipient_count=coalesce(test_phase_recipient_count,0)+CASE WHEN $2 THEN 0 ELSE $3::integer END,
+ winner_phase_recipient_count=coalesce(winner_phase_recipient_count,0)+CASE WHEN $2 THEN $3::integer ELSE 0 END WHERE id=$1`, id, winner != "", len(pending))
+		if err != nil {
+			return err
+		}
 	}
 	return tx.Commit()
 }

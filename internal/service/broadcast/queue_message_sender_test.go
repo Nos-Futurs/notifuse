@@ -411,7 +411,7 @@ func TestQueueMessageSender_SendBatch(t *testing.T) {
 		mockBroadcastRepo.EXPECT().GetBroadcast(gomock.Any(), "workspace-1", "broadcast-1").
 			Return(broadcast, nil)
 
-		mockQueueRepo.EXPECT().Enqueue(gomock.Any(), "workspace-1", gomock.Any()).
+		mockQueueRepo.EXPECT().EnqueueBroadcast(gomock.Any(), "workspace-1", gomock.Any()).
 			DoAndReturn(func(ctx context.Context, workspaceID string, entries []*domain.EmailQueueEntry) error {
 				assert.Len(t, entries, 2)
 				return nil
@@ -533,7 +533,7 @@ func TestQueueMessageSender_SendBatch(t *testing.T) {
 		mockBroadcastRepo.EXPECT().GetBroadcast(gomock.Any(), "workspace-1", "broadcast-1").
 			Return(broadcast, nil)
 
-		mockQueueRepo.EXPECT().Enqueue(gomock.Any(), "workspace-1", gomock.Any()).
+		mockQueueRepo.EXPECT().EnqueueBroadcast(gomock.Any(), "workspace-1", gomock.Any()).
 			Return(errors.New("database error"))
 
 		sender := NewQueueMessageSender(
@@ -622,7 +622,7 @@ func TestQueueMessageSender_SendBatch(t *testing.T) {
 			Return(broadcast, nil)
 
 		// Verify enqueued entry contains rendered system URLs
-		mockQueueRepo.EXPECT().Enqueue(gomock.Any(), "workspace-1", gomock.Any()).
+		mockQueueRepo.EXPECT().EnqueueBroadcast(gomock.Any(), "workspace-1", gomock.Any()).
 			DoAndReturn(func(ctx context.Context, workspaceID string, entries []*domain.EmailQueueEntry) error {
 				require.Len(t, entries, 1)
 				entry := entries[0]
@@ -731,7 +731,7 @@ func TestQueueMessageSender_SendBatch(t *testing.T) {
 		mockBroadcastRepo.EXPECT().GetBroadcast(gomock.Any(), "workspace-1", "broadcast-1").
 			Return(broadcast, nil)
 
-		mockQueueRepo.EXPECT().Enqueue(gomock.Any(), "workspace-1", gomock.Any()).
+		mockQueueRepo.EXPECT().EnqueueBroadcast(gomock.Any(), "workspace-1", gomock.Any()).
 			DoAndReturn(func(ctx context.Context, workspaceID string, entries []*domain.EmailQueueEntry) error {
 				require.Len(t, entries, 1)
 				entry := entries[0]
@@ -846,7 +846,7 @@ func TestQueueSendBatch_WithRecipientFeed_Success(t *testing.T) {
 	}, nil)
 
 	// Verify enqueued entry contains rendered feed data
-	mockQueueRepo.EXPECT().Enqueue(gomock.Any(), "workspace-1", gomock.Any()).
+	mockQueueRepo.EXPECT().EnqueueBroadcast(gomock.Any(), "workspace-1", gomock.Any()).
 		DoAndReturn(func(ctx context.Context, workspaceID string, entries []*domain.EmailQueueEntry) error {
 			require.Len(t, entries, 1)
 			entry := entries[0]
@@ -958,7 +958,7 @@ func TestQueueSendBatch_WithRecipientFeed_FetchError_PausesBroadcast(t *testing.
 	).Times(1).Return(nil, fmt.Errorf("HTTP error 500: Internal Server Error"))
 
 	// Enqueue should NOT be called — entries are discarded on feed failure
-	mockQueueRepo.EXPECT().Enqueue(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
+	mockQueueRepo.EXPECT().EnqueueBroadcast(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 
 	sender := NewQueueMessageSender(
 		mockQueueRepo,
@@ -1051,7 +1051,7 @@ func TestQueueSendBatch_WithRecipientFeed_Disabled(t *testing.T) {
 	// FetchRecipient should NOT be called when disabled
 	mockDataFeedFetcher.EXPECT().FetchRecipient(gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
 
-	mockQueueRepo.EXPECT().Enqueue(gomock.Any(), "workspace-1", gomock.Any()).
+	mockQueueRepo.EXPECT().EnqueueBroadcast(gomock.Any(), "workspace-1", gomock.Any()).
 		DoAndReturn(func(ctx context.Context, workspaceID string, entries []*domain.EmailQueueEntry) error {
 			assert.Len(t, entries, 1)
 			return nil
@@ -1141,7 +1141,7 @@ func TestQueueSendBatch_WithRecipientFeed_NilFetcher(t *testing.T) {
 	mockBroadcastRepo.EXPECT().GetBroadcast(gomock.Any(), "workspace-1", "broadcast-1").
 		Return(broadcast, nil)
 
-	mockQueueRepo.EXPECT().Enqueue(gomock.Any(), "workspace-1", gomock.Any()).
+	mockQueueRepo.EXPECT().EnqueueBroadcast(gomock.Any(), "workspace-1", gomock.Any()).
 		DoAndReturn(func(ctx context.Context, workspaceID string, entries []*domain.EmailQueueEntry) error {
 			assert.Len(t, entries, 1)
 			return nil
@@ -1631,7 +1631,7 @@ func enqueueBatchTrackedLinks(t *testing.T, secretKey string, webAnalytics *doma
 	mockBroadcastRepo.EXPECT().GetBroadcast(gomock.Any(), workspaceID, broadcastID).Return(broadcast, nil)
 
 	var enqueued []*domain.EmailQueueEntry
-	mockQueueRepo.EXPECT().Enqueue(gomock.Any(), workspaceID, gomock.Any()).
+	mockQueueRepo.EXPECT().EnqueueBroadcast(gomock.Any(), workspaceID, gomock.Any()).
 		DoAndReturn(func(_ context.Context, _ string, entries []*domain.EmailQueueEntry) error {
 			enqueued = entries
 			return nil
@@ -1714,5 +1714,21 @@ func TestQueueMessageSender_SendBatch_WebIdentityGateClosed(t *testing.T) {
 			assert.Empty(t, queries[0].Get(domain.WebIdentifyQueryParam), "no identity token may be appended")
 			assert.Equal(t, "newsletter", queries[0].Get("utm_source"))
 		})
+	}
+}
+
+func TestManualWinnerOnly(t *testing.T) {
+	winner := "green"
+	b := &domain.Broadcast{WinningTemplate: &winner}
+	templates := map[string]*domain.Template{"green": {ID: "green"}, "red": {ID: "red"}}
+	sender := &queueMessageSender{}
+	for range 32 {
+		if sender.selectTemplate(templates, b) != templates["green"] {
+			t.Fatal("selected a losing variation")
+		}
+	}
+	delete(templates, winner)
+	if sender.selectTemplate(templates, b) != nil {
+		t.Fatal("missing winner must not fall back to loser")
 	}
 }

@@ -635,7 +635,7 @@ func (r *UpdateBroadcastRequest) Validate(existingBroadcast *Broadcast) (*Broadc
 		if mode == "inherit" {
 			mode = ""
 		}
-		if mode != existingBroadcast.TrackingMode && existingBroadcast.Status == BroadcastStatusPaused {
+		if mode != existingBroadcast.TrackingMode && (existingBroadcast.Status == BroadcastStatusPaused || existingBroadcast.StartedAt != nil) {
 			return nil, fmt.Errorf("cannot change tracking_mode while paused")
 		}
 		existingBroadcast.TrackingMode = mode
@@ -647,6 +647,9 @@ func (r *UpdateBroadcastRequest) Validate(existingBroadcast *Broadcast) (*Broadc
 		existingBroadcast.Audience.Segments = r.Audience.Segments
 	}
 	if !r.audienceExcludeUnsubscribedOmitted {
+		if (existingBroadcast.StartedAt != nil || existingBroadcast.Status == BroadcastStatusPaused) && existingBroadcast.Audience.ExcludeUnsubscribed != r.Audience.ExcludeUnsubscribed {
+			return nil, fmt.Errorf("cannot change audience.exclude_unsubscribed after sending starts")
+		}
 		existingBroadcast.Audience.ExcludeUnsubscribed = r.Audience.ExcludeUnsubscribed
 	}
 

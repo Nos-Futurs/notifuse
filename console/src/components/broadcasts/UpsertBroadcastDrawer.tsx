@@ -599,7 +599,7 @@ export function UpsertBroadcastDrawer({
                       valuePropName="checked"
                       initialValue={true}
                     >
-                      <Switch />
+                      <Switch disabled={!!broadcast?.started_at || broadcast?.status === 'paused'} />
                     </Form.Item>
                   </div>
                 </div>
@@ -618,7 +618,7 @@ export function UpsertBroadcastDrawer({
                       getValueProps={(mode) => ({ checked: mode === 'no_tracking' })}
                       getValueFromEvent={(on) => on ? 'no_tracking' : 'inherit'}
                     >
-                      <Switch disabled={broadcast?.status === 'paused' || (testSettings?.enabled && testSettings?.auto_send_winner)} />
+                      <Switch disabled={!!broadcast?.started_at || broadcast?.status === 'paused' || (testSettings?.enabled && testSettings?.auto_send_winner)} />
                     </Form.Item>
                     <Form.Item name={['utm_parameters', 'source']} label="utm_source">
                       <Input placeholder={t`Your website or company name`} />
